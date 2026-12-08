@@ -137,6 +137,42 @@ class SharedSetupTests(unittest.TestCase):
                 self.assertEqual(check_endpoint(role, "private-test-key")["status"], "pass")
         self.assertEqual(urls, [MODEL_SETTINGS[role]["endpoint"] for role in ("embedding", "reranking")])
 
+    def test_broken_sdk_registration_keeps_model_lookup_and_health_working(self):
+        # Every Workshop Health row needs get_model(); an SDK fault must stay a model-check failure.
+        with shared_model_settings(), patch("workshop_support._routed", set()), \
+             patch("langchain_nvidia_ai_endpoints.register_model", side_effect=AttributeError("broken SDK")), \
+             patch("workshop_support.health.request_json", side_effect=OSError()), \
+             patch("workshop_support.health.shutil.which", return_value=None), \
+             patch("workshop_support.health.environment_checks", return_value=[]), \
+             patch("workshop_support.health.credentials", return_value={"NVIDIA_API_KEY": "fake", "TAVILY_API_KEY": "", "LANGSMITH_API_KEY": ""}), \
+             warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            self.assertEqual(get_model("reranking"), MODEL_SETTINGS["reranking"]["id"])
+            snapshot = HealthState().snapshot()
+        self.assertEqual(len(snapshot["endpoints"]), len(MODEL_SETTINGS))
+        self.assertTrue(any("Could not register" in str(w.message) for w in caught))
+
+    def test_configured_route_replaces_an_sdk_listing_quietly(self):
+        # A newer SDK may list the reranker itself; models.json stays authoritative, without warnings.
+        from langchain_nvidia_ai_endpoints import Model, NVIDIARerank, register_model
+        configured = MODEL_SETTINGS["reranking"]
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            register_model(Model(id=configured["id"], model_type="ranking", client="NVIDIARerank",
+                                 endpoint="https://ai.api.nvidia.com/v1/retrieval/listed-by-sdk/reranking"))
+        with shared_model_settings(), patch("workshop_support._routed", set()), \
+             warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            url = NVIDIARerank(model=get_model("reranking"), api_key="private-test-key")._client.infer_url
+        self.assertEqual(url, configured["endpoint"])
+        self.assertEqual([str(w.message) for w in caught if "registered" in str(w.message)], [])
+
+    def test_per_model_routes_name_their_model(self):
+        # A model swap that edits only "id" would otherwise keep calling the old model's route.
+        for settings in MODEL_SETTINGS.values():
+            if "/v1/retrieval/" in settings.get("endpoint", ""):
+                self.assertIn(f"/v1/retrieval/{settings['id']}/", settings["endpoint"])
+
     def test_wrong_service_response_is_not_reported_as_stopped(self):
         with patch("workshop_support.health.request_json", return_value=[]):
             result = local_service("RAG", 2024, "/ok", lambda value: value.get("ok") is True, [2])

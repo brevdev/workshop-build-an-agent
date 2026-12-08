@@ -37,15 +37,18 @@ def _route(role: str, model: str, endpoint: str) -> None:
     with _routing:
         if (model, endpoint) in _routed:
             return
+        client, model_type = _SDK_CLIENTS[role]
         try:
             from langchain_nvidia_ai_endpoints import Model, register_model
+            with warnings.catch_warnings():
+                # A newer SDK may list the model already; the configured route still applies.
+                warnings.filterwarnings("ignore", message=r"Model .* is already registered")
+                register_model(Model(id=model, model_type=model_type, client=client, endpoint=endpoint))
         except ImportError:  # Nothing in this environment builds SDK clients.
             return
-        client, model_type = _SDK_CLIENTS[role]
-        with warnings.catch_warnings():
-            # A newer SDK may list the model already; the configured route still applies.
-            warnings.filterwarnings("ignore", message=r"Model .* is already registered")
-            register_model(Model(id=model, model_type=model_type, client=client, endpoint=endpoint))
+        except Exception as error:  # A faulty SDK fails its own clients, not every get_model() caller.
+            warnings.warn(f"Could not register {model} with the NVIDIA SDK: {error}", RuntimeWarning, stacklevel=3)
+            return
         _routed.add((model, endpoint))
 
 

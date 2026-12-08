@@ -252,12 +252,13 @@ Teleport troubleshooting: operator skill.
 - `ChatNVIDIA` / `NVIDIAEmbeddings` (chat, completions, embeddings) go to
   `integrate.api.nvidia.com` (allowlisted). `build.nvidia.com` is NOT needed
   (notebook prose only).
-- ⚠️ **`NVIDIARerank` for `nvidia/llama-nemotron-rerank-1b-v2` (modules 2/3)
+- ⚠️ **`NVIDIARerank` for `nvidia/nemotron-3.5-rerank-1b` (modules 2/3)
   does NOT use `integrate.api.nvidia.com/v1/ranking`** — it POSTs
   `ai.api.nvidia.com/v1/retrieval/<model>/reranking`. The old `/v1/ranking`
   rule only covers earlier rerank models; the `nvidia_retrieval` policy block
   (POST `/v1/retrieval/**` on `ai.api.nvidia.com`) is what modules 2/3 need.
-  Verified live 2026-07-21 from the SDK's own error URL.
+  Re-verified live 2026-12-08; the route comes from `models.json` and
+  `workshop_support.get_model` registers it with the SDK.
 - Blocked calls are diagnosed on the HOST: `docker logs <container> | grep
   DENIED` names the process path and rule. Ask the operator (see
   operator-contract.md).

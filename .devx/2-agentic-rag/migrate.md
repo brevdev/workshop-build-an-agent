@@ -156,8 +156,8 @@ So far, we've only migrated one of our three models to run locally.
 
 Recall that our agent also uses two additional models:
 
-  - [Reranker: llama-nemotron-rerank-vl-1b-v2](https://build.nvidia.com/nvidia/llama-nemotron-rerank-vl-1b-v2)
-  - [Embedding: nemotron-3-embed-1b](https://build.nvidia.com/nvidia/nemotron-3-embed-1b)
+  - [Reranker: nemotron-3.5-rerank-1b](https://build.nvidia.com/nvidia/nemotron-3_5-rerank-1b)
+  - [Embedding: nemotron-3.5-embed-1b](https://build.nvidia.com/nvidia/nemotron-3_5-embed-1b)
 
 Local retrieval also requires supported embedding and reranking deployments. Check each model's deployment availability, GPU profiles, and free memory before running it; configure its endpoint separately with `base_url`.
 

@@ -54,10 +54,15 @@ Identify *which* blank from the traceback line or tool result and **point them t
   (LLM + embeddings + rerank) and **`TAVILY_API_KEY`** (web search). LangSmith optional.
 - **401 / auth** on any NVIDIA call → key missing/invalid; set it in `secrets.env`
   (https://build.nvidia.com) and restart `langgraph dev`.
-- **404 / HTTP 410 on embeddings or rerank** → an out-of-date model id. The **current**
-  models are `nvidia/nemotron-3-embed-1b` and `nvidia/llama-nemotron-rerank-vl-1b-v2`
-  (the older `*embedqa*` / `*rerankqa*` endpoints are retired and return 410). The repo
-  already uses the current ids — if a learner changed them, restore the constants.
+- **HTTP 410 on embeddings or rerank** (Workshop Health: "This endpoint has retired") → a
+  retired model id. The **current** models are `nvidia/nemotron-3.5-embed-1b` and
+  `nvidia/nemotron-3.5-rerank-1b`, set in `code/workshop_support/models.json` (the earlier
+  `*embedqa*`/`*rerankqa*`, `llama-nemotron-*-1b-v2` and `nemotron-3-embed-1b` endpoints all
+  return 410). The repo already uses the current ids — if a learner changed them, restore
+  the constants.
+- **HTTP 404 from `…/v1/ranking`** → the reranker was built from a model id the SDK does
+  not list, so it fell back to the generic route. Build it from `RETRIEVER_RERANK_MODEL`:
+  `get_model("reranking")` registers the model's own route with the SDK.
 - Embeddings error about input length → ensure `truncate="END"` is set (A2).
 
 ## MCP web search

@@ -72,8 +72,8 @@ Flow (teaching narrative in `.devx/2-agentic-rag/`, code in `code/2-agentic-rag/
 
 **What they build:** an IT Help Desk agent over a 12-doc knowledge base
 (`data/it-knowledge-base/`). Models: LLM `nvidia/nemotron-3.5-super-vl-120b-a12b`
-(`ChatNVIDIA`), embeddings `nvidia/nemotron-3-embed-1b`, rerank
-`nvidia/llama-nemotron-rerank-vl-1b-v2`. Stack: FAISS + NeMo Retriever +
+(`ChatNVIDIA`), embeddings `nvidia/nemotron-3.5-embed-1b`, rerank
+`nvidia/nemotron-3.5-rerank-1b`. Stack: FAISS + NeMo Retriever +
 `create_react_agent` (LangGraph), served by `langgraph dev`, chatted via the
 **Simple Agents Client** (Streamlit). Loadable skills live in top-level `skills/`
 (`code-review`, `technical-writing`).

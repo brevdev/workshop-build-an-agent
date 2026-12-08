@@ -74,9 +74,10 @@ code=$(sx 'curl -s -m 15 -o /dev/null -w "%{http_code}" https://api.smith.langch
 code=$(sx 'curl -s -m 15 -o /dev/null -w "%{http_code}" -r 0-64 https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken')
 case "$code" in 200|206) pass "tiktoken BPE host reachable (module 7)";;
   *) warnf "openaipublic.blob.core.windows.net: HTTP ${code:-000} — add tiktoken_encodings block (module 7 harness_lab)";; esac
-code=$(sx 'curl -s -m 15 -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d "{}" https://ai.api.nvidia.com/v1/retrieval/nvidia/llama-nemotron-rerank-1b-v2/reranking')
+code=$(sx 'curl -s -m 15 -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d "{}" https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-rerank-1b/reranking')
 case "$code" in 200|401|422) pass "ai.api.nvidia.com retrieval route open (HTTP $code; modules 2/3 rerank)";;
-  *) warnf "ai.api.nvidia.com: HTTP ${code:-000} — add nvidia_retrieval block; NOTE the integrate.api.nvidia.com /v1/ranking rule does NOT cover llama-nemotron-rerank-1b-v2";; esac
+  410) warnf "ai.api.nvidia.com: HTTP 410 — the probed reranker is retired; point this probe at the reranking endpoint in code/workshop_support/models.json";;
+  *) warnf "ai.api.nvidia.com: HTTP ${code:-000} — add nvidia_retrieval block; NOTE the integrate.api.nvidia.com /v1/ranking rule does NOT cover nemotron-3.5-rerank-1b";; esac
 
 # 3. Repo + secrets (filesystem peeks — docker exec is fine for these)
 if docker exec "$C" test -d "$REPO_IN_SANDBOX/.git" 2>/dev/null; then

@@ -15,12 +15,14 @@
     "modules": [3, 6]
   },
   "embedding": {
-    "id": "nvidia/nemotron-3-embed-1b",
+    "id": "nvidia/nemotron-3.5-embed-1b",
+    "endpoint": "https://integrate.api.nvidia.com/v1/embeddings",
     "label": "Document embeddings",
     "modules": [2, 3, 5]
   },
   "reranking": {
-    "id": "nvidia/llama-nemotron-rerank-vl-1b-v2",
+    "id": "nvidia/nemotron-3.5-rerank-1b",
+    "endpoint": "https://ai.api.nvidia.com/v1/retrieval/nvidia/nemotron-3.5-rerank-1b/reranking",
     "label": "Search reranking",
     "modules": [2, 3, 5]
   }

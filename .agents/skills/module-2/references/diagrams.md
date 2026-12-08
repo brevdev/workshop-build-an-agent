@@ -23,9 +23,9 @@ plus retrieval-chain detail. Diagrams in `.devx/2-agentic-rag/img/`.
   via `create_retriever_tool`.
 
 ## What each node represents
-- *Embedding Model* = `NVIDIAEmbeddings` (`nemotron-3-embed-1b`): text → vector.
+- *Embedding Model* = `NVIDIAEmbeddings` (`nemotron-3.5-embed-1b`): text → vector.
 - *Vector DB Search* = FAISS similarity over the ingested chunks.
-- *Reranking Model* = `NVIDIARerank` (`llama-nemotron-rerank-vl-1b-v2`): reorders candidates by
+- *Reranking Model* = `NVIDIARerank` (`nemotron-3.5-rerank-1b`): reorders candidates by
   estimated relevance (evaluate whether the new ordering helps).
 - *LLM* = `ChatNVIDIA` (Nemotron 3.5 Super VL).
 

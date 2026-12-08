@@ -159,7 +159,7 @@ re-run Phase 1). Binaries: same python/curl set as `pypi_install` minus uv.
       - allow: { method: PATCH, path: /** }
       - allow: { method: PUT, path: /** }
       - allow: { method: DELETE, path: /** }
-  # ⚠️ NVIDIARerank for nvidia/llama-nemotron-rerank-1b-v2 (modules 2/3) posts
+  # ⚠️ NVIDIARerank for nvidia/nemotron-3.5-rerank-1b (modules 2/3) posts
   # to ai.api.nvidia.com/v1/retrieval/<model>/reranking — the
   # integrate.api.nvidia.com /v1/ranking rule does NOT cover it.
   nvidia_retrieval:

@@ -8,12 +8,18 @@ import time
 import unittest
 from unittest.mock import patch
 import urllib.error
+import warnings
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from dotenv import dotenv_values
 from workshop_support import get_model, load_secrets
 from workshop_support.secrets import save_secrets
-from workshop_support.health import check_endpoint, environment_checks, HealthState, local_service
+from workshop_support.health import check_endpoint, environment_checks, HealthState, local_service, MODEL_SETTINGS
+
+
+def shared_model_settings():
+    """Ignore local WORKSHOP_<ROLE>_MODEL overrides so a test checks models.json itself."""
+    return patch.dict(os.environ, {k: v for k, v in os.environ.items() if not k.startswith("WORKSHOP_")}, clear=True)
 
 
 class SharedSetupTests(unittest.TestCase):
@@ -96,6 +102,40 @@ class SharedSetupTests(unittest.TestCase):
         self.assertEqual(result["status"], "fail")
         self.assertNotIn("PRIVATE-PAYLOAD", json.dumps(result))
         self.assertNotIn("private-test-key", json.dumps(result))
+
+    def test_retrieval_clients_reach_the_configured_routes_quietly(self):
+        # Hosted retrieval models can be newer than the installed SDK, which then sends an
+        # unlisted reranker to the generic /v1/ranking path (HTTP 404) and warns on both.
+        from langchain_nvidia_ai_endpoints import NVIDIAEmbeddings, NVIDIARerank
+        with shared_model_settings(), warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            for role, client in (("embedding", NVIDIAEmbeddings), ("reranking", NVIDIARerank)):
+                endpoint = MODEL_SETTINGS[role]["endpoint"]
+                for _ in range(2):  # A re-run notebook cell asks again.
+                    url = client(model=get_model(role), api_key="private-test-key")._client.infer_url
+                self.assertEqual(url, endpoint)
+        noisy = [str(w.message) for w in caught if "unknown" in str(w.message) or "registered" in str(w.message)]
+        self.assertEqual(noisy, [])
+
+    def test_overridden_retrieval_model_keeps_the_sdk_routing(self):
+        with patch("langchain_nvidia_ai_endpoints.register_model") as register, \
+             patch.dict(os.environ, {"WORKSHOP_RERANKING_MODEL": "nvidia/another-reranker"}):
+            self.assertEqual(get_model("reranking"), "nvidia/another-reranker")
+        register.assert_not_called()
+
+    def test_health_checks_retrieval_on_the_routes_the_exercises_use(self):
+        urls = []
+
+        def provider(url, **_):
+            urls.append(url)
+            if url.endswith("/reranking"):
+                return {"rankings": [{"index": 0, "logit": 2.0}, {"index": 1, "logit": -2.0}]}
+            return {"data": [{"embedding": [0.1, -0.2]}]}
+
+        with shared_model_settings(), patch("workshop_support.health.request_json", side_effect=provider):
+            for role in ("embedding", "reranking"):
+                self.assertEqual(check_endpoint(role, "private-test-key")["status"], "pass")
+        self.assertEqual(urls, [MODEL_SETTINGS[role]["endpoint"] for role in ("embedding", "reranking")])
 
     def test_wrong_service_response_is_not_reported_as_stopped(self):
         with patch("workshop_support.health.request_json", return_value=[]):

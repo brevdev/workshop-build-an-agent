@@ -7,10 +7,12 @@ about NVIDIA vs not.
 - **Nemotron 3.5 Super VL (120B)** — `nvidia/nemotron-3.5-super-vl-120b-a12b`, via **`ChatNVIDIA`**
   (temp 0.6, max_tokens 4096). The agent's reasoning LLM.
 - **NVIDIA NeMo Retriever** — NVIDIA's retrieval-model family. Two are used:
-  - **Embeddings:** `nvidia/nemotron-3-embed-1b` (`NVIDIAEmbeddings`, `truncate="END"`).
-  - **Reranking:** `nvidia/llama-nemotron-rerank-vl-1b-v2` (`NVIDIARerank`).
-  These are the **current** ids; older `*embedqa*`/`*rerankqa*` endpoints are retired (HTTP
-  410). Resource: https://developer.nvidia.com/nemo-retriever, https://build.nvidia.com.
+  - **Embeddings:** `nvidia/nemotron-3.5-embed-1b` (`NVIDIAEmbeddings`, `truncate="END"`).
+  - **Reranking:** `nvidia/nemotron-3.5-rerank-1b` (`NVIDIARerank`), served from its own
+    route on `ai.api.nvidia.com`; `get_model("reranking")` registers it with the SDK.
+  These are the **current** ids (in `code/workshop_support/models.json`); earlier retrieval
+  endpoints are retired (HTTP 410). Resource: https://developer.nvidia.com/nemo-retriever,
+  https://build.nvidia.com.
 - **NIM (NVIDIA Inference Microservices)** — the hosted catalog (default) *and* the **local
   NIM container** in the optional migrate step (`nvcr.io/nim/nvidia/nemotron-3-nano`, served
   at `http://nemotron:8000`). Resource: https://docs.nvidia.com/nim.

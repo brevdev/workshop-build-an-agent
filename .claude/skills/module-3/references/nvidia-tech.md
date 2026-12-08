@@ -7,7 +7,7 @@ NVIDIA vs third-party for the evaluation module.
 - **NeMo Data Designer** — NVIDIA's synthetic-data-generation tool, used in
   `generate_*_eval_dataset.ipynb` to build evaluation datasets (the `data-designer` package).
   Resource: build.nvidia.com.
-- **NeMo Retriever embeddings** — `nvidia/nemotron-3-embed-1b` (`EMBEDDING_MODEL` in
+- **NeMo Retriever embeddings** — `nvidia/nemotron-3.5-embed-1b` (`EMBEDDING_MODEL` in
   the framework); RAGAS uses embeddings for Answer Relevancy.
 - **NeMo Gym** — NVIDIA's open-source library for evaluating and training agents in
   environments: a task dataset, an agent harness, and a verifier that scores each rollout

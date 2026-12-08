@@ -17,7 +17,7 @@ Documents must be turned into searchable vectors before query time:
 - **Chunk** — `RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=120)`
   splits docs into overlapping pieces. Overlap keeps context from being severed at a
   boundary. Sizes are tunable for production; these are sane defaults.
-- **Embed** — `NVIDIAEmbeddings(model="nvidia/nemotron-3-embed-1b",
+- **Embed** — `NVIDIAEmbeddings(model="nvidia/nemotron-3.5-embed-1b",
   truncate="END")` turns each chunk into a vector; semantically similar text lands
   close together. `truncate="END"` drops overflow past the model's context limit.
   (The API key is already configured via env — it isn't passed explicitly.)
@@ -27,7 +27,7 @@ Documents must be turned into searchable vectors before query time:
 ## Retrieval + reranking (`agentic_rag.md`)
 - **Similarity search:** `vectordb.as_retriever(search_type="similarity",
   search_kwargs={"k": 6})` returns the 6 nearest chunks to the query embedding.
-- **Reranking:** `NVIDIARerank(model="nvidia/llama-nemotron-rerank-vl-1b-v2")` reorders
+- **Reranking:** `NVIDIARerank(model="nvidia/nemotron-3.5-rerank-1b")` reorders
   those candidates by estimated relevance to the query — embeddings get you *close*,
   reranking aims to improve the order; evaluate it. Combined via
   `ContextualCompressionRetriever(base_retriever=kb_retriever, base_compressor=reranker)`.

@@ -73,7 +73,7 @@ retriever = vectordb.as_retriever(
     search_type="similarity",
     search_kwargs={
         "k": 6,  # Try different values: 3, 6, 10
-        "score_threshold": 0.7  # FAISS maximum distance; calibrate for the embedding/index metric
+        "score_threshold": 1.3  # FAISS maximum squared-L2 distance; calibrate for the embedding/index metric
     }
 )
 ```

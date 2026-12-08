@@ -44,7 +44,7 @@ MODULES = [
 # Hosts the exercises, downloads and installers reach, and what each is for.
 NETWORK_HOSTS = {
     "integrate.api.nvidia.com": "hosted models",
-    "ai.api.nvidia.com": "hosted retrieval models",
+    "ai.api.nvidia.com": "hosted reranking model",
     "api.tavily.com": "web search",
     "mcp.tavily.com": "remote MCP",
     "huggingface.co": "Module 4 model download",
@@ -261,7 +261,10 @@ def check_endpoint(role, key):
             valid = result.get("score") == 5 and isinstance(explanation, str) and bool(explanation.strip())
             detail = "Returned a structured rubric score."
         elif role == "embedding":
-            data = request_json(base + "/embeddings", key=key, timeout=30, data={
+            from langchain_nvidia_ai_endpoints import NVIDIAEmbeddings
+            # Use the SDK's route for the model, as the RAG exercises do.
+            url = NVIDIAEmbeddings(model=model, api_key=key)._client.infer_url
+            data = request_json(url, key=key, timeout=30, data={
                 "model": model, "input": ["Workshop health check"], "input_type": "query", "truncate": "END"})
             vector = data["data"][0]["embedding"]
             valid = bool(vector) and all(isinstance(v, (int, float)) and math.isfinite(v) for v in vector)

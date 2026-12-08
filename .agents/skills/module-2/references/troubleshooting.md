@@ -60,9 +60,12 @@ Identify *which* blank from the traceback line or tool result and **point them t
   `*embedqa*`/`*rerankqa*`, `llama-nemotron-*-1b-v2` and `nemotron-3-embed-1b` endpoints all
   return 410). The repo already uses the current ids — if a learner changed them, restore
   the constants.
-- **HTTP 404 from `…/v1/ranking`** → the reranker was built from a model id the SDK does
-  not list, so it fell back to the generic route. Build it from `RETRIEVER_RERANK_MODEL`:
-  `get_model("reranking")` registers the model's own route with the SDK.
+- **HTTP 404 from `…/v1/ranking`** → the SDK does not list the reranker's model id and no
+  route was registered for it, so it used the generic path. Causes: the reranker was built
+  from a literal id instead of `RETRIEVER_RERANK_MODEL` (only `get_model("reranking")`
+  registers the configured route); a `WORKSHOP_RERANKING_MODEL` override names an unlisted
+  model; or a kernel, `langgraph dev` server or Workshop Health tile started before the
+  repo was updated — restart it.
 - Embeddings error about input length → ensure `truncate="END"` is set (A2).
 
 ## MCP web search

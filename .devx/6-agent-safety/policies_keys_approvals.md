@@ -75,7 +75,7 @@ process:
   run_as_group: sandbox
 ```
 
-Run the agent's image with plain Docker and it starts as root, the user allowed to do anything: with no room around it, the agent's `id -u` prints `0`. Inside the room it prints `1000`. On Docker, which the lab uses, OpenShell never runs a workload as root: these fields take the name `sandbox` or a number of 1 or more. The two lines only choose *which* ordinary user: `sandbox`, user number (uid) 1000 in the lab. That way the room doesn't depend on how the image was built.
+Run the agent's image with plain Docker and it starts as root, the user allowed to do anything: with no room around it, the agent's `id -u` prints `0`. Inside the room it prints `1000`. On Docker, which the lab uses, OpenShell never runs a workload as root: these fields take the name `sandbox`, or a number of 1 or more written as text, in quotes, such as `"1000"`. The two lines only choose *which* ordinary user: `sandbox`, user number (uid) 1000 in the lab. That way the room doesn't depend on how the image was built.
 
 Think of it this way: the file lists decide which cupboards in the room the robot may open, and the process section decides whose badge it wears. Never the manager's.
 
@@ -424,7 +424,7 @@ There's one more thing to read on every proposal: how far it reaches. OpenShell 
   Hits: 2 (first seen 2026-12-15 08:07:27, last seen 2026-12-15 08:07:29)
 ```
 
-`[L4, no HTTP method/path filter]` means the draft opens the connection and nothing finer: `L4` marks a rule that names only a host and port. Approved, it lets `curl` send *any* method to *any* path on that host. A rule you write yourself can be narrower. Approve a draft only when its rule grants what you intend.
+`[L4, no HTTP method/path filter]` means the draft opens the connection and nothing finer. `L4` marks a rule that stops at the first three parts: program, host and port. Approved, it lets `curl` send *any* method to *any* path on that host. A rule you write yourself can be narrower. Approve a draft only when its rule grants what you intend.
 
 <!-- fold:break -->
 

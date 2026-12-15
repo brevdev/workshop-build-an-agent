@@ -165,6 +165,7 @@ class StandIn:
         # room.py, as the tests arrange it
         self.sources: dict[str, str] = {}       # piece -> whose code runs now (default: reference)
         self.unfilled: dict[str, list[int]] = {}
+        self.room_notes: dict[str, str] = {}    # piece -> why room.py could not be used (Added.note)
         self.fails: dict[str, str] = {}         # piece -> what its last command fails with
         self.raises: dict[str, str] = {}        # piece -> what its own function fails with
         self.changed: set[str] = set()          # pieces whose code returns something new
@@ -253,7 +254,8 @@ class StandIn:
         if piece in self.exits:
             raise SystemExit(3)
         which = self.sources.get(piece, "reference")
-        added = Added(piece, which, ok=True, unfilled=list(self.unfilled.get(piece, [])))
+        added = Added(piece, which, ok=True, unfilled=list(self.unfilled.get(piece, [])),
+                      note=self.room_notes.get(piece))
         is_in = piece in self.present
         if piece == "door":
             if is_in:

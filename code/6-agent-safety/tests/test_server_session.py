@@ -42,7 +42,7 @@ SANDBOX_KEYS = {
 }
 PIECE_KEYS = {
     "name", "status", "detail", "seconds", "rules", "endpoints", "providers", "files",
-    "which", "outcome", "unfilled", "error",
+    "which", "outcome", "unfilled", "note", "error",
 }
 
 

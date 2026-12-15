@@ -250,6 +250,20 @@ async def test_the_room_is_built_piece_by_piece(client, page):
     assert page.view.sandbox.pieces == ["sandbox", "inference"] and page.view.phase == "act2.run"
 
 
+async def test_a_piece_says_why_room_py_could_not_be_used_and_the_session_keeps_it(client, lab):
+    await room(client, "tools")
+    mistake = ("room.py has a mistake on line 172: closing parenthesis ')' does not match opening "
+               "parenthesis '{' on line 165")
+    lab.room_notes["tools"] = mistake
+    again = await client.post("/api/act2/piece", json={"piece": "tools"})
+    assert again.status_code == 200
+    assert (again.json()["outcome"], again.json()["which"], again.json()["note"]) == ("already", "reference", mistake)
+    assert (await client.get("/api/session")).json()["sandbox"]["piece"]["note"] == mistake
+    del lab.room_notes["tools"]
+    plain = await client.post("/api/act2/piece", json={"piece": "tools"})
+    assert "note" in plain.json() and plain.json()["note"] is None
+
+
 async def test_a_piece_the_room_does_not_have_is_refused_in_a_sentence(client):
     answer = await client.post("/api/act2/piece", json={"piece": "roof"})
     assert answer.status_code == 422

@@ -182,6 +182,11 @@ def _first_sentence(text: str) -> str:
     return line if end < 0 else line[:end + 1]
 
 
+def _note(added: Added) -> str | None:
+    """The lab's note on the code it used for a piece (Added.note), masked for the page."""
+    return shell.mask(added.note) if added.note else None
+
+
 def _place(proposal: dict) -> door.Place:
     return (proposal["host"].lower(), proposal["port"])
 
@@ -733,7 +738,7 @@ class Engine:
                 await self._not_tried(fresh)
             else:
                 self._set_sandbox(piece=PieceView(name=name, status="in", outcome="already",
-                                                  which=view.sandbox.whose.get(name)))
+                                                  which=view.sandbox.whose.get(name), note=_note(added)))
             raise OutOfOrder(added.error)
 
         seconds = round(time.monotonic() - began, 1)
@@ -758,7 +763,7 @@ class Engine:
             done = PieceView(
                 name=name, status="in", seconds=seconds, which=whose,
                 outcome="already" if added.already else "replaced" if added.replaced else "added",
-                unfilled=list(added.unfilled), files=self._files_of(added),
+                unfilled=list(added.unfilled), note=_note(added), files=self._files_of(added),
                 endpoints=content.piece_endpoints(found.texts).get(name, []),
             )
             await self._apply(found, extra={"piece": done, "step": ""} | ({"seal_seconds": seconds} if fresh else {}))
@@ -772,8 +777,8 @@ class Engine:
 
         error = added.error or "It failed without saying why."
         failed = PieceView(name=name, status="failed", detail=_first_sentence(error), seconds=seconds,
-                           which=whose, unfilled=list(added.unfilled), files=self._files_of(added),
-                           error=error)
+                           which=whose, unfilled=list(added.unfilled), note=_note(added),
+                           files=self._files_of(added), error=error)
         if "sandbox" in found.present:
             # The pieces that were in are still in: read back, not assumed.
             await self._apply(found, extra={"piece": failed, "step": ""})

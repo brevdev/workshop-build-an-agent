@@ -119,6 +119,10 @@ class PieceView(BaseModel):
     outcome: Literal["added", "replaced", "already"] | None = None
     # The lines of room.py that still hold a blank for this piece (the reference was used).
     unfilled: list[int] = []
+    # The lab's note on the code it used, as `python -m lab add` prints it after "Note:": why
+    # room.py could not be used (the reference was), or why a sandbox the reference built stays.
+    # Masked. None when there is nothing to note.
+    note: str | None = None
     # Why it failed, in OpenShell's own words when it gave any.
     error: str | None = None
 

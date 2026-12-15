@@ -7,7 +7,7 @@ import asyncio
 import pytest
 from standin import Page, StandIn, a_proposal, in_order, settle
 
-from lab import pieces, proposals, settings
+from lab import pieces, proposals, settings, shell
 from lab.server import behind, content
 from lab.server.engine import Busy, Gone, OutOfOrder, PieceFailed, approved_places
 from lab.server.views import PieceView
@@ -274,6 +274,64 @@ async def test_the_blanks_that_are_left_are_named_with_the_piece(page, lab):
     piece = await page.engine.add_piece("inference")
     assert (piece.which, piece.unfilled) == ("reference", [117, 123])
     assert "room.py still has blanks on lines 117, 123." in page.view.artifacts["inference"]
+
+
+# Why room.py could not be used, as the lab says it (lab/exercises.py), when it is not used and
+# the reference is: it comes with the piece, whatever adding it did.
+MISTAKE = ("room.py has a mistake on line 172: closing parenthesis ')' does not match opening "
+           "parenthesis '{' on line 165")
+
+
+async def test_a_piece_that_was_in_says_why_room_py_could_not_be_used_when_it_is_added_again(page, lab):
+    await built(page, "tools")
+    lab.room_notes["tools"] = MISTAKE
+    piece = await page.engine.add_piece("tools")
+    assert (piece.status, piece.outcome, piece.which, piece.note) == ("in", "already", "reference", MISTAKE)
+    assert page.view.sandbox.piece.note == MISTAKE, "the session keeps it for a page that loads again"
+
+
+async def test_a_piece_the_reference_put_in_says_why_room_py_could_not_be_used(page, lab):
+    await built(page)
+    lab.room_notes["model"] = MISTAKE
+    piece = await page.engine.add_piece("inference")
+    assert (piece.status, piece.outcome, piece.which, piece.note) == ("in", "added", "reference", MISTAKE)
+
+
+async def test_a_piece_that_failed_says_why_room_py_could_not_be_used(page, lab):
+    await built(page, "inference")
+    lab.room_notes["tools"] = MISTAKE
+    lab.fails["tools"] = "Error: policy is not valid: unknown field 'endpoint'."
+    with pytest.raises(PieceFailed):
+        await page.engine.add_piece("tools")
+    piece = page.view.sandbox.piece
+    assert (piece.name, piece.status, piece.note) == ("tools", "failed", MISTAKE)
+
+
+async def test_a_sandbox_left_as_it_was_for_a_changed_exercise_1_keeps_the_note_too(page, lab):
+    await built(page)
+    lab.sources["sandbox"] = "yours"
+    lab.changed.add("sandbox")
+    lab.room_notes["sandbox"] = MISTAKE
+    with pytest.raises(OutOfOrder, match="fixed when it starts"):
+        await page.engine.seal()
+    piece = page.view.sandbox.piece
+    assert (piece.name, piece.status, piece.outcome, piece.note) == ("sandbox", "in", "already", MISTAKE)
+
+
+async def test_a_piece_built_from_room_py_as_it_is_has_no_note(page, lab):
+    await built(page)
+    lab.sources["model"] = "yours"
+    piece = await page.engine.add_piece("inference")
+    assert (piece.which, piece.note) == ("yours", None)
+
+
+async def test_a_note_reaches_the_page_with_keys_masked(page, lab, monkeypatch):
+    secret = "nvapi-0123456789abcdefSECRET"
+    monkeypatch.setattr(shell, "_secrets", {*shell._secrets, secret})
+    await built(page)
+    lab.room_notes["model"] = f"room.py stopped with KeyError: '{secret}'"
+    piece = await page.engine.add_piece("inference")
+    assert piece.note == f"room.py stopped with KeyError: '{shell.MASK}'"
 
 
 async def test_the_learners_commands_are_the_learners_and_the_labs_are_the_labs(page, lab):

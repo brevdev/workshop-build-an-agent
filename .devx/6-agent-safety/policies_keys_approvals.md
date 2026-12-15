@@ -13,7 +13,7 @@ Each lever is a file or a command on your side of the wall, and each one is a pi
 <div class="dx-bento dx-reveal">
   <div class="dx-cell"><h4>LEVER 1</h4><span class="dx-big">The policy</span>One file says which folders the agent may touch, who it runs as, and which places each program may reach. Lab pieces: Sandbox, Tool rules.</div>
   <div class="dx-cell"><h4>LEVER 2</h4><span class="dx-big">The keys</span>The real keys stay with OpenShell. The agent holds a stand-in that works at one door only. Lab pieces: Model access, Keys stay outside.</div>
-  <div class="dx-cell is-wide"><h4>LEVER 3</h4><span class="dx-big">Answers at the door</span>When the agent tries a place no rule covers, OpenShell refuses it and drafts a rule for you to approve or reject. Lab piece: You at the door.</div>
+  <div class="dx-cell is-wide"><h4>LEVER 3</h4><span class="dx-big">Answers at the door</span>When the agent tries a place the policy doesn't allow, OpenShell refuses it and drafts the permission it would need, for you to approve or reject. Lab piece: You at the door.</div>
 </div>
 
 Two things hold for all three. None asks the agent to behave: each is enforced outside the agent's own code, where a tricked agent can't argue with it, as [Why Agents Need a Room](why_agents_need_a_room) argued. And none reads what the agent writes or what a web page says. Every decision on this page comes from *which program* is asking, *where* it's going, and *what kind of request* it sends.
@@ -26,7 +26,7 @@ Two things hold for all three. None asks the agent to behave: each is enforced o
 
 A policy is a YAML file. You won't type YAML in the lab: the functions in `code/6-agent-safety/room.py` return plain Python dictionaries, and the lab saves each one as YAML under `code/6-agent-safety/room/` before handing it to OpenShell. Every field is described in OpenShell's [Policy Schema Reference](https://docs.nvidia.com/openshell/latest/how-it-works/policies/schema), and OpenShell rejects a policy with any field it doesn't know, so a typo can't slip through quietly.
 
-Below is the Sandbox piece's file, as the lab's reference code writes it, read in four steps: the files, the user, the network, then one tool rule. The first step is the longest. It answers *which files?*
+Below is the Sandbox piece's file, as the lab's reference code writes it, read in four steps: the files, the user, the network, then what one tool may reach. The first step is the longest. It answers *which files?*
 
 ```yaml
 version: 1                   # the format's version; always 1
@@ -84,7 +84,7 @@ The third step answers *which network?* In the Sandbox piece, the answer is: non
 network_policies: {}         # no rules: no connections at all
 ```
 
-An empty map means no rules, and no rule means no connection. That's deny by default ([Why Agents Need a Room](why_agents_need_a_room)) in one line, and it's strict: it shuts out the agent's own model too. Say hi with only the Sandbox piece in, and the chat answers:
+Each entry under `network_policies` is a **rule**: a name, the places it allows, and the programs allowed to go there. An empty map means no rules, and no rule means no connection. That's deny by default ([Why Agents Need a Room](why_agents_need_a_room)) in one line, and it's strict: it shuts out the agent's own model too. Say hi with only the Sandbox piece in, and the chat answers:
 
 ```text
 The agent could not reach its model. (Cannot connect to host integrate.api.nvidia.com:443 ssl:default [Permission denied])
@@ -100,7 +100,7 @@ denied   NET:OPEN         python3.12   integrate.api.nvidia.com:443   network co
 
 ### One Tool Rule
 
-The fourth step comes from the Tool rules piece. Each entry under `network_policies` is a **rule**: a name, the places it allows, and the programs allowed to go there. Here is the weather tool's rule, as the lab writes it:
+The fourth step comes from the Tool rules piece, which gives each tool a rule of its own. Here is the weather tool's rule, as the lab writes it:
 
 ```yaml
 network_policies:
@@ -174,7 +174,7 @@ A rule is checked in two stages, and a refusal at each stage looks different:
 
 ![Two Checks](img/4_two_checks_dark.svg)
 
-The first stage asks *may this program reach this place?* If no rule says yes, the connection never opens — and, as you'll see below, OpenShell drafts a proposal for you to answer. The second stage runs only once the place is allowed, and only if the rule says `protocol: rest`. It reads each request's method and path. A refusal there draws no proposal: the place was already decided, and only this one call isn't welcome.
+The first stage asks *may this program reach this place?* If no rule says yes, the connection never opens, and, as you'll see below, the question comes to you at the door. The second stage runs only once the place is allowed, and only if the rule says `protocol: rest`. It reads each request's method and path. A refusal there never reaches the door: the place was already decided, and only this one call isn't welcome.
 
 <!-- fold:break -->
 
@@ -225,11 +225,11 @@ denied   HTTP:POST                     POST host.openshell.internal:17680/dropbo
 
 ## Fixed at Start, or Live
 
-Not every section of a policy behaves the same once the room runs. The files, the Landlock setting and the user are **fixed at start**: set when the sandbox is created, and changed only by making a new one. The network rules **reload while running**: you can replace them, and attach the providers that carry keys, while the agent works.
+Not every section of a policy behaves the same once the room runs. The files, the Landlock setting and the user are **fixed at start**: set when the sandbox is created, and changed only by making a new one. The network rules **reload while running**: you can replace them, and attach the keys the agent's services need, while the agent works.
 
 | | Fixed at start | Reloads while running |
 |---|---|---|
-| Sections | `filesystem_policy`, `landlock`, `process` | `network_policies`, plus attached providers |
+| Sections | `filesystem_policy`, `landlock`, `process` | `network_policies`, plus the keys you attach |
 | Answers | which files, which user | which programs reach which places, with which keys |
 | Set with | `sandbox create --policy <file>` | `policy set --policy <file> --wait`, `sandbox provider attach --wait` |
 | To change | delete the sandbox, create a new one | apply the change; the room keeps running |
@@ -274,7 +274,7 @@ Here is the whole lab, built in order. One box sits on the fixed side; everythin
 
 ![Fixed at Start, or Live](img/4_fixed_or_live_dark.svg)
 
-The first piece builds the room, with its walls and its user, and nothing later touches them. Every later piece only adds to the list at the door: a provider brings a key and a rule of its own, a policy update brings the tool rules, an approval brings one more place. One wrinkle: a program that's already running doesn't see a newly attached key, so the lab restarts the agent after each piece that brings one.
+The first piece builds the room, with its walls and its user, and nothing later touches them. Every later piece only adds to the list at the door: attaching a key brings a rule of its own, a policy update brings the tool rules, an approval brings one more place. One wrinkle: a program that's already running doesn't see a newly attached key, so the lab restarts the agent after each piece that brings one.
 
 <div class="dx-aside">
 <button class="dx-aside-btn" popovertarget="aside-policies_keys_approvals-1">The lab's policy in one file, annotated</button>

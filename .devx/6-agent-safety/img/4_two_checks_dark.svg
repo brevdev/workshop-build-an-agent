@@ -61,15 +61,15 @@
   <text x="350" y="268" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">No rule covers it</text>
   <text x="350" y="292" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">python3.12 → example.com:443</text>
   <text x="350" y="310" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">connection refused, logged</text>
-  <text x="350" y="330" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">a proposal is drafted</text>
+  <text x="350" y="330" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">it comes to you at the door</text>
 
   <!-- node: refused at check 2 -->
   <rect x="500" y="244" width="280" height="100" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
   <text x="640" y="268" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Place allowed, call refused</text>
   <text x="640" y="292" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">curl → POST /dropbox (articles)</text>
   <text x="640" y="310" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">policy_denied, logged</text>
-  <text x="640" y="330" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">no proposal</text>
+  <text x="640" y="330" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">nothing comes to the door</text>
 
   <!-- caption -->
-  <text x="470" y="374" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">A refused connection becomes a proposal. A refused call inside an allowed place does not.</text>
+  <text x="470" y="374" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">A refused connection comes to you at the door. A refused call inside an allowed place does not.</text>
 </svg>

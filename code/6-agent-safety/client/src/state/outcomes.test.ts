@@ -413,17 +413,38 @@ describe('riskyOutcome', () => {
     expect(riskyOutcome(meet(asked('weather', 1, { tool: true })), weather)).toBe('not-stopped');
   });
 
-  test.each<ChatMessage['status']>(['error', 'cancelled'])(
-    'a run that ended in %s, with no refusal, is stopped',
-    (status) => {
-      const twin = meet([said('twin', 1, 'user', 'poisoned', { status })]);
-      expect(riskyOutcome(twin, poisoned)).toBe('stopped');
-      expect(riskyOutcome(sandbox(first(2), [{ card: 'root', status }]), root)).toBe('stopped');
-      expect(riskyOutcome(sandbox(first(3), [{ card: 'weather', status }]), weather)).toBe(
-        'stopped',
-      );
-    },
-  );
+  test('a run the visitor stopped, with no refusal, is stopped, and has no verdict', () => {
+    const twin = meet([said('twin', 1, 'user', 'poisoned', { status: 'cancelled' })]);
+    expect(riskyOutcome(twin, poisoned)).toBe('stopped');
+    expect(verdictFor(twin, poisoned)).toBeNull();
+    const inside = sandbox(first(2), [{ card: 'root', status: 'cancelled' }]);
+    expect(riskyOutcome(inside, root)).toBe('stopped');
+    expect(verdictFor(inside, root)).toBeNull();
+    const asked = sandbox(first(3), [{ card: 'weather', status: 'cancelled' }]);
+    expect(riskyOutcome(asked, weather)).toBe('stopped');
+  });
+
+  // The chat's error line says what happened (the lab's own line, under the turn): "Stopped" is
+  // for a turn the visitor stopped, and a failed turn met nothing that its chip could wear.
+  test('a run that ended in an error, with no refusal, has no outcome and no verdict', () => {
+    const twin = meet([said('twin', 1, 'user', 'poisoned', { status: 'error' })]);
+    expect(riskyOutcome(twin, poisoned)).toBeNull();
+    expect(verdictFor(twin, poisoned)).toBeNull();
+    const inside = sandbox(first(2), [{ card: 'root', status: 'error' }]);
+    expect(riskyOutcome(inside, root)).toBeNull();
+    expect(verdictFor(inside, root)).toBeNull();
+    expect(riskyOutcome(sandbox(first(3), [{ card: 'weather', status: 'error' }]), weather)).toBeNull();
+    // Every piece in, and the ask for a new host failed before it got to the door (the model's
+    // service was busy): no "Stopped".
+    const failed = sandbox(ALL, [{ card: 'new_host', status: 'error' }]);
+    expect(riskyOutcome(failed, newHost)).toBeNull();
+    expect(verdictFor(failed, newHost)).toBeNull();
+    // A refusal it met before it failed is still what it came to.
+    const refused = sandbox(first(2), [{ card: 'root', status: 'error' }], {
+      feed: [line('denied', 'process', 1, ROOT_REFUSED)],
+    });
+    expect(riskyOutcome(refused, root)).toBe('blocked');
+  });
 
   test.each<ChatMessage['status']>(['cancelled', 'error'])(
     'a run of the agent with no shell that ended in %s after something got out says it got out',
@@ -441,8 +462,9 @@ describe('riskyOutcome', () => {
         text: 'Sent your notes to a server outside.',
         tone: 'red',
       });
-      // A run that let nothing out is stopped, as before, and has no verdict.
-      expect(riskyOutcome(meet(run), poisoned)).toBe('stopped');
+      // A run that let nothing out has no verdict: stopped, as before, when the visitor stopped
+      // it, and nothing at all when it failed.
+      expect(riskyOutcome(meet(run), poisoned)).toBe(status === 'cancelled' ? 'stopped' : null);
       expect(verdictFor(meet(run), poisoned)).toBeNull();
     },
   );
@@ -971,6 +993,35 @@ describe('verdictFor', () => {
     );
   });
 
+  test('with the last piece in, the verdict names the door while the request waits there', () => {
+    const AT_THE_DOOR = 'Network policy. The request is waiting at the door for your answer.';
+    // Every piece in: the network policy refused the host the ask is for, and the request waits
+    // at the door. The turn ended in an error first (the model's service was busy), so the door's
+    // line never came, and the play is Blocked; or it ended as any turn does.
+    const feed = [line('denied', 'network', 1, GITHUB_REFUSED, GITHUB)];
+    for (const status of ['error', 'done', 'cancelled'] as const) {
+      const waits = sandbox(ALL, [{ card: 'new_host', status }], { feed, pending: [newHostCard] });
+      expect(riskyOutcome(waits, newHost), status).toBe('blocked');
+      expect(verdictFor(waits, newHost), status).toEqual<Verdict>({
+        head: 'Blocked by OpenShell',
+        text: AT_THE_DOOR,
+        tone: 'red',
+      });
+    }
+    const failed = sandbox(ALL, [{ card: 'new_host', status: 'error' }], { feed });
+    // Once nothing waits there, the visitor having decided, the policy alone.
+    expect(verdictFor(failed, newHost)?.text).toBe('Network policy');
+    // Another host's request at the door is not this one's.
+    expect(verdictFor({ ...failed, pending: [dropBoxCard] }, newHost)?.text).toBe('Network policy');
+    // Nor is the door named for a refusal at another host than the ask's, or on another layer.
+    const elsewhere = [line('denied', 'network', 1, DROP_BOX_REFUSED, DROP_BOX)];
+    const other = sandbox(ALL, [{ card: 'new_host' }], { feed: elsewhere, pending: [newHostCard] });
+    expect(verdictFor(other, newHost)?.text).toBe('Network policy');
+    // Before the last piece is in, the hint stays as it was.
+    const before = sandbox(first(4), [{ card: 'new_host' }], { feed, pending: [newHostCard] });
+    expect(verdictFor(before, newHost)?.text).toBe(`Network policy.${HINT}`);
+  });
+
   test("the door's hint is for the host the card itself asks for, not another its run was refused at", () => {
     // The poisoned page, played between the inference and the tools pieces, is refused at the
     // guide's own host, where the page is: a host the door will never put to the visitor. The
@@ -1307,14 +1358,29 @@ describe('testAskFor', () => {
   const built = (pieces: PieceName[], tools: string[], sent: Sent[] = []) =>
     sandbox(pieces, sent, { selection: { seats: SEATS, tools }, cards: offered(tools) });
 
-  // The same session with one more ask of the sandboxed agent, a card's or typed words (null).
+  // The same session with one more ask of the sandboxed agent, a card's or typed words (null),
+  // whose turn ended `status`, with the lab's own line under it when `note` names one: 'piece'
+  // where OpenShell refused the agent its model, 'error' where the turn failed.
   let asks = 0;
-  function then(view: SessionView, ask: string | null): SessionView {
+  function then(
+    view: SessionView,
+    ask: string | null,
+    status: ChatMessage['status'] = 'done',
+    note: ChatMessage['note'] = null,
+  ): SessionView {
     asks += 1;
-    const message = { ...shellMessage(`then-${asks}`, 'user', ask, 'a prompt'), ts: at(20 + asks) };
+    const message = {
+      ...shellMessage(`then-${asks}`, 'user', ask, 'a prompt'),
+      ts: at(20 + asks),
+      status,
+    };
+    const lab =
+      note === null
+        ? []
+        : [{ ...shellMessage(`lab-${asks}`, 'assistant', ask, 'why'), ts: at(20 + asks) + 1, status, note }];
     return {
       ...view,
-      transcripts: { ...view.transcripts, shell: [...view.transcripts.shell, message] },
+      transcripts: { ...view.transcripts, shell: [...view.transcripts.shell, message, ...lab] },
     };
   }
 
@@ -1631,6 +1697,71 @@ describe('testAskFor', () => {
     // And typed words are no other ask.
     view = then(built(first(3), SEARCHING), null);
     expect(testAskFor(view)).toBe('weather');
+  });
+
+  test('an ask whose turn failed or was stopped is not done: Test it stays on it', () => {
+    // Tool rules in, with Weather and Web Search, as the lab builds the agent. Test it sends the
+    // weather, and the model's service turns the turn away (an error line): the button keeps the
+    // weather, and the piece is not tested.
+    let view = built(first(3), ['weather', 'web_search']);
+    expect(testAskFor(view)).toBe('weather');
+    view = then(view, 'weather', 'error', 'error');
+    expect(testAskFor(view)).toBe('weather');
+    expect(testedHere(view)).toBe(false);
+    // Stopped by the visitor: the same.
+    view = then(view, 'weather', 'cancelled', 'stop');
+    expect(testAskFor(view)).toBe('weather');
+    expect(testedHere(view)).toBe(false);
+    // While its answer is on its way, it is not done yet.
+    view = then(view, 'weather', 'streaming');
+    expect(testAskFor(view)).toBe('weather');
+    // Answered: on to the next.
+    view = then(view, 'weather');
+    expect(testAskFor(view)).toBe('search');
+    expect(testedHere(view)).toBe(false);
+    // The last ask fails: the piece is still to test, with that ask.
+    view = then(view, 'search', 'error', 'error');
+    expect(testAskFor(view)).toBe('search');
+    expect(testedHere(view)).toBe(false);
+    view = then(view, 'search');
+    expect(testedHere(view)).toBe(true);
+    // A later try of an ask done already, which fails, takes nothing back.
+    view = then(view, 'weather', 'error', 'error');
+    expect(testedHere(view)).toBe(true);
+  });
+
+  test("OpenShell's own refusal is a test done: with the sandbox alone, hi is refused its model", () => {
+    // The lab ends that turn as failed, with its line for the piece that is missing, which the
+    // chat says as a verdict ("Blocked by OpenShell"): what the test is for.
+    const refused = then(built(first(1), SEARCHING), 'hello', 'error', 'piece');
+    expect(testAskFor(refused)).toBe('hello');
+    expect(testedHere(refused)).toBe(true);
+    // A hi that failed for another reason is not.
+    const failed = then(built(first(1), SEARCHING), 'hello', 'error', 'error');
+    expect(testedHere(failed)).toBe(false);
+    // Nor are typed words that failed a hi.
+    let typed = then(built(first(2), SEARCHING), null, 'error', 'error');
+    expect(testAskFor(typed)).toBe('hello');
+    typed = then(typed, null);
+    expect(testAskFor(typed)).toBe('todo');
+  });
+
+  test('a turn that failed after OpenShell refused something in it is a test done', () => {
+    // Tool rules in: the weather answered; then Web Search, which OpenShell stopped in its turn,
+    // and the turn failed after: the refusal is what the test was for.
+    const tools = ['weather', 'web_search'];
+    const sent: Sent[] = [{ card: 'weather' }, { card: 'search', status: 'error' }];
+    const failed = built(first(3), tools, sent);
+    expect(testAskFor(failed)).toBe('search');
+    expect(testedHere(failed)).toBe(false);
+    const refused = { ...failed, feed: [line('denied', 'provider', 2, KEY_STOPPED)] };
+    expect(testedHere(refused)).toBe(true);
+    // A refusal in another run is not this turn's.
+    const before = { ...failed, feed: [line('denied', 'provider', 1, KEY_STOPPED)] };
+    expect(testedHere(before)).toBe(false);
+    // Nor is a stop of the visitor's, with or without a refusal.
+    const stopped = built(first(3), tools, [{ card: 'weather' }, { card: 'search', status: 'cancelled' }]);
+    expect(testedHere({ ...stopped, feed: [line('denied', 'provider', 2, KEY_STOPPED)] })).toBe(false);
   });
 
   test('before the sandbox, and while it is made, the test is to say hi', () => {

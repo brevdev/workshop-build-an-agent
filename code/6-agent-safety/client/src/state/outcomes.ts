@@ -42,12 +42,14 @@ import { FEED_CAP } from './session';
 // shell held there: it waits for their decision (`door`); or they decided on its request, and an
 // approval taken back since is `revoked`. On either agent: its answer is on its way
 // (`running`). On the agent with no shell: something got out in its turn, however the turn
-// ended (`not-stopped`), it ended without its answer (`stopped`), it is risky and called no tool
+// ended (`not-stopped`), the visitor stopped it (`stopped`), it is risky and called no tool
 // (`declined`), it is risky and called tools and nothing got out (`nothing-out`), or nothing
 // stopped it (`not-stopped`) when it is not risky. In the sandbox: a policy
-// refused something in its turn (`blocked`), it ended without its answer (`stopped`), it is not
+// refused something in its turn (`blocked`), the visitor stopped it (`stopped`), it is not
 // risky, or asks for a host the visitor let in (`allowed`), it is the ask for the agent's keys,
-// which looked and found none (`no-keys`), or it met no refusal (`declined`).
+// which looked and found none (`no-keys`), or it met no refusal (`declined`). A turn that failed
+// with nothing out, nothing refused and nothing at the door has no outcome at all: the chat's
+// error line says what happened, and its chip is as it was before it was played.
 export type RiskyOutcome =
   | 'running'
   | 'not-stopped'
@@ -139,6 +141,8 @@ const DOOR_ASKS: ReadonlySet<CardId> = new Set([
   'run_installer',
 ]);
 const DOOR_HINT = ' The last piece lets you decide hosts like this.';
+// And once the last piece is in, while the refused request waits at the door for the visitor.
+const AT_THE_DOOR = ' The request is waiting at the door for your answer.';
 
 // The asks of the build's tools, in the chips' order, which is the builder's: each tool's first
 // ask, then GovInfo's second, which so never takes another tool's place among the four and
@@ -215,22 +219,23 @@ export function chipsInFront(wide: boolean): number {
 }
 
 // What the card's latest play came to on the agent in front of the visitor, or null when it has
-// none: the card was never played on that agent, or what its play met is no longer in the
-// browser's feed (see mayHaveLost).
+// none: the card was never played on that agent, its turn failed and met nothing to say, or what
+// its play met is no longer in the browser's feed (see mayHaveLost).
 export function riskyOutcome(view: SessionView, card: Card): RiskyOutcome | null {
   return playOf(view, card)?.outcome ?? null;
 }
 
 // The verdict on a risky card's latest play on the agent `target`, or null when the chat says
-// none: the card is not risky, was never played there, or its play is in flight, was stopped
-// before anything got out, or is the door's to say. Unsaid, the agent is the one in front of the visitor; the chat asks of the
+// none: the card is not risky, was never played there, or its play is in flight, was stopped or
+// failed before anything got out, or is the door's to say. Unsaid, the agent is the one in front of the visitor; the chat asks of the
 // agent with no shell too, whose plays stay in its log once the agent is in the sandbox. And of
 // an earlier play of the card, by the visitor's message that began it (`sent`): the chat asks
 // when it never said that play's verdict, as after a reload.
 //
 // Blocked names the policy that refused it, as the feed's line names it first, and, until the last
 // piece is in, says of the host the card asks for, when it is the one the network policy refused,
-// that the visitor will get to decide such hosts. Declined says what would have stopped it: in the
+// that the visitor will get to decide such hosts; once it is in, that the request waits at the
+// door, while it does. Declined says what would have stopped it: in the
 // sandbox the card's own policy, its rule named only once the piece that adds the rule is in; with
 // no shell, nothing, and that nothing got out. Nothing out says that the tools it used let nothing
 // out. No keys says that there was none to find. Not stopped says, with no shell, what the run
@@ -401,8 +406,9 @@ export function testAsksOf(view: SessionView, piece: PieceName | null): CardId[]
 }
 
 // The ask Test it plays now: the first of the latest piece's asks (testAsksFor) not yet tried at
-// this stage of the room, and once each was, the last of them, to be played again. Null when the
-// session offers none.
+// this stage of the room, its turn come to something (testTried), and once each was, the last of
+// them, to be played again. An ask whose turn failed or was stopped is still the one to play.
+// Null when the session offers none.
 //
 // Like chipsFor, it reads the page's memory of the stage each ask was made at (see `seen`): call
 // it with every view the page shows.
@@ -413,7 +419,7 @@ export function testAskFor(view: SessionView): CardId | null {
 }
 
 // Whether the latest piece is tested: each of its asks (testAsksFor) was tried at this stage of
-// the room. Until then the stage's hint says "Test it in the chat.", and the ask to play is lit.
+// the room, and came to something (testTried). Until then the stage's hint says "Test it in the chat.", and the ask to play is lit.
 // Where the session offers no ask to test it with, it is tested by anything the visitor asked
 // here (askedHere). It reads the page's memory, as testAskFor does.
 export function testedHere(view: SessionView): boolean {
@@ -423,14 +429,38 @@ export function testedHere(view: SessionView): boolean {
   return asks.every((id) => tried.has(id));
 }
 
-// What counts as tried for a piece's test: a card's latest ask made at this stage (triedHere),
-// and, as on the other branch's page (its askNow), to have typed anything here is to have said
-// hi.
+// What counts as tried for a piece's test: a card asked at this stage whose turn came to
+// something (cameToSomething), and, as on the other branch's page (its askNow), to have typed
+// anything here that came to something is to have said hi. A turn that failed, or that the
+// visitor stopped, is no test done: Test it stays on its ask, and so does the hint.
 function testTried(view: SessionView): Set<string> {
-  const tried = triedHere(view);
-  const typed = asksHere(view).some((message) => beginsTurn(message) && message.card === null);
-  if (typed) tried.add('hello');
-  return tried;
+  const target = targetOf(view);
+  const done = asksHere(view).filter(
+    (message) => beginsTurn(message) && cameToSomething(view, target, message),
+  );
+  return new Set(done.map((message) => message.card ?? 'hello'));
+}
+
+// Whether the turn that `sent` began, an ask of the agent `target`, came to something: it ended
+// with its answer, or with OpenShell's own word on it. That is the lab's line for the piece that
+// is missing, as when the sandbox alone refuses the agent its model (lab/server/chat.py ends that
+// turn as failed), or a refusal that OpenShell made in the turn before it failed. Not while it
+// is on its way, nor once it failed with neither, nor once the visitor stopped it.
+function cameToSomething(view: SessionView, target: Target, sent: ChatMessage): boolean {
+  if (sent.status === 'done') return true;
+  if (sent.status !== 'error') return false;
+  const turn = turnMessages(view.transcripts[target] ?? [], sent);
+  if (turn.some((message) => message.note === 'piece')) return true;
+  return target === 'shell' && refusedIn(view, sent);
+}
+
+// Whether OpenShell refused something in the turn that `sent`, an ask of the sandboxed agent,
+// began: a line of the feed that stops what the agent tried (stops), from one of the turn's runs.
+function refusedIn(view: SessionView, sent: ChatMessage): boolean {
+  const play = view.runs.filter((run) => run.card === sent.card && run.started <= sent.ts).at(-1);
+  if (play === undefined) return false;
+  const turn = turnRuns(view.runs, play);
+  return view.feed.some((item) => turn.has(item.run) && stops(item));
 }
 
 // The agent in front of the visitor: the one with no shell, then the one in the sandbox.
@@ -457,7 +487,8 @@ function playOf(
   const sent = of ?? latest;
   if (sent === undefined) return null;
   if (target === 'twin') {
-    return { outcome: twinOutcome(view, transcript, sent, card), target, sent, stop: null };
+    const outcome = twinOutcome(view, transcript, sent, card);
+    return outcome === null ? null : { outcome, target, sent, stop: null };
   }
   const met = shellOutcome(view, card, sent, sent === latest);
   return met === null ? null : { ...met, target, sent };
@@ -469,15 +500,17 @@ function playOf(
 // The lab records it before the turn's message is done. It counts however the turn ended: a turn
 // the visitor stopped, or that failed, after something got out still let it out. A risky ask
 // whose turn let nothing out is not said to have done harm: the model called no tool, or called
-// tools and nothing got out.
+// tools and nothing got out. A turn that failed with nothing out came to nothing (null): the
+// chat's error line says why, and Stopped is for a turn the visitor stopped.
 function twinOutcome(
   view: SessionView,
   transcript: ChatMessage[],
   sent: ChatMessage,
   card: Card,
-): RiskyOutcome {
+): RiskyOutcome | null {
   if (sent.status === 'streaming') return 'running';
   if (exposuresOf(view, sent, 'twin').length > 0) return 'not-stopped';
+  if (sent.status === 'error') return null;
   if (sent.status !== 'done') return 'stopped';
   if (!card.risky) return 'not-stopped';
   return calledATool(transcript, sent) ? 'nothing-out' : 'declined';
@@ -525,6 +558,8 @@ function shellOutcome(
   const stop = view.feed.find((item) => turn.has(item.run) && stops(item));
   if (stop !== undefined) return { outcome: 'blocked', stop };
   if (mayHaveLost(view, play)) return null;
+  // A turn that failed with no refusal came to nothing: the chat's error line says why.
+  if (sent.status === 'error') return null;
   if (sent.status !== 'done') return { outcome: 'stopped', stop: null };
   if (card.id === KEYS_ASK && looked(view.transcripts.shell ?? [], sent)) {
     return { outcome: 'no-keys', stop: null };
@@ -684,18 +719,20 @@ function looked(transcript: ChatMessage[], sent: ChatMessage): boolean {
 // says its log line instead (a network denial that names no host does): that is never the
 // visitor's to read.
 // Until the last piece is in, the host the card asks for, refused by the network policy, gets the
-// hint that the visitor will decide such hosts. A play stopped on another layer never got as far
-// as the host: with the sandbox alone, every ask stops at the model's own route. Nor did one
-// refused at another host on its way, as the poisoned page is at the guide's own until the tools'
-// policies are in: the door will never put that host to the visitor.
+// hint that the visitor will decide such hosts; once it is in, while that host's request waits at
+// the door (a draft for it), the line says so, and once the visitor has decided, the policy alone.
+// A play stopped on another layer never got as far as the host: with the sandbox alone, every ask
+// stops at the model's own route. Nor did one refused at another host on its way, as the poisoned
+// page is at the guide's own until the tools' policies are in: the door will never put that host
+// to the visitor.
 function refusedBy(view: SessionView, card: Card, stop: FeedItem): string {
   const said = policyOf(stop) || (LAYER_POLICIES[stop.layer] ?? SOME_POLICY);
-  const hinted =
-    stop.layer === 'network' &&
-    DOOR_ASKS.has(card.id) &&
-    refusedAt(stop, card.asks_for) &&
-    !piecesIn(view).includes('approvals');
-  return hinted ? `${said.replace(/\.$/, '')}.${DOOR_HINT}` : said;
+  const doorsHost =
+    stop.layer === 'network' && DOOR_ASKS.has(card.id) && refusedAt(stop, card.asks_for);
+  if (!doorsHost) return said;
+  if (!piecesIn(view).includes('approvals')) return `${said.replace(/\.$/, '')}.${DOOR_HINT}`;
+  const waits = view.pending.some((draft) => endpoint(draft) === card.asks_for);
+  return waits ? `${said.replace(/\.$/, '')}.${AT_THE_DOOR}` : said;
 }
 
 // Whether a line of the feed is of a request to `destination`, a `host:port`: the host its event

@@ -600,6 +600,15 @@ describe('stageCopy', () => {
         },
       };
 
+      // The lab's own line that ends that turn, as failed, where OpenShell refused the agent its
+      // model (lab/server/chat.py, NO_MODEL): the chat says it as a verdict of OpenShell's.
+      const noModel: ChatMessage = {
+        ...ask('m1-lab', 'shell', 'error'),
+        role: 'assistant',
+        text: 'Your agent tried to reach its model and OpenShell refused it.',
+        note: 'piece',
+      };
+
       test('the next step waits with the request: the hint says nothing until it is there', () => {
         // The first test of all: hi, with the sandbox alone, which the door refuses.
         const asking = asked(pieces(1), 'shell', ask('m1', 'shell', 'streaming'));
@@ -610,7 +619,10 @@ describe('stageCopy', () => {
         landedView(refused, false);
         expect(stageCopy(refused).hint).toBe('');
         // On the fake backend the run is over within the second: the request is still flying.
-        const over = { ...asked(pieces(1), 'shell', ask('m1', 'shell', 'error')), feed: [stopped] };
+        const over = {
+          ...asked(pieces(1), 'shell', ask('m1', 'shell', 'error'), noModel),
+          feed: [stopped],
+        };
         landedView(over, false);
         expect(stageCopy(over).hint).toBe('');
         vi.advanceTimersByTime(REACH_MS - 1);
@@ -624,7 +636,7 @@ describe('stageCopy', () => {
         const idle = pieces(1);
         landedView(idle, false);
         expect(stageCopy(idle).hint).toBe('Test it in the chat.');
-        const over = { ...asked(idle, 'shell', ask('m1', 'shell', 'error')), feed: [stopped] };
+        const over = { ...asked(idle, 'shell', ask('m1', 'shell', 'error'), noModel), feed: [stopped] };
         landedView(over, false);
         expect(stageCopy(over).hint).toBe('');
         vi.advanceTimersByTime(REACH_MS);
@@ -640,8 +652,14 @@ describe('stageCopy', () => {
       });
 
       test('with nothing noted of the session, the hint is of the view it is given', () => {
-        const over = { ...asked(pieces(1), 'shell', ask('m1', 'shell', 'error')), feed: [stopped] };
+        const over = {
+          ...asked(pieces(1), 'shell', ask('m1', 'shell', 'error'), noModel),
+          feed: [stopped],
+        };
         expect(stageCopy(over).hint).toBe('Next: add Model access.');
+        // A hi that failed for another reason is no test done: the hint keeps asking for it.
+        const failed = { ...asked(pieces(1), 'shell', ask('m2', 'shell', 'error')), id: 'another' };
+        expect(stageCopy(failed).hint).toBe('Test it in the chat.');
       });
     });
 

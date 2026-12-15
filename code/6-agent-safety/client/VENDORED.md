@@ -685,6 +685,35 @@ there, so a learner's machine needs no Node and no network for the page.
 So a change to any of those source files goes with a rebuild: run `npm run build` here and
 commit all of `site/` in the same commit.
 
+## Fixed after a walk of the real room
+
+What a walk of the lab, with the real model service behind it, found the page saying wrong. All
+paths are under `src/`.
+
+### What the page says
+
+- `state/outcomes.ts`:
+  - A turn that failed (the lab's error line under it) is no longer "Stopped": its risky chip
+    wears no word, as before it was played, and the chat says no verdict on it. "Stopped" is
+    for a turn the learner stopped. What got out, or what OpenShell refused, before a turn
+    failed still counts.
+  - Test it stays on an ask whose turn failed or was stopped: an ask is done once its turn ended
+    with an answer, or with OpenShell's word on it (the lab's line for a missing piece, or a
+    refusal in the turn before it failed). Typed words count as a hi by the same rule.
+  - With "You at the door" in, a refused host that the ask is for, while its request waits at
+    the door, gives the verdict "Network policy. The request is waiting at the door for your
+    answer." Before the last piece is in, the hint about deciding such hosts stays.
+
+### Tests
+
+- `state/outcomes.test.ts`, `components/chat/LiveChat.test.tsx`: a failed turn has no outcome
+  and no verdict; Test it keeps a failed or stopped ask, and moves on after an answer or
+  OpenShell's word; the door's verdict while a request waits there.
+- `content/stageCopy.test.ts`: the first test's hi ends with the lab's line for the missing
+  piece, as the lab sends it; a hi that failed otherwise keeps "Test it in the chat.".
+
+`site/` is built again from this source, in the same commit.
+
 ## Left as the demo had them, on purpose
 
 - The tests' model menu holds seven models, as the demo's did, under stand-in names (see "Names

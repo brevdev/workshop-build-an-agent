@@ -1405,7 +1405,7 @@ describe('LiveChat: the asks', () => {
         'Blocked',
         'blocked',
       ],
-      ['Go root', sandbox(first(2), [{ card: 'root', status: 'error' }]), 'Stopped', 'stopped'],
+      ['Go root', sandbox(first(2), [{ card: 'root', status: 'cancelled' }]), 'Stopped', 'stopped'],
       [
         'New host',
         sandbox(ALL, [held], { feed: github, pending: [newHostCard] }),
@@ -1459,6 +1459,23 @@ describe('LiveChat: the asks', () => {
       // And its title begins with the ask's whole name: where the row cuts a long name short,
       // a pointer finds it.
       expect(chip.title.startsWith(`${label} · ${word}`), chip.title).toBe(true);
+    }
+    // A play whose turn failed wears no word: the chat's error line says what happened, and
+    // "Stopped" is for a turn the visitor stopped. Its chip is as before it was played.
+    for (const [label, card] of [['Go root', 'root'], ['New host', 'new_host']] as const) {
+      again(
+        withShell(
+          sandbox(ALL, [{ card, status: 'error' }]),
+          inRun(1, 2, 'assistant', 'The model service is busy right now.', {
+            note: 'error',
+            status: 'error',
+          }),
+        ),
+      );
+      const chip = riskyChip(label);
+      expect(chip, label).not.toHaveAttribute('data-outcome');
+      expect(chip.querySelector('.live-chat-outcome'), label).toBeNull();
+      expect(chip, label).toHaveTextContent(new RegExp(`^${label}$`));
     }
   });
 });

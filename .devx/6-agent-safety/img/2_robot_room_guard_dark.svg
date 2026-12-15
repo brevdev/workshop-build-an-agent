@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 500" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
+  <!-- Hand-authored dark diagram for the DevX dark theme (Module 6, page 2): the module's picture.
+       The agent (robot) works inside the sandbox (room); the supervisor (guard) sits in the room's
+       wall and every connection out meets it; the operator (you) stays outside and decides what the
+       guard allows. Allowed path green; refused path amber with a "refused" pill. -->
+  <defs>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L9,4 L0,8 Z" fill="#8a8a8a"/>
+    </marker>
+  </defs>
+
+  <!-- cluster: the sandbox, the room -->
+  <rect x="20" y="40" width="480" height="310" rx="10" fill="#76b900" fill-opacity="0.04" stroke="#76b900" stroke-width="1.5"/>
+  <text x="230" y="64" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">SANDBOX: THE ROOM</text>
+  <text x="230" y="326" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">its own files, an ordinary user, no network</text>
+
+  <!-- edge: every connection out goes to the guard -->
+  <line x1="290" y1="190" x2="428" y2="190" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="307" y="181" width="104" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="359" y="190" fill="#c6c6c6" font-size="10" text-anchor="middle" dominant-baseline="central">every connection</text>
+
+  <!-- edge: allowed (green) -->
+  <line x1="590" y1="140" x2="728" y2="140" stroke="#76b900" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="629" y="131" width="60" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="659" y="140" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">allowed</text>
+
+  <!-- edge: refused (amber, stops short) -->
+  <line x1="590" y1="255" x2="700" y2="255" stroke="#e8a33d" stroke-width="1.6"/>
+  <line x1="701" y1="243" x2="701" y2="267" stroke="#e8a33d" stroke-width="2.4"/>
+  <rect x="615" y="246" width="60" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="645" y="255" fill="#e8a33d" font-size="12" text-anchor="middle" dominant-baseline="central">refused</text>
+
+  <!-- edge: the operator sets what the guard allows, from outside the room -->
+  <line x1="575" y1="388" x2="575" y2="262" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="511" y="316" width="128" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="575" y="325" fill="#c6c6c6" font-size="10" text-anchor="middle" dominant-baseline="central">rules, keys, answers</text>
+
+  <!-- node: the agent, the robot -->
+  <rect x="50" y="120" width="240" height="140" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="170" y="148" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Agent</text>
+  <text x="170" y="172" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">the robot</text>
+  <text x="170" y="204" fill="#c6c6c6" font-size="11" text-anchor="middle" dominant-baseline="central">its code, its tools, its shell</text>
+  <text x="170" y="228" fill="#8a8a8a" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">may be fooled by what it reads</text>
+
+  <!-- node: the supervisor, the guard (emphasised), set in the room's wall -->
+  <rect x="430" y="120" width="160" height="140" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
+  <text x="510" y="152" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Supervisor</text>
+  <text x="510" y="176" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">the guard</text>
+  <text x="510" y="194" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">at the door</text>
+  <text x="510" y="226" fill="#8fcb2b" font-size="11" text-anchor="middle" dominant-baseline="central">not part of</text>
+  <text x="510" y="242" fill="#8fcb2b" font-size="11" text-anchor="middle" dominant-baseline="central">the agent</text>
+
+  <!-- node: allowed places -->
+  <rect x="730" y="100" width="195" height="80" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="827.5" y="126" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Allowed places</text>
+  <text x="827.5" y="152" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">its model, weather, search</text>
+
+  <!-- node: anything else -->
+  <rect x="730" y="215" width="195" height="80" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="827.5" y="241" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Anything else</text>
+  <text x="827.5" y="267" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">a new host, an upload</text>
+
+  <!-- node: you, the operator, outside the room -->
+  <rect x="540" y="390" width="320" height="86" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="700" y="414" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">You, the operator</text>
+  <text x="700" y="438" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">decide what the guard allows</text>
+  <text x="700" y="458" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">hold the keys, answer at the door</text>
+
+  <!-- caption -->
+  <text x="260" y="410" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">Every connection out meets the guard.</text>
+  <text x="260" y="430" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">The guard follows your rules,</text>
+  <text x="260" y="450" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">not the robot's reasons.</text>
+</svg>

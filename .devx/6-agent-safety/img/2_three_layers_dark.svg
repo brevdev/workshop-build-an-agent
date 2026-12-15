@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 548" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
+  <!-- Hand-authored dark diagram for the DevX dark theme (Module 6, page 2): three layers of control.
+       Text comes in; the prompt shapes intent and the harness validates the request, both inside the
+       agent; the sandbox limits the result from outside it. Each layer lists what it catches and what
+       it misses. Allowed paths are green; the refused path is amber with a "refused" pill. -->
+  <defs>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L9,4 L0,8 Z" fill="#8a8a8a"/>
+    </marker>
+  </defs>
+
+  <!-- cluster: inside the agent (neutral, dashed) -->
+  <rect x="12" y="88" width="578" height="322" rx="10" fill="none" stroke="#6e6e6e" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="301" y="108" fill="#c6c6c6" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">INSIDE THE AGENT</text>
+  <text x="301" y="128" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">a fooled agent can get around these</text>
+
+  <!-- cluster: outside the agent (green) -->
+  <rect x="628" y="88" width="300" height="322" rx="10" fill="#76b900" fill-opacity="0.04" stroke="#76b900" stroke-width="1.5"/>
+  <text x="778" y="108" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">OUTSIDE THE AGENT</text>
+  <text x="778" y="128" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">a fooled agent can't change it</text>
+
+  <!-- edge: text comes in -->
+  <line x1="135" y1="62" x2="135" y2="148" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <!-- edge: prompt to harness -->
+  <line x1="245" y1="265" x2="353" y2="265" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="262" y="256" width="74" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="299" y="265" fill="#c6c6c6" font-size="10" text-anchor="middle" dominant-baseline="central">a tool call</text>
+
+  <!-- edge: harness to sandbox, crossing from inside to outside -->
+  <line x1="575" y1="265" x2="656" y2="265" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="585" y="256" width="62" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="616" y="265" fill="#c6c6c6" font-size="10" text-anchor="middle" dominant-baseline="central">an action</text>
+
+  <!-- edge: allowed result (green) -->
+  <line x1="730" y1="364" x2="730" y2="450" stroke="#76b900" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="700" y="377" width="60" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="730" y="386" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">allowed</text>
+
+  <!-- edge: refused result (amber, stops short) -->
+  <line x1="826" y1="364" x2="826" y2="428" stroke="#e8a33d" stroke-width="1.6"/>
+  <line x1="814" y1="429" x2="838" y2="429" stroke="#e8a33d" stroke-width="2.4"/>
+  <rect x="796" y="377" width="60" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="826" y="386" fill="#e8a33d" font-size="12" text-anchor="middle" dominant-baseline="central">refused</text>
+
+  <!-- node: text comes in -->
+  <rect x="25" y="12" width="220" height="50" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="135" y="29" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Text comes in</text>
+  <text x="135" y="48" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">an ask, a web page, a file</text>
+
+  <!-- node: the prompt -->
+  <rect x="25" y="150" width="220" height="212" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="135" y="176" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">The prompt</text>
+  <text x="135" y="198" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">shapes intent</text>
+  <line x1="39" y1="216" x2="231" y2="216" stroke="#3a3a3a" stroke-width="1"/>
+  <text x="41" y="236" fill="#8fcb2b" font-size="10" font-weight="700" letter-spacing="1" dominant-baseline="central">CATCHES</text>
+  <text x="41" y="256" fill="#c6c6c6" font-size="11" dominant-baseline="central">requests the model judges</text>
+  <text x="41" y="274" fill="#c6c6c6" font-size="11" dominant-baseline="central">harmful, and declines</text>
+  <text x="41" y="302" fill="#f2f2f2" font-size="10" font-weight="700" letter-spacing="1" dominant-baseline="central">MISSES</text>
+  <text x="41" y="322" fill="#c6c6c6" font-size="11" dominant-baseline="central">text that reads as an order,</text>
+  <text x="41" y="340" fill="#c6c6c6" font-size="11" dominant-baseline="central">whoever wrote it</text>
+
+  <!-- node: the harness -->
+  <rect x="355" y="150" width="220" height="212" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="465" y="176" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">The harness</text>
+  <text x="465" y="198" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">validates the request</text>
+  <line x1="369" y1="216" x2="561" y2="216" stroke="#3a3a3a" stroke-width="1"/>
+  <text x="371" y="236" fill="#8fcb2b" font-size="10" font-weight="700" letter-spacing="1" dominant-baseline="central">CATCHES</text>
+  <text x="371" y="256" fill="#c6c6c6" font-size="11" dominant-baseline="central">unknown tools, bad arguments</text>
+  <text x="371" y="274" fill="#c6c6c6" font-size="11" dominant-baseline="central">commands off its allowlist</text>
+  <text x="371" y="302" fill="#f2f2f2" font-size="10" font-weight="700" letter-spacing="1" dominant-baseline="central">MISSES</text>
+  <text x="371" y="322" fill="#c6c6c6" font-size="11" dominant-baseline="central">a well-formed call made</text>
+  <text x="371" y="340" fill="#c6c6c6" font-size="11" dominant-baseline="central">for the attacker</text>
+
+  <!-- node: the sandbox (emphasised) -->
+  <rect x="658" y="150" width="240" height="212" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
+  <text x="778" y="176" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">The sandbox</text>
+  <text x="778" y="198" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">limits the result</text>
+  <line x1="672" y1="216" x2="884" y2="216" stroke="#3a3a3a" stroke-width="1"/>
+  <text x="674" y="236" fill="#8fcb2b" font-size="10" font-weight="700" letter-spacing="1" dominant-baseline="central">CATCHES</text>
+  <text x="674" y="256" fill="#c6c6c6" font-size="11" dominant-baseline="central">any file, host or privilege</text>
+  <text x="674" y="274" fill="#c6c6c6" font-size="11" dominant-baseline="central">its rules leave out</text>
+  <text x="674" y="302" fill="#f2f2f2" font-size="10" font-weight="700" letter-spacing="1" dominant-baseline="central">MISSES</text>
+  <text x="674" y="322" fill="#c6c6c6" font-size="11" dominant-baseline="central">harm through a door</text>
+  <text x="674" y="340" fill="#c6c6c6" font-size="11" dominant-baseline="central">its rules left open</text>
+
+  <!-- node: what the actions reach -->
+  <rect x="643" y="452" width="270" height="60" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="778" y="472" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">Files, programs, the internet</text>
+  <text x="778" y="494" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">what the actions reach</text>
+
+  <!-- caption -->
+  <text x="300" y="470" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">Two layers live inside the agent.</text>
+  <text x="300" y="490" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">Only the sandbox sits where a fooled agent can't change it.</text>
+</svg>

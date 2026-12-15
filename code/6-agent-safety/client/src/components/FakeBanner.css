@@ -1,0 +1,11 @@
+.fake-banner {
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-6);
+  background: var(--r500);
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  font-weight: var(--font-bold);
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}

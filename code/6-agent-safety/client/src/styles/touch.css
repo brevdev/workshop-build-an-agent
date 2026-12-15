@@ -1,0 +1,148 @@
+/* What a finger needs of the stage's controls, on a screen that can be touched (any-pointer:
+   coarse: the kiosk's touch screen, with a mouse beside it or without one). Under a mouse alone
+   none of this holds, and every control is as its own stylesheet draws it.
+
+   Every control a visitor presses takes a press 44 px tall or more. One with room to grow, grows.
+   One whose growth would move the layout stays as drawn, and takes the press on the air round it
+   too: its ::after, which shows nothing, reaches out over that air. A reach is measured from
+   inside the control's border, so one that has to go 4 px past a hairline is 5 px. Where
+   controls stand in rows one over another, as the risky asks do, each grows a little and its
+   row gets as much air as its reach needs, so that two rows are 44 px apart and no reach lies
+   over a neighbour's. The pieces' green rows and the door's Approve and Reject are 44 px and
+   more as drawn. (The demo's builder had controls here too; this client has no builder.)
+
+   The risky asks and the technical view's step chips were left at 32 px while four plain asks
+   stood over them and every px of theirs came out of the chat's log. One plain ask stands in
+   front now, with the rest behind More asks, and the log has the room: with nine risky asks at
+   1600 x 900 it keeps more than its least, and on a shorter stage the asks scroll in their own
+   box, as they did.
+
+   Left smaller: the things in the 3D room, 40 px, with the hosts' plates on its door, 24 px,
+   which stand as close as the hosts they name: a finger's tap in the room finds what is within
+   its reach instead (a11y/touch.ts, fingerReach). */
+@media (any-pointer: coarse) {
+  /* With room to grow. */
+  :root .piece-row[data-state='done'],
+  :root .pieces-test,
+  :root .live-chat-chip,
+  :root .live-chat-box,
+  :root .live-chat-send,
+  :root .room3d-reset-view,
+  :root .revoke-list-button {
+    min-height: 44px;
+  }
+
+  /* The reset and its question, on every screen. Its two answers take a press 44 px tall; the
+     pill and the question's box, which holds the answers inside its hairline, are that hairline
+     taller, both alike, so that the row is as tall with either in it; and the Technical pill,
+     beside the reset on the stage, is as tall as they are. The landing page's larger type draws
+     all of them this tall or taller already: there, this changes nothing. */
+  :root .reset-demo-yes,
+  :root .reset-demo-no {
+    min-height: 44px;
+  }
+
+  :root .reset-demo-pill,
+  :root .reset-demo-confirm,
+  :root .technical-pill {
+    min-height: max(46px, calc(48rem / 18));
+  }
+
+  /* In rows, one over another: each 36 px tall, with 8 px between two rows, and 4 px of reach
+     over and under, past its hairline (below). The risky asks, on a stage of any height; the
+     chat's tool lines, which stand a hair closer than the log's other entries as drawn; and the
+     technical view's step chips. */
+  :root .live-chat-risky-chip,
+  :root .tool-chip-toggle,
+  :root .tech-chip {
+    min-height: 36px;
+  }
+
+  :root .live-chat-risky-row,
+  :root .live-chat[data-short]:not([data-wide]) .live-chat-risky-row,
+  :root .tech-chips {
+    row-gap: 8px;
+  }
+
+  :root .live-chat-log > .tool-chip + .tool-chip {
+    margin-top: 0;
+  }
+
+  /* More asks, beside the chips' heading: 36 px tall, with 4 px of reach over and under. The
+     asks' box cuts what leaves it, so it begins 4 px higher, in the air under the log, and pads
+     as much: nothing in it moves, and the reach over More asks has its room. With its list open
+     over it, the reach lies on the list's own foot, under its last ask, and over it. */
+  :root .live-chat-more {
+    z-index: 1;
+    min-height: 36px;
+  }
+
+  :root .live-chat-asks {
+    margin-top: -4px;
+    padding-top: 4px;
+  }
+
+  /* The press reaches over the air round the control. */
+  .risk-try,
+  .piece-explainer-close,
+  .approval-card-link,
+  .live-chat-more,
+  .live-chat-risky-chip,
+  .tool-chip-toggle,
+  .chat-fold-toggle,
+  .block-rail-real-title,
+  .tech-chip {
+    position: relative;
+  }
+
+  .risk-try::after,
+  .piece-explainer-close::after,
+  .approval-card-link::after,
+  .live-chat-more::after,
+  .live-chat-expand::after,
+  .live-chat-risky-chip::after,
+  .tool-chip-toggle::after,
+  .chat-fold-toggle::after,
+  .block-rail-real-title::after,
+  .tech-chip::after {
+    content: '';
+    position: absolute;
+  }
+
+  .risk-try::after {
+    inset: -10px -4px;
+  }
+
+  .piece-explainer-close::after {
+    inset: -8px;
+  }
+
+  .approval-card-link::after {
+    inset: -5px -8px;
+  }
+
+  .live-chat-more::after {
+    inset: -5px -6px;
+  }
+
+  /* Expand, 32 px as drawn, 6 px under the chat's top edge: up to that edge, and as far down. */
+  .live-chat-expand::after {
+    inset: -7px;
+  }
+
+  .live-chat-risky-chip::after,
+  .tool-chip-toggle::after,
+  .tech-chip::after {
+    inset: -5px 0;
+  }
+
+  /* Show more, under a folded reply: 29 px as drawn, at the bubble's own foot, which cuts its
+     reach a few px under it: the rest is over it, on the reply's last line. */
+  .chat-fold-toggle::after {
+    inset: -12px 0 -8px;
+  }
+
+  .block-rail-real-title::after {
+    inset: -12px 0;
+  }
+}

@@ -1,0 +1,17 @@
+/* The stage's header (StageHeader.tsx): what is its own beside the stage's frame, which lays
+   the header out and draws its pills (StageLayout.css). */
+
+/* The step's words keep to one line each. The row at the header's right end keeps its width
+   (.stage-buttons), and takes more of the header while the reset's question is open in it: in a
+   window too narrow for both, the words end in an ellipsis, and are never laid under the pills
+   or broken onto a second line, which would push the title down onto the panels. They are cut
+   at the edge of their own box in the line's direction alone, a little clear of it, so that the
+   dark halo round each letter (.stage-head) is not cut with them. */
+.stage-eyebrow,
+.stage-title,
+.stage-sub {
+  overflow: clip;
+  overflow-clip-margin: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

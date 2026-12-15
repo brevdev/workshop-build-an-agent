@@ -1,0 +1,225 @@
+/* Act 3. The whole screen fits at the kiosk's sizes, down to 1366 x 768 under the fake backend's
+   banner (the step for a short window is at the end). In a window shorter still it scrolls; its
+   content is centred with auto margins, so a scrolled screen still shows its top. */
+.takehome-screen {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  padding: var(--space-6);
+  overflow-y: auto;
+}
+
+/* While the repo is made: one line in the middle, over a bar that sweeps. */
+.takehome-progress {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  text-align: center;
+}
+
+.takehome-progress-line {
+  font-size: var(--text-xl);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-tight);
+  color: var(--text-primary);
+}
+
+.takehome-progress-bar {
+  position: relative;
+  width: 360px;
+  height: 6px;
+  overflow: hidden;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-full);
+}
+
+.takehome-progress-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
+  background: var(--accent-color);
+  border-radius: inherit;
+  box-shadow: 0 0 12px var(--accent-glow);
+  animation: takehome-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes takehome-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* The repo is made: the heading over three columns, the QR code with Build another under it on
+   the left, the recap in the middle, and the repo's files with the note on the right, as the
+   approved mockup has them (bookends.html, home-recap). */
+.takehome-done {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.takehome-title {
+  font-size: var(--text-xl);
+  font-weight: var(--font-bold);
+  line-height: var(--leading-tight);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+/* The recap is about 600px of room inside its card. */
+.takehome-columns {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 650px) 320px;
+  gap: var(--space-10);
+}
+
+.takehome-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.takehome-qr {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.takehome-qr-caption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* A LAN address as long as http://192.168.100.123:8008/exports/… takes three lines at this size,
+   which still fit at 1366 x 768: there the left column sets the row's height. */
+.takehome-url {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.takehome-scan {
+  font-size: var(--text-ml);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-tight);
+  color: var(--text-primary);
+}
+
+.takehome-note {
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--text-secondary);
+}
+
+/* Build another sits at the foot of its column, level with the bottom of the recap. */
+.takehome-side > .takehome-button {
+  margin-top: auto;
+}
+
+.takehome-button {
+  min-height: calc(56rem / 18);
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-lg);
+  font-family: var(--font-family-sans);
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  cursor: pointer;
+  transition:
+    filter var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.takehome-button.primary {
+  background: var(--accent-color);
+  border: none;
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-glow);
+}
+
+.takehome-button.primary:hover:enabled {
+  filter: brightness(1.15);
+}
+
+.takehome-button.secondary {
+  background: transparent;
+  border: 1px solid var(--border-hover);
+  color: var(--text-secondary);
+}
+
+.takehome-button.secondary:hover:enabled {
+  border-color: var(--accent-color);
+  color: var(--text-primary);
+}
+
+.takehome-button:focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 4px;
+}
+
+.takehome-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+/* The export failed: why, and the two ways on. */
+.takehome-failed {
+  margin: auto;
+  max-width: 900px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  text-align: center;
+}
+
+.takehome-error {
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-normal);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.takehome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+/* A short window, such as 1366 x 768, packs the screen closer, so that all of it shows without
+   scrolling, Build another included: narrower margins, the title a size down, and the columns
+   closer. RecapCard.css and FileList.css pack their cards for the same window. */
+@media (max-height: 800px) {
+  .takehome-screen {
+    padding: var(--space-3) var(--space-6);
+  }
+
+  .takehome-done {
+    gap: var(--space-3);
+  }
+
+  .takehome-title {
+    font-size: var(--text-lg);
+  }
+
+  .takehome-side {
+    gap: var(--space-4);
+  }
+}

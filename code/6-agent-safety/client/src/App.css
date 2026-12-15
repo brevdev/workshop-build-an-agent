@@ -1,0 +1,70 @@
+/* A column the height of the window that never scrolls: the banner, the top bar, and the screen,
+   which takes the rest. */
+.app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* While the connection overlay is up, the reset at the end of the top bar goes too, keeping its
+   place: until the stream is back the page could not follow a reset to the next session. */
+.app:has(> .connection-lost) .reset-demo {
+  visibility: hidden;
+}
+
+.app-screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+
+.app-retry {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-retry-button {
+  min-width: calc(240rem / 18);
+  min-height: calc(56rem / 18);
+  padding: 0 var(--space-8);
+  background: var(--accent-color);
+  color: var(--text-inverse);
+  border: none;
+  border-radius: var(--radius-lg);
+  font-family: var(--font-family-sans);
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  box-shadow: var(--shadow-glow);
+}
+
+.app-retry-button:focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 3px;
+}
+
+/* The page of a device that may not drive the kiosk, such as a phone at the kiosk's address: the
+   web app's sentence, alone in the middle of the page. */
+.app-refused {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) var(--space-6);
+}
+
+.app-refused-text {
+  max-width: 24em;
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-tight);
+  text-align: center;
+}

@@ -1,0 +1,330 @@
+/* The approval card, out of the Supervisor's door: at the room's door, as wide as the room lets it
+   be (the end of this file), and no taller than its place lets it be, its body scrolling past
+   that. The long words of the gateway's text break anywhere, and the destination only after a dot.
+   Amber, as the door that waits for the decision. The door's own stylesheet gives it the look it
+   has on the stage (door/DoorCard.css). */
+.approval-card {
+  --amber: var(--y400);
+  --amber-wash: rgba(255, 179, 0, 0.12);
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-elevated);
+  border: 2px solid var(--amber);
+  border-radius: var(--radius-xl);
+  box-shadow:
+    0 18px 48px rgba(0, 0, 0, 0.65),
+    0 0 28px rgba(255, 179, 0, 0.3);
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* A button's words do not break. */
+.approval-card button {
+  overflow-wrap: normal;
+}
+
+/* The cards at the door while none is the attendee's latest request, as one line in the card's
+   place: how many wait, in the door's amber, and Review. It keeps out of the way of the room. */
+.approval-card-bar {
+  --amber: var(--y400);
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  background: var(--bg-elevated);
+  border: 2px solid var(--amber);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 0 18px rgba(255, 179, 0, 0.2);
+  color: var(--amber);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  line-height: 1.3;
+}
+
+/* "1 of 2" and Next, when more than one destination waits. */
+.approval-card-place {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* Next, and Back in the reasons: links, with a hit area larger than their text. */
+.approval-card-link {
+  margin: calc(-1 * var(--space-2));
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--accent-color);
+  font-family: var(--font-family-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.approval-card-link:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* What the draft asks for, between the heading and the decision. The card is no taller than its
+   place lets it be: when it would be, this scrolls, and the heading and the decision under it stay
+   in view. */
+.approval-card-body {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The destination, in monospace: it goes whole to a line of its own when it does not fit after
+   "wants to reach", and breaks only where the markup allows: after a dot, between pieces that keep
+   to one line. Its size and its weight are the door's to say (door/DoorCard.css). */
+.approval-card-host {
+  display: inline-block;
+  font-family: var(--font-family-mono);
+  overflow-wrap: normal;
+}
+
+.approval-card-label {
+  white-space: nowrap;
+}
+
+/* Whose request a card is when it is not the attendee's latest: under the question the card asks,
+   at the base size, in the door's amber. */
+.approval-card-origin {
+  color: var(--amber);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+}
+
+/* The Policy Prover's finding, on a card with no note from the gateway, at --text-sm: the one
+   exception to the 16 px floor, so that the card fits at 1366 x 768. styles/typeFloor.test.ts
+   allows this rule and no other of this file under the floor. */
+.approval-card-facts {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+/* The gateway's note on the destination, with a shield. */
+.approval-card-security {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--amber-wash);
+  border: 1px solid var(--amber);
+  border-radius: var(--radius-md);
+}
+
+.approval-card-shield {
+  flex-shrink: 0;
+  width: 1.4em;
+  height: 1.4em;
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.approval-card-others {
+  color: var(--n400);
+}
+
+/* Why the draft cannot be approved: all of it, on as many lines as it takes. */
+.approval-card-unusable {
+  color: var(--r400);
+}
+
+.approval-card-actions {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--space-3);
+}
+
+.approval-card-approve,
+.approval-card-reject {
+  flex: 1;
+  min-height: calc(56rem / 18);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-lg);
+  font-family: var(--font-family-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  transition:
+    box-shadow var(--transition-fast),
+    background var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+/* The one obvious action. */
+.approval-card-approve {
+  border: none;
+  background: var(--accent-color);
+  color: var(--text-inverse);
+  box-shadow: var(--shadow-glow);
+}
+
+.approval-card-approve:hover:enabled {
+  background: var(--accent-light);
+  box-shadow: var(--shadow-glow-lg);
+}
+
+.approval-card-reject {
+  border: 2px solid var(--r400);
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.approval-card-reject:hover:enabled {
+  background: rgba(244, 67, 54, 0.14);
+}
+
+.approval-card-approve:focus-visible,
+.approval-card-reject:focus-visible,
+.reject-reasons-preset:focus-visible,
+.reject-reasons-confirm:focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 3px;
+}
+
+.approval-card-approve:disabled,
+.approval-card-reject:disabled,
+.reject-reasons-preset:disabled,
+.reject-reasons-confirm:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+.approval-card-spinner {
+  flex-shrink: 0;
+  width: 1.4em;
+  height: 1.4em;
+  border: 3px solid var(--amber-wash);
+  border-top-color: var(--amber);
+  border-radius: 50%;
+  animation: approval-card-spin 1s linear infinite;
+}
+
+@keyframes approval-card-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* RejectReasons, in the buttons' place: the presets, the attendee's own words, and Back. What sends
+   a reason is as tall as Approve and Reject. The three presets share a row, so that the reasons
+   fit the card's place with its heading over them: what the draft asks for scrolls above them
+   when the place is short. */
+.reject-reasons {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.reject-reasons-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.reject-reasons-title {
+  font-weight: var(--font-semibold);
+}
+
+.reject-reasons-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Three to a row, their words in two or three lines. */
+.reject-reasons-preset {
+  flex: 1 1 9rem;
+  min-height: calc(56rem / 18);
+  padding: var(--space-1) var(--space-3);
+  border: 2px solid var(--r400);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.reject-reasons-preset:hover:enabled {
+  background: rgba(244, 67, 54, 0.14);
+}
+
+.reject-reasons-own {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* No width of its own, so that a narrow card does not grow wider for it. Its placeholder fits the
+   field at 1366px wide, where the field is narrowest. */
+.reject-reasons-input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: calc(56rem / 18);
+  padding: 0 var(--space-3);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--text-md);
+}
+
+.reject-reasons-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.reject-reasons-input:focus-visible {
+  outline: none;
+  border-color: var(--r400);
+  box-shadow: 0 0 0 2px rgba(244, 67, 54, 0.35);
+}
+
+.reject-reasons-confirm {
+  min-height: calc(56rem / 18);
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--r500);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+}
+
+/* At the room's door, the card stands in the place the room gives it (Room3D.css's .room3d-card,
+   beside the door, as wide as the room lets it be, up to the card's own width, and no taller than
+   the room): the card, or the line of the cards waiting, takes its width from there. */
+.room3d-card > :is(.approval-card, .approval-card-bar) {
+  width: 100%;
+}

@@ -1,0 +1,332 @@
+/* The technical dock (TechnicalDock.tsx): the other branch's live page's dock, which stands in the
+   left panel's place while technical mode is on. The stage gives it its place (StageLayout.css):
+   a bare column 480 to 560 px wide, from under the header to where the chat ends. Down it: the
+   header line, the steps as chips, of which the next takes its step, the real TUI in its frame
+   with its keys, and the commands and log lines in what is left. The look, the colours and the
+   sizes are that page's (its mockup 13 and live.css), measured from the dock's own edges instead
+   of a fixed 1600 x 900 stage.
+
+   This is the one place on the stage that is dense by design. Each size under the 16 px base type
+   is declared in typeFloor.exceptions.ts, beside this file, and none is under 12 px. */
+.tech-dock,
+.tech-tui-large {
+  /* What the TUI's frame in the dock and its large view are sized by, which a test holds to
+     where each comes from. The screen, in characters, which the server sets for every viewer
+     (shellblocks/server/tui.py, COLS and ROWS). tui.js's own measures for fitting it: a row's
+     height in ems, the font's advance in ems, and the margin round the screen, 6 px each side.
+     And the heights of what tui.js draws round the screen, as they are set below: under it its
+     keys and its note, and in the large view the head over it too. */
+  --tui-cols: 116;
+  --tui-rows: 42;
+  --tui-line: 1.2;
+  --tui-advance: 0.6;
+  --tui-margin: 12px;
+  --tui-keys: 37px;
+  --tui-note: 22px;
+  --tui-large-head: 30px;
+  --tui-large-keys: 39px;
+  --tui-large-note: 21px;
+}
+
+.tech-dock {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  /* The dock's width is what its parts are sized by: the TUI's frame, and the keys' spacing. */
+  container: tech-dock / inline-size;
+}
+
+/* The header line: what this is, in small capitals spaced wide, its first word in green. */
+.tech-kick {
+  flex: none;
+  margin: 0 0 8px 2px;
+  color: #808080;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tech-kick b {
+  color: #76b900;
+  font-weight: inherit;
+}
+
+/* The steps of the pass, as chips that wrap: dark and quiet, the one that is next filled in
+   green. Each is a button in its place in the row (StepChips), and the row is as tall as its
+   chips. */
+.tech-chips {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px;
+  list-style: none;
+}
+
+.tech-chips li {
+  display: flex;
+}
+
+.tech-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  background: rgba(17, 17, 17, 0.94);
+  border: 1px solid #333333;
+  border-radius: 7px;
+  color: #e6e6e6;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tech-chip svg {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  color: #76b900;
+}
+
+.tech-chip[data-state='dim'] {
+  border-color: #2a2a2a;
+  color: #666666;
+}
+
+.tech-chip[data-state='done'] {
+  border-color: #2a2a2a;
+  color: #b3b3b3;
+}
+
+.tech-chip[data-state='next'] {
+  background: #76b900;
+  border-color: #76b900;
+  color: #000000;
+}
+
+/* A chip that takes a press shows it under the pointer, as the other branch's does: a green
+   hairline and white words. Not the filled one, which keeps its dark words on its green: the
+   other branch's turn white there, too faint to read (2.4 to 1, against 8.7 to 1 at rest). One
+   that takes no press keeps the plain pointer. */
+.tech-chip:not([aria-disabled='true']):not([data-state='next']):hover {
+  border-color: #76b900;
+  color: #ffffff;
+}
+
+.tech-chip[aria-disabled='true'] {
+  cursor: default;
+}
+
+.tech-chip:focus-visible {
+  outline: 2px solid #76b900;
+  outline-offset: 2px;
+}
+
+/* Why the sandbox was not added, when the shell did not begin: the risks panel's own line
+   (SandboxWhy), under the chips, in the red the strip has for what was refused. */
+.tech-why {
+  flex: none;
+  margin: 0 2px 8px;
+  color: #f44336;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+/* The TUI's frame: black, with a hairline and round corners, at the dock's whole width. tui.js
+   fills it with the screen, the row of keys and a line for its notes, or, where the backend has
+   no TUI, with the reason alone, and then the frame is as tall as the reason. */
+.tech-tui {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #000000;
+  border: 1px solid #2d2d2d;
+  border-radius: 10px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+/* The frame is the dock's: tui.js's own panel draws none inside it. */
+.tech-tui .ost {
+  border: 0;
+  border-radius: 0;
+}
+
+/* With a screen in it, the frame is as tall as the screen at the dock's width, with its keys and
+   its note: the size tui.js itself gives a screen that is as wide as its box (its fit: a font
+   that fits the columns in the width, to a quarter of a pixel, and rows of whole pixels at 1.2
+   of it, with 6 px round the screen), worked out here from the dock's width, so that the frame
+   has a height of its own. A row counts for the taller of its whole pixels and 1.2 of the font,
+   so that tui.js, which fits a screen in a box by its height too, never takes a smaller font for
+   the height than the width gives. Where the dock is too short for the frame and three lines of
+   the strip under it, as at 1280 x 720, the frame gives way, and tui.js fits the screen to the
+   height that is left. A browser that cannot work this out leaves the frame to tui.js, which
+   then makes it as tall as its screen and no shorter. */
+.tech-tui:has(.ost-screen) {
+  --tui-font: round(
+    down,
+    (100cqw - 2px - var(--tui-margin)) / (var(--tui-cols) * var(--tui-advance)),
+    0.25px
+  );
+  --tui-row: round(var(--tui-font) * var(--tui-line), 1px);
+  height: calc(
+    max(var(--tui-row), var(--tui-font) * var(--tui-line)) * var(--tui-rows) +
+      var(--tui-margin) + var(--tui-keys) + var(--tui-note) + 2px
+  );
+}
+
+/* The screen's letters stand where the font's own measures put them, to a part of a pixel. tui.js
+   sizes the screen by the font's advance, 0.6 of its size, and a browser that sets each letter
+   on a whole pixel, as Chromium on Linux does at these sizes, draws 116 of them wider than that:
+   the screen's edges would be cut. */
+.tech-tui .ost-pre,
+.tech-tui-large .ost-pre {
+  text-rendering: geometricPrecision;
+}
+
+/* tui.js adds its own stylesheet to the page, as a string the type floor cannot read. So each
+   size it sets under the base type is said again here, where the floor reads it and its exception
+   says why; said from the dock's frame, or from the large view's layer, these rules are the ones
+   that hold. The two it sets under 12 px, the keys and the note under them, are brought up to
+   12 px. Their line heights are set with them, so that the two bars are as tall with a note as
+   without, and the screen over them keeps its size. */
+.tech-tui .ost-k,
+.tech-tui-large .ost-big .ost-k {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.tech-tui .ost-note,
+.tech-tui-large .ost-big .ost-note {
+  min-height: 0;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.tech-tui .ost-note {
+  height: var(--tui-note);
+}
+
+.tech-tui-large .ost-big .ost-note {
+  height: var(--tui-large-note);
+}
+
+/* Why there is no screen, in the server's words. */
+.tech-tui .ost-off {
+  font-size: 13px;
+}
+
+/* The large view's head, and its Close. */
+.tech-tui-large .ost-head {
+  font-size: 13px;
+}
+
+.tech-tui-large .ost-close {
+  font-size: 12px;
+}
+
+/* At the dock's narrowest, 480 px, the eleven keys stand closer, so that each still shows its
+   whole word at 12 px, and the header line closes up to stay on one line. */
+@container tech-dock (max-width: 528px) {
+  .tech-kick {
+    letter-spacing: 0.06em;
+  }
+
+  .tech-tui .ost-bar {
+    gap: 3px;
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+
+  .tech-tui .ost-k {
+    padding-right: 3px;
+    padding-left: 3px;
+  }
+}
+
+/* The large view's layer: the whole stage, over the panels, the door's card and the chat, on the
+   stage's layer for what is read large. TuiView puts it on the stage while the dock is up, and
+   tui.js draws its veil and the screen's box in it. Empty, it takes no pointer. */
+.tech-tui-large {
+  position: absolute;
+  z-index: var(--stage-layer-wide, 30);
+  inset: 0;
+  pointer-events: none;
+}
+
+/* The large view is where the TUI is read, so its letters are never under 12 px while the stage
+   has the height for them. tui.js makes its box 780 px tall at the most and leaves 24 px round
+   it, which on a stage 720 px tall fits the screen at 11.25 px. Here the box is at the least as
+   tall as 42 rows of 12 px letters need, with the screen's margin, the view's head, its keys and
+   its note, its two hairlines and a pixel to spare, and gives up its margin for that, down to
+   none at all. */
+.tech-tui-large .ost-big {
+  --tui-large-least: calc(
+    var(--tui-rows) * 12px * var(--tui-line) + var(--tui-margin) + var(--tui-large-head) +
+      var(--tui-large-keys) + var(--tui-large-note) + 2px + 1px
+  );
+  height: min(780px, max(100% - 48px, min(100%, var(--tui-large-least))));
+}
+
+/* The strip: the commands the backend runs, the page's own requests and the sandbox's raw log
+   lines, in what the frame leaves of the dock, three lines at the least. It scrolls, and stays at
+   its newest line while the reader is there (LogLines, useStickToBottom): only the reader moves
+   it. Its lines are raw, so its font joins no two characters into one sign, as JetBrains Mono
+   would an arrow from `->` and one long dash from the two of `--tail`. */
+.tech-log {
+  flex: 1 1 0;
+  min-height: 63px;
+  margin: 8px 0 0;
+  padding: 6px 10px 7px;
+  overflow-y: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+  background: rgba(13, 13, 13, 0.95);
+  border: 1px solid #2d2d2d;
+  border-radius: 9px;
+  color: #b3b3b3;
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  font-variant-ligatures: none;
+  line-height: 16px;
+}
+
+.tech-log:focus-visible {
+  outline: 2px solid #76b900;
+  outline-offset: 2px;
+}
+
+/* A line wraps inside the strip, breaking a long path or address where it must. */
+.tech-row {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tech-prompt,
+.tech-ok {
+  color: #76b900;
+}
+
+.tech-typed {
+  color: #ffffff;
+}
+
+.tech-quiet {
+  color: #808080;
+}
+
+.tech-bad {
+  color: #f44336;
+}

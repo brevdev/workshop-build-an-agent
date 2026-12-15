@@ -1,0 +1,48 @@
+.notice-toasts {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: var(--z-tooltip);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3);
+  max-width: min(560px, calc(100vw - 2 * var(--space-6)));
+  pointer-events: none;
+}
+
+/* blocky-bits' toast, in three tones. */
+.notice-toast {
+  --toast-color: var(--accent-color);
+  --toast-glow: var(--accent-glow);
+  pointer-events: auto;
+  padding: var(--space-3) var(--space-6);
+  background: var(--bg-secondary);
+  border: 1px solid var(--toast-color);
+  border-radius: var(--radius-xl);
+  color: var(--toast-color);
+  font-family: var(--font-family-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-normal);
+  text-align: left;
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.45),
+    0 0 16px var(--toast-glow);
+  cursor: pointer;
+}
+
+.notice-toast[data-level='warn'] {
+  --toast-color: var(--y400);
+  --toast-glow: rgba(255, 179, 0, 0.3);
+}
+
+.notice-toast[data-level='error'] {
+  --toast-color: var(--r400);
+  --toast-glow: rgba(244, 67, 54, 0.3);
+}
+
+.notice-toast:focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 3px;
+}

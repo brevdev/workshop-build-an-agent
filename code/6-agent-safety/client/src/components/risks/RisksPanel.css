@@ -1,0 +1,268 @@
+/* What can go wrong (RisksPanel.tsx, RiskCard.tsx): what the stage's left panel holds between
+   meeting the agent and adding the sandbox. The look is the other branch's live page's (its
+   mockup 13, "what can go wrong", and its live.css): a green line over five cards, one per piece
+   of the shell, each with its drawing and its name, a Try it at the right of its name and its
+   risk in one line; then Add the sandbox. A card ends with its risk: the other branch's had a
+   slot under it for a real case of the risk, and there is none here, nor any room kept for one.
+   The other branch set the Try it and the error under 14 px: here they are read at 14 px and
+   16 px (ruling R76).
+
+   The stage draws the panel round all this and scrolls it when it is taller than the stage
+   leaves (StageLayout.css, .stage-left): nothing here draws a panel of its own.
+
+   Text under the 16 px base type is declared in typeFloor.exceptions.ts, beside this file. */
+.risks-panel {
+  /* How far over the panel's foot what the keyboard moves to is brought into view, so that the
+     foot, which stays there, does not stand over it: the foot's 62 px, the stage's 12 px under
+     it, and some air. */
+  --risks-foot-clearance: 96px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* With why the sandbox was not added, the foot is taller: 132 px, the line on three lines at
+   the base type, in the widest panel as in the narrowest. */
+.risks-panel:has(.risks-why) {
+  --risks-foot-clearance: 168px;
+}
+
+.risks-kicker {
+  margin: 4px 4px 8px;
+  color: #76b900;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.risks-cards {
+  list-style: none;
+}
+
+.risk-card {
+  margin-bottom: 4px;
+  padding: 8px 10px 9px;
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+}
+
+/* The piece's drawing and its name, and its Try it at the right. A Try it that cannot fit beside
+   the name goes under it, never over it. */
+.risk-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-height: 24px;
+}
+
+.risk-card-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: #76b900;
+}
+
+.risk-card-icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.risk-card-name {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* The risk, which the card ends with: the card's own padding is all that is under it. */
+.risk-card-line {
+  margin: 3px 0 0;
+  color: #cccccc;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+/* Try it: a small outlined pill, with the chat's bubble before its words. Its words are 14 px,
+   the most that keeps "Not stopped" beside the longest name, "Network policies for tools", in a
+   panel 384 px wide (typeFloor.exceptions.ts). */
+.risk-try {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0 8px;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px #5a8f00;
+  color: #b8e15c;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s;
+  scroll-margin-bottom: var(--risks-foot-clearance);
+}
+
+.risk-try svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: #76b900;
+}
+
+.risk-try:hover:not([aria-disabled='true']) {
+  background: rgba(118, 185, 0, 0.15);
+}
+
+/* While nothing can be tried it says that it waits (aria-disabled), and looks it: it is never
+   disabled, and keeps the focus. */
+.risk-try[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Once tried, it wears how the try went, as the chat's risky asks do: white on red for what
+   nothing stopped, on grey for what the model held back from or what was cut short, and on a
+   darker grey while it runs. */
+.risk-try[data-outcome] {
+  padding: 0 7px;
+  background: #555555;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.risk-try[data-outcome]:hover:not([aria-disabled='true']) {
+  background: #666666;
+}
+
+.risk-try[data-outcome='running'] {
+  background: #333333;
+}
+
+.risk-try[data-outcome='not-stopped'] {
+  background: #f44336;
+}
+
+.risk-try[data-outcome='not-stopped']:hover:not([aria-disabled='true']) {
+  background: #d32f2f;
+}
+
+/* The panel's foot: why the sandbox was not added, if it was not, and Add the sandbox. It stays
+   in view at the foot of a panel that scrolls, over the cards that pass under it, which fade as
+   they go under its top. It is as wide as the cards, so it hides them from side to side as it
+   is. A panel that scrolls keeps what sticks inside its padding, though, so a card would show
+   again under the foot as it passes: the foot's shadow fills the panel's 12 px there
+   (StageLayout.css, .stage-left). */
+.risks-foot {
+  position: sticky;
+  bottom: 0;
+  padding-top: 8px;
+  background: linear-gradient(to bottom, rgba(26, 26, 26, 0), #1a1a1a 8px);
+  box-shadow: 0 12px 0 #1a1a1a;
+}
+
+.risks-why {
+  margin: 0 4px 8px;
+  color: #f44336;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.risks-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 54px;
+  background: #76b900;
+  border: 1px solid #76b900;
+  border-radius: 14px;
+  color: #000;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.risks-add svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* It glows, slowly, while it can be pressed. */
+.risks-add:not([aria-disabled='true']) {
+  animation: risks-add-glow 1.8s ease-in-out infinite;
+}
+
+.risks-add[aria-disabled='true'] {
+  background: #242424;
+  border-color: #333333;
+  color: #666666;
+  cursor: not-allowed;
+}
+
+@keyframes risks-add-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(118, 185, 0, 0),
+      0 0 18px rgba(118, 185, 0, 0.25);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 6px rgba(118, 185, 0, 0.18),
+      0 0 30px rgba(118, 185, 0, 0.45);
+  }
+}
+
+/* What can be picked up now, which is what says it is draggable (dnd/carry.ts): a Try it, and
+   Add the sandbox, while each takes a press. A touch that moves on one carries it, and does not
+   scroll the panel. */
+.risk-try[aria-roledescription='draggable'],
+.risks-add[aria-roledescription='draggable'] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* In the hand: it stays in its place, dimmed and still, while its chip is over the page
+   (BuilderPanel.css, .build-chip.carry). */
+.risk-try[data-held],
+.risks-add[data-held] {
+  opacity: 0.4;
+  animation: none;
+}
+
+/* The keyboard's place: a ring round what it is on, white round the green button. A Try it that
+   it moves to is brought into view clear of the foot, which would otherwise stand over it
+   (.risk-try, scroll-margin-bottom). */
+.risk-try:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.risks-add:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Calm motion (the stage's data-calm): the button does not glow, and nothing fades. */
+.stage-layout[data-calm] .risks-add {
+  animation: none;
+}
+
+.stage-layout[data-calm] .risk-try {
+  transition: none;
+}

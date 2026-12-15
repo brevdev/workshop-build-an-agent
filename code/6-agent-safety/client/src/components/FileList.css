@@ -1,0 +1,60 @@
+/* The take-home repo's top level, on a card beside the recap. */
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+}
+
+.file-list-title {
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.file-list-entries {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.file-list-entry {
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* A folder stands apart from the files. */
+.file-list-entry.folder {
+  color: var(--t400);
+}
+
+.file-list-more {
+  font-size: var(--text-md);
+  color: var(--text-secondary);
+}
+
+/* A short window, such as 1366 x 768 (TakeHomeScreen.css): the entries closer together. */
+@media (max-height: 800px) {
+  .file-list {
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-6);
+  }
+
+  .file-list-entries {
+    gap: 2px;
+  }
+
+  .file-list-entry {
+    line-height: 1.3;
+  }
+}

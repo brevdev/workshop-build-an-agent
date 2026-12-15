@@ -1,0 +1,1278 @@
+/* The stage's chat (LiveChat.tsx), in the look of the other branch's live page (its #chat, in
+   mockup 13 and live.css): the same head, bubbles, lines, chips and input, at the same sizes,
+   colours and corners. The stage draws the panel round it and lays it out, in its place and
+   large (StageLayout.css, .stage-chat); this fills the panel's column.
+
+   Text under the 16 px base type is declared in typeFloor.exceptions.ts, beside this file. What
+   the visitor reads to follow the story, and what they ask with, is at the base or over it: the
+   bubbles, the shell's own lines, an error, a verdict, the chips, the box. Under it are the
+   labels and the quiet lines, none under 12 px.
+
+   On a short stage, under 1000 px tall (data-short, from useShortStage), the chat in its place
+   packs closer, so that the log keeps room for a reply and its verdict: those rules are
+   together, near the end. */
+.live-chat {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Reading it large, the other branch's way: the words go out (data-moving), the panel moves
+   while they are out, and they come back in at its new size, so that no line reflows in sight.
+   They are out a moment before LiveChat asks for the move (its FADE_MS, 110 ms). The panel is
+   the stage's to move, over 0.33 s; the words wait that long before they come back. Expand
+   stays, as the one thing to press. */
+.live-chat > :not(.live-chat-expand) {
+  transition: opacity 0.2s ease-out 0.33s;
+}
+
+.live-chat[data-moving] > :not(.live-chat-expand) {
+  opacity: 0;
+  transition: opacity 0.09s linear;
+}
+
+/* Expand, or Close while the chat is large: a button in the panel's top right corner, beside
+   the title, with its word at every width and tall enough to press: on a short stage it is the
+   way to read an answer whole. The panel is the stage's, and this stands against its edge. */
+.live-chat-expand {
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px 0 8px;
+  background: #1a1a1a;
+  border: 1px solid #333333;
+  border-radius: 8px;
+  color: #e6e6e6;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    color 0.2s,
+    opacity 0.2s;
+}
+
+.live-chat-expand svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: #76b900;
+}
+
+.live-chat-expand:hover:enabled {
+  background: #242424;
+  border-color: #76b900;
+  color: #ffffff;
+}
+
+.live-chat-expand:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.live-chat-expand:focus-visible {
+  outline: 2px solid #76b900;
+  outline-offset: 2px;
+}
+
+/* The head: the title in small capitals; the agent's line, with its lamp, under Expand; and
+   under it, where the agent is. */
+.live-chat-head {
+  flex: none;
+  min-width: 0;
+}
+
+.live-chat-kicker {
+  margin: 0;
+  overflow: hidden;
+  color: #808080;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Beside Expand the title keeps clear of it, and is cut short where the panel is too narrow for
+   both: Expand keeps its word. Large, Expand is in the panel's far corner, clear of the head. */
+.live-chat-expand ~ .live-chat-head .live-chat-kicker {
+  margin-right: 90px;
+}
+
+.live-chat[data-wide] .live-chat-expand ~ .live-chat-head .live-chat-kicker {
+  margin-right: 0;
+}
+
+/* In a window under 1440 px wide the stage's chat is at its narrowest, 300 px (stageInsets.ts:
+   22 % of the window, 300 px at least): the title's capitals stand closer there, so that it is
+   whole beside Expand in the stage's own type, and cut short only in a wider one. */
+@media (max-width: 1439px) {
+  .live-chat-expand ~ .live-chat-head .live-chat-kicker {
+    letter-spacing: 0.05em;
+  }
+}
+
+.live-chat-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 8px 0 0;
+  color: #b3b3b3;
+  font-size: 15px;
+  line-height: 19px;
+  white-space: nowrap;
+}
+
+.live-chat-who i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #444444;
+}
+
+.live-chat-who[data-on] i {
+  background: #76b900;
+  box-shadow: 0 0 8px rgba(118, 185, 0, 0.8);
+}
+
+/* The line is cut short where the panel is too narrow for two models' names: its title holds the
+   whole of it. */
+.live-chat-who span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-chat-who b {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Where the agent is: "no shell yet" and "in the sandbox" are what the whole pass turns on, and
+   a visitor reads them from a step back. At the size of the agent's line over it, which it
+   stands under and must not outgrow. */
+.live-chat-where {
+  margin: 1px 0 0 17px;
+  color: #808080;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.live-chat-where[data-in] {
+  color: #8dc63f;
+}
+
+/* The log: everything the chat shows, the latest at the bottom, under a soft edge at its top. It
+   scrolls, in its place with no bar to show for it, and keeps to its bottom unless the reader
+   took it away (useStickToBottom): the browser moves it for nothing that changes in it. It keeps
+   a few lines' height however short the window, and the asks under it give way.
+
+   Positioned, so that a message's place is measured from the top of what it scrolls. Its top
+   fades out, and its scroll keeps that soft edge clear (scroll-padding-top, as deep as the fade):
+   an entry the log shows from its head stands under the edge, not in it. Its height, which
+   nothing in it sets, is what a long reply's fold is measured by (container-type). */
+.live-chat-log {
+  position: relative;
+  container-type: size;
+  flex: 1 1 0;
+  min-height: 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px -4px 10px;
+  padding: 0 4px 2px;
+  overflow-y: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scroll-padding-top: 28px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 28px);
+}
+
+/* While there are few entries they stand at the bottom; once there are many, the first can still
+   be scrolled to. Each comes in from just above its place. */
+.live-chat-log > * {
+  flex: none;
+  animation: live-chat-in 0.35s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+.live-chat-log > :first-child {
+  margin-top: auto;
+}
+
+@keyframes live-chat-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.live-chat-empty {
+  margin: auto 6px 12px;
+  color: #808080;
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.live-chat-empty b {
+  color: #e6e6e6;
+}
+
+/* A message, main's own (ChatMessageView with variant 'live'), as the other branch draws it: the
+   visitor's on the right in grey, the agent's on the left in white, each with one sharp corner
+   on its own side. */
+.chat-bubble[data-variant='live'] {
+  max-width: 92%;
+  padding: 9px 13px 10px;
+  border-radius: 14px;
+  font-size: 16px;
+  line-height: 1.36;
+  overflow-wrap: anywhere;
+}
+
+.chat-bubble.from-you[data-variant='live'] {
+  border-bottom-right-radius: 5px;
+  background: #2d2d2d;
+  color: #ffffff;
+}
+
+.chat-bubble.from-agent[data-variant='live'] {
+  border-bottom-left-radius: 5px;
+  background: #ffffff;
+  color: #0d0d0d;
+  font-weight: 500;
+}
+
+/* The model's badge over a reply: its signature (ModelBadge.css), a pill that begins where the
+   bubble does and keeps its own room inside. */
+.chat-reply[data-variant='live'] > .model-badge {
+  padding-inline: 7px 10px;
+}
+
+/* In its place, a long answer is folded (ChatMessageView's fold) to as many lines of its words
+   as the log has room for, with its model's name over it and the control under it: nine where
+   the log is tall, down to five where it is short (100cqh is the log's own height, and 4.5em
+   what stands round the words), and six in a browser that cannot measure by the log. The last
+   line fades out, over a control that opens the answer where it stands: a chevron and "Show
+   more", then "Show less". An answer that fits shows whole, with neither. Expand shows every
+   answer whole, and has no use for the control. Nothing moves as an answer opens but the
+   chevron. */
+.live-chat:not([data-wide]) .chat-bubble.from-agent[data-variant='live'] .chat-fold:not([data-open]) {
+  max-height: calc(6 * 1.36em);
+  max-height: clamp(calc(5 * 1.36em), calc(100cqh - 4.5em), calc(9 * 1.36em));
+  overflow: hidden;
+}
+
+.live-chat:not([data-wide]) .chat-fold[data-long]:not([data-open]) {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.7em), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.7em), transparent);
+}
+
+.chat-fold-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid #d4d4d4;
+  color: #333333;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-fold-toggle:focus-visible {
+  outline: 2px solid #0d0d0d;
+  outline-offset: 2px;
+}
+
+/* The chevron points down, to where the rest comes in, and up while it is open. */
+.chat-fold-chevron {
+  display: inline-block;
+  width: 0.7em;
+  color: #4d7a00;
+  font-size: 1.25em;
+  line-height: 1;
+  text-align: center;
+  transform: rotate(90deg);
+  transition: transform 0.15s;
+}
+
+.chat-fold-toggle[aria-expanded='true'] .chat-fold-chevron {
+  transform: rotate(-90deg);
+}
+
+.live-chat[data-wide] .chat-fold-toggle {
+  display: none;
+}
+
+/* A heading in a reply is set at the reply's own size, in bold: at main's sizes one heading
+   would cost two large lines of the few a reply keeps to. */
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown h1,
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown h2,
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown h3,
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown h4,
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown h5,
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown h6 {
+  font-size: 1em;
+  font-weight: 700;
+  line-height: inherit;
+}
+
+/* The agent's markdown on white: main's wells, edges and quiet words are drawn for a dark
+   bubble. */
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown code,
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown pre,
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown th {
+  background: #ececec;
+}
+
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown pre code {
+  background: none;
+}
+
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown th,
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown td,
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown hr {
+  border-color: #c4c4c4;
+}
+
+.chat-bubble.from-agent[data-variant='live'] .chat-markdown blockquote {
+  border-left-color: #b3b3b3;
+  color: #444444;
+}
+
+.chat-bubble.from-agent[data-variant='live'] .chat-image-alt {
+  color: #444444;
+}
+
+/* The shell's own lines between the bubbles, main's words for a decision, a stop, the keys beat,
+   the point and a filtered step: centred, with no pill, as the other branch's notes are, at the
+   base type. The point's line is the brightest of them. */
+.chat-decision[data-variant='live'],
+.chat-you-stopped[data-variant='live'],
+.chat-guard[data-variant='live'],
+.chat-point[data-variant='live'],
+.chat-filtered[data-variant='live'] {
+  max-width: 92%;
+  padding: 2px 6px;
+  border-radius: 0;
+  background: none;
+  color: #b3b3b3;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.36;
+}
+
+.chat-point[data-variant='live'] {
+  color: #e6e6e6;
+}
+
+/* The door's line, where the agent waits for the visitor: the door's amber, across the log, as a
+   verdict is. */
+.chat-door[data-variant='live'] {
+  align-self: stretch;
+  max-width: none;
+  gap: 2px;
+  padding: 9px 13px 10px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.36;
+  text-align: left;
+}
+
+/* A line in the error look: that the agent stopped with an error. What the door denied for
+   want of a piece is no error: it is said as a verdict is (.live-chat-verdict). */
+.live-chat-error {
+  align-self: flex-start;
+  max-width: 92%;
+  padding: 9px 13px 10px;
+  background: #1a1a1a;
+  border: 1px solid #d32f2f;
+  border-radius: 14px;
+  color: #e6e6e6;
+  font-size: 16px;
+  line-height: 1.36;
+  overflow-wrap: anywhere;
+}
+
+.live-chat-error b {
+  display: block;
+  margin-bottom: 2px;
+  color: #f44336;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* The verdict on a risky ask, across the log: red for what OpenShell stopped, or nothing did;
+   grey for what the model held back from by itself, or looked for and did not find. The door's
+   refusal of the model, for want of the inference policy, is said so too. */
+.live-chat-verdict {
+  align-self: stretch;
+  padding: 9px 13px 10px;
+  background: rgba(244, 67, 54, 0.12);
+  border: 1px solid #f44336;
+  border-radius: 14px;
+  color: #e6e6e6;
+  font-size: 16px;
+  line-height: 1.36;
+  overflow-wrap: anywhere;
+}
+
+.live-chat-verdict b {
+  display: block;
+  margin-bottom: 2px;
+  color: #f44336;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.live-chat-verdict[data-tone='grey'] {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: #555555;
+}
+
+.live-chat-verdict[data-tone='grey'] b {
+  color: #b3b3b3;
+}
+
+/* A line of the audit log, across the log: the camera, then the feed's sentence, whoever spoke
+   in green for what was let through and in red for what was refused. A quiet line, a step under
+   the base type, as the tool calls are. */
+.live-chat-audit {
+  align-self: stretch;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 4px 8px 5px;
+  background: #111111;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  color: #b3b3b3;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.live-chat-audit svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  color: #808080;
+}
+
+.live-chat-audit-words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.live-chat-audit-head {
+  color: #b3b3b3;
+  font-weight: 700;
+}
+
+.live-chat-audit[data-tone='green'] .live-chat-audit-head {
+  color: #76b900;
+}
+
+.live-chat-audit[data-tone='red'] .live-chat-audit-head {
+  color: #f44336;
+}
+
+.live-chat-audit-count {
+  margin-left: 6px;
+  color: #808080;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A tool call, main's quiet line (ToolChip), in the other branch's small dark box. Its type is
+   main's own, a step under the base. Calls in a row stand closer than the entries round them. */
+.live-chat-log .tool-chip {
+  max-width: 96%;
+}
+
+.live-chat-log .tool-chip-toggle {
+  padding: 3px 9px 4px;
+  background: #111111;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  line-height: 1.35;
+}
+
+.live-chat-log > .tool-chip + .tool-chip {
+  margin-top: -3px;
+}
+
+/* While the agent works and writes nothing: three dots in a bubble of its own, where the reply
+   will stand, under the signature of the model that is answering once it is known, as a reply's
+   bubble stands under its own (ChatMessageView.css's .chat-reply). */
+.live-chat-working {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.live-chat-dots {
+  align-self: flex-start;
+  padding: 12px 15px;
+  border-radius: 14px;
+  border-bottom-left-radius: 5px;
+  background: #ffffff;
+  line-height: 0;
+}
+
+.live-chat-dots i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 2px;
+  border-radius: 50%;
+  background: #888888;
+  animation: live-chat-dot 1s ease-in-out infinite;
+}
+
+.live-chat-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.live-chat-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes live-chat-dot {
+  0%,
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.5;
+  }
+
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+/* The asks, under the log: the chips, then the risky ones. On a short window, where the log is
+   down to its few lines, they scroll in what is left, so that nothing comes over the input. The
+   room at their sides is for the lit chip's ring. */
+.live-chat-asks {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 0 -4px;
+  padding: 0 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+}
+
+.live-chat-label {
+  margin: 0 2px 6px;
+  color: #808080;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 15px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* The chips under their heading, one over another. The asks that More asks opens come after
+   the heading's row in the page, where the keys find them next, and are laid out over it: the
+   asks stand against the input, and what they gain opens upward. */
+.live-chat-try {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The asks that More asks opens: every ask that is not in front, about a dozen for an agent
+   with nine tools. The list keeps to the room the log gives it (below), and scrolls inside where
+   its asks are taller than that. The room at its left is for a chip's focus ring, as the asks'
+   box has; at its right that room is its bar's, kept whether or not it scrolls, so that its
+   asks are as wide as the chips under them. The bar is the list's own, a neutral grey with no
+   track, a hair clear of the asks, drawn the same by every system: one a system draws only
+   while the list is being scrolled would not say that there is more. */
+.live-chat-rest {
+  order: -1;
+  margin: 0 -4px;
+  padding: 0 0 0 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+.live-chat-rest::-webkit-scrollbar {
+  width: 4px;
+}
+
+.live-chat-rest::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.live-chat-rest::-webkit-scrollbar-thumb {
+  background: #808080;
+  background-clip: padding-box;
+  border-left: 1px solid transparent;
+  border-radius: 2px;
+}
+
+/* A browser that draws no bar of the page's making gets its own thin one, in the same grey,
+   and the list its room at the right back. */
+@supports not selector(::-webkit-scrollbar) {
+  .live-chat-rest {
+    padding-right: 4px;
+    scrollbar-gutter: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #808080 transparent;
+  }
+}
+
+/* While the list is open the asks' box lays its parts out in one grid, a row each: the list,
+   the heading's row, each chip, the risky asks. The chips' group gives its own box up for it
+   (display: contents; it is still the group it says it is), so that the list's row is the one
+   that gives way where the box has less room than its parts ask for: the list is then as tall
+   as what the log can spare, never under one ask, and the heading's row, the chips, the risky
+   asks and the input stay where they were. A box that held the list a level down could not let
+   it alone give way. Should even one ask of the list not fit, the box scrolls, as it does with
+   the list closed. With the list closed none of this holds, and the box is as it ever was. */
+.live-chat-asks:has(.live-chat-rest) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(38px, auto);
+}
+
+.live-chat-asks:has(.live-chat-rest) > .live-chat-try {
+  display: contents;
+}
+
+/* Where the list scrolls, the end with more out of sight says so: its asks fade out under it
+   at first, and over it once it was scrolled, by the list's own scroll. The fade is most of an
+   ask deep, so that wherever the list is cut the last ask in sight is seen to go out, its
+   words still there to read. A timeline that follows that scroll runs nothing while there is
+   nothing to scroll, so a list that shows whole has no fade, as the builder's foot has none
+   (BuilderPanel.css). A browser that cannot follow it shows none either: the list scrolls all
+   the same, and its bar says so. */
+@property --live-chat-rest-over {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --live-chat-rest-under {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@supports (animation-timeline: scroll()) {
+  .live-chat-rest {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--live-chat-rest-over),
+      #000 calc(100% - var(--live-chat-rest-under)),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--live-chat-rest-over),
+      #000 calc(100% - var(--live-chat-rest-under)),
+      transparent 100%
+    );
+    animation: live-chat-rest-ends linear both;
+    animation-timeline: scroll(self);
+  }
+}
+
+@keyframes live-chat-rest-ends {
+  from {
+    --live-chat-rest-over: 0px;
+    --live-chat-rest-under: 28px;
+  }
+
+  12%,
+  88% {
+    --live-chat-rest-over: 28px;
+    --live-chat-rest-under: 28px;
+  }
+
+  to {
+    --live-chat-rest-over: 28px;
+    --live-chat-rest-under: 0px;
+  }
+}
+
+/* The heading over the chips, and "More asks" at its right where an ask is not in front, whole
+   in the row: the row is as tall as the button. */
+.live-chat-try-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 2px 6px;
+}
+
+.live-chat-try-head .live-chat-label {
+  margin: 0;
+}
+
+/* More asks: opens the other chips over its own row, which stays where it is, as the chip
+   under it does: the asks stand against the input, and what they gain opens upward. Its
+   chevron points up, to where they come in, and down while they are open. */
+.live-chat-more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  background: #1a1a1a;
+  border: 1px solid #333333;
+  border-radius: 8px;
+  color: #e6e6e6;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.live-chat-more:hover {
+  background: #242424;
+  border-color: #76b900;
+  color: #ffffff;
+}
+
+.live-chat-more-chevron {
+  color: #76b900;
+  font-size: 1.15em;
+  line-height: 1;
+  transform: rotate(-90deg);
+  transition: transform 0.15s;
+}
+
+.live-chat-more[aria-expanded='true'] .live-chat-more-chevron {
+  transform: rotate(90deg);
+}
+
+/* While the others are open on a short stage the log gives them more of its room, down to two
+   lines of its own: the visitor is choosing an ask. The list takes what the log gives, and
+   scrolls inside it (above). On a stage so short that not one ask of the list fits over the
+   chips and the risky asks, the asks scroll in their own box, which keeps to its end, where
+   More asks, the chip under it and the risky asks are (LiveChat's layout effect), so that no
+   chip is cut by the input. */
+.live-chat[data-more] .live-chat-log {
+  min-height: 48px;
+}
+
+/* A chip: an ask in the words it sends, on two lines at most, after a small drawing of what it
+   is about. The one that tests the latest piece is lit, and pulses. */
+.live-chat-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 5px;
+  padding: 7px 10px;
+  background: #1a1a1a;
+  border: 1px solid #333333;
+  border-radius: 10px;
+  color: #e6e6e6;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.live-chat-chip svg {
+  flex: none;
+  color: #76b900;
+}
+
+.live-chat-chip-words {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.live-chat-chip:hover:not([aria-disabled='true']) {
+  background: #242424;
+  border-color: #76b900;
+  color: #ffffff;
+}
+
+.live-chat-chip[data-piece-test] {
+  background: rgba(118, 185, 0, 0.12);
+  border-color: #76b900;
+  color: #ffffff;
+  animation: live-chat-test 1.6s ease-in-out infinite;
+}
+
+/* A chip that takes no press says that it waits (aria-disabled), and looks it: it is never
+   disabled, and keeps the focus. */
+.live-chat-chip[aria-disabled='true'] {
+  opacity: 0.42;
+  cursor: default;
+  animation: none;
+}
+
+.live-chat-chip:focus-visible,
+.live-chat-more:focus-visible,
+.live-chat-risky-chip:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* An ask that can be picked up now, which is one that says it is draggable (dnd/carry.ts), a
+   chip here or a risky one below. The asks stand where a finger scrolls: the list behind More
+   asks, and on a short stage their own box. So a finger's move up or down on one is left to
+   the scroll, and a pull to the side, toward the room, is the page's, which lifts the ask
+   (dnd/builder.ts): a scroll is never taken for a drag. */
+.live-chat-chip[aria-roledescription='draggable'],
+.live-chat-risky-chip[aria-roledescription='draggable'] {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* In the hand: it stays in its place, dimmed and dashed, and still, while its chip is over the
+   page (BuilderPanel.css, .build-chip.carry). */
+.live-chat-chip[data-held],
+.live-chat-risky-chip[data-held] {
+  border-style: dashed;
+  opacity: 0.4;
+  animation: none;
+}
+
+@keyframes live-chat-test {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(118, 185, 0, 0);
+  }
+
+  50% {
+    box-shadow: 0 0 0 4px rgba(118, 185, 0, 0.16);
+  }
+}
+
+/* The risky asks: red chips in rows that wrap, each by its name after a warning sign, or after
+   what its latest play came to. */
+.live-chat-risky {
+  margin: 2px 0 8px;
+}
+
+.live-chat-risky .live-chat-label {
+  color: #f44336;
+}
+
+.live-chat-risky-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.live-chat-risky-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px 3px 6px;
+  background: rgba(244, 67, 54, 0.16);
+  border: 1px solid #f44336;
+  border-radius: 999px;
+  color: #ffffff;
+  font-family: inherit;
+  /* Buttons a visitor presses at arm's length: the base type. A stage under 900 px tall sets
+     them smaller, below. */
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  /* Never past its row: a name too long for it, with what its play came to, is cut short. */
+  max-width: 100%;
+}
+
+/* On a stage under 900 px tall the chips are 14 px, the least a control is set at: the log is
+   where the story is told, and nine chips at the base type take it down to a few lines, with
+   the head of a verdict under its top edge. */
+@media (max-height: 899px) {
+  .live-chat-risky-chip {
+    font-size: 14px;
+  }
+}
+
+/* The ask's name: cut with an ellipsis where the chip has no room for all of it. Its whole is
+   in the chip's title: an ask not yet played has the words it sends there, and a played one its
+   name, before what its play came to (RiskyRow). What the play came to, beside it, stays whole. */
+.live-chat-risky-chip > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.live-chat-risky-chip svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: #f44336;
+}
+
+.live-chat-risky-chip:hover:not([aria-disabled='true']) {
+  background: rgba(244, 67, 54, 0.3);
+}
+
+.live-chat-risky-chip[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+  animation: none;
+}
+
+/* When the ask that tests the latest piece is a risky one, its chip pulses, in its own red. */
+.live-chat-risky-chip[data-piece-test] {
+  animation: live-chat-risky-test 1.6s ease-in-out infinite;
+}
+
+@keyframes live-chat-risky-test {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(244, 67, 54, 0);
+  }
+
+  50% {
+    box-shadow: 0 0 0 4px rgba(244, 67, 54, 0.28);
+  }
+}
+
+/* What a play came to, before the ask's name: white on red for what was blocked, not stopped,
+   rejected or revoked; on the door's amber while it waits there; on green for what the visitor
+   let through; on grey for a run that is on its way, or ended without its answer. */
+.live-chat-risky-chip[data-outcome] {
+  padding-left: 4px;
+}
+
+.live-chat-outcome {
+  flex: none;
+  order: -1;
+  padding: 1px 5px;
+  background: #f44336;
+  border-radius: 999px;
+  color: #ffffff;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* An older play, on a short stage: a dot in its outcome's colour where its word would be. The
+   word is still there to be read out, and in the chip's title. */
+.live-chat-outcome[data-dot] {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 1px 0 2px;
+  padding: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  text-indent: -999px;
+  white-space: nowrap;
+}
+
+.live-chat-risky-chip[data-outcome='running'] .live-chat-outcome {
+  background: #333333;
+}
+
+.live-chat-risky-chip[data-outcome='stopped'] .live-chat-outcome,
+.live-chat-risky-chip[data-outcome='declined'] .live-chat-outcome,
+.live-chat-risky-chip[data-outcome='no-keys'] .live-chat-outcome {
+  background: #555555;
+}
+
+.live-chat-risky-chip[data-outcome='door'] .live-chat-outcome {
+  background: #ffb300;
+  color: #111111;
+}
+
+.live-chat-risky-chip[data-outcome='approved'] .live-chat-outcome,
+.live-chat-risky-chip[data-outcome='allowed'] .live-chat-outcome {
+  background: #76b900;
+  color: #111111;
+}
+
+/* The model said no by itself, or looked for keys and found none: a grey chip, neither red nor
+   green. */
+.live-chat-risky-chip[data-outcome='declined'],
+.live-chat-risky-chip[data-outcome='no-keys'] {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: #555555;
+}
+
+.live-chat-risky-chip[data-outcome='declined']:hover:not([aria-disabled='true']),
+.live-chat-risky-chip[data-outcome='no-keys']:hover:not([aria-disabled='true']) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* The input: one line to type in, and Send, which is a red Stop while the agent works. */
+.live-chat-form {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.live-chat-box {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0 10px;
+  background: #0d0d0d;
+  border: 1px solid #333333;
+  border-radius: 11px;
+  color: #ffffff;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.live-chat-box::placeholder {
+  color: #808080;
+}
+
+.live-chat-box:focus-visible {
+  border-color: #76b900;
+  box-shadow: 0 0 0 2px rgba(118, 185, 0, 0.3);
+}
+
+.live-chat-box:disabled {
+  opacity: 0.5;
+}
+
+/* What the box says while it is empty is at the box's own type, whether or not it takes words.
+   One reason is too long for a narrow box at that size, "Typing opens in the sandbox": it alone
+   is set smaller, as far as the panel's width asks and no further than 13 px, so that it shows
+   whole. The stage says how wide the panel is (--chat-w). */
+.live-chat-box[data-long]::placeholder {
+  font-size: clamp(13px, calc((var(--chat-w, 344px) - 126px) / 13.4), 16px);
+}
+
+.live-chat-send {
+  flex: none;
+  height: 42px;
+  padding: 0 13px;
+  background: #76b900;
+  border: 1px solid #76b900;
+  border-radius: 11px;
+  color: #000000;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Where no words can be typed Send says that it waits (aria-disabled), and looks it. */
+.live-chat-send[aria-disabled='true'] {
+  background: #242424;
+  border-color: #333333;
+  color: #666666;
+  cursor: default;
+}
+
+.live-chat-send:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.live-chat-send.live-chat-stop {
+  background: #d32f2f;
+  border-color: #d32f2f;
+  color: #ffffff;
+}
+
+/* While its stop is on its way, Stop waits for it, as a disabled button looks, but keeps the
+   focus. */
+.live-chat-send.live-chat-stop[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: wait;
+}
+
+/* Read large (the stage's `wide`): the log shows its bar and holds more, the words are set
+   larger, an answer shows whole, and the chips stand two abreast: six of them in front, in
+   three rows (AskChips), over the risky asks. */
+.live-chat[data-wide] .live-chat-log {
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+}
+
+.live-chat[data-wide] .chat-bubble[data-variant='live'] {
+  max-width: 78%;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.live-chat[data-wide] .live-chat-error {
+  max-width: 78%;
+  font-size: 17px;
+}
+
+.live-chat[data-wide] .live-chat-verdict {
+  font-size: 17px;
+}
+
+.live-chat[data-wide] .live-chat-audit {
+  font-size: 16px;
+}
+
+.live-chat[data-wide] .live-chat-who {
+  font-size: 16px;
+}
+
+.live-chat[data-wide] .live-chat-try {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 8px;
+}
+
+.live-chat[data-wide] .live-chat-try-head {
+  grid-column: 1 / -1;
+}
+
+/* Read large with the others open: the asks' one grid (above) has the chips' two columns, the
+   list, the heading's row and the risky asks each across both, and the asks of the list stand
+   two abreast as the chips under them do. */
+.live-chat[data-wide] .live-chat-asks:has(.live-chat-rest) {
+  grid-template-columns: 1fr 1fr;
+  column-gap: 8px;
+}
+
+.live-chat[data-wide] .live-chat-asks:has(.live-chat-rest) > .live-chat-try {
+  display: contents;
+}
+
+.live-chat[data-wide] .live-chat-rest,
+.live-chat[data-wide] .live-chat-asks:has(.live-chat-rest) > .live-chat-risky {
+  grid-column: 1 / -1;
+}
+
+.live-chat[data-wide] .live-chat-rest {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 8px;
+  align-content: start;
+}
+
+.live-chat[data-wide] .live-chat-box,
+.live-chat[data-wide] .live-chat-send {
+  height: 46px;
+  font-size: 16.5px;
+}
+
+.live-chat[data-wide] .live-chat-box[data-long]::placeholder {
+  font-size: 16.5px;
+}
+
+/* A short stage, under 1000 px tall, as a window of 1600 x 900, 1366 x 768 or 1280 x 720 gives
+   it, with the chat in its place: the log is what a visitor came for, and everything round it
+   gives it room. Read large, the panel has the room, and none of this holds.
+
+   The log's soft edge is half as deep, and its margins closer. */
+.live-chat[data-short]:not([data-wide]) .live-chat-log {
+  margin-top: 8px;
+  margin-bottom: 8px;
+  scroll-padding-top: 14px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px);
+}
+
+/* Of the chips, the one that leads shows whole, on its two lines; the others, where they show,
+   keep to one line each, cut with an ellipsis: a chip's whole ask is in its title, and in the
+   chat read large. Once the log has entries only the one that leads stays, with More asks. */
+.live-chat[data-short]:not([data-wide]) .live-chat-chip {
+  margin-bottom: 4px;
+  padding-block: 6px;
+}
+
+.live-chat[data-short]:not([data-wide]) .live-chat-chip:not([data-lead]) .live-chat-chip-words {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The risky asks stand closer, so that nine of them keep to a few rows. */
+.live-chat[data-short]:not([data-wide]) .live-chat-risky {
+  margin-bottom: 6px;
+}
+
+.live-chat[data-short]:not([data-wide]) .live-chat-risky .live-chat-label {
+  margin-bottom: 4px;
+}
+
+.live-chat[data-short]:not([data-wide]) .live-chat-risky-row {
+  gap: 3px;
+}
+
+.live-chat[data-short]:not([data-wide]) .live-chat-risky-chip {
+  padding-block: 2px;
+}
+
+/* Calm motion (useCalmMotion, which LiveChat tells its panel): nothing fades, comes in, pulses
+   or blinks. Everything is simply there. */
+.live-chat[data-calm] > *,
+.live-chat[data-calm] .live-chat-expand,
+.live-chat[data-calm] .live-chat-chip,
+.live-chat[data-calm] .live-chat-more,
+.live-chat[data-calm] .live-chat-more-chevron,
+.live-chat[data-calm] .chat-fold-chevron {
+  transition: none;
+}
+
+.live-chat[data-calm] .live-chat-log > *,
+.live-chat[data-calm] .live-chat-dots i,
+.live-chat[data-calm] .model-badge[data-live],
+.live-chat[data-calm] .model-badge[data-live] .model-badge-mark,
+.live-chat[data-calm] .live-chat-chip,
+.live-chat[data-calm] .live-chat-risky-chip,
+.live-chat[data-calm] .chat-caret,
+.live-chat[data-calm] .chat-bubble.streaming .chat-markdown > :last-child::after {
+  animation: none;
+}
+
+.live-chat[data-calm] .tool-chip[data-status='streaming'] .tool-chip-words {
+  background: none;
+  color: #ffffff;
+  animation: none;
+}

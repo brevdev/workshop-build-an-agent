@@ -1,0 +1,69 @@
+/* Over everything, the presenter menu included: the page under it can do nothing until the stream
+   is back. */
+.connection-lost {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-popover) + 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(6px);
+  animation: connection-lost-in var(--transition-slow) both;
+}
+
+.connection-lost:focus {
+  outline: none;
+}
+
+@keyframes connection-lost-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.connection-lost-text {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--text-xl);
+  font-weight: var(--font-semibold);
+  color: var(--text-primary);
+}
+
+.connection-lost-spinner {
+  width: 1em;
+  height: 1em;
+  border: 3px solid var(--accent-subtle);
+  border-top-color: var(--accent-color);
+  border-radius: 50%;
+  animation: connection-lost-spin 1s linear infinite;
+}
+
+@keyframes connection-lost-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.connection-lost-reload {
+  min-width: calc(240rem / 18);
+  min-height: calc(56rem / 18);
+  padding: 0 var(--space-8);
+  background: var(--accent-color);
+  color: var(--text-inverse);
+  border: none;
+  border-radius: var(--radius-lg);
+  font-family: var(--font-family-sans);
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  box-shadow: var(--shadow-glow);
+}
+
+.connection-lost-reload:focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 3px;
+}

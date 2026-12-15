@@ -1,0 +1,141 @@
+/* The reset on every screen, in one look: the last thing at the right end of the top bar, and of
+   the stage's header (StageLayout.css), which stands in the bar's place on the stage. It sits in
+   its row and covers nothing of the screen below it. In the top bar it is in the bar's layer
+   (--z-sticky): above the screens, under the presenter menu and the connection overlay (App.css
+   hides it while that one is up). Every rule of its look is here, but the taller press of a touch
+   screen (styles/touch.css): no screen restyles it (ResetButton.test.tsx).
+
+   Its box is as wide as what it holds, the pill or the question, and keeps that width in its
+   row: as the question opens in the pill's place, the box widens leftward from the row's end,
+   where what it holds is anchored, and the row's other things move left with it
+   (ResetButton.tsx). */
+.reset-demo {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+/* While the box goes from one width to the other, what does not fit in it yet is cut at its
+   edge. Only then: at rest nothing is cut, and a ring round the focus shows whole. */
+.reset-demo[data-moving] {
+  overflow: hidden;
+}
+
+/* Quiet: an outline in the bar's grey, its words in the secondary grey (#b3b3b3 on the bar's
+   #1a1a1a, 8.3:1). It is filled with the bar's own colour, which shows nothing in the bar, so
+   that its words read as well over the stage's room, whatever the room draws there. */
+.reset-demo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(48rem / 18);
+  padding: 0 var(--space-5);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  font-family: var(--font-family-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.reset-demo-pill:hover:not([aria-disabled='true']) {
+  border-color: var(--r400);
+  color: var(--text-primary);
+}
+
+.reset-demo-pill:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* "Resetting…" stays readable while it waits for the next session, and in the keyboard's reach:
+   the pill says that it waits, and is never disabled (ResetButton.tsx). */
+.reset-demo-pill[aria-disabled='true'] {
+  cursor: wait;
+}
+
+/* The question, in the pill's place in the row, for the 6 s at most that it waits: as wide as
+   its words, and as tall as the pill, its buttons and its hairline filling that height, so that
+   the row is as tall with either in it and nothing beside it moves up or down. */
+.reset-demo-confirm {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-height: calc(48rem / 18);
+  padding: 0 var(--space-1) 0 var(--space-5);
+  background: var(--bg-elevated);
+  border: 1px solid var(--r400);
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+  animation: reset-demo-ask var(--transition-fast) both;
+}
+
+@keyframes reset-demo-ask {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Calm motion, which the reset says of itself (data-calm: the reader asks for less motion, or
+   the presenter's switch is on): the question is simply there, and the box does not move
+   (ResetButton.tsx). */
+.reset-demo[data-calm] .reset-demo-confirm {
+  animation: none;
+}
+
+.reset-demo-question {
+  margin-right: var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+}
+
+.reset-demo-yes,
+.reset-demo-no {
+  min-height: calc(44rem / 18);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-full);
+  font-family: var(--font-family-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+/* White on the fake banner's red (#d32f2f, 5:1). */
+.reset-demo-yes {
+  background: var(--r500);
+  border: 1px solid var(--r500);
+  color: var(--text-primary);
+}
+
+.reset-demo-yes:hover {
+  box-shadow: 0 0 10px rgba(244, 67, 54, 0.45);
+}
+
+.reset-demo-no {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hover);
+  color: var(--text-primary);
+}
+
+.reset-demo-no:hover {
+  border-color: var(--accent-color);
+}
+
+.reset-demo-yes:focus-visible,
+.reset-demo-no:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+}

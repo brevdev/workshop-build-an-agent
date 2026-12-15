@@ -1,0 +1,648 @@
+/* The booth room's words (BoothWords.tsx): the DOM over its canvas, each at the place placeTags
+   gives it, which the inline left and top say. They wear the other branch's look (its live page's
+   #bubble, #hlabel, .rpill, .ctag, .gtag, .mbadge and #beat), its colors as it wrote them.
+   The room's box, its canvas, Reset view and the approval card's place are Room3D.css's. The type
+   floor here is the stage's 16 px: every smaller size is declared in typeFloor.exceptions.ts, and
+   every size is set with font-size, in px, where the floor's test reads it. None of the words
+   takes the pointer: a press goes through them to the canvas, which turns the room, moves a tool,
+   or picks what is under it. */
+
+/* A thing's place, and a plate's: a target that takes the focus at the point the scene gives, so
+   that a keyboard reaches what a pointer finds in the scene. A piece's is a button, which opens
+   its piece's explainer. A plate's is small, as the plates stand close on the door. */
+.booth-word {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.booth-word.plate {
+  width: 24px;
+  height: 24px;
+}
+
+.booth-word:focus {
+  outline: none;
+}
+
+.booth-word:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* The robot's words. The place is on the page while the robot says nothing, so that what it says
+   next is read out as it comes; the bubble pops in over it with each new line, its foot on the
+   place and its tail, --tx from its middle, on the robot's head.
+
+   The bubble is see-through, so that a visitor watches the robot, and the tool it stands at,
+   through its own words: a thin dark glass that lets more than half of the room through, with
+   no blur, which would hide what moves behind it. Its words are white with a dark halo round
+   each letter, which read over the room's bright floor and over its dark surround alike; a
+   light edge keeps its shape on the dark. Its tail is a triangle of the same glass under its
+   foot, and no part of it lies on the bubble, where two layers would let less through. The
+   flat room's bubble is drawn the same (BoothRoom2D.css; bubbleLook.test.ts holds them alike).
+   One switch turns the bubble off in both (hooks/useBoothBubble.ts, SPEECH_BUBBLE_ON). */
+.booth-bubble-at {
+  position: absolute;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.booth-bubble-at.away {
+  opacity: 0;
+}
+
+.booth-bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: 330px;
+  padding: 12px 17px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 18px;
+  background: rgba(13, 13, 13, 0.4);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-shadow:
+    0 0 2px rgba(0, 0, 0, 0.95),
+    0 0 3px rgba(0, 0, 0, 0.9),
+    0 0 7px rgba(0, 0, 0, 0.85),
+    0 1px 14px rgba(0, 0, 0, 0.7);
+  overflow-wrap: anywhere;
+  transform: translate(-50%, -100%);
+  transform-origin: 50% 100%;
+  animation: booth-bubble-in 0.38s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.booth-bubble::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 1px);
+  left: calc(50% + var(--tx, 0px));
+  width: 20px;
+  height: 10px;
+  background: rgba(13, 13, 13, 0.4);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform: translateX(-50%);
+}
+
+@keyframes booth-bubble-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -100%) scale(0.5);
+  }
+}
+
+/* The label of the thing the pointer is on, or the focus: its name, with a dot that is green
+   inside the sandbox and grey outside it, and what holds of it now. Its foot stands on its
+   place. */
+.booth-label {
+  position: absolute;
+  z-index: 7;
+  width: max-content;
+  max-width: 300px;
+  padding: 8px 14px;
+  border: 1px solid #444444;
+  border-radius: 12px;
+  background: rgba(13, 13, 13, 0.92);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  color: #e6e6e6;
+  font-size: 17px;
+  line-height: 1.3;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  animation: booth-label-in 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.booth-label.in {
+  border-color: rgba(118, 185, 0, 0.55);
+}
+
+.booth-label-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #76b900;
+  box-shadow: 0 0 8px rgba(118, 185, 0, 0.8);
+  vertical-align: 1px;
+}
+
+.booth-label.out .booth-label-dot {
+  background: #888888;
+  box-shadow: none;
+}
+
+.booth-label-title {
+  color: #ffffff;
+}
+
+.booth-label-line {
+  display: block;
+  color: #b3b3b3;
+}
+
+/* A refusal's words, pinned at the thing the shell refused the agent at: a label in the red of
+   a stop. */
+.booth-label.booth-refusal {
+  border-color: rgba(244, 67, 54, 0.7);
+}
+
+.booth-refusal .booth-label-dot {
+  background: #f44336;
+  box-shadow: 0 0 8px rgba(244, 67, 54, 0.8);
+}
+
+@keyframes booth-label-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -100%) scale(0.85);
+  }
+}
+
+/* A rule's pill, beside its plate on the door: its host and port, in the door's green. */
+.booth-pill {
+  position: absolute;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #76b900;
+  box-shadow: 0 0 18px rgba(118, 185, 0, 0.45);
+  color: #000000;
+  font-family: var(--font-family-mono);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  animation: booth-pill-in 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.booth-pill::before {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  background: #76b900;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+@keyframes booth-pill-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* A request's tag, riding by its request: where it goes, the door's stamp, and why. Its edge is
+   green for one let out, red for one stopped, amber for one that waits for the visitor; its
+   pointer is on the request, under the tag or over it, and gone when the tag is at its side. */
+.booth-request {
+  position: absolute;
+  z-index: 2;
+  padding: 5px 10px 6px;
+  border: 1px solid #5a8f00;
+  border-radius: 9px;
+  background: rgba(13, 13, 13, 0.93);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  color: #ffffff;
+  font-family: var(--font-family-mono);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: booth-fade-in 0.18s;
+}
+
+.booth-request::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  border-color: inherit;
+  background: #0d0d0d;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.booth-request[data-side='dn']::after {
+  top: -5px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(225deg);
+}
+
+.booth-request[data-side='lf']::after,
+.booth-request[data-side='rt']::after {
+  display: none;
+}
+
+/* The tool that asked, on the tag of a request that no door checked (the other branch's
+   .ctag .m). */
+.booth-request-tool {
+  margin-right: 7px;
+  color: #b8e15c;
+}
+
+.booth-request.wt {
+  border-color: #ff8f00;
+}
+
+.booth-request.no {
+  border-color: #d32f2f;
+}
+
+.booth-request-stamp {
+  display: inline-block;
+  margin-left: 9px;
+  padding: 1px 7px 2px;
+  border-radius: 6px;
+  font-family: var(--font-family-sans);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  transform: rotate(-7deg);
+  animation: booth-stamp-in 0.38s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+/* A request whose card is out wears its stamp alone: the card names its host. */
+.booth-request.alone .booth-request-stamp {
+  margin-left: 0;
+}
+
+.booth-request.ok .booth-request-stamp {
+  background: #76b900;
+  color: #000000;
+}
+
+.booth-request.no .booth-request-stamp {
+  background: #d32f2f;
+  color: #ffffff;
+}
+
+.booth-request.wt .booth-request-stamp {
+  background: #ffb300;
+  color: #000000;
+}
+
+.booth-request-why {
+  display: block;
+  margin-top: 3px;
+  color: #f44336;
+  font-family: var(--font-family-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.booth-request.ok .booth-request-why {
+  color: #b8e15c;
+}
+
+@keyframes booth-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes booth-stamp-in {
+  0% {
+    opacity: 0;
+    transform: rotate(-7deg) scale(2.3);
+  }
+
+  60% {
+    opacity: 1;
+  }
+}
+
+/* The host tag: the name of a host a request reached, its foot on the place it rides over. */
+.booth-host {
+  position: absolute;
+  z-index: 2;
+  padding: 5px 11px;
+  border: 1px solid #444444;
+  border-radius: 999px;
+  background: rgba(13, 13, 13, 0.9);
+  color: #e6e6e6;
+  font-family: var(--font-family-mono);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+  animation: booth-host-in 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.booth-host-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: #76b900;
+  box-shadow: 0 0 8px rgba(118, 185, 0, 0.8);
+  vertical-align: 1px;
+}
+
+@keyframes booth-host-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -100%) scale(0.7);
+  }
+}
+
+/* A model's badge, by the Spark or the cloud: its maker in a tile, its name, and under it where
+   it runs. It lights while a step goes to it, and steps out of sight (away) while the bubble or
+   the item label needs its place. */
+.booth-badge {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 6px;
+  border: 1px solid #3f6600;
+  border-radius: 10px;
+  background: rgba(13, 13, 13, 0.92);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  color: #e6e6e6;
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    opacity 0.25s,
+    border-color 0.25s,
+    box-shadow 0.25s;
+  animation: booth-badge-in 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.booth-badge.on {
+  border-color: #76b900;
+  box-shadow:
+    0 0 0 3px rgba(118, 185, 0, 0.22),
+    0 8px 22px rgba(0, 0, 0, 0.45);
+}
+
+.booth-badge.away {
+  opacity: 0;
+}
+
+/* The maker's tile: NVIDIA's name in its green, another maker's in white, or the maker's mark. */
+.booth-badge-maker {
+  padding: 3px 5px;
+  border: 1px solid #2d2d2d;
+  border-radius: 5px;
+  background: #0d0d0d;
+  color: #76b900;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.06em;
+}
+
+.booth-badge-maker.other {
+  color: #ffffff;
+}
+
+.booth-badge-maker.marked {
+  display: grid;
+  place-items: center;
+  padding: 2px 4px;
+}
+
+.booth-badge-mark {
+  display: block;
+  width: 13px;
+  height: 13px;
+  background: #e6e6e6;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.booth-badge-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.booth-badge-line {
+  display: block;
+  color: #808080;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.booth-badge.on .booth-badge-line {
+  color: #b8e15c;
+}
+
+@keyframes booth-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+/* The caption of a beat, under the room, or in its middle for keys that go into the safe: which
+   piece, or which of the sandbox's beats, its title and its one line, with a dot for each of
+   the sandbox's beats, or a bar for each key. Its place is on the page while there is none, as
+   the bubble's is, and its top's middle stands on its place. */
+.booth-beat-at {
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.booth-beat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  padding: 13px 24px 14px;
+  border: 1px solid #2d2d2d;
+  border-radius: 16px;
+  background: rgba(26, 26, 26, 0.94);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  transform: translate(-50%, 0);
+  pointer-events: none;
+  animation: booth-beat-in 0.35s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.booth-beat-kicker {
+  margin: 0;
+  color: #76b900;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.booth-beat-title {
+  margin: 4px 0;
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+/* A line that takes two lines is broken evenly, so that no word or two stand alone under it:
+   the done caption's two sentences come out one over the other. */
+.booth-beat-line {
+  margin: 0;
+  color: #e6e6e6;
+  font-size: 18px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+/* Beside the safe, where the band has not left the caption its width, and in a band too narrow
+   for the full width of a caption of keys: its words are set closer, so that a line the caption
+   holds on one line at its full width is on one line here. */
+.booth-beat.tight {
+  padding-right: 14px;
+  padding-left: 14px;
+}
+
+.booth-beat.tight .booth-beat-line {
+  font-size: 16px;
+}
+
+/* A key that goes into the safe: a bar for each, under the caption's line, which says whose API
+   key it is, and beside that a field in which the key is typed as dots, one after another,
+   each in its turn (BoothWords.tsx, KeyBar, says when). The bars are as wide as each other, so
+   that their fields stand in one column. A dot at rest is in sight, and its coming is its
+   animation's alone: with calm motion, where none plays, the dots are there whole. */
+.booth-beat-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 380px;
+  max-width: 100%;
+  margin: 6px auto 0;
+  color: #e6e6e6;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.booth-beat-line + .booth-beat-key {
+  margin-top: 10px;
+}
+
+.booth-beat-key-dots {
+  display: flex;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid #444444;
+  border-radius: 8px;
+  background: #0d0d0d;
+}
+
+.booth-beat-key-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #76b900;
+  animation: booth-key-dot 0.09s backwards;
+}
+
+@keyframes booth-key-dot {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Once its keys are typed the caption is done, and turns to NVIDIA's green: its border, its
+   title, which says the keys added, and the borders of its bars. Every dot of a done caption
+   is whole, whether or not its typing had played out. */
+.booth-beat.done {
+  border-color: #76b900;
+}
+
+.booth-beat.done .booth-beat-title {
+  color: #76b900;
+}
+
+.booth-beat.done .booth-beat-key-dots {
+  border-color: #76b900;
+}
+
+.booth-beat.done .booth-beat-key-dots i {
+  animation: none;
+}
+
+.booth-beat-dots {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.booth-beat-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #444444;
+}
+
+.booth-beat-dots i.on {
+  background: #76b900;
+}
+
+.booth-beat-dots i.now {
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(118, 185, 0, 0.45);
+}
+
+@keyframes booth-beat-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px) scale(0.97);
+  }
+}
+
+/* Calm motion, and the take-home's still room: every word is there at once (Room3D.css stills
+   the transitions). */
+.booth-words.calm *,
+.booth-words.still * {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booth-words * {
+    animation: none !important;
+  }
+}

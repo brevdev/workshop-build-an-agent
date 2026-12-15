@@ -1,0 +1,19 @@
+.resetting-screen {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.resetting-text {
+  font-size: var(--text-xl);
+  font-weight: var(--font-semibold);
+  color: var(--text-secondary);
+  animation: resetting-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes resetting-pulse {
+  50% {
+    opacity: 0.4;
+  }
+}

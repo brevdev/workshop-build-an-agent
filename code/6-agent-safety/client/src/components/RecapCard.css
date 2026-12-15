@@ -1,0 +1,92 @@
+/* What the visitor built: a still of their room, about 600px wide, over the recap's lines. The
+   room fills the box it is given, in 3D or flat (StageRoom), so either takes the same place on the
+   screen. */
+.recap-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+}
+
+.recap-card-title {
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.recap-card-room {
+  flex: none;
+  align-self: center;
+  width: 100%;
+  max-width: 600px;
+  aspect-ratio: 1000 / 640;
+}
+
+/* The still is a picture (RecapCard.tsx): the room stands in the box inside an inert wrapper, as
+   tall as the box, which the room's root then fills. */
+.recap-card-still {
+  height: 100%;
+}
+
+.recap-card-lines {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-ml);
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.recap-card-label {
+  color: var(--text-secondary);
+}
+
+/* A piece by its name, and a model with the steps it took: one box each, with the dot that follows
+   it, so that a line breaks between two of them, never inside a name, as it did inside "Claude
+   Opus 4.8", and never before a dot, which would begin a row with it. A box wider than the card
+   wraps within itself rather than run past the card's edge, as a box that never wrapped would. */
+.recap-card-piece,
+.recap-card-model {
+  display: inline-block;
+}
+
+/* A window of middling height, such as 1600 x 900. The pieces take two rows of the card there,
+   and so may two models and a long list of tools: the room gives them their height, so that the
+   screen shows whole, Build another included, whatever the build (TakeHomeScreen.css). */
+@media (max-height: 950px) {
+  .recap-card-room {
+    max-width: 520px;
+  }
+}
+
+/* A short window, such as 1366 x 768 (TakeHomeScreen.css): a smaller room and the lines at the
+   type's floor. */
+@media (max-height: 800px) {
+  .recap-card {
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-6);
+  }
+
+  .recap-card-room {
+    max-width: 500px;
+  }
+
+  .recap-card-lines {
+    font-size: var(--text-md);
+  }
+}
+
+/* The shortest window the booth is laid out for, 1280 x 720, where the card is narrower and the
+   pieces take three rows of it: a smaller room again. */
+@media (max-height: 740px) {
+  .recap-card-room {
+    max-width: 384px;
+  }
+}

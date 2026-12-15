@@ -1,0 +1,47 @@
+@import './styles/kaizen.css';
+@import './styles/touch.css';
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* The base type: 16 px, Kaizen's own, for the screens to hold more of what the agent says and the
+   shell saw (the owner's call of 2026-11-04, after 18 px for a display read from a step back).
+   The demo's landing page kept the 18 px its title was laid out at, by a rule of its own here;
+   that page is not in this client, and neither is the rule.
+
+   A size written calc(N rem / 18), such as a control's height, was N px at the 18 px base: it
+   follows the base as the type does, eight ninths of that at 16 px. */
+html {
+  font-size: 16px;
+}
+
+/* The kiosk's screen is touched. Two fingers zoom the room, on its canvas, and never the page,
+   and a double tap zooms nothing: a touch pans what scrolls, and that is all it does to the page.
+   The page has no bounce at its edges and no pull to reload, and a tap leaves no grey flash. */
+html {
+  touch-action: pan-x pan-y;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  overscroll-behavior: none;
+}
+
+/* While a finger is on the page (a11y/touch.ts marks it), a long press selects no words and opens
+   no callout over a control, a card or the room. A field's own words are still its visitor's to
+   select; and under a mouse the page's words are selected as ever. */
+html[data-touch] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+html[data-touch] :is(input, textarea) {
+  user-select: text;
+  -webkit-user-select: text;
+}

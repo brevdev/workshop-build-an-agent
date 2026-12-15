@@ -1,0 +1,396 @@
+/* The flat booth room (BoothRoom2D.tsx), where the 3D room cannot be drawn. It fills its box, as
+   the 3D room does (Room3D.css), keeps clear of what the stage's panels cover by its padding,
+   which the room sets from the stage's insets, and fits its picture in the rest: one plan of the
+   room, the layout's units across and down (plan.ts), with a band under it for what the door's
+   plates say. The picture is an SVG, with its inks in BoothPicture.css; here is what stands over
+   it as DOM, at the shares of the picture the inline styles give: each thing's name, the plates'
+   words, the pedestal's plaque, the robot's bubble and the approval card's dock. Its type keeps
+   the booth's floor of 16 px, but for the plates' words, which typeFloor.exceptions.ts
+   declares. */
+.booth2d {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  isolation: isolate;
+  /* The 3D scene's own background, in whose place this room stands. */
+  background: #0d0d0d;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+/* What the panels leave of the room's box: the picture is as large as fits in it, in the middle.
+   --frame is the picture's width over its height (plan.ts, FRAME). */
+.booth2d-fit {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.booth2d-plan {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--frame)));
+  aspect-ratio: var(--frame);
+}
+
+/* The take-home's still: a picture with no band of the plates' words under it. The plan is
+   fitted by the room alone, --shown of its height (BoothRoom2D.tsx), from the box's top: the
+   band's empty strip lies past the box's foot, and is cut off there. */
+.booth2d.still {
+  overflow: hidden;
+}
+
+.booth2d.still .booth2d-fit {
+  place-items: start center;
+}
+
+.booth2d.still .booth2d-plan {
+  width: min(100cqw, calc(100cqh * var(--frame) / var(--shown)));
+}
+
+/* A thing of the room, over its picture, its middle at its place: it takes the pointer, and says
+   its name to it. Small as its picture may be drawn, it stays large enough to point at. */
+.booth2d-thing {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 28px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  translate: -50% -50%;
+  cursor: help;
+  transition:
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+/* A piece's object, which a click selects: a button, which the keyboard stops at. */
+button.booth2d-thing {
+  cursor: pointer;
+}
+
+/* The one pointed at, and the button with the focus, stands over the others, its name with it.
+   Not the glass, which lies under everything in the room: over them it would take the pointer
+   from them. */
+.booth2d-thing:not([data-thing='glass']):hover,
+.booth2d-thing:not([data-thing='glass']):focus {
+  z-index: 3;
+}
+
+.booth2d-thing[data-thing='glass'] {
+  border-radius: var(--radius-sm);
+}
+
+/* The objects of the piece the left panel explains. The glass, which is the whole room, is lit
+   the least, so that what stands in it stays as it is. */
+.booth2d-thing[aria-current='true'] {
+  background-color: var(--accent-subtle);
+  box-shadow:
+    0 0 0 2px var(--accent-color),
+    0 0 14px var(--accent-glow);
+}
+
+.booth2d-thing[data-thing='glass'][aria-current='true'] {
+  background-color: rgba(118, 185, 0, 0.05);
+}
+
+.booth2d-thing:focus {
+  outline: none;
+}
+
+.booth2d-thing:focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 3px;
+}
+
+/* A thing the keyboard has come to stands over the docked card too (.booth2d-dock), so that its
+   ring is seen where the card lies over it, as it does over the Supervisor and the Audit log at
+   the smallest sizes. Not the glass, which is the whole room: over the card it would take the
+   pointer from it. */
+.booth2d-thing:not([data-thing='glass']):focus-visible {
+  z-index: 6;
+}
+
+/* A thing's name, over it while it is pointed at, or has the focus: the live page's name tag. */
+.booth2d-name {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 1;
+  padding: 4px 12px;
+  border: 1px solid var(--accent-color);
+  border-radius: var(--radius-full);
+  background: rgba(13, 13, 13, 0.9);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  font-weight: var(--font-bold);
+  line-height: 1.25;
+  white-space: nowrap;
+  translate: -50% 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-fast);
+}
+
+.booth2d-thing:hover > .booth2d-name,
+.booth2d-thing:focus > .booth2d-name {
+  opacity: 1;
+}
+
+/* The notes in the drop box, beside it: what leaked, in the red of the room with no shell. */
+.booth2d-tag {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 6px);
+  padding: 1px 8px;
+  border: 1px solid var(--r400);
+  border-radius: 6px;
+  background: rgba(244, 67, 54, 0.15);
+  color: var(--r400);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  line-height: 1.3;
+  white-space: nowrap;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+/* A refusal's words, beside the thing the shell refused the agent at: the same red tag, on as
+   many lines as its words take. Its ground is the tag's red over the room's own dark, in one
+   opaque colour: the guard's words stand over the door, and the door's frame showed through a
+   see-through ground, across their first letters. */
+.booth2d-refusal {
+  z-index: 3;
+  width: max-content;
+  max-width: 230px;
+  background: #301614;
+  white-space: normal;
+  text-align: left;
+}
+
+/* The thing that says a refusal stands over the others while it does. A thing is a layer of
+   its own (it is moved to its place), so its words are over what comes after it in the room
+   only if the thing is: else the rings of the things after it, the door's, lit while the
+   sandbox is the piece explained, and the lanes', lit with the inference policy, were drawn
+   across the guard's words. Under the docked card and a thing with the keyboard's focus, as
+   before. */
+.booth2d-thing:has(> .booth2d-refusal) {
+  z-index: 3;
+}
+
+/* What the door's plates say, in the band under the plan, from the door's side: a row for as
+   many as fit, and a row more for the rest. More rows than the band holds scroll in it, rather
+   than run out of the picture over the stage's hint, and the room scrolls it to its end as a
+   plate is put up (BoothRoom2D.tsx). A plate wider than the band starts at the band's left, so
+   that its start can be read (safe). The list's own padding, which its place takes back, keeps
+   a plate's rim and its focus ring clear of that edge. */
+.booth2d-plates {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  left: -5px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: safe flex-end;
+  gap: 4px 6px;
+  margin: -5px 0 0;
+  padding: 5px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+/* A plate: its host and port, by its green light. The live page's rule pill is 14 px mono too. */
+.booth2d-plate {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: 0;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid var(--g700);
+  border-radius: var(--radius-md);
+  background: rgba(13, 13, 13, 0.9);
+  color: var(--text-primary);
+  font-family: var(--font-family-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.booth2d-plate::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  box-shadow: 0 0 6px var(--accent-glow);
+}
+
+/* One the visitor approved at the door: theirs, in a white rim. */
+.booth2d-plate[data-mine='true'] {
+  border-color: var(--n000);
+  box-shadow: 0 0 0 1px var(--n000);
+}
+
+button.booth2d-plate {
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+button.booth2d-plate:hover {
+  background: var(--bg-hover);
+}
+
+/* The plates of the piece the left panel explains. */
+.booth2d-plate[aria-current='true'] {
+  background: var(--g800);
+}
+
+button.booth2d-plate:focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+/* The pedestal's plaque, on its front edge, its middle at its place: the sandbox's name, as the
+   3D room's plaque has it, dark words on light metal. One line high. Where the edge is too
+   short for all of it, what follows the name wraps onto a line of its own, out of sight: the
+   words go whole, and the name is never cut part way. Only a name longer than the edge itself
+   is cut short. */
+.booth2d-plaque {
+  position: absolute;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 1.25em;
+  overflow: hidden;
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 3px;
+  background: var(--n100);
+  color: var(--n950);
+  font-size: var(--text-md);
+  font-weight: var(--font-medium);
+  line-height: 1.25;
+  white-space: pre;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.booth2d-plaque-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Where the robot speaks: a point over its head, from which its bubble rises. The bubble is
+   see-through, as the 3D room's is and for the same reason (Room3D/BoothWords.css): a thin dark
+   glass with white words in a dark halo, so that the robot and what it stands at show through
+   it. */
+.booth2d-say {
+  position: absolute;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.booth2d-bubble {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  width: max-content;
+  max-width: 330px;
+  margin: 0;
+  padding: 12px 17px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 18px;
+  background: rgba(13, 13, 13, 0.4);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+  color: #ffffff;
+  font-size: var(--text-ml);
+  font-weight: var(--font-semibold);
+  line-height: 1.35;
+  text-shadow:
+    0 0 2px rgba(0, 0, 0, 0.95),
+    0 0 3px rgba(0, 0, 0, 0.9),
+    0 0 7px rgba(0, 0, 0, 0.85),
+    0 1px 14px rgba(0, 0, 0, 0.7);
+  translate: -50% 0;
+}
+
+.booth2d-bubble::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 50%;
+  width: 20px;
+  height: 10px;
+  background: rgba(13, 13, 13, 0.4);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform: translateX(-50%);
+}
+
+/* The approval card's dock: inside the room, against the door's inner side, which is --dock-at
+   across the picture; from the plan's top down to where the band of the plates' words starts,
+   which is its inline bottom, less a margin that clears the band's own padding. The card stands
+   at the dock's foot and rises from there, as tall as it is: so it covers neither the door nor
+   what the plates say. It is as wide as it likes up to 360 px, and no wider than the picture is
+   from its left edge to the door; where it would be taller than the dock, its own body scrolls.
+   Only the card takes the pointer. */
+.booth2d-dock {
+  position: absolute;
+  top: 0;
+  right: calc(100% - var(--dock-at));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: min(360px, var(--dock-at));
+  margin-bottom: 8px;
+  pointer-events: none;
+}
+
+.booth2d-dock > * {
+  min-height: 0;
+  pointer-events: auto;
+}
+
+/* A card that shows nothing, as while no request waits, leaves no dock. */
+.booth2d-dock:empty {
+  display: none;
+}
+
+/* Calm motion, the presenter's or the system's: nothing of the room's own eases, and every change
+   shows at once. Only the room's own: the docked card is another's. The picture's halo is stopped
+   beside its inks (BoothPicture.css). */
+.booth2d.calm .booth2d-thing,
+.booth2d.calm .booth2d-name,
+.booth2d.calm .booth2d-plate {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booth2d .booth2d-thing,
+  .booth2d .booth2d-name,
+  .booth2d .booth2d-plate {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,24 @@
+.status-pill {
+  --pill-color: var(--accent-color);
+  --pill-background: var(--accent-subtle);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--pill-color);
+  border-radius: var(--radius-full);
+  background: var(--pill-background);
+  color: var(--pill-color);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  white-space: nowrap;
+}
+
+/* The dot of the mockup's "● sandbox: sealed". */
+.status-pill::before {
+  content: '';
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: currentColor;
+}

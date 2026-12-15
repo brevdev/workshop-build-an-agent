@@ -1,0 +1,771 @@
+/* The pieces panel (PiecesPanel.tsx): what the stage's left panel holds from the moment the
+   sandbox is asked for. The look is the other branch's live page's (its stepsPanel: .kick2,
+   .srow, .try, .go, in mockup 13), with the explainer of the piece selected docked under the
+   rows, as the owner's mockup has it. The stage draws the panel itself, its background, border,
+   padding and scroll (StageLayout.css, .stage-left): nothing here draws one.
+
+   Text under the 16 px base type is declared in typeFloor.exceptions.ts, beside this file.
+
+   Calm motion: the stage says so on its layout (data-calm), and the rules at the foot of this
+   file then stop what moves here, the glow of what to press next and the ring that turns. */
+
+/* It takes the focus from a press on its words, and from a Revoke that went, quietly. */
+.pieces-panel:focus {
+  outline: none;
+}
+
+/* While it holds the pieces, which the stage says by name (StageLayout's data-panel), the
+   stage's left panel is a column no taller than the stage allows (StageLayout.css, .stage-left),
+   and so is the pieces panel in it: what is over the explainer keeps its height, and the
+   explainer has what is left, scrolling inside itself (.piece-explainer). Only where even its
+   least height does not fit, on a screen shorter than the stage is made for, does the stage's
+   panel scroll. */
+.stage-left[data-panel='pieces'] {
+  display: flex;
+  flex-direction: column;
+}
+
+.pieces-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* The rows and what stands under them, over the explainer. */
+.pieces-main {
+  flex: none;
+}
+
+/* "OpenShell, one piece at a time", over the rows. */
+.pieces-kicker {
+  margin: 4px 4px 8px;
+  color: #76b900;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pieces-rows {
+  list-style: none;
+}
+
+/* A piece's row (PieceRow.tsx): its drawing, its name with a line under it, and at its end a
+   tick, a ring that turns, an arrow or a padlock. A button from the moment its turn comes. */
+.piece-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 50px;
+  margin: 0 0 6px;
+  padding: 6px 12px 6px 10px;
+  background: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  color: #fff;
+  font-family: inherit;
+  text-align: left;
+}
+
+.piece-row:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.piece-row-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: #76b900;
+}
+
+.piece-row-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.piece-row-name {
+  display: block;
+  font-size: 16.5px;
+  font-weight: 700;
+}
+
+.piece-row-sub {
+  display: block;
+  margin-top: 2px;
+  color: #b3b3b3;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.piece-row-arrow {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+
+/* In: quieter and lower, with a tick. A press opens its explainer, and the row of the piece
+   whose explainer is open wears a lighter line round it. */
+.piece-row[data-state='done'] {
+  min-height: 40px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  background: #111111;
+  cursor: pointer;
+}
+
+.piece-row[data-state='done']:hover {
+  border-color: #444444;
+}
+
+.piece-row[data-open],
+.piece-row[data-state='done'][data-open]:hover {
+  border-color: #b3b3b3;
+}
+
+.piece-row[data-state='done'] .piece-row-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* Its name's lines stand closer than a row's other lines, so that a name on two lines, as the
+   inference policy's is for a build with a model on this machine and a remote one, makes the
+   row 5.2 px taller than one line does, and not 8.4 px. */
+.piece-row[data-state='done'] .piece-row-name {
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+.piece-row-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: #76b900;
+  border-radius: 50%;
+  color: #000;
+}
+
+.piece-row-check svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Locked: dimmed, behind a padlock. */
+.piece-row[data-state='locked'] {
+  opacity: 0.5;
+}
+
+.piece-row[data-state='locked'] .piece-row-icon {
+  color: #808080;
+}
+
+.piece-row-lock {
+  flex: none;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  color: #808080;
+}
+
+/* Next: the green button that adds the piece, glowing to be pressed. */
+.piece-row[data-state='next'] {
+  min-height: 58px;
+  background: #76b900;
+  border-color: #76b900;
+  color: #000;
+  cursor: pointer;
+  animation: pieces-glow 1.8s ease-in-out infinite;
+}
+
+.piece-row[data-state='next']:hover {
+  filter: brightness(1.07);
+}
+
+.piece-row[data-state='next'] .piece-row-icon {
+  color: #000;
+}
+
+.piece-row[data-state='next'] .piece-row-sub {
+  color: rgba(0, 0, 0, 0.66);
+  font-weight: 600;
+}
+
+/* The next row while the latest piece's test is still to try: Test it is the lit one then
+   (.pieces-test[data-lit]), and the row that adds the next piece is quiet, outlined in green on
+   the dark, still. It takes a press all the same. */
+.piece-row[data-state='next'][data-quiet] {
+  background: #1a1a1a;
+  border-color: #76b900;
+  color: #fff;
+  animation: none;
+}
+
+/* Under the pointer it lightens, while it takes a press: this is the most specific of the
+   row's rules, more than the waiting look's below, so it says so itself. */
+.piece-row[data-state='next'][data-quiet]:not([aria-disabled='true']):hover {
+  background: #242424;
+  filter: none;
+}
+
+.piece-row[data-state='next'][data-quiet] .piece-row-icon {
+  color: #76b900;
+}
+
+.piece-row[data-state='next'][data-quiet] .piece-row-sub {
+  color: #b3b3b3;
+  font-weight: 500;
+}
+
+/* Being added, and a next row that waits, for the session to run, for the agent's answer, or for
+   the web app to take its press: dark again, outlined in green, still. */
+.piece-row[data-state='applying'],
+.piece-row[data-state='waiting'],
+.piece-row[data-state='next'][aria-disabled='true'] {
+  min-height: 58px;
+  background: #1a1a1a;
+  border-color: #5a8f00;
+  color: #fff;
+  cursor: default;
+  filter: none;
+  animation: none;
+}
+
+.piece-row[data-state='next'][aria-disabled='true'] .piece-row-icon {
+  color: #76b900;
+}
+
+.piece-row[data-state='next'][aria-disabled='true'] .piece-row-sub {
+  color: #b3b3b3;
+  font-weight: 500;
+}
+
+/* The ring that turns while a piece is added. */
+.piece-row-spinner {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid #444444;
+  border-top-color: #76b900;
+  border-radius: 50%;
+  animation: pieces-spin 0.9s linear infinite;
+}
+
+/* Failed: outlined in red, its line in red, and a press tries again. */
+.piece-row[data-state='failed'] {
+  min-height: 58px;
+  border-color: #d32f2f;
+  cursor: pointer;
+}
+
+.piece-row[data-state='failed'] .piece-row-icon,
+.piece-row[data-state='failed'] .piece-row-sub {
+  color: #f44336;
+}
+
+.piece-row[data-state='failed'][aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* The hosts the visitor let in at the door (RevokeList.tsx), under the last row: each a line
+   with its Revoke at its end, and the host's address under both, where it has the line's whole
+   width and need not break. */
+.revoke-list {
+  list-style: none;
+}
+
+.revoke-list-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+  margin: 0 0 6px;
+  padding: 6px 8px 6px 12px;
+  background: #111111;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+}
+
+/* "You let in: GitHub (raw.githubusercontent.com:443)", one run of words that is laid out as two
+   of the line's own parts: the words before the address, and the address. */
+.revoke-list-text {
+  display: contents;
+  color: #e6e6e6;
+  font-size: 16px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* The host's address, after its plain name: quieter, in the type of an address. */
+.revoke-list-host {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  color: #808080;
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+}
+
+.revoke-list-button {
+  grid-row: 1;
+  grid-column: 2;
+  height: 34px;
+  padding: 0 12px;
+  background: #1a1a1a;
+  border: 1px solid #444444;
+  border-radius: 8px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.revoke-list-button:hover {
+  border-color: #f44336;
+}
+
+.revoke-list-button:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.revoke-list-button[aria-disabled='true'] {
+  border-color: #333333;
+  color: #808080;
+  cursor: default;
+}
+
+/* That the last piece was not added, and to try again, under the rows, in red. */
+.pieces-why {
+  margin: 8px 4px 0;
+  color: #f44336;
+  font-size: 16px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* "Test it": the ask that shows what the latest piece changed, with the words it sends, three
+   lines of them at most. */
+.pieces-test {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: rgba(118, 185, 0, 0.12);
+  border: 1px solid #76b900;
+  border-radius: 10px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.3;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.pieces-test:hover {
+  background: rgba(118, 185, 0, 0.2);
+}
+
+.pieces-test:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.pieces-test[aria-disabled='true'] {
+  background: rgba(118, 185, 0, 0.12);
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Lit: the latest piece's test is still to try, and Test it is what the stage's hint says to
+   do. The panel's filled green action then, glowing as the row that adds the next piece does
+   once the test was tried. */
+.pieces-test[data-lit] {
+  background: #76b900;
+  color: #000;
+  font-weight: 600;
+  animation: pieces-glow 1.8s ease-in-out infinite;
+}
+
+.pieces-test[data-lit]:hover {
+  background: #76b900;
+  filter: brightness(1.07);
+}
+
+.pieces-test[data-lit] .pieces-test-icon {
+  color: #000;
+}
+
+/* One that waits, for the agent's answer or for the sandbox, is the outline again, still. It
+   keeps the lit one's weight: its words would wrap anew as it is pressed otherwise. */
+.pieces-test[data-lit][aria-disabled='true'] {
+  background: rgba(118, 185, 0, 0.12);
+  color: #fff;
+  filter: none;
+  animation: none;
+}
+
+.pieces-test[data-lit][aria-disabled='true'] .pieces-test-icon {
+  color: #76b900;
+}
+
+.pieces-test-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: #76b900;
+}
+
+/* Its words: three lines of a long ask at most, so that the row, the take-home under it and
+   the rows over it all hold in the panel at 1280 x 720. The whole ask is the button's name, and
+   its title. */
+.pieces-test-words {
+  flex: 1;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+/* "Take it home", once every piece is in: the green button, glowing. */
+.pieces-home {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 54px;
+  margin-top: 12px;
+  background: #76b900;
+  border: 1px solid #76b900;
+  border-radius: 14px;
+  color: #000;
+  font-family: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+  animation: pieces-glow 1.8s ease-in-out infinite;
+}
+
+/* Straight under the rows, or under the hosts let in, it stands as a row does, 6 px under
+   them, which is the margin every one of them ends with: 6 px closer than it stands under
+   Test it. With every piece in, the panel is as tall as the stage lets it be at 1600 x 900,
+   and the explainer under the way home has what is left: a row whose name takes two lines is
+   5.2 px taller than a row with one (1.2 px on a touch screen, where a row that is in is
+   44 px), which the explainer would lose of its text, and loses none of this way. */
+.pieces-main > :is(.pieces-rows, .revoke-list) + .pieces-home {
+  margin-top: 0;
+}
+
+.pieces-home:hover {
+  filter: brightness(1.07);
+}
+
+.pieces-home:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* While the last piece's test is still to try, Test it is the lit one, and the way home is
+   quiet: outlined in green on the dark, still. It takes a press all the same. */
+.pieces-home[data-quiet] {
+  background: #1a1a1a;
+  border-color: #76b900;
+  color: #fff;
+  animation: none;
+}
+
+.pieces-home[data-quiet]:hover {
+  background: #242424;
+  filter: none;
+}
+
+.pieces-home[aria-disabled='true'] {
+  background: #242424;
+  border-color: #333333;
+  color: #666666;
+  cursor: not-allowed;
+  filter: none;
+  animation: none;
+}
+
+/* The explainer of the piece selected (PieceExplainer.tsx), docked under everything else in the
+   panel: a darker card with the piece's name, which of the five it is and a × at its head, one
+   sentence, its points, what to watch for, and at its foot Test it, while the piece is the one
+   it tests, and the real thing behind it, folded.
+
+   It has the height the panel has left under the rows, down to a least one, and its text
+   scrolls inside it, behind its foot: Test it is in sight without a scroll. */
+.piece-explainer {
+  flex: 0 1 auto;
+  min-height: 160px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: #111111;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+  /* Its head is laid out by how wide the card is (the @container rule below). */
+  container-type: inline-size;
+}
+
+/* The rows end 6 px over whatever follows them, and so does the list of hosts let in: with one
+   of them last over the explainer, its 10 px are 4 more. */
+.pieces-main:has(> :is(.pieces-rows, .revoke-list):last-child) + .piece-explainer {
+  margin-top: 4px;
+}
+
+/* Its head and the sentence under it, which are brought into view as it opens: a little clear of
+   the panel's edge. */
+.piece-explainer-head {
+  scroll-margin: 12px;
+}
+
+.piece-explainer-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.piece-explainer-title {
+  flex: 1;
+  min-width: 0;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.piece-explainer-count {
+  flex: none;
+  margin-top: 1px;
+  padding: 3px 9px;
+  border: 1px solid #5a8f00;
+  border-radius: 999px;
+  color: #8dc63f;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.piece-explainer-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -2px -6px 0 -2px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  color: #808080;
+  font-family: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.piece-explainer-close:hover {
+  background: #242424;
+  color: #fff;
+}
+
+.piece-explainer-close:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 1px;
+}
+
+/* In a panel too narrow to hold a long name beside the pill, as the panel is under about 1580 px
+   of window, the pill and the × go over the name, which then has the card's whole width: no
+   name breaks into three lines. */
+@container (width < 320px) {
+  .piece-explainer-top {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .piece-explainer-title {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .piece-explainer-count {
+    margin-right: auto;
+  }
+}
+
+.piece-explainer-lead {
+  margin: 6px 0 8px;
+  color: #b3b3b3;
+  font-size: 16px;
+  line-height: 1.38;
+}
+
+.piece-explainer-points {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding-left: 20px;
+  color: #e6e6e6;
+  font-size: 16px;
+  line-height: 1.38;
+}
+
+/* A point's opening, where it is set in bold: the plain name of a real part. */
+.piece-explainer-points b {
+  color: #fff;
+  font-weight: 700;
+}
+
+/* What to watch for once the piece is in, set off by a green line, as main's rail sets it. */
+.piece-explainer-watch {
+  padding-left: 10px;
+  border-left: 3px solid #76b900;
+  color: #b8e15c;
+  font-size: 16px;
+  line-height: 1.38;
+}
+
+/* The card's foot: Test it, and the line that folds the real thing away. It stays at the foot
+   of the card while the text over it scrolls, on the card's own dark, down to the card's edge,
+   so that nothing shows through. A sticky box keeps inside its scroller's padding, so it is
+   pulled out over it: the card pads 12 px at the foot and 14 px at the sides. The room over
+   what it holds is clear at its top and the card's dark at its foot: a line of the text going
+   under it fades out, where a hard edge would cut it through its letters. */
+.piece-explainer-foot {
+  position: sticky;
+  bottom: -12px;
+  margin: 0 -14px -12px;
+  padding: 10px 14px 12px;
+  background: linear-gradient(to bottom, rgba(17, 17, 17, 0), #111111 10px);
+}
+
+/* In a window too short for the card to show its name over a test of three lines, as at
+   1280 x 720 with every piece in and the take-home over the card, the test shows two: its
+   whole ask is still its name, and its title. */
+@media (max-height: 740px) {
+  .piece-explainer .pieces-test-words {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+
+/* With the real thing open the foot may be taller than the card has room for: it then scrolls
+   with the rest, and the fold is brought into view as it opens. */
+.piece-explainer-foot:has(details[open]) {
+  position: static;
+}
+
+/* The real thing behind the piece (RealThing, RealThing.css), folded away under a line
+   until it is opened: the one place the panel shows raw text. Quiet, at the foot of the card. */
+.piece-explainer .block-rail-real {
+  flex: none;
+  display: block;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #2a2a2a;
+  /* Opened, it is brought into view with the card's foot under it. */
+  scroll-margin-bottom: 14px;
+}
+
+/* The foot's own padding is the room over whichever of the two comes first in it. */
+.piece-explainer-foot > :first-child {
+  margin-top: 0;
+}
+
+.piece-explainer .block-rail-real-title {
+  color: #b3b3b3;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.piece-explainer .block-rail-real-title:hover {
+  color: #fff;
+}
+
+.piece-explainer .block-rail-real-title:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.piece-explainer .block-rail-artifact {
+  max-height: 11em;
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: #0d0d0d;
+  border-color: #2a2a2a;
+  border-radius: 9px;
+  color: #b8e15c;
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.42;
+}
+
+/* What to press next glows, and the ring of a piece being added turns. */
+/* What can be picked up now, which is what says it is draggable (dnd/carry.ts): the row that
+   adds its piece, and Test it. A touch that moves on one carries it, and does not scroll the
+   panel; every other row leaves a touch to the panel. */
+.piece-row[aria-roledescription='draggable'],
+.pieces-test[aria-roledescription='draggable'] {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* In the hand: it stays in its place, dimmed and dashed, and still, while its chip is over the
+   page (BuilderPanel.css, .build-chip.carry). */
+.piece-row[data-held],
+.pieces-test[data-held] {
+  border-style: dashed;
+  opacity: 0.4;
+  animation: none;
+}
+
+@keyframes pieces-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 0 rgba(118, 185, 0, 0),
+      0 0 18px rgba(118, 185, 0, 0.25);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 6px rgba(118, 185, 0, 0.18),
+      0 0 30px rgba(118, 185, 0, 0.45);
+  }
+}
+
+@keyframes pieces-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Calm motion (useCalmMotion, which the stage tells its layout): nothing glows and nothing
+   turns. What to press next is still the one green button, and a piece being added still says
+   "Applying" beside its ring. */
+.stage-layout[data-calm] .piece-row[data-state='next'],
+.stage-layout[data-calm] .piece-row-spinner,
+.stage-layout[data-calm] .pieces-test[data-lit],
+.stage-layout[data-calm] .pieces-home {
+  animation: none;
+}

@@ -1,0 +1,102 @@
+/* A model's badge in the run (ModelBadge): its short name in its color, and on a reply the seat it
+   sits in, a grey word. It is a quiet word, one step under the base type, as the tool calls beside
+   it are, its color saying which model at a glance. Each of the menu's colors reads on the panels'
+   #1a1a1a: #d97757 5.6:1,
+   #76b900 7.2:1, #ffffff 17.4:1; the grey, #b3b3b3, 8.3:1. */
+.model-badge {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-normal);
+  white-space: nowrap;
+}
+
+.model-badge-name {
+  color: var(--model-color);
+}
+
+.model-badge-tier {
+  color: var(--text-secondary);
+  font-weight: var(--font-regular);
+}
+
+/* Signed, over a reply in the chat, it says who is answering: the maker's mark, then the same
+   words, in a pill tinted with the model's color and edged with it. The tint is a tenth of the
+   color over the panel, so the words read as they did on the panel itself. */
+.model-badge[data-signed] {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--model-color) 36%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--model-color) 10%, transparent);
+  line-height: 1.3;
+}
+
+/* The space before the tier's dot is the tier's own first letter: kept, where the pill lays its
+   words out side by side. */
+.model-badge[data-signed] .model-badge-tier {
+  white-space: pre;
+}
+
+/* The maker's mark, cut from the model's color. */
+.model-badge-mark {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-inline-end: 6px;
+  background: var(--model-color);
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* A maker with no mark in the folder: a dot of the model's color. */
+.model-badge-mark[data-dot] {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* While its model is answering, the mark breathes and a ring of the model's color goes out
+   from the pill and fades: nothing else in the chat moves so. */
+.model-badge[data-live] {
+  animation: model-badge-ring 1.6s ease-out infinite;
+}
+
+.model-badge[data-live] .model-badge-mark {
+  animation: model-badge-breath 1.6s ease-in-out infinite;
+}
+
+@keyframes model-badge-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--model-color) 42%, transparent);
+  }
+
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--model-color) 0%, transparent);
+  }
+}
+
+@keyframes model-badge-breath {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .model-badge[data-live],
+  .model-badge[data-live] .model-badge-mark {
+    animation: none;
+  }
+}

@@ -1,0 +1,296 @@
+/* The flat room's picture (BoothPicture.tsx): an SVG that fills the plan's box, under the room's
+   words (BoothRoom2D.css), and takes no pointer. Here are its inks. Its lengths are the layout's
+   units: the room is ten of them across. */
+.booth2d-picture {
+  /* The door's amber, as the approval card's border has it. */
+  --amber: #f0a020;
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.b2d-pedestal {
+  fill: #242424;
+  stroke: #3a3a3a;
+  stroke-width: 0.03;
+}
+
+.b2d-floor {
+  fill: #303030;
+}
+
+.b2d-board {
+  stroke: rgba(255, 255, 255, 0.07);
+  stroke-width: 0.02;
+}
+
+.b2d-rug {
+  fill: var(--g700);
+}
+
+.b2d-rug-band,
+.b2d-rug-thin {
+  fill: none;
+  stroke: var(--g600);
+  stroke-width: 0.1;
+}
+
+.b2d-rug-thin {
+  stroke-width: 0.02;
+}
+
+.b2d-rug-line {
+  fill: none;
+  stroke: var(--accent-color);
+  stroke-width: 0.025;
+}
+
+.b2d-shadow {
+  fill: rgba(0, 0, 0, 0.35);
+}
+
+.b2d-white {
+  fill: var(--n100);
+}
+
+.b2d-paper {
+  fill: var(--n000);
+}
+
+.b2d-grey {
+  fill: var(--n400);
+}
+
+.b2d-dim {
+  fill: var(--n600);
+}
+
+.b2d-dark {
+  fill: var(--n950);
+}
+
+.b2d-green {
+  fill: var(--accent-color);
+}
+
+.b2d-gold {
+  fill: #bba982;
+}
+
+.b2d-foam {
+  fill: #6e6450;
+}
+
+/* Lines: a detail on a white thing, a seam, a light line on the dark ground, and a green one. */
+.b2d-ink,
+.b2d-seam,
+.b2d-wire,
+.b2d-green-wire,
+.b2d-chrome,
+.b2d-handle {
+  fill: none;
+  stroke: var(--n950);
+  stroke-width: 0.035;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.b2d-seam {
+  stroke: var(--n400);
+  stroke-width: 0.02;
+}
+
+.b2d-wire {
+  stroke: var(--n200);
+  stroke-width: 0.04;
+}
+
+.b2d-green-wire {
+  stroke: var(--accent-color);
+  stroke-width: 0.045;
+}
+
+.b2d-chrome {
+  stroke: var(--n100);
+  stroke-width: 0.045;
+}
+
+/* The magnifying glass: its green handle, and its lens in its ring. */
+.b2d-handle {
+  stroke: var(--accent-color);
+  stroke-width: 0.1;
+}
+
+.b2d-lens {
+  fill: rgba(118, 185, 0, 0.2);
+  stroke: var(--n100);
+  stroke-width: 0.065;
+}
+
+/* A dark screen in its case: the ticker board's. */
+.b2d-screen {
+  fill: var(--n950);
+  stroke: var(--n400);
+  stroke-width: 0.03;
+}
+
+/* A flask of the code lab, its green liquid in its glass. */
+.b2d-flask {
+  fill: var(--accent-color);
+  stroke: var(--n950);
+  stroke-width: 0.03;
+}
+
+/* The audit camera's lens, in its green ring. */
+.b2d-lens-ring {
+  fill: var(--n950);
+  stroke: var(--accent-color);
+  stroke-width: 0.035;
+}
+
+.b2d-tower {
+  fill: #2b2b2b;
+  stroke: var(--n400);
+  stroke-width: 0.03;
+}
+
+.b2d-safe {
+  fill: #363636;
+  stroke: var(--n400);
+  stroke-width: 0.035;
+}
+
+.b2d-safe-door {
+  fill: none;
+  stroke: var(--n500);
+  stroke-width: 0.02;
+}
+
+.b2d-lid {
+  fill: #3a3a3a;
+  stroke: var(--n500);
+  stroke-width: 0.02;
+}
+
+/* The glass: a faint green tint over the room, inside green edges that glow. */
+.b2d-glass {
+  fill: rgba(212, 237, 158, 0.05);
+  stroke: var(--accent-color);
+  stroke-width: 0.05;
+  filter: drop-shadow(0 0 5px var(--accent-glow));
+}
+
+/* The door: a graphite frame in a lit ring, green, or amber while a request waits, round its
+   glass leaf. */
+.b2d-door-frame {
+  fill: #1c1c1c;
+  stroke: var(--accent-color);
+  stroke-width: 0.05;
+}
+
+[data-part='door'][data-look='amber'] .b2d-door-frame {
+  stroke: var(--amber);
+}
+
+.b2d-door-leaf {
+  fill: rgba(212, 237, 158, 0.45);
+}
+
+/* A rule plate's mark on the door: lit green, and rimmed white where the visitor approved it. */
+.b2d-plate-mark {
+  fill: var(--accent-color);
+}
+
+.b2d-plate-mark[data-mine='true'] {
+  stroke: var(--n000);
+  stroke-width: 0.03;
+}
+
+/* The leader from the door to what its plates say, under the plan. */
+.b2d-leader {
+  fill: none;
+  stroke: var(--n500);
+  stroke-width: 0.025;
+  stroke-dasharray: 0.06 0.08;
+}
+
+/* A model's lane: a lit fiber in its own glow, and the dots that rise from the mast to the
+   cloud. */
+.b2d-fiber,
+.b2d-fiber-glow,
+.b2d-dots {
+  fill: none;
+  stroke: var(--accent-color);
+  stroke-width: 0.06;
+  stroke-linecap: round;
+}
+
+.b2d-fiber-glow {
+  stroke-width: 0.2;
+  opacity: 0.22;
+}
+
+.b2d-dots {
+  stroke-dasharray: 0 0.15;
+}
+
+.b2d-mast {
+  fill: #1c1c1c;
+  stroke: var(--accent-color);
+  stroke-width: 0.035;
+}
+
+/* The lamp over the door: lit low once the visitor decides at the door, and full amber in a halo
+   that breathes while a request waits for them. */
+.b2d-lamp {
+  fill: color-mix(in srgb, var(--amber) 40%, #1a1a1a);
+  stroke: var(--amber);
+  stroke-width: 0.035;
+}
+
+.b2d-lamp-halo {
+  fill: var(--amber);
+  opacity: 0;
+}
+
+[data-part='lamp'][data-look='amber'] .b2d-lamp {
+  fill: var(--amber);
+}
+
+[data-part='lamp'][data-look='amber'] .b2d-lamp-halo {
+  opacity: 0.3;
+  animation: booth2d-lamp 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes booth2d-lamp {
+  from {
+    opacity: 0.14;
+  }
+  to {
+    opacity: 0.42;
+  }
+}
+
+/* The ring where a tool held over the floor would stand. */
+.b2d-ring {
+  fill: var(--accent-subtle);
+  stroke: var(--accent-color);
+  stroke-width: 0.05;
+}
+
+/* Calm motion, the presenter's or the system's: the halo holds still. */
+.booth2d.calm .b2d-lamp-halo {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booth2d .b2d-lamp-halo {
+    animation: none !important;
+    transition: none !important;
+  }
+}

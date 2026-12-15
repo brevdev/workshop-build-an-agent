@@ -1,0 +1,48 @@
+/* blocky-bits' header, at booth size. */
+.top-bar {
+  position: relative;
+  z-index: var(--z-sticky);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  /* Tall enough for its tallest content, so that the pill and the button coming and going move
+     nothing below. */
+  min-height: calc(76rem / 18);
+  padding: var(--space-3) var(--space-6);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--accent-color);
+}
+
+.top-bar-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.top-bar-logo {
+  flex-shrink: 0;
+  height: calc(24rem / 18);
+  width: auto;
+  color: var(--nvidia-green);
+}
+
+.top-bar-divider {
+  color: var(--n600);
+  font-weight: var(--font-light);
+}
+
+.top-bar-title {
+  font-size: var(--text-ml);
+  font-weight: var(--font-semibold);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}

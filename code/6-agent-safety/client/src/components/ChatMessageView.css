@@ -1,0 +1,274 @@
+/* The mockup's bubbles at booth size: the attendee's green on the right, the agent's grey on the
+   left. */
+.chat-bubble {
+  max-width: 85%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  overflow-wrap: anywhere;
+}
+
+.chat-bubble.from-you {
+  align-self: flex-end;
+  border-bottom-right-radius: var(--radius-sm);
+  background: rgba(118, 185, 0, 0.18);
+  color: var(--text-primary);
+}
+
+.chat-bubble.from-agent {
+  align-self: flex-start;
+  border-bottom-left-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+/* An agent's reply: the model Switchyard routed its turn to (ModelBadge), when it named one, over
+   its bubble, in line with the bubble's words. The badge stands on the panel's own #1a1a1a, where
+   every model's color reads, not on the bubble's #2d2d2d, where Claude Opus's orange would not
+   (4.4:1). */
+.chat-reply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.chat-reply > .model-badge {
+  padding-inline: var(--space-4);
+}
+
+.chat-text {
+  white-space: pre-wrap;
+}
+
+/* What the app told the agent after a decision at the door, in the base type: #b3b3b3 on the
+   pill's #242424 is 7.4:1. */
+.chat-decision {
+  align-self: center;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  text-align: center;
+}
+
+/* The attendee's stop, where a run that they stopped with the chat's Stop ended: the shell's words,
+   set as the decisions' lines are, in the base type and the same grey on the same pill. */
+.chat-you-stopped {
+  align-self: center;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-full);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  text-align: center;
+}
+
+/* The keys beat, where a run that the Supervisor's credential guard stopped ended: the shell's
+   words, set as the decisions' lines are, in the base type and the same grey on the same pill, but
+   over two lines, the placeholders the agent found long and unbroken, so that they break where
+   they must. */
+.chat-guard {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 85%;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* The point's line, where a run ended that the shell stopped once it had made its card's point: the
+   shell's words, set as the keys beat is, in the base type and the same grey on the same pill, with
+   none of the door's amber, since nothing waits for the attendee. */
+.chat-point {
+  align-self: center;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  text-align: center;
+}
+
+/* The filtered line, where a model's provider filtered a step: the shell's words, which name the
+   models, set as the point's line is, in the base type and the attendee's stop's grey on the same
+   pill, over two lines where it needs them. */
+.chat-filtered {
+  align-self: center;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  text-align: center;
+}
+
+/* The door's line, where a run that the shell held at the door stopped: the shell's words, set as
+   the keys beat is, in the base type over two lines, but in the door's amber, as the approval card
+   at the door is: #ffb300 on its wash over the panel's #1a1a1a is 7.6:1. */
+.chat-door {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: 85%;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--y400);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 179, 0, 0.12);
+  color: var(--y400);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* The agent's markdown. */
+.chat-markdown > * + * {
+  margin-top: var(--space-3);
+}
+
+.chat-markdown h1,
+.chat-markdown h2,
+.chat-markdown h3,
+.chat-markdown h4,
+.chat-markdown h5,
+.chat-markdown h6 {
+  font-weight: var(--font-bold);
+  line-height: var(--leading-tight);
+}
+
+.chat-markdown h1 {
+  font-size: 1.3em;
+}
+
+.chat-markdown h2 {
+  font-size: 1.2em;
+}
+
+.chat-markdown h3 {
+  font-size: 1.1em;
+}
+
+.chat-markdown h4,
+.chat-markdown h5,
+.chat-markdown h6 {
+  font-size: 1em;
+}
+
+.chat-markdown ul,
+.chat-markdown ol {
+  padding-left: 1.4em;
+}
+
+.chat-markdown li + li {
+  margin-top: var(--space-1);
+}
+
+.chat-markdown strong {
+  font-weight: var(--font-bold);
+}
+
+/* Inline code, and a table below, at the size of the text around them: the base type in a
+   bubble, more in a heading. */
+.chat-markdown code {
+  padding: 0 0.25em;
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  font-family: var(--font-family-mono);
+  font-size: 1em;
+}
+
+.chat-markdown pre {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-markdown pre code {
+  padding: 0;
+  background: none;
+}
+
+.chat-markdown blockquote {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--border-hover);
+  color: var(--text-secondary);
+}
+
+.chat-markdown hr {
+  border: none;
+  border-top: 1px solid var(--border-hover);
+}
+
+.chat-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.chat-markdown table {
+  border-collapse: collapse;
+  font-size: 1em;
+}
+
+/* A cell breaks no word, as the bubble around it would: a table too wide for the bubble scrolls in
+   its box (.chat-table) instead. */
+.chat-markdown th,
+.chat-markdown td {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-hover);
+  overflow-wrap: normal;
+  text-align: left;
+}
+
+.chat-markdown th {
+  background: var(--bg-elevated);
+  font-weight: var(--font-semibold);
+}
+
+/* A link goes nowhere here, so it does not look like one: its words read as the text around it. */
+.chat-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.chat-image-alt {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+/* A reply being written blinks a caret after its last word. */
+.chat-caret,
+.chat-bubble.streaming .chat-markdown > :last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 1.1em;
+  margin-left: 0.15em;
+  vertical-align: text-bottom;
+  background: var(--accent-color);
+  animation: chat-caret-blink 1s steps(1) infinite;
+}
+
+@keyframes chat-caret-blink {
+  50% {
+    opacity: 0;
+  }
+}

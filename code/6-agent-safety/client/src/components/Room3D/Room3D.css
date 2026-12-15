@@ -1,0 +1,135 @@
+/* The 3D room's host (Room3D.tsx): the canvas the scene draws on, and what the room's words
+   (BoothWords.tsx, BoothWords.css) share with it: the room's box, the way back to its own view,
+   the line that says it is being set up, and the place of the card at its door. Its type is at
+   the booth's 16 px base (typeFloor.test.ts holds it over 14). */
+
+.room3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-lg);
+  /* The scene's own background (src/scene/palette.ts), behind it while it loads. */
+  background: #0d0d0d;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+/* The room takes the focus from Reset view as that goes (BoothPlaces): a quiet ring says so to a
+   keyboard, inside the room's own edge. */
+.room3d:focus-visible {
+  outline: 2px solid var(--text-secondary);
+  outline-offset: -2px;
+}
+
+/* The canvas takes the attendee's hands (scene/engine/controls.ts): a drag turns or shifts the
+   room, so the cursor says grab, and grabbing while a drag is under way; a touch drags the room,
+   never the page. The take-home's still room takes no hands. */
+.room3d-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.room3d-canvas.dragging {
+  cursor: grabbing;
+}
+
+.room3d.still .room3d-canvas {
+  cursor: default;
+  touch-action: auto;
+}
+
+/* The way back to the room's own view, in the bottom right corner, once the attendee has turned,
+   zoomed or shifted it. It leaves as the view comes home. */
+.room3d-reset-view {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border: 1px solid var(--border-hover);
+  border-radius: var(--radius-full);
+  background: rgba(13, 13, 13, 0.86);
+  color: var(--text-primary);
+  font-family: var(--font-family-sans);
+  font-size: 16px;
+  font-weight: var(--font-semibold);
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.room3d-reset-view:hover {
+  background: rgba(40, 40, 40, 0.92);
+}
+
+.room3d-reset-view:focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 2px;
+}
+
+/* Until the first frame: the scene's chunk, its shaders and its first frame come in behind it. It
+   covers the canvas alone, in the canvas's own layer: the room's words and the approval card
+   stand over it, and take a click while the scene loads, as a card already waiting at the door
+   does after a reload. */
+.room3d-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: #0d0d0d;
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+}
+
+/* The approval card, out of the door (placeCard): as wide as the room lets it be, up to the
+   card's own width, and no taller than the room, past which its body scrolls (ApprovalCard.css). */
+.room3d-card {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 100%);
+  max-height: 100%;
+}
+
+.room3d-card:empty {
+  display: none;
+}
+
+/* The room stands on the stage, behind its panels, and the stage has layers of its own
+   (StageLayout.css). So the room with its words over it makes no layer of its own: what it draws
+   over itself takes its place among the stage's, its words under the panels, and the approval
+   card at its door on the door's layer, over the panels and the technical dock and under the chat
+   read large. Isolated, it would keep the card under them all, whatever layer the card asked for.
+   Outside a stage, as the take-home's still, the card keeps its place over the room's words. */
+.room3d.booth-words {
+  isolation: auto;
+}
+
+.booth-words .room3d-card {
+  z-index: var(--stage-layer-door, 6);
+}
+
+/* Calm motion, and the take-home's still frame: every change shows at once. */
+.room3d.calm *,
+.room3d.still * {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .room3d * {
+    transition: none !important;
+  }
+}

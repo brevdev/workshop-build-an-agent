@@ -1,0 +1,419 @@
+/* The stage (StageLayout.tsx): the room fills it, and over the room float the header, the left
+   panel, the chat, the hint and the fake backend's tag, each against an edge of the stage, at any
+   window from 1280 x 720 up. The look is the other branch's live page's, which drew it on a fixed
+   1600 x 900 stage scaled to the window (its mockup 13): the same panels, type, colours and
+   corners, in the same places, measured from the window's own edges instead.
+
+   The panels' widths, --left-w and --chat-w, are set on the stage by StageLayout from the
+   window's width (stageInsets.ts), which tells the room how much of it all this covers too.
+
+   Two of main's parts are drawn on the stage as they are, and laid out here for it: the reset,
+   in the header, and the notices, in the band the panels leave free.
+
+   Text under the 16 px base type is declared in typeFloor.exceptions.ts, beside this file. */
+.stage-layout {
+  /* Between a panel and the stage's edge, and between a panel and what the room draws
+     (stageInsets.ts says the same). */
+  --stage-gutter: 24px;
+  /* Where the panels start, under the header, and how far from the stage's foot the chat and the
+     technical dock end, over the fake backend's tag. The left panel may run a gutter from the
+     foot (.stage-left). */
+  --stage-panels-top: 142px;
+  --stage-panels-bottom: 44px;
+  /* The stage's layers over the room, lowest first. The header, the panels, the technical dock
+     in the left panel's place, the hint and the tag. Then the approval card at the door, which
+     uses --stage-layer-door: over the dock, so that a request can be answered in technical mode,
+     and under the chat read large. Then that chat. The room makes no layer of its own
+     (.stage-room). */
+  --stage-layer-panel: 10;
+  --stage-layer-door: 20;
+  --stage-layer-wide: 30;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* The room, behind everything, as large as the stage. It is positioned and no more, so that it
+   makes no stacking context: what the room draws over itself may take a layer among the stage's
+   own. */
+.stage-room {
+  position: absolute;
+  inset: 0;
+}
+
+/* The header: whose demo this is, the step's title and the line under it at the left, the
+   Technical pill and the reset at the right. Its words take no pointer, so that the room under
+   them still turns; its buttons do. The reset is where the top bar has it on the other screens
+   (TopBar.css): as far from the top and from the right edge as the bar's padding puts it. */
+.stage-header {
+  position: absolute;
+  z-index: var(--stage-layer-panel);
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--stage-gutter);
+  padding: 0 var(--space-6) 0 40px;
+  pointer-events: none;
+}
+
+/* Read over the room, whatever it draws there: a dark halo round each letter. */
+.stage-head {
+  min-width: 0;
+  margin-top: 28px;
+  text-shadow:
+    0 0 3px #000,
+    0 0 8px #000,
+    0 0 18px #000;
+}
+
+.stage-eyebrow {
+  color: #808080;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+}
+
+.stage-eyebrow b {
+  color: #76b900;
+  font-weight: inherit;
+}
+
+.stage-title {
+  margin: 8px 0 6px;
+  color: #fff;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.stage-sub {
+  color: #b3b3b3;
+  font-size: 20px;
+  line-height: 23px;
+}
+
+.stage-buttons {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: var(--space-3);
+  pointer-events: auto;
+}
+
+/* The Technical pill: quiet until it is on, then outlined and lit in green. As tall as the
+   reset beside it (ResetButton.css). */
+.technical-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(48rem / 18);
+  padding: 0 16px 0 14px;
+  background: rgba(26, 26, 26, 0.85);
+  border: 1px solid #333333;
+  border-radius: 999px;
+  color: #b3b3b3;
+  font-family: var(--font-family-sans);
+  font-size: 17px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background 0.2s;
+}
+
+.technical-pill:hover {
+  border-color: #666666;
+  color: #ffffff;
+}
+
+.technical-pill:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.technical-pill-icon {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  color: #808080;
+  transition: color 0.2s;
+}
+
+.technical-pill-led {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #444444;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+}
+
+.technical-pill[aria-pressed='true'] {
+  background: rgba(118, 185, 0, 0.14);
+  border-color: #76b900;
+  color: #ffffff;
+}
+
+.technical-pill[aria-pressed='true'] .technical-pill-icon {
+  color: #76b900;
+}
+
+.technical-pill[aria-pressed='true'] .technical-pill-led {
+  background: #76b900;
+  box-shadow: 0 0 8px rgba(118, 185, 0, 0.85);
+}
+
+/* The reset, at the row's end, is main's as it is on every screen (ResetButton.css): nothing here
+   restyles it. Its question opens in the row itself, in the pill's place: the Technical pill
+   moves left to make room for it, and back as it goes. */
+
+/* The two panels: dark and translucent, the room blurred behind them, a hairline round them. */
+.stage-left,
+.stage-chat {
+  position: absolute;
+  z-index: var(--stage-layer-panel);
+  background: rgba(26, 26, 26, 0.85);
+  border: 1px solid #2a2a2a;
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* The left panel: as tall as what it holds, down to a gutter from the stage's foot at most, as
+   the other branch's builder runs lower than its chat. On a short screen it scrolls. */
+.stage-left {
+  top: var(--stage-panels-top);
+  left: var(--stage-gutter);
+  width: var(--left-w);
+  max-height: calc(100% - var(--stage-panels-top) - var(--stage-gutter));
+  padding: 12px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+}
+
+/* A panel's heading takes the focus that fell with the panel before it (StageLayout.tsx): after
+   a key, a ring says where the keyboard is. */
+.stage-left :is(h2, h3):focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* With technical on, the left panel's place is the dock's: wider (--left-w says how wide), from
+   under the header to where the chat ends, a column of the dock's own parts with no panel drawn
+   round them. It rises into place. */
+.stage-layout[data-technical] .stage-left {
+  bottom: var(--stage-panels-bottom);
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: stage-dock-in 0.35s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+@keyframes stage-dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* The chat: a column from under the header to the stage's foot, whatever the left panel holds,
+   so that nothing comes over its input at the bottom. */
+.stage-chat {
+  top: var(--stage-panels-top);
+  right: var(--stage-gutter);
+  bottom: var(--stage-panels-bottom);
+  width: var(--chat-w);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 14px;
+  transition:
+    width 0.33s cubic-bezier(0.2, 0.8, 0.2, 1),
+    padding 0.33s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.33s,
+    box-shadow 0.33s;
+}
+
+/* Read large: the same panel, its right edge where it was, over the room and everything on the
+   stage but the left panel, or the dock, which it stops a gutter short of. Its lines keep a
+   measure that reads, between wide margins. */
+.stage-layout[data-wide-chat] .stage-chat {
+  z-index: var(--stage-layer-wide);
+  width: min(clamp(640px, 72vw, 1156px), calc(100% - var(--left-w) - 3 * var(--stage-gutter)));
+  padding-right: clamp(48px, 9.25vw, 148px);
+  padding-left: clamp(48px, 9.25vw, 148px);
+  background-color: rgba(20, 20, 20, 0.96);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+.stage-layout[data-technical][data-wide-chat] .stage-chat {
+  padding-right: clamp(24px, 4vw, 64px);
+  padding-left: clamp(24px, 4vw, 64px);
+}
+
+/* The hint: one line in a pill at the stage's foot, in the middle of what the panels leave free.
+   It takes no pointer. With nothing to say it is no pill, and it goes while technical mode is on
+   or the chat is read large (HintBar's `hidden`), fading as it comes and goes. */
+.stage-hint-band {
+  position: absolute;
+  z-index: var(--stage-layer-panel);
+  right: calc(var(--chat-w) + 2 * var(--stage-gutter));
+  bottom: 24px;
+  left: calc(var(--left-w) + 2 * var(--stage-gutter));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.stage-hint {
+  flex: none;
+  padding: 10px 18px;
+  background: rgba(13, 13, 13, 0.7);
+  border: 1px solid #2a2a2a;
+  border-radius: 999px;
+  color: #b3b3b3;
+  font-size: 18px;
+  line-height: 22px;
+  white-space: nowrap;
+  transition: opacity 0.3s;
+}
+
+/* With nothing to say the pill goes at once, and fades only as it comes back: its words are
+   gone the moment it has none, so a fade out would show a pill with nothing in it, as it did for
+   a third of a second each time the page set to work, on the sandbox dropping in among them. */
+.stage-hint:empty {
+  opacity: 0;
+  transition: none;
+}
+
+/* What came of a risky ask, for the moment the hint says it (useVerdictHint), in the other
+   branch's two tones: red for what OpenShell stopped, or nothing did; its own grey, bold, for
+   what the model held back from. Neither moves: the words and their tone are simply there, and
+   then the step's again. */
+.stage-hint[data-tone='red'] {
+  color: #f44336;
+  font-weight: 700;
+}
+
+.stage-hint[data-tone='grey'] {
+  color: #b3b3b3;
+  font-weight: 700;
+}
+
+.stage-hint[hidden] {
+  display: block;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    visibility 0s 0.3s;
+}
+
+/* Main's notices (NoticeToasts.css). On every other screen they stand at the page's bottom
+   right, which on the stage is the chat's box and Send: an error stays until it is dismissed, and
+   would lie over them for as long. Here they stand in the band the panels leave free, over the
+   hint: the newest lowest, the rest stacked up from it, each in the middle of the band and no
+   wider. They are on the panels' layer. */
+.stage-layout .notice-toasts {
+  position: absolute;
+  z-index: var(--stage-layer-panel);
+  right: calc(var(--chat-w) + 2 * var(--stage-gutter));
+  bottom: 80px;
+  left: calc(var(--left-w) + 2 * var(--stage-gutter));
+  align-items: center;
+  max-width: none;
+}
+
+/* While a request waits with its card out, that place is the card's: it hangs by its foot near
+   the band's foot (Room3D.css, .room3d-card; the flat room's dock; the empty room's card,
+   StageRoom.css), drawn over the panels' layer, with Approve and Reject at its foot. A notice
+   there was under the card, where a press on it went to the card; over the card there, it
+   would lie on those buttons. So for as long as a card is out the notices stand at the band's
+   head instead, from its top down, the newest lowest still, as they do over the chat read
+   large; and on a layer over the card, so that where three of them reach down to a tall
+   card's head on a small stage, a press still reaches the notice. They never reach Approve
+   or Reject, in either room. In the flat room, whose card stands higher, three of them would
+   reach the first row of the reasons that Reject opens, on a stage 720 px tall: by measure,
+   not seen. Each box named here shows nothing, and is no box, while no request waits.
+
+   Not for the chat read large, nor for the terminal read large: each has its own rule below,
+   on the layer over both of them, and this rule says of itself that it is neither's. It must:
+   it is the most specific of the notices' rules, so wherever it held with one of those two it
+   would count, whichever comes later in this file, and the notices would stand on the card's
+   layer, under the large view, unseen and out of reach until the view is closed. */
+.stage-layout:not([data-wide-chat]):not(:has(.tech-tui-large .ost-veil)):has(.room3d-card:not(:empty), .booth2d-dock:not(:empty), .stage-room-off-card:not(:empty)) .notice-toasts {
+  z-index: calc(var(--stage-layer-door) + 1);
+  top: calc(var(--stage-panels-top) + 10px);
+  bottom: auto;
+}
+
+/* Read large, the chat lies over that band, its chips, its box and Send at the band's foot. The
+   notices then stand at the chat's head instead, on a layer over it, from its top down, the
+   newest lowest still: over its title and the first lines of its log until they go, where
+   nothing is pressed. Three of them, the most errors that show at once, end above its chips on
+   a stage 720 px tall. They keep to the same band, which ends where the chat's own column
+   begins: short of the chat's Close, in its top right corner. */
+.stage-layout[data-wide-chat] .notice-toasts {
+  z-index: calc(var(--stage-layer-wide) + 1);
+  top: calc(var(--stage-panels-top) + 10px);
+  bottom: auto;
+}
+
+/* The terminal read large (TechnicalDock.css, .tech-tui-large) is on the same layer as the chat
+   read large, behind a dark veil over the whole stage: the notices stand over it too, in their
+   own band, so that an error that comes while it is open is read, and can be dismissed. */
+.stage-layout:has(.tech-tui-large .ost-veil) .notice-toasts {
+  z-index: calc(var(--stage-layer-wide) + 1);
+}
+
+/* On the fake backend, a small tag in the bottom right corner says so, under the chat, in the
+   place of main's red banner, which would push the stage down. */
+.stage-tag {
+  position: absolute;
+  z-index: var(--stage-layer-panel);
+  right: 18px;
+  bottom: 12px;
+  color: #808080;
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+/* Calm motion (useCalmMotion, which StageLayout tells the stage): everything is simply where it
+   belongs, with nothing sliding, rising or fading on the way. */
+.stage-layout[data-calm] .stage-left {
+  animation: none;
+}
+
+.stage-layout[data-calm] .stage-chat,
+.stage-layout[data-calm] .stage-hint,
+.stage-layout[data-calm] .technical-pill,
+.stage-layout[data-calm] .technical-pill-icon,
+.stage-layout[data-calm] .technical-pill-led {
+  transition: none;
+}

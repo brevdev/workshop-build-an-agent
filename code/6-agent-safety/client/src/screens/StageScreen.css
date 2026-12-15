@@ -1,0 +1,25 @@
+/* The stage's screen (StageScreen.tsx): it fills the page under nothing, with no top bar and no
+   banner over it, in the other branch's dark and its type. The stack is set as Kaizen's own token
+   here, so that what the stage reuses of main's, such as the reset, is set in it too. Everything
+   on the stage is laid out by StageLayout.css.
+
+   Every portal that a part of the stage opens carries .stage-portal: a brain's flight, a card as
+   it is dragged, the door's card if it is drawn outside the room. What is portalled lands outside
+   .stage-screen, where the page's own type would set it, and this class sets it in the stage's.
+   It is said by the portal, not found from the page's root, so that a screen with a type of its
+   own keeps it while it slides out before the stage, as the idle screen did when the page opened
+   on it. */
+.stage-screen,
+.stage-portal {
+  --font-family-sans: 'NVIDIA Sans', 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
+  font-family: var(--font-family-sans);
+}
+
+.stage-screen {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  background: #0d0d0d;
+  color: #fff;
+}

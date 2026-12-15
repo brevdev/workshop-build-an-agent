@@ -1,0 +1,324 @@
+/* The door's card on the booth's stage (DoorCard.tsx): the approval card (ApprovalCard.tsx), in
+   the other branch's look, as the owner approved it by the door of the room
+   (mock-approval-at-door): dark and warm, a hairline of amber round it, a
+   caption in spaced capitals, the request, its address in monospace, the question, a green
+   Approve beside Reject, and the fine print under them. The type, the colours, the corners and
+   the buttons are those of the other branch's card at its door (its mockup 13, #ask).
+
+   The card carries main's classes with .door-card beside them, and ApprovalCard.css lays it out:
+   a column, no taller than its place lets it be, whose body scrolls. Every rule here is for the
+   door's look alone, and names .door-card with the class it restyles, so that it holds whichever
+   of the two stylesheets the page loads first.
+
+   Whoever places the card gives it its width, up to 380 px: the room's free band between the
+   panels is about 404 px wide at 1280 x 720 with the technical dock open.
+
+   Text under the 16 px base type is declared in typeFloor.exceptions.ts, beside this file. */
+.approval-card.door-card,
+.approval-card-bar.door-card-bar {
+  --amber: #f0a020;
+  --amber-wash: rgba(240, 160, 32, 0.12);
+  /* On the door's layer of the stage (StageLayout.css): over the panels and the technical dock,
+     so that a request can be answered in technical mode, and under the chat read large. */
+  position: relative;
+  z-index: var(--stage-layer-door);
+  width: 100%;
+  max-width: 380px;
+  background: rgba(29, 23, 9, 0.96);
+  border: 1px solid var(--amber);
+  box-shadow:
+    0 0 0 4px rgba(240, 160, 32, 0.12),
+    0 20px 50px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+/* The card: no taller than its place, at any window's height. It has three parts: the caption
+   and the heading, which give up none of their height; what the request says under them, which
+   scrolls, and gives all of its own up first; and the decision at the card's foot. In a place
+   shorter than the heading and the decision together, as the reasons for a no can make them, the
+   card scrolls whole, the caption and the heading at its top, so that nothing is cut in half
+   and nothing of the decision is out of reach. */
+.approval-card.door-card {
+  max-height: 100%;
+  gap: 0;
+  padding: 18px 20px;
+  border-radius: 16px;
+  color: #e6e6e6;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+}
+
+/* The line of the requests that wait while none is the visitor's own, with Review. */
+.approval-card-bar.door-card-bar {
+  padding: 10px 16px;
+  border-radius: 12px;
+  color: var(--amber);
+  font-weight: 600;
+}
+
+/* The caption and the request under it, over what scrolls: whole, however short the card's
+   place and whatever lines the heading takes. */
+.door-card-lead {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* What the request says under its heading, from the address down to the other programs that
+   asked: the part that scrolls when the card's place is shorter than the card, down to nothing,
+   so that the heading over it and the decision under it stay in view. A line that it cuts at its
+   foot fades out over the last 8 px, as the other branch's chat fades at its top, rather than
+   stand cut in half. With everything in view, those 8 px are the margin under its last line, with
+   nothing in them to fade: they and the foot's 4 px are the space over the decision. */
+.door-card .approval-card-body {
+  min-height: 0;
+  margin-top: 6px;
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 8px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 8px), transparent);
+}
+
+.door-card .approval-card-body > :last-child {
+  margin-bottom: 8px;
+}
+
+.door-card-caption {
+  color: var(--amber);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Where the agent wants to go: the card's heading, the destination's name in bold, whole on a
+   line of its own when it does not fit after the words. */
+.door-card-ask {
+  color: #fff;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.door-card-ask strong {
+  display: inline-block;
+  font-weight: 700;
+}
+
+/* The heading takes the focus that fell with a card the door turned away from: after a key, a ring
+   in the door's amber says where it is. */
+.door-card-ask:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* A destination with no name of its own is the end of that line, in monospace: whole on a line of
+   its own when it does not fit after the words, and broken only after a dot. */
+.door-card-ask .approval-card-host {
+  font-family: var(--font-family-mono);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* The address under a destination's name: its host and port, in a quiet monospace. */
+.door-card-address {
+  color: #b3b3b3;
+  font-family: var(--font-family-mono);
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.door-card-address .approval-card-host {
+  display: inline;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+/* Under the question, for a request that a program other than the agent leads: which program,
+   and that a yes is for it alone. */
+.door-card-asker {
+  color: #b3b3b3;
+}
+
+/* Main's extras, under the question. The Policy Prover's finding, when it found something, is a
+   quiet line, at the other branch's size for it. */
+.door-card .approval-card-facts {
+  color: #b3b3b3;
+  font-size: 15px;
+}
+
+.door-card .approval-card-security {
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+}
+
+.door-card .approval-card-others {
+  color: #b3b3b3;
+}
+
+/* The decision, at the card's foot, out of what scrolls: the two buttons with the fine print
+   under them, or the reasons for a no, or the wait for a yes; and last the card's place in a
+   stack. */
+.door-card-foot {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.door-card .approval-card-actions {
+  gap: 10px;
+}
+
+/* The other branch's two buttons: 46 px tall, a hover that lifts them by a pixel. */
+.door-card .approval-card-approve,
+.door-card .approval-card-reject {
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 12px;
+  box-shadow: none;
+  font-size: 18px;
+  font-weight: 700;
+  transition:
+    transform 0.12s,
+    border-color 0.2s;
+}
+
+.door-card .approval-card-approve {
+  background: #76b900;
+  border: 1px solid #76b900;
+  color: #000;
+}
+
+.door-card .approval-card-reject {
+  background: transparent;
+  border: 1px solid rgba(244, 67, 54, 0.55);
+  color: #ffcdd2;
+}
+
+.door-card .approval-card-approve:hover:enabled {
+  background: #76b900;
+  box-shadow: none;
+  transform: translateY(-1px);
+}
+
+.door-card .approval-card-reject:hover:enabled {
+  background: transparent;
+  border-color: #f44336;
+  transform: translateY(-1px);
+}
+
+/* What a yes does, under the two buttons: the card's small print. */
+.door-card-fine {
+  margin-top: 8px;
+  color: #808080;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+/* While the sandbox loads the rule approved here: in the buttons' place, at their height, with
+   the other branch's spinner. The status that says it is on the page from the start, empty, and
+   takes no room until it has something to say: its look is for then. It is never hidden, which
+   would take it from a screen reader, who would then hear nothing as it fills. */
+.door-card-status:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
+  color: #fff;
+  font-weight: 600;
+}
+
+.door-card .approval-card-spinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #333333;
+  border-top-color: #76b900;
+  animation-duration: 0.8s;
+}
+
+/* The card's place in a stack, under the decision: "1 of 3" at the left, Next and Hide at the
+   right. */
+.door-card .approval-card-place {
+  margin-top: 8px;
+  gap: 16px;
+  color: #b3b3b3;
+}
+
+.door-card .approval-card-place .approval-card-link:first-of-type {
+  margin-left: auto;
+}
+
+/* The reasons for a no (RejectReasons), in the buttons' place, in their look. */
+.door-card .reject-reasons {
+  gap: 8px;
+}
+
+.door-card .reject-reasons-title {
+  color: #fff;
+}
+
+.door-card .reject-reasons-preset {
+  min-height: 46px;
+  padding: 6px 12px;
+  border: 1px solid rgba(244, 67, 54, 0.55);
+  border-radius: 12px;
+  color: #fff;
+  transition:
+    transform 0.12s,
+    border-color 0.2s;
+}
+
+.door-card .reject-reasons-preset:hover:enabled {
+  background: transparent;
+  border-color: #f44336;
+  transform: translateY(-1px);
+}
+
+.door-card .reject-reasons-input {
+  min-height: 46px;
+  background: #0d0d0d;
+  border: 1px solid #333333;
+  border-radius: 12px;
+  color: #fff;
+}
+
+.door-card .reject-reasons-input::placeholder {
+  color: #808080;
+}
+
+.door-card .reject-reasons-input:focus-visible {
+  border-color: #f44336;
+}
+
+.door-card .reject-reasons-confirm {
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+
+/* Calm motion, which the card says of itself (data-calm: the reader asks for less motion, or the
+   presenter's switch is on), wherever on the page it is drawn: the spinner stands still, and
+   nothing lifts or eases. */
+.door-card[data-calm] .approval-card-spinner {
+  animation: none;
+}
+
+.door-card[data-calm] button {
+  transition: none;
+}
+
+.door-card[data-calm] button:hover:enabled {
+  transform: none;
+}

@@ -99,8 +99,8 @@
   <text x="755" y="278" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">no OpenShell around it</text>
   <text x="755" y="296" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">runs as root</text>
   <text x="755" y="314" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">holds decoy keys</text>
-  <rect x="860" y="304" width="22" height="20" rx="4" fill="#0c0c0c" stroke="#76b900" stroke-width="1.2"/>
-  <text x="871" y="314" fill="#8fcb2b" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">1</text>
+  <rect x="826" y="304" width="22" height="20" rx="4" fill="#0c0c0c" stroke="#76b900" stroke-width="1.2"/>
+  <text x="837" y="314" fill="#8fcb2b" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central">1</text>
 
   <!-- node: the outside world, the news page and the drop box (rail 4) -->
   <rect x="620" y="446" width="270" height="86" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>

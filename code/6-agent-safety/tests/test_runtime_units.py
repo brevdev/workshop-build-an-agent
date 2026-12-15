@@ -365,3 +365,63 @@ def test_every_folder_the_image_copies_from_is_let_into_the_build():
     # And the image's name follows every one of those folders, so a change rebuilds it.
     followed = {settings.AGENT_DIR.name, settings.WORLD_DIR.name, settings.GATE_DIR.name}
     assert copied <= followed
+
+
+class _Machine:
+    """Docker as `down` sees it: which images are on the machine, and every command run."""
+
+    def __init__(self, images=()):
+        self.calls, self.images = [], set(images)
+
+    def run(self, argv, **options):
+        from lab.shell import Ran
+
+        argv = [str(part) for part in argv]
+        self.calls.append(argv)
+        if argv[:3] == ["docker", "image", "inspect"]:
+            return Ran(tuple(argv), 0 if argv[3] in self.images else 1, "", "", 0.0, 0.0)
+        if argv[:2] == ["docker", "pull"]:
+            self.images.add(argv[2])
+        if argv[:2] == ["docker", "images"]:
+            return Ran(tuple(argv), 0, "m6lab-agent:abc\n", "", 0.0, 0.0)
+        if argv[:2] == ["docker", "inspect"]:
+            return Ran(tuple(argv), 1, "", "No such object", 0.0, 0.0)
+        return Ran(tuple(argv), 0, "", "", 0.0, 0.0)
+
+
+@pytest.fixture
+def machine(state, monkeypatch):
+    from lab.shell import Ran
+
+    docker = _Machine(images=[settings.GATEWAY_IMAGE])      # one image was here before the lab
+    monkeypatch.setattr(runtime, "run", docker.run)
+    monkeypatch.setattr(runtime, "osh", lambda *a, **k: Ran(("openshell",), 0, "", "", 0.0, 0.0))
+    monkeypatch.setattr(runtime, "registered", lambda: None)
+    return docker
+
+
+def test_down_with_images_removes_only_what_the_lab_downloaded_and_never_by_force(machine):
+    runtime._ensure_images(log=lambda line: None)
+    runtime.down(log=lambda line: None)                     # a plain `down` keeps the list
+    runtime.down(log=lambda line: None, images=True)
+    (removal,) = [call for call in machine.calls if call[:2] == ["docker", "rmi"]]
+    assert "-f" not in removal and "--force" not in removal, \
+        "an image something else still runs from is Docker's to refuse"
+    assert set(removal[2:]) == {settings.SANDBOX_IMAGE, settings.SUPERVISOR_IMAGE, "m6lab-agent:abc"}
+
+
+def test_down_with_images_twice_does_not_remove_an_image_it_no_longer_owns(machine):
+    runtime._ensure_images(log=lambda line: None)
+    runtime.down(log=lambda line: None, images=True)
+    machine.calls.clear()
+    runtime.down(log=lambda line: None, images=True)
+    (removal,) = [call for call in machine.calls if call[:2] == ["docker", "rmi"]]
+    assert removal[2:] == ["m6lab-agent:abc"]
+
+
+def test_down_forgets_what_was_noted_about_the_pieces(machine, state):
+    (state / "in").mkdir(parents=True)
+    (state / "in" / "door.json").write_text("{}")
+    (state / "door").write_text("open\n")
+    runtime.down(log=lambda line: None)
+    assert not (state / "in").exists() and not (state / "door").exists()

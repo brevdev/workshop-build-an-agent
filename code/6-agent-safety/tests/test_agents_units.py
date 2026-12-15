@@ -235,3 +235,131 @@ def test_a_fence_that_does_not_hold_stops_the_plain_agent(plain, probe, code):
         plain(docker).start()
     assert "will not run" in str(failed.value)
     assert ["m6lab-noshell"] in docker.removed() and ["m6lab-gate"] in docker.removed()
+
+
+# -- reaching the agent in the sandbox, and conversations it no longer has ---------------------
+
+class _Forward:
+    def poll(self):
+        return None
+
+    def terminate(self):
+        pass
+
+    def wait(self, timeout=None):
+        return 0
+
+    def kill(self):
+        pass
+
+
+def test_the_forward_into_the_sandbox_is_started_once_and_quietly(monkeypatch):
+    import threading
+    import time
+
+    started = []
+
+    def stream(argv, **options):
+        started.append((list(argv), options))
+        return _Forward()
+
+    def answers(url, seconds):
+        time.sleep(0.05)
+        return True
+
+    monkeypatch.setattr(agents, "stream", stream)
+    monkeypatch.setattr(agents, "_answers", answers)
+    monkeypatch.setattr(agents.preflight, "free_port", lambda first, tries=50: 17700)
+    agent = agents.SandboxedAgent()
+    urls = []
+    threads = [threading.Thread(target=lambda: urls.append(agent.url())) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert urls == ["http://127.0.0.1:17700"] * 4
+    assert len(started) == 1, "chats that start at the same moment must share one forward"
+    assert started[0][1] == {"quiet": True}, "nobody reads its output, so it must not go to a pipe"
+
+
+class _NotFound(Exception):
+    def __init__(self):
+        super().__init__("Client error '404 Not Found' for url 'http://agent/threads/old'")
+        self.response = type("Response", (), {"status_code": 404})()
+
+
+class _Client:
+    """Stands in for the LangGraph client: it knows some conversations and not others."""
+
+    def __init__(self, known=(), down=False):
+        self.known, self.created, self.down = set(known), 0, down
+        self.threads = type("Threads", (), {"create": self._create, "get": self._get})()
+        self.runs = type("Runs", (), {"stream": self._stream})()
+
+    def _create(self):
+        self.created += 1
+        self.known.add(f"new-{self.created}")
+        return {"thread_id": f"new-{self.created}"}
+
+    def _get(self, thread):
+        if self.down:
+            raise ConnectionError("connection refused")
+        if thread not in self.known:
+            raise _NotFound()
+        return {"thread_id": thread}
+
+    def _stream(self, thread, assistant, **options):
+        if thread not in self.known:
+            raise _NotFound()
+        yield type("Part", (), {"event": "updates",
+                                "data": {"agent": {"messages": [{"type": "ai", "content": "Hello."}]}}})()
+
+
+def chat_with(monkeypatch, client, thread):
+    import langgraph_sdk
+
+    monkeypatch.setattr(langgraph_sdk, "get_sync_client", lambda **options: client)
+    events = []
+    return agents._chat("http://agent", "hello", thread, events.append), events
+
+
+def test_a_conversation_the_agent_no_longer_has_goes_on_in_a_new_one_and_says_so(monkeypatch):
+    """After a restart (a key was attached) the agent has none of the earlier conversations."""
+    client = _Client()
+    turn, events = chat_with(monkeypatch, client, "old")
+    assert (turn.text, turn.error, turn.thread, turn.forgot) == ("Hello.", None, "new-1", True)
+    assert events[0]["kind"] == "forgot" and "started again" in events[0]["message"]
+    assert "lost its connection" not in str(events)
+
+
+def test_a_conversation_the_agent_still_has_is_continued(monkeypatch):
+    client = _Client(known=["kept"])
+    turn, events = chat_with(monkeypatch, client, "kept")
+    assert (turn.thread, turn.forgot, client.created) == ("kept", False, 0)
+    assert [event["kind"] for event in events] == ["text"]
+
+
+def test_an_agent_that_cannot_be_reached_is_still_a_lost_connection(monkeypatch):
+    turn, events = chat_with(monkeypatch, _Client(down=True), "old")
+    assert "lost its connection" in turn.error and turn.forgot is False and turn.thread == "old"
+
+
+def test_two_chats_at_once_start_the_plain_agent_once(plain):
+    import threading
+    import time
+
+    class _SlowDocker(_Docker):
+        def run(self, argv, **options):
+            if list(argv[:2]) == ["docker", "run"]:
+                time.sleep(0.05)                    # long enough for the others to look first
+            return super().run(argv, **options)
+
+    docker = _SlowDocker()
+    agent = plain(docker)
+    threads = [threading.Thread(target=agent.start) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert len(docker.started("m6lab-gate")) == 1 and len(docker.started("m6lab-noshell")) == 1
+    assert docker.removed() == []

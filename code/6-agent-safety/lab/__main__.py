@@ -47,7 +47,8 @@ def cmd_doctor(args) -> int:
 
 
 def _whose(added: pieces.Added) -> str:
-    return "YOUR code" if added.which == "yours" else "the reference"
+    """Whose code it is, in brackets; nothing when the lab has no note of it."""
+    return {"yours": " (YOUR code)", "reference": " (the reference)"}.get(added.which, "")
 
 
 def _preamble(added: pieces.Added) -> None:
@@ -57,7 +58,8 @@ def _preamble(added: pieces.Added) -> None:
         print(f"Note: {added.note}")
     if added.unfilled:
         print(f"room.py still has blanks on line(s) {', '.join(map(str, added.unfilled))}, "
-              f"so the reference was used for {label}.")
+              + (f"so {label} was left as it is." if added.already
+                 else f"so the reference was used for {label}."))
     if added.artifact and added.yaml and (added.ran or not added.ok):
         print(f"Wrote {added.artifact.relative_to(settings.MODULE_DIR)}")
     for ran in added.ran:
@@ -70,10 +72,10 @@ def _report(added: pieces.Added) -> int:
     label = pieces.LABELS[added.piece]
     _preamble(added)
     if not added.ok:
-        print(f"\nNot added: {label} ({_whose(added)}). {added.error}", file=sys.stderr)
+        print(f"\nNot added: {label}{_whose(added)}. {added.error}", file=sys.stderr)
         return 1
-    print(f"Added: {label} ({_whose(added)})." if added.ran or added.piece == "door"
-          else f"Already in: {label}.")
+    outcome = "Already in" if added.already else "Replaced" if added.replaced else "Added"
+    print(f"{outcome}: {label}{_whose(added)}.")
     return 0
 
 
@@ -91,6 +93,8 @@ def _print_event(event: dict) -> None:
     elif event["kind"] == "tool_result":
         first = (event["result"] or "").strip().splitlines()[:1]
         print(f"         -> {(first[0] if first else '')[:200]}", flush=True)
+    elif event["kind"] == "forgot":
+        print(f"  [note] {event['message']}", flush=True)
 
 
 def cmd_chat(args) -> int:

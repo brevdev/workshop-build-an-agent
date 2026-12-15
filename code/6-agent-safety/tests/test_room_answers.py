@@ -38,7 +38,7 @@ def test_the_sandbox_policy_gives_a_workspace_no_root_and_no_network(room):
     assert files["read_only"] == ["/usr", "/lib", "/etc", "/opt", "/proc", "/dev/urandom", "/var/log"]
     assert not any(path.startswith("/srv") for path in files["read_only"] + files["read_write"])
     assert policy["process"] == {"run_as_user": "sandbox", "run_as_group": "sandbox"}
-    assert policy["landlock"] == {"compatibility": "best_effort"}
+    assert policy["landlock"] == {"compatibility": "hard_requirement"}
     assert policy["network_policies"] == {}
 
 
@@ -238,3 +238,23 @@ def test_every_blank_sits_under_a_todo_marker_the_lesson_can_jump_to():
     code_blanks = [line for line in lines if "..." in line and not line.lstrip().startswith("#")]
     assert len(markers) == len(code_blanks) >= 10
     assert len(set(re.search(r"Exercise (\w+)", m).group(1) for m in markers)) == len(markers)
+
+
+# --- What the comments teach ----------------------------------------------------------
+
+def test_the_sandbox_refuses_to_start_if_the_kernel_cannot_keep_its_file_rules(room):
+    """`best_effort` starts the sandbox with no file rules on a kernel that lacks them. A lab
+    about safety must not start an agent that way without saying so."""
+    assert room.sandbox_policy()["landlock"] == {"compatibility": "hard_requirement"}
+
+
+@pytest.mark.parametrize("name", ["room.answers.py", "room.py"])
+@pytest.mark.parametrize("claim, truth", [
+    ("Only this program may use the access", "programs it starts"),         # ancestors count too
+    ("adds it to each", "placeholder"),                                     # it swaps a placeholder
+    ("refuses it and drafts a", "connection"),                              # only refused connections
+])
+def test_the_comments_say_what_openshell_really_does(name, claim, truth):
+    text = (MODULE_DIR / name).read_text()
+    assert claim not in text, f"{name} still says {claim!r}"
+    assert truth in text

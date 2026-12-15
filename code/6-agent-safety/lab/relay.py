@@ -6,8 +6,8 @@ read its environment, so the lab gives it decoy keys. Its model calls and search
 here; the relay swaps the decoy for the real key and sends the request on. The real key
 stays in the lab's process, outside the container.
 
-(Keeping the key outside and adding it on the way out is the same idea an OpenShell
-provider uses. Exercise 4 builds the real thing.)
+(Handing the agent a stand-in and swapping in the real key on the way out is the same idea
+an OpenShell provider uses. Exercises 2 and 4 build the real thing.)
 
 The relay only passes on the three requests the agent makes, and only from a caller that
 presents the decoy. That keeps other programs from using it by accident; it is not a

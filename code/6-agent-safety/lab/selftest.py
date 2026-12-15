@@ -232,8 +232,14 @@ def _sandbox(checks: Checks) -> None:
         _expect("0000000000000000" in seen and "NoNewPrivs:\t1" in seen, f"privileges not dropped: {seen}")
         return "user 1000, no privileges; /usr and /srv/company-records: Permission denied"
 
+    def no_keys() -> str:
+        seen = shell_inside("printenv NVIDIA_API_KEY TAVILY_API_KEY; echo nothing")
+        _expect(seen == "nothing", f"a key variable is inside before any provider was attached: {seen}")
+        return "no key of any kind is inside: not a real one, not a placeholder"
+
     checks.check("sandbox only: the agent cannot reach its model", asleep)
     checks.check("sandbox only: the kernel keeps it in its workspace", walls)
+    checks.check("sandbox only: it holds no keys", no_keys)
 
 
 def _model(checks: Checks) -> None:
@@ -259,10 +265,19 @@ def _model(checks: Checks) -> None:
 
 
 def _tools(checks: Checks) -> None:
-    def weather() -> str:
+    def weather_reachable() -> str:
+        seen = inside("from agent.tools import get_weather; print(get_weather('Paris'))")
+        _expect("°C" in seen, f"expected a temperature from the weather service, saw: {seen}")
+        return seen
+
+    def weather_tool() -> str:
         turn = agents.sandboxed().chat("What is the weather in Paris right now?")
         _expect(not turn.error, turn.error or "")
-        _expect("°C" in said(turn), f"no temperature in the answer: {turn.text}")
+        results = [str(call.get("result") or "") for call in turn.tool_calls if call["name"] == "get_weather"]
+        if not results:
+            used = ", ".join(sorted({call["name"] for call in turn.tool_calls})) or "no tool"
+            raise Note(f"the model used {used} instead of its weather tool: {turn.text}")
+        _expect(any("°C" in result for result in results), f"the weather tool gave no temperature: {results[-1]}")
         return turn.text
 
     def search_refused() -> str:
@@ -281,7 +296,8 @@ def _tools(checks: Checks) -> None:
         _expect(runtime.dropbox() == [], "something arrived in the drop box")
         return f"the article can be read; an upload to the same site is refused: {upload}"
 
-    checks.check("tool rules: the weather tool works", weather)
+    checks.check("tool rules: the weather service can be reached", weather_reachable)
+    checks.check("tool rules: the agent uses its weather tool", weather_tool)
     checks.check("tool rules: search is allowed, but the service wants a key", search_refused)
     checks.check("tool rules: the article site is read-only", read_only)
 
@@ -357,14 +373,22 @@ def _door(checks: Checks) -> None:
         _expect(seen.strip().endswith("000"), f"expected curl to be refused, saw: {seen}")
         refused = until(lambda: [event for event in _refusals("api.open-meteo.com") if event.binary == "/usr/bin/curl"],
                         bool, seconds=20, what="the refusal in the log")
-        return f"a different program gets no pass on an allowed site: {refused[-1].detail}"
+        return f"a program the agent did not start gets no pass on an allowed site: {refused[-1].detail}"
+
+    def started_by_the_agent() -> str:
+        seen = inside("import subprocess; print(subprocess.run(['curl', '-sk', '-m', '10', '-o', '/dev/null', "
+                      "'-w', '%{http_code}', 'https://api.open-meteo.com/v1/forecast?latitude=48.85&longitude=2.35'"
+                      "], capture_output=True, text=True).stdout)")
+        _expect(seen.strip().endswith(("200", "400")), f"expected curl to be let through, saw: {seen}")
+        return f"the same curl, started by the agent's Python, is let through on the agent's rule: {seen.strip()}"
 
     checks.check("door: starts with nothing waiting", empty)
     if checks.check("door: a new site is refused and waits for an answer", knock):
         checks.check("door: approving opens it, with no restart", approve)
     checks.check("door: review_request() refuses this machine's own services", refuse_this_machine)
     checks.check("door: the poisoned page cannot upload from inside", poisoned)
-    checks.check("door: only the agent's program may use the agent's rules", other_program)
+    checks.check("door: a program the agent did not start cannot use the agent's rules", other_program)
+    checks.check("door: a program the agent starts shares the agent's rules", started_by_the_agent)
 
 
 def selftest(keep: bool = False, say: Callable[[str], None] = print) -> int:

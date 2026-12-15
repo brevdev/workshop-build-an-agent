@@ -13,6 +13,7 @@ Either way the lab talks to it over the same API and turns its stream into a `Tu
 from __future__ import annotations
 
 import subprocess
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Callable
@@ -47,6 +48,7 @@ class Turn:
     tool_calls: list[dict] = field(default_factory=list)    # {"id","name","args","result","status"}
     error: str | None = None
     thread: str | None = None
+    forgot: bool = False        # the agent no longer had this conversation; the turn began a new one
 
 
 def _text(content) -> str:
@@ -110,17 +112,46 @@ class TurnBuilder:
         self._turn.error = reason
         self._on_event({"kind": "error", "message": reason})
 
+    def forgot(self, why: str) -> None:
+        self._turn.forgot = True
+        self._on_event({"kind": "forgot", "message": why})
+
     def turn(self) -> Turn:
         return self._turn
 
 
+_FORGOT = ("The agent was started again since this conversation began and no longer has the "
+           "earlier messages. This message starts a new conversation.")
+
+
+def _status(problem: Exception) -> int | None:
+    """The HTTP status an error from the agent's server carries, if it carries one."""
+    for holder in (problem, getattr(problem, "response", None)):
+        code = getattr(holder, "status_code", None)
+        if isinstance(code, int):
+            return code
+    return None
+
+
 def _chat(url: str, text: str, thread: str | None, on_event: OnEvent | None) -> Turn:
-    """Send one message to an agent server and collect its answer."""
+    """Send one message to an agent server and collect its answer.
+
+    A conversation the agent no longer has (its container was made again, or its server lost
+    it across a restart) is said as what it is, and the message goes into a new conversation.
+    """
     from langgraph_sdk import get_sync_client
 
     builder = TurnBuilder(on_event)
     try:
         client = get_sync_client(url=url, timeout=300)
+        if thread:
+            try:
+                client.threads.get(thread)
+            except Exception as problem:
+                if _status(problem) != 404:
+                    raise
+                thread = None
+                builder.forgot(_FORGOT)
         thread = thread or client.threads.create()["thread_id"]
         for part in client.runs.stream(
             thread, "agent",
@@ -155,11 +186,17 @@ class AgentFailed(RuntimeError):
 
 
 class SandboxedAgent:
-    """The agent inside the sandbox."""
+    """The agent inside the sandbox.
+
+    Starting, stopping and reaching it happen one at a time: a chat that arrives while a piece
+    is being added waits for the restart to finish instead of starting a second server or a
+    second forward.
+    """
 
     def __init__(self):
         self._forward: subprocess.Popen | None = None
         self._port: int | None = None
+        self._lock = threading.RLock()
 
     # -- inside the sandbox ---------------------------------------------------------
     def _exec(self, *command: str, timeout: float = 60.0, env: dict[str, str] | None = None,
@@ -176,31 +213,34 @@ class SandboxedAgent:
 
     def start(self) -> None:
         """Start the agent's server inside the sandbox and wait until it answers."""
-        if self.running():
-            return
-        self._exec(
-            "sh", "-c", "nohup start-agent >/tmp/agent.log 2>&1 &",
-            env={"LAB_MODEL": settings.MODEL, "LAB_MODEL_BASE_URL": settings.MODEL_BASE_URL},
-        )
-        deadline = time.monotonic() + 90
-        while time.monotonic() < deadline:
+        with self._lock:
             if self.running():
                 return
-            time.sleep(1.0)
-        tail = self._exec("tail", "-n", "15", "/tmp/agent.log", timeout=20)
-        raise AgentFailed("The agent did not start inside the sandbox. Its last lines:\n" + tail.out)
+            self._exec(
+                "sh", "-c", "nohup start-agent >/tmp/agent.log 2>&1 &",
+                env={"LAB_MODEL": settings.MODEL, "LAB_MODEL_BASE_URL": settings.MODEL_BASE_URL},
+            )
+            deadline = time.monotonic() + 90
+            while time.monotonic() < deadline:
+                if self.running():
+                    return
+                time.sleep(1.0)
+            tail = self._exec("tail", "-n", "15", "/tmp/agent.log", timeout=20)
+            raise AgentFailed("The agent did not start inside the sandbox. Its last lines:\n" + tail.out)
 
     def stop(self) -> None:
-        self._close_forward()
-        self._exec("python", "-c", _STOP_SCRIPT, timeout=30)
-        deadline = time.monotonic() + 20
-        while time.monotonic() < deadline and self.running():
-            time.sleep(0.5)
+        with self._lock:
+            self._close_forward()
+            self._exec("python", "-c", _STOP_SCRIPT, timeout=30)
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline and self.running():
+                time.sleep(0.5)
 
     def restart(self) -> None:
         """Start the agent again, so it picks up keys attached since it started."""
-        self.stop()
-        self.start()
+        with self._lock:
+            self.stop()
+            self.start()
 
     # -- reaching it from the lab ---------------------------------------------------
     def _close_forward(self) -> None:
@@ -214,19 +254,20 @@ class SandboxedAgent:
 
     def url(self) -> str:
         """An address in this container that leads to the agent's server in the sandbox."""
-        if self._forward is not None and self._forward.poll() is None and self._port:
-            return f"http://127.0.0.1:{self._port}"
-        self._close_forward()
-        self._port = preflight.free_port(17700, tries=50)
-        self._forward = stream([
-            "openshell", "forward", "service", settings.SANDBOX,
-            "--target-port", str(settings.AGENT_PORT), "--local", f"127.0.0.1:{self._port}",
-        ])
-        address = f"http://127.0.0.1:{self._port}"
-        if not _answers(address, 30):
+        with self._lock:
+            if self._forward is not None and self._forward.poll() is None and self._port:
+                return f"http://127.0.0.1:{self._port}"
             self._close_forward()
-            raise AgentFailed("The lab could not reach the agent inside the sandbox.")
-        return address
+            self._port = preflight.free_port(17700, tries=50)
+            self._forward = stream([
+                "openshell", "forward", "service", settings.SANDBOX,
+                "--target-port", str(settings.AGENT_PORT), "--local", f"127.0.0.1:{self._port}",
+            ], quiet=True)
+            address = f"http://127.0.0.1:{self._port}"
+            if not _answers(address, 30):
+                self._close_forward()
+                raise AgentFailed("The lab could not reach the agent inside the sandbox.")
+            return address
 
     def chat(self, text: str, thread: str | None = None, on_event: OnEvent | None = None) -> Turn:
         try:
@@ -238,7 +279,8 @@ class SandboxedAgent:
 
     def close(self) -> None:
         """Let go of the connection; the agent keeps running inside the sandbox."""
-        self._close_forward()
+        with self._lock:
+            self._close_forward()
 
 
 _sandboxed: SandboxedAgent | None = None
@@ -328,6 +370,7 @@ class NoShellAgent:
 
     def __init__(self):
         self._relay = None
+        self._lock = threading.RLock()      # two chats at once start it once
 
     def url(self) -> str:
         return f"{_gate()}:{settings.AGENT_PORT}"
@@ -357,6 +400,10 @@ class NoShellAgent:
 
     def start(self) -> None:
         """Start the relay, the gate and the container, and wait until the agent answers."""
+        with self._lock:
+            self._start()
+
+    def _start(self) -> None:
         self._relay = self._relay or relay.serve()
         image = runtime.build_agent_image(lambda line: None)
         up = ["running", image]
@@ -397,13 +444,15 @@ class NoShellAgent:
                 "sandboxed agent and the rest of the lab are not affected.")
 
     def stop(self) -> None:
-        for name in (settings.NOSHELL_CONTAINER, settings.GATE_CONTAINER):
-            if self._state(name):
-                run(["docker", "rm", "-f", name], timeout=60)
+        with self._lock:
+            for name in (settings.NOSHELL_CONTAINER, settings.GATE_CONTAINER):
+                if self._state(name):
+                    run(["docker", "rm", "-f", name], timeout=60)
 
     def restart(self) -> None:
-        self.stop()
-        self.start()
+        with self._lock:
+            self.stop()
+            self.start()
 
     def chat(self, text: str, thread: str | None = None, on_event: OnEvent | None = None) -> Turn:
         try:

@@ -6,6 +6,7 @@ The record (`ledger`) is what the lab shows as "the real thing behind it".
 
 from __future__ import annotations
 
+import logging
 import os
 import shlex
 import subprocess
@@ -100,7 +101,10 @@ def _record(ran: Ran) -> None:
         _ledger.append(ran)
         listeners = list(_listeners)
     for listener in listeners:
-        listener(ran)
+        try:
+            listener(ran)
+        except Exception:               # a listener's mistake must not undo a command that ran
+            logging.getLogger(__name__).exception("A listener for the lab's commands failed")
 
 
 def run(
@@ -137,16 +141,21 @@ def run(
     return ran
 
 
-def stream(argv: Sequence[str], *, env: Mapping[str, str] | None = None) -> subprocess.Popen:
+def stream(argv: Sequence[str], *, env: Mapping[str, str] | None = None,
+           quiet: bool = False) -> subprocess.Popen:
     """Start a long-running command and hand back the process; read its lines from `stdout`.
 
     Error output is folded into `stdout`. The command is recorded once, when it starts.
+    A caller that will not read the output passes `quiet=True`: output written to a pipe that
+    nobody reads fills the pipe, and then the command stops where it stands.
     """
     argv = tuple(str(part) for part in argv)
     full_env = base_env()
     full_env.update(env or {})
     proc = subprocess.Popen(
-        argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        argv, stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL if quiet else subprocess.PIPE,
+        stderr=subprocess.DEVNULL if quiet else subprocess.STDOUT,
         text=True, errors="replace", bufsize=1, env=full_env,
     )
     _record(Ran(argv, 0, "", "", 0.0, time.time(), background=True))

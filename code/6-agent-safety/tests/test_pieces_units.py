@@ -40,7 +40,8 @@ def lab(tmp_path, monkeypatch):
     fake = FakeOpenShell()
     monkeypatch.setattr(pieces, "run", fake.run)
     monkeypatch.setattr(pieces, "pieces_in", lambda: list(fake.present))
-    monkeypatch.setattr(pieces, "_clear_leftovers", lambda piece: None)
+    monkeypatch.setattr(pieces, "sandbox_id", lambda: "sandbox-1")
+    monkeypatch.setattr(pieces, "_take_out", lambda piece, profile=None: None)
     monkeypatch.setattr(pieces, "_settle", lambda piece: None)
     monkeypatch.setattr(pieces, "_agent_image", lambda: "m6lab-agent:test")
     fake.room_file = room_file

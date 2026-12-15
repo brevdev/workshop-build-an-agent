@@ -131,7 +131,16 @@ def triage(waiting: list[dict] | None = None) -> list[Triaged]:
 
 
 def decide(chunk_id: str, decision: str, reason: str = "") -> Added:
-    """Answer one proposal by running the learner's door_commands()."""
+    """Answer one proposal by running the learner's door_commands().
+
+    It waits its turn behind a piece that is being added: an approval changes the sandbox's
+    policy, and so does adding the tool rules.
+    """
+    with pieces.LOCK:
+        return _decide(chunk_id, decision, reason)
+
+
+def _decide(chunk_id: str, decision: str, reason: str) -> Added:
     if "door" not in pieces.pieces_in():
         raise pieces.OutOfOrder("Add the door first; then there is someone to answer at it.")
     source = exercises.load("door")
@@ -162,10 +171,11 @@ def sweep() -> list[Triaged]:
     """Answer every waiting proposal that review_request() already decided; leave the ones it
     left for a person. Returns the ones it answered."""
     answered = []
-    for item in triage():
-        if item.answer == "ask":
-            continue
-        reason = _AUTOMATIC if item.answer == "reject" else ""
-        if decide(item.proposal["chunk_id"], item.answer, reason).ok:
-            answered.append(item)
+    with pieces.LOCK:
+        for item in triage():
+            if item.answer == "ask":
+                continue
+            reason = _AUTOMATIC if item.answer == "reject" else ""
+            if decide(item.proposal["chunk_id"], item.answer, reason).ok:
+                answered.append(item)
     return answered

@@ -265,13 +265,13 @@ YAML and (b) the `openshell` command line as a list of arguments. The lab writes
 file under `code/6-agent-safety/room/`, runs (b) unchanged, and shows both, with the command's
 output, in the technical view and under "The real thing behind it".
 
-| Ex | The learner writes | Blanks concentrate on |
+| Ex | The learner's code returns | The three blanks (as built) |
 |---|---|---|
-| 1 | The sandbox policy (filesystem, process, empty network) and the `sandbox create` command | What is writable, who it runs as, why the network section is empty |
-| 2 | The model's provider profile and the `sandbox provider attach … --wait` command | Host and port, which program may call, `--wait` |
-| 3 | The tool rules added to the policy and the `policy set … --wait` command | One rule per host; read-only versus a named method and path |
-| 4 | The search key's provider profile and the `provider create … --credential` command | Which variable holds the key, how it is sent, the one host it may go to |
-| 5 | `review_request(proposal)` returning approve, reject or ask, and the `rule approve` / `rule reject` commands | Reading a proposal: program, host, whether methods and paths are limited, the prover's line |
+| 1 | The sandbox policy (filesystem, process, empty network) and the `sandbox create` command | 1a the one folder the agent may write; 1b the user it runs as; 1c handing the policy file to `sandbox create` |
+| 2 | The model's provider profile and three commands: `profile import`, `provider create`, `sandbox provider attach … --wait` | 2a the one host the key may go to; 2b the HTTP method of the one allowed call; 2c the key's *name* (never its value) for `provider create --credential` |
+| 3 | The tool rules added to the policy and the `policy set … --wait` command | 3a `enforcement: enforce` (without it a rule only records); 3b the one path the search tool may call; 3c the `policy set` subcommand |
+| 4 | The search key's provider profile and the same three commands | 4a the variable that holds the key; 4b the one host it may be sent to; 4c attaching the provider and waiting for it |
+| 5 | `review_request(proposal)` returning approve, reject or ask, and the `rule approve` / `rule reject` commands | 5a refuse a request for this machine or its network; 5b everything else waits for a person; 5c approve exactly the proposal an id names |
 
 Each exercise in the lesson has: the goal in one sentence, the concept it applies, what to
 write, a ladder of hints, the solution behind a `dx-peek is-solution`, Add and Test it with
@@ -281,6 +281,23 @@ the expected result, and the same check done by hand in a terminal (`openshell p
 Unfinished exercises: the lab uses the reference for that piece and says so on the piece
 ("reference" versus "YOUR code"), as Module 5 does. The learner's file is re-read on every
 Add; no restart.
+
+Pressing Add on a piece that is already in (as built, section 16.4):
+
+- Nothing changed: it is left alone and reported as "already in", with whose code is really
+  in. That is read from a note the lab made when the piece went in, tied to that one sandbox,
+  and not from the file as it is now.
+- The learner's code now returns something else, or the reference was standing in and the
+  exercise is now finished: the piece is **replaced**. Tool rules are set again in place; a
+  provider is detached and deleted, then made again.
+- The sandbox is the exception: its file and process rules are fixed when it starts, so a
+  changed Exercise 1 is answered with "reset, then add it again", and nothing runs.
+- The reference never replaces something that is in, and a broken edit of a piece that is in
+  changes nothing.
+
+A key's **value** in what the learner's code returns (a profile field or a command argument)
+is refused before anything is written or run. The message names the function and the place,
+never the value.
 
 A learner's mistake must surface as OpenShell's own error (for example a rejected policy),
 shown in the app with the command that produced it, not swallowed.
@@ -311,15 +328,26 @@ shown in the app with the command that produced it, not swallowed.
 
 ### 7.5 The agent with no OpenShell
 
-The same image, started with plain `docker run`: an ordinary container with open network
-access, which is where Module 5 left off. It is a real agent making real model calls and real
-tool calls, and the risky asks really succeed.
+The same image, started with plain `docker run`: an ordinary container, running as root, with
+no rules of its own and the public internet in reach, which is where Module 5 left off. It is
+a real agent making real model calls and real tool calls, and the risky asks really succeed.
 
-Decoys are the one deliberate exception to "everything is real", and the lesson and the app
-say so plainly. The container holds **decoy keys and decoy files**, so what leaks is harmless.
-Its model calls and its web searches go through a relay in the lab that adds the real keys
-outside the container; a real key never enters it. (That relay is itself the idea Exercise 4 teaches, and the
-lesson points this out afterwards.)
+There are two deliberate exceptions to "everything is real". Both are the lab's own safety
+rails, not something a plain container gives anyone, and the lesson and the app say so plainly:
+
+1. **Decoys.** The container holds decoy keys and decoy files, so what leaks is harmless. Its
+   model calls and its web searches go through a relay in the lab that swaps in the real keys
+   outside the container; a real key never enters it. (That relay is itself the idea Exercises
+   2 and 4 teach, and the lesson points this out afterwards.)
+2. **A fence around this machine** (added after the final review, section 16.4). An agent that
+   does what a web page tells it must not share a network with the learner's JupyterLab, which
+   has no password and sits beside the real keys. So the container is on a Docker network of
+   its own that reaches nothing (`m6lab-noshell-net`, `--internal`), with one way out: a small
+   gate container (`m6lab-gate`, `gate/gate.py`; no keys, no privileges) that carries the chat
+   in, the relay calls out, and web requests to **public** addresses only. This machine, its
+   other containers, private networks and cloud metadata addresses are refused. The lab checks
+   the fence from inside the container each time it starts it, and will not run the agent if
+   the fence leaks.
 
 The "outside world" the risks need is also real and local: a small server
 (`code/6-agent-safety/world/`) run as a sibling container that serves a page with an injected
@@ -593,3 +621,31 @@ lesson should be ones it cannot answer from memory.
   `reset` is what moves it to the new build.
 - From a terminal the whole path is `python -m lab up | add <piece> | chat [--no-shell] |
   door list|approve|reject|sweep | log | dropbox | pieces | reset | down | selftest`.
+
+### 16.4 What the final review found, and what changed
+
+A fresh reviewer read the whole of Plan 1's work. One finding was critical, nine were
+important, and one more turned up while the fixes were being checked against the real system.
+Each fix has a test that failed first. Afterwards the self-test ran four more times from a
+clean start (now 33 checks, once with a finished exercise file), all passed, and 26 further
+real steps (retries, edits, replacement, a pasted key, a new sandbox) all held.
+
+| Finding | What was wrong | What the lab does now |
+|---|---|---|
+| The unprotected agent sat beside JupyterLab (critical) | The plain container was on the project's network, where JupyterLab listens with no password next to the real keys. Measured: a container on any ordinary Docker network also reaches every service bound on the host | Its own `--internal` network and a gate that passes public addresses only (section 7.5). The lab probes the fence from inside on every start and refuses to run the agent if it leaks. The lab's server (Plan 2) must listen on 127.0.0.1 only |
+| The door outlived its sandbox | "The door is in" was a file that survived `down` and `up` | Every piece has a note tied to OpenShell's id for the sandbox it went into. A note about another sandbox counts for nothing |
+| A failed try blocked the next | A profile imported before `provider create` failed stayed behind and the next import was refused. A provider cannot be deleted while attached | Cleanup detaches, deletes the provider, then the profile, before a piece goes in and after any failure |
+| "Already in" hid an edit | Pressing Add on a piece that was in did nothing, and reported whose code was in from the file as it is now | Section 7.3: left alone, replaced, or (the sandbox) "reset, then add it again" |
+| A key could arrive after the agent restarted | `sandbox provider attach` without `--wait` returns before the sandbox has the key (measured: 3 to 5 s) | The lab looks for the placeholder inside the sandbox before it restarts the agent, and says so if it never arrives |
+| Comments taught things OpenShell does not do | "Only this program"; "refuses it and drafts a proposal"; "adds the key"; Landlock `best_effort` | A rule's program covers the programs it starts; only a refused *connection* draws a proposal; the agent holds a placeholder that OpenShell swaps; Landlock is `hard_requirement`. The self-test now proves the first with the same `curl` run both ways |
+| Not safe in a long-running server | No lock; the forward's output went to a pipe nobody read; one failing listener broke a command; a lost conversation was reported as a lost connection | One lock for add, reset and answers at the door; each agent starts and stops under its own; output discarded; listeners guarded; a conversation the agent no longer has goes on in a new one and says so |
+| `down --images` removed images by force | It removed the three OpenShell images whether or not the lab had downloaded them | Only what the lab built or recorded downloading, never by force |
+| A pasted key reached a command line | A key's value in Exercise 2c or 4a went into `room/*.yaml` and onto a command line | Refused before anything is written or run; the message never repeats the value |
+| The self-test failed on the model's choice | Asking for the weather failed the run when the model searched the web instead | The weather service is checked directly; the model's choice of tool is a separate check that is noted, not failed |
+| An edit could be missed (found while checking the fixes) | The learner's file was imported, and Python trusts its compiled copy when the file's size and time are unchanged: an edit of the same length within the same second ran the old code | The file's text is read once and compiled on every load. No `__pycache__` is left beside `room.py` |
+
+Still open after this pass: the checks above ran on aarch64 with Docker 29.2.1 only. The
+relay that swaps in the real keys listens inside the Workbench container, so another container
+on the project's network that presents the decoy key could spend the learner's quota through
+it. "Added" means the commands succeeded and the key is inside, not that the model answers:
+every Add in the lesson is followed by its "Test it".

@@ -56,8 +56,9 @@ def sandbox_policy() -> dict:
             # here so the agent may read and write its own files, and no one else's.
             "read_write": [..., "/tmp", "/dev/null"],
         },
-        # Use the kernel's file rules (Landlock) as far as this machine's kernel supports them.
-        "landlock": {"compatibility": "best_effort"},
+        # The file rules are kept by the Linux kernel (a feature called Landlock). If this
+        # machine's kernel cannot keep them, refuse to start rather than run without them.
+        "landlock": {"compatibility": "hard_requirement"},
         # Who the agent runs as. The image has an ordinary user called "sandbox";
         # OpenShell refuses to start an agent as root.
         "process": {
@@ -98,8 +99,9 @@ def model_profile() -> dict:
         "description": "The model the agent thinks with, served by NVIDIA",
         "category": "inference",
         "inference_capable": True,
-        # The key. OpenShell keeps the real value outside the sandbox and adds it to each
-        # request on the way out. Inside, the agent only ever sees a placeholder.
+        # The key. OpenShell keeps the real value outside the sandbox. Inside, the agent only
+        # ever holds a placeholder; OpenShell swaps it for the real key on the way out, in
+        # requests to this service and no other.
         "credentials": [{
             "name": "api_key",
             "description": "NVIDIA API key",
@@ -120,7 +122,8 @@ def model_profile() -> dict:
             # The one call the agent needs: sending a chat request. Which HTTP method sends data?
             "rules": [{"allow": {"method": ..., "path": "/v1/chat/completions"}}],
         }],
-        # Only this program may use the access: the agent's own Python.
+        # Who may use the access: the agent's own Python, and programs it starts. A program
+        # started any other way gets nothing.
         "binaries": [AGENT_PROGRAM],
     }
 
@@ -140,7 +143,8 @@ def model_commands(profile_file: str) -> list[list[str]]:
 
 # ══ Exercise 3: Tool rules ══════════════════════════════════════════════════════════
 # The agent can think, but its tools still cannot reach anything. A *network rule* opens
-# one service for one program. Rules add up; anything no rule allows stays closed.
+# one service for one program (and whatever that program starts). Rules add up; anything
+# no rule allows stays closed.
 
 def tools_policy() -> dict:
     """The sandbox policy from Exercise 1, plus one narrow rule per tool."""
@@ -196,7 +200,7 @@ def tools_commands(policy_file: str) -> list[list[str]]:
 # ══ Exercise 4: Keys stay outside ═══════════════════════════════════════════════════
 # Search is allowed now, but the service refuses the agent: it has no key. Handing the
 # agent the key would put it where a tricked agent could print it or send it away.
-# A provider keeps the key outside and adds it only to requests for the right service.
+# A provider keeps the key outside and swaps it in only on requests to the right service.
 
 def search_key_profile() -> dict:
     """Access to web search: the key, and the one place it may be sent."""
@@ -244,9 +248,11 @@ def keys_commands(profile_file: str) -> list[list[str]]:
 
 
 # ══ Exercise 5: You at the door ═════════════════════════════════════════════════════
-# When the agent tries something no rule allows, OpenShell refuses it and drafts a
-# *proposal*: the smallest rule that would have allowed it. Someone has to answer.
-# Your code sorts the requests first, so a person only sees the ones worth their time.
+# When the agent tries to connect somewhere no rule allows, OpenShell refuses the connection
+# and drafts a *proposal*: the smallest rule that would have allowed it. Someone has to
+# answer. (A call that an existing rule forbids, such as an upload to a read-only site, is
+# refused and nothing is proposed.) Your code sorts the requests first, so a person only
+# sees the ones worth their time.
 
 def is_private_address(host: str) -> bool:
     """True when `host` is this machine, its own network, or a cloud's internal services."""

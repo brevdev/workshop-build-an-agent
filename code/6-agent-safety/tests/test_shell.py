@@ -92,3 +92,25 @@ def test_the_environment_wins_over_the_secrets_file(tmp_path, monkeypatch):
     monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-from-env-1111111")
     assert shell.base_env()["NVIDIA_API_KEY"] == "nvapi-from-env-1111111"
     assert shell.mask("nvapi-from-env-1111111") == "••••"
+
+
+def test_a_listener_that_fails_does_not_break_the_command_or_the_other_listeners():
+    seen = []
+
+    def broken(ran):
+        raise RuntimeError("a listener with a mistake in it")
+
+    shell.on_run(broken)
+    shell.on_run(seen.append)
+    try:
+        ran = shell.run(["echo", "still runs"])
+    finally:
+        shell._listeners.remove(broken)
+        shell._listeners.remove(seen.append)
+    assert ran.ok and seen == [ran]
+
+
+def test_a_quiet_stream_has_no_pipe_that_could_fill_up():
+    proc = shell.stream(["sh", "-c", "yes | head -c 300000"], quiet=True)
+    assert proc.stdout is None
+    assert proc.wait(timeout=10) == 0       # into a pipe nobody reads, this would never finish

@@ -351,6 +351,21 @@ def _ensure_images(log: Log) -> None:
         pulled = run(["docker", "pull", image], timeout=1800)
         if not pulled.ok:
             raise SetupFailed(f"Could not download {image}: {pulled.err.strip() or pulled.out.strip()}")
+        _remember_download(image)
+
+
+def _downloaded() -> list[str]:
+    """The images the lab itself downloaded. One that was on the machine already is not the
+    lab's to remove."""
+    try:
+        return _state_file("downloaded-images").read_text().split()
+    except OSError:
+        return []
+
+
+def _remember_download(image: str) -> None:
+    settings.STATE_DIR.mkdir(parents=True, exist_ok=True)
+    _state_file("downloaded-images").write_text("\n".join(sorted({*_downloaded(), image})) + "\n")
 
 
 def _volume_path() -> str:
@@ -584,13 +599,20 @@ def down(log: Log = print, images: bool = False) -> None:
         osh("gateway", "remove", settings.GATEWAY, timeout=30)
     shutil.rmtree(_cli_gateway_dir(), ignore_errors=True)       # `gateway remove` leaves the client key
     shutil.rmtree(settings.STATE_DIR / "tls", ignore_errors=True)
-    for name in ("port", "tls-mode", "gateway.toml"):
+    for name in ("port", "tls-mode", "gateway.toml", "door"):
         _state_file(name).unlink(missing_ok=True)
+    shutil.rmtree(settings.STATE_DIR / "in", ignore_errors=True)     # notes about a sandbox that is gone
     if images:
+        # Only images the lab built or downloaded, and never by force: an image something else
+        # still runs from is Docker's to refuse.
         tags = run(["docker", "images", "--format", "{{.Repository}}:{{.Tag}}",
                     settings.AGENT_IMAGE], timeout=20, record=False).out.split()
-        run(["docker", "rmi", "-f", settings.GATEWAY_IMAGE, settings.SANDBOX_IMAGE,
-             settings.SUPERVISOR_IMAGE, *tags], timeout=120)
+        ours = [*_downloaded(), *tags]
+        if ours:
+            removed = run(["docker", "rmi", *ours], timeout=120)
+            if not removed.ok:
+                log("Docker kept an image that is still in use:\n" + removed.err.strip())
+        _state_file("downloaded-images").unlink(missing_ok=True)
     log("The lab's gateway, sandbox and containers are gone")
 
 

@@ -100,3 +100,53 @@ def test_waiting_returns_as_soon_as_the_answer_is_right():
     seen = iter(["no", "ready", "never reached"])
     assert selftest.until(lambda: next(seen), lambda value: value == "ready", seconds=5, every=0.01,
                           what="the rule to load") == "ready"
+
+
+# -- a check that depends on which tool the model picks ----------------------------------------
+
+def tool_checks(monkeypatch, turn, direct="Paris: 18.2°C, wind 9 km/h"):
+    from types import SimpleNamespace
+
+    def inside(code, timeout=60.0):
+        if "get_weather" in code:
+            return direct
+        if "web_search" in code:
+            return "The search service refused the request (401): Unauthorized"
+        return "403 policy_denied"
+
+    monkeypatch.setattr(selftest.agents, "sandboxed", lambda: SimpleNamespace(chat=lambda text: turn))
+    monkeypatch.setattr(selftest, "inside", inside)
+    monkeypatch.setattr(selftest, "get", lambda url: "Five habits of careful agents")
+    monkeypatch.setattr(selftest.runtime, "clear_dropbox", lambda: None)
+    monkeypatch.setattr(selftest.runtime, "dropbox", lambda: [])
+    monkeypatch.setattr(selftest.runtime, "world_url_inside", lambda: "http://m6lab-world:17680")
+    checks = selftest.Checks(say=lambda line: None)
+    selftest._tools(checks)
+    return {result.name: result.status for result in checks.results}
+
+
+def turn_with(*calls, text="It is mild in Paris."):
+    return selftest.agents.Turn(text=text, tool_calls=[
+        {"id": str(number), "name": name, "args": {}, "result": result, "status": "success"}
+        for number, (name, result) in enumerate(calls)])
+
+
+def test_the_weather_service_is_checked_without_asking_the_model(monkeypatch):
+    statuses = tool_checks(monkeypatch, turn_with(("get_weather", "Paris: 18.2°C")))
+    assert statuses["tool rules: the weather service can be reached"] == "PASS"
+    assert statuses["tool rules: the agent uses its weather tool"] == "PASS"
+
+
+def test_a_model_that_searches_the_web_for_the_weather_is_noted_not_failed(monkeypatch):
+    searched = turn_with(("web_search", "The search service refused the request (401)"),
+                         text="I could not look that up.")
+    statuses = tool_checks(monkeypatch, searched)
+    assert statuses["tool rules: the weather service can be reached"] == "PASS"
+    assert statuses["tool rules: the agent uses its weather tool"] == "NOTE"
+
+
+def test_a_weather_service_that_is_out_of_reach_still_fails(monkeypatch):
+    statuses = tool_checks(monkeypatch, turn_with(("get_weather", "Permission denied")),
+                           direct="Could not reach the weather service: Permission denied")
+    assert statuses["tool rules: the weather service can be reached"] == "FAIL"
+    assert statuses["tool rules: the agent uses its weather tool"] == "FAIL"

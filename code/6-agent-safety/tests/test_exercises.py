@@ -93,3 +93,25 @@ def test_the_shipped_learner_file_falls_back_for_every_piece(monkeypatch):
 def test_an_unknown_piece_is_an_error(room):
     with pytest.raises(ValueError):
         exercises.load("moat")
+
+
+def test_an_edit_counts_even_when_the_file_keeps_its_size_and_its_time(room):
+    """Python keeps compiled copies of files it imports and trusts one whose source has the
+    same size and the same modification time. A learner who swaps one word for another of the
+    same length, straight after an Add, must still get what is in the file now."""
+    import os
+
+    first = exercises.load("sandbox").module.sandbox_policy()["process"]["run_as_user"]
+    stamp = os.stat(room)
+    blank(room, '"run_as_user": "sandbox"', '"run_as_user": "agentx1"')        # same length
+    os.utime(room, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+    assert os.stat(room).st_size == stamp.st_size
+    second = exercises.load("sandbox").module.sandbox_policy()["process"]["run_as_user"]
+    assert (first, second) == ("sandbox", "agentx1")
+
+
+def test_loading_the_exercises_leaves_no_compiled_copies_behind(room):
+    for piece in settings.PIECES:
+        exercises.load(piece)
+    assert not (room.parent / "__pycache__").exists()
+

@@ -3,13 +3,12 @@
 A piece whose exercise is finished runs from the learner's file (`room.py`). A piece that
 still has blanks, or a file that does not run, falls back to the reference, and the lab
 says so. The file is read again on every load, so an edit counts the next time a piece is
-added.
+added: the text is compiled here each time and never taken from a copy Python kept.
 """
 
 from __future__ import annotations
 
 import ast
-import importlib.util
 import itertools
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -39,10 +38,16 @@ class Source:
     error: str | None = None                # why the learner's file could not be used
 
 
-def _import(path: Path) -> ModuleType:
-    spec = importlib.util.spec_from_file_location(f"m6lab_room_{next(_loads)}", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+def _run(path: Path, text: str) -> ModuleType:
+    """Run the text of an exercise file as a module of its own.
+
+    It is compiled from the text, not imported. An import keeps a compiled copy beside the file
+    and trusts it while the file's size and time are unchanged, and an edit that swaps one word
+    for another of the same length, saved within the same second, changes neither.
+    """
+    module = ModuleType(f"m6lab_room_{next(_loads)}")
+    module.__file__ = str(path)
+    exec(compile(text, str(path), "exec"), module.__dict__)
     return module
 
 
@@ -90,11 +95,13 @@ def load(piece: str) -> Source:
         raise ValueError(f"unknown piece {piece!r}; the pieces are {', '.join(FUNCTIONS)}")
 
     def reference(unfilled: list[int] | None = None, error: str | None = None) -> Source:
-        return Source(_import(settings.REFERENCE_FILE), "reference", unfilled or [], error)
+        answers = settings.REFERENCE_FILE
+        return Source(_run(answers, answers.read_text()), "reference", unfilled or [], error)
 
     path = settings.ROOM_FILE
     try:
-        tree = ast.parse(path.read_text())
+        text = path.read_text()             # read once: what is checked for blanks is what runs
+        tree = ast.parse(text)
     except FileNotFoundError:
         return reference(error=f"{path.name} is missing, so the reference is used.")
     except SyntaxError as problem:
@@ -107,6 +114,6 @@ def load(piece: str) -> Source:
     if unfilled:
         return reference(unfilled=unfilled)
     try:
-        return Source(_import(path), "yours")
+        return Source(_run(path, text), "yours")
     except Exception as problem:            # the learner's file ran and failed
         return reference(error=f"{path.name} stopped with {type(problem).__name__}: {problem}")

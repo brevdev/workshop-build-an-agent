@@ -49,7 +49,7 @@
   <rect x="330" y="30" width="280" height="116" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
   <text x="470" y="54" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Gateway</text>
   <text x="470" y="78" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">the operator's office</text>
-  <text x="470" y="100" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">keeps policy, keys, waiting requests</text>
+  <text x="470" y="100" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">keeps policy, keys, proposals</text>
   <text x="470" y="122" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">container m6lab-gateway</text>
 
   <!-- node: the internet -->

@@ -1,8 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 548" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
   <!-- Hand-authored dark diagram for the DevX dark theme: one request from the agent's weather tool,
        followed twice. Top: a rule names the weather service, so the guard opens the real connection.
-       Bottom: no rule names it, so the guard refuses, the tool gets an error, a line is written and a
-       request waits at the gateway. Green = allowed, amber = refused. -->
+       Bottom: no rule names it, so the guard refuses, the tool gets an error, two lines are written
+       (the name lookup, then the connection) and a proposal waits at the gateway.
+       Green = allowed, amber = refused. -->
   <defs>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L9,4 L0,8 Z" fill="#8a8a8a"/>
@@ -78,8 +79,8 @@
   <line x1="328" y1="424" x2="239" y2="424" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
   <line x1="622" y1="352" x2="664" y2="352" stroke="#e8a33d" stroke-width="1.6"/>
   <line x1="666" y1="341" x2="666" y2="363" stroke="#e8a33d" stroke-width="2.4"/>
-  <line x1="622" y1="430" x2="696" y2="430" stroke="#6e6e6e" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ah)"/>
-  <line x1="622" y1="486" x2="696" y2="502" stroke="#6e6e6e" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+  <line x1="622" y1="427" x2="696" y2="427" stroke="#6e6e6e" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ah)"/>
+  <line x1="622" y1="484" x2="696" y2="500" stroke="#6e6e6e" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ah)"/>
 
   <!-- refused pill on the way back to the tool -->
   <rect x="258" y="415" width="62" height="18" rx="4" fill="#0c0c0c"/>
@@ -109,15 +110,16 @@
   <text x="810" y="363" fill="#8a8a8a" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">never reached</text>
 
   <!-- node: the audit log -->
-  <rect x="700" y="404" width="220" height="52" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="810" y="420" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">Audit log</text>
-  <text x="810" y="440" fill="#e8a33d" font-size="11" text-anchor="middle" dominant-baseline="central">DENIED NET:OPEN</text>
+  <rect x="700" y="392" width="220" height="70" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="810" y="408" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">Audit log</text>
+  <text x="810" y="428" fill="#e8a33d" font-size="11" text-anchor="middle" dominant-baseline="central">DENIED NET:REFUSE</text>
+  <text x="810" y="446" fill="#e8a33d" font-size="11" text-anchor="middle" dominant-baseline="central">DENIED NET:OPEN</text>
 
   <!-- node: the gateway -->
-  <rect x="700" y="474" width="220" height="62" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="810" y="492" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">Gateway</text>
-  <text x="810" y="512" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">5-10 s later, a request</text>
-  <text x="810" y="527" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">waits for the operator</text>
+  <rect x="700" y="472" width="220" height="62" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="810" y="490" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">Gateway</text>
+  <text x="810" y="510" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">5-10 s later, a proposal</text>
+  <text x="810" y="525" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">waits for your answer</text>
 
   <!-- step markers -->
   <circle cx="283" cy="384" r="9" fill="#0c0c0c" stroke="#76b900" stroke-width="1.2"/>

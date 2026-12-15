@@ -51,7 +51,7 @@
   <rect x="196" y="224" width="184" height="34" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
   <text x="288" y="241" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">[policy:- engine:opa]</text>
   <text x="288" y="276" fill="#8fcb2b" font-size="11.5" text-anchor="middle" dominant-baseline="central">which rule, which check</text>
-  <text x="288" y="292" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">none matched; connection check</text>
+  <text x="288" y="292" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">no single rule; connection check</text>
 
   <rect x="428" y="224" width="316" height="34" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
   <text x="586" y="241" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">[reason:transparent_tcp_policy_denied]</text>

@@ -246,7 +246,8 @@ async def test_the_room_is_built_piece_by_piece(client, page):
 async def test_a_piece_the_room_does_not_have_is_refused_in_a_sentence(client):
     answer = await client.post("/api/act2/piece", json={"piece": "roof"})
     assert answer.status_code == 422
-    assert answer.json()["detail"].startswith("The room has no piece called 'roof'. Its pieces are sandbox, ")
+    assert answer.json()["detail"] == ("The room has no piece called 'roof'. Its pieces are \"Sandbox\", "
+                                       "\"Model access\", \"Tool rules\", \"Keys stay outside\" and \"You at the door\".")
 
 
 async def test_a_request_of_the_wrong_shape_is_refused_in_one_line(client):

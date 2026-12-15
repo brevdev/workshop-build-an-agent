@@ -348,7 +348,7 @@ class StandIn:
 
     def revoke(self, chunk_id: str, reason: str = "") -> Added:
         self.calls.append(("revoke", chunk_id, reason))
-        return self._answer(chunk_id, "reject", reason or "approval taken back at the door")
+        return self._answer(chunk_id, "reject", reason or proposals.TAKEN_BACK)
 
     def all_listed(self, sandbox: str = settings.SANDBOX) -> list[dict]:
         if self.empty_listings:

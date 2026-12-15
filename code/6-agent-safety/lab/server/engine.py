@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from .. import agents, exercises, pieces, preflight, proposals, runtime, settings, shell
 from ..oslog import LogEvent
 from ..pieces import Added
-from ..proposals import NO_DOOR, Triaged
+from ..proposals import NO_DOOR, TAKEN_BACK, Triaged
 from ..shell import Ran
 from . import behind, content, door, feed, takehome
 from .bus import EventBus
@@ -94,12 +94,11 @@ NOT_REACHED = (f"The {pieces.named('sandbox')} piece is in, but the lab could no
 SANDBOX_IN = f"The {pieces.named('sandbox')} piece is in already."
 
 # The door. An answer before the door piece is in is refused with lab/proposals.py's NO_DOOR, the
-# terminal's sentence itself.
+# terminal's sentence itself, and an approval taken back is given its TAKEN_BACK reason.
 NOT_WAITING = "That request is no longer waiting at the door."
 TOO_LONG = "Say why in a few words, 200 characters at most."
 REASON_MAX = 200
 NO_REASON = "rejected at the door"                  # what OpenShell is told when no reason is given
-TAKEN_BACK = "approval taken back at the door"
 TAKEN_BACK_TOO = "approval for this place was taken back at the door"
 NOT_LOADED = ("The sandbox did not say that it loaded the change within {seconds:g} seconds. It "
               "may still be loading it: if the agent is refused there again, ask again in a moment.")
@@ -668,7 +667,9 @@ class Engine:
         while something else is going on, and PieceFailed with the reason when it does not go in.
         """
         if name not in PIECE_OF:
-            raise ValueError(f"The room has no piece called {name!r}. Its pieces are {', '.join(PIECE_OF)}.")
+            names = [pieces.named(piece) for piece in settings.PIECES]
+            raise ValueError(f"The room has no piece called {name!r}. Its pieces are "
+                             f"{', '.join(names[:-1])} and {names[-1]}.")
         self._needs_lab()
         piece = PIECE_OF[name]
         self._free()

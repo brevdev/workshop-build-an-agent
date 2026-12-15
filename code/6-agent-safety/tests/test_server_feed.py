@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from lab import oslog
+from lab import oslog, pieces
 from lab.server import feed
 from lab.server.views import MODEL_SEAT
 
@@ -144,6 +144,13 @@ def test_a_call_to_the_model_lights_the_models_lane_and_says_the_key_was_added()
     )
     assert made.event.raw.startswith("[1797307586.592] [sandbox] [OCSF ] [ocsf] HTTP:POST")
     assert made.event.ts == 1797307586.592
+
+
+def test_the_model_line_is_headed_by_the_pieces_one_name(monkeypatch):
+    # As a label the name stands bare, and it is the lab's (lab/pieces.py LABELS), not a copy.
+    monkeypatch.setitem(pieces.LABELS, "model", "Another name")
+    assert item(line_of("HTTP:POST", MODEL_HOST)).sentence.startswith(
+        "Another name: the agent asked its model at integrate.api.nvidia.com:443.")
 
 
 def test_a_tools_request_names_the_program_the_place_the_request_and_the_rule():

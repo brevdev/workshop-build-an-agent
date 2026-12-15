@@ -204,6 +204,12 @@ def test_the_terminal_refuses_an_answer_with_no_door_in_the_words_the_room_uses(
     assert engine.NO_DOOR is proposals.NO_DOOR
 
 
+def test_an_approval_taken_back_in_the_room_gives_openshell_the_terminals_reason():
+    # One reason, defined here: the room's Revoke (lab/server/engine.py) passes this one.
+    from lab.server import engine
+    assert engine.TAKEN_BACK is proposals.TAKEN_BACK == "approval taken back at the door"
+
+
 def test_a_door_command_that_is_not_openshell_is_refused_and_not_run(tmp_path, monkeypatch, door):
     room_with(tmp_path, monkeypatch, door="    return [['rm', '-rf', '/']]")
     (tmp_path / "door").write_text("open\n")

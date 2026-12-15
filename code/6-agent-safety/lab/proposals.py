@@ -28,7 +28,9 @@ _ENDPOINT = re.compile(r"^(?P<host>[^\s\[]+):(?P<port>\d+)(?:\s*\[(?P<note>[^\]]
 _KNOWN = ("Chunk", "Status", "Rule", "Binary", "Confidence", "Rationale", "Prover", "Candidate",
           "Endpoints", "Binaries", "Hits")
 AUTOMATIC = "refused automatically by review_request() in room.py"
-_TAKEN_BACK = "approval taken back at the door"
+# What OpenShell is told when an approval is taken back with no reason: `door revoke` and the room's
+# Revoke (lab/server/engine.py imports it) give the same one.
+TAKEN_BACK = "approval taken back at the door"
 # An answer at the door before the door piece is in. The room says this sentence itself (lab/server/
 # engine.py imports it), so the terminal and the page refuse it in the same words.
 NO_DOOR = f"Add {pieces.LABELS['door']} first: then there is someone to answer at it."
@@ -211,7 +213,7 @@ def revoke(chunk_id: str, reason: str = "") -> Added:
             raise pieces.OutOfOrder(_NOTHING_APPROVED)
         status = {proposal["chunk_id"]: proposal["status"] for proposal in listed()}.get(chunk_id)
         if status == "approved":
-            return _decide(chunk_id, "reject", reason or _TAKEN_BACK)
+            return _decide(chunk_id, "reject", reason or TAKEN_BACK)
         source = exercises.load("door")
         done = Added("door", source.which, ok=False, unfilled=source.unfilled, note=source.error)
         done.error = {

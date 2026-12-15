@@ -8,12 +8,13 @@ import {
   type CardId,
   type ChatMessage,
   type PieceName,
+  type PieceView,
   type SessionView,
 } from '../../api/types';
 import { PIECE_ROWS } from '../../content/pieces';
 import { RISK_LINES, RISK_TITLES, TRY_IT } from '../../content/risks';
 import { CurrentSessionContext, PushNoticeContext } from '../../hooks/useApiAction';
-import { config, content, idleView, runCards, shellMessage } from '../../test/fixtures';
+import { config, content, idleView, pieceIn, runCards, shellMessage } from '../../test/fixtures';
 import { declared, stylesheetRules } from '../../test/stylesheets';
 import { RisksPanel } from './RisksPanel';
 import { SandboxWhy } from './SandboxWhy';
@@ -28,7 +29,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(api.chat).mockResolvedValue({ message_id: 'm1', thread_id: 'thread-twin-1' });
   vi.mocked(api.beginShell).mockResolvedValue({ phase: 'act2.build' });
-  vi.mocked(api.seal).mockResolvedValue({ phase: 'act2.sealing' });
+  vi.mocked(api.seal).mockResolvedValue(pieceIn('sandbox'));
 });
 
 // One of the piece flow's own risky asks, which the agent with no shell can play.
@@ -457,7 +458,7 @@ describe('RisksPanel', () => {
     });
 
     test("the press the technical dock's chip and the presenter's skip make does not wait: it is not the button's", async () => {
-      const { result } = renderHook(() => useAddSandbox(risksView, content));
+      const { result } = renderHook(() => useAddSandbox(risksView));
       expect(result.current.ready).toBe(true);
       await act(async () => result.current.add());
       expect(api.beginShell).toHaveBeenCalledOnce();
@@ -482,7 +483,7 @@ describe('RisksPanel', () => {
     expect(api.beginShell).toHaveBeenCalledOnce();
     await act(async () => begun.resolve({ phase: 'act2.build' }));
     expect(api.seal).toHaveBeenCalledOnce();
-    expect(api.seal).toHaveBeenCalledWith(content.suggested_order);
+    expect(api.seal).toHaveBeenCalledWith();
     // The button stays down: the stage takes the panel away a moment after the answer.
     await waitFor(() => expect(api.seal).toHaveReturned());
     expect(addTheSandbox()).toSatisfy(waits);
@@ -497,7 +498,7 @@ describe('RisksPanel', () => {
     // The stream brought the new phase before the call's own answer: the pieces panel is up.
     unmount();
     await act(async () => begun.resolve({ phase: 'act2.build' }));
-    expect(api.seal).toHaveBeenCalledWith(content.suggested_order);
+    expect(api.seal).toHaveBeenCalledWith();
   });
 
   test('a failed sandbox says why by the button, in plain words', async () => {
@@ -529,7 +530,7 @@ describe('RisksPanel', () => {
     await userEvent.click(addTheSandbox());
     expect(screen.queryByRole('alert')).toBeNull();
     await act(async () => begun.resolve({ phase: 'act2.build' }));
-    expect(api.seal).toHaveBeenCalledWith(content.suggested_order);
+    expect(api.seal).toHaveBeenCalledWith();
   });
 
   test("each way the shell does not begin is said in a visitor's words, by what the web app answered", async () => {
@@ -568,7 +569,7 @@ describe('RisksPanel', () => {
   test("the web app's own words stay beside the visitor's, for technical mode, whose dock shows them", async () => {
     const refusal = 'This needs the phase act1.unshielded, and the session is in act2.build';
     vi.mocked(api.beginShell).mockRejectedValue(new ApiError(409, refusal, '/act2/begin'));
-    const { result, rerender } = renderHook(({ view }) => useAddSandbox(view, content), {
+    const { result, rerender } = renderHook(({ view }) => useAddSandbox(view), {
       initialProps: { view: risksView },
     });
     expect(result.current.failure).toBeNull();
@@ -632,7 +633,7 @@ describe('RisksPanel', () => {
     // Between this panel's two calls the session is in act2.build, and the pieces panel's own
     // Add the sandbox is live: pressed in that moment, its seal may reach the web app first, and
     // this one is then refused, with the sandbox under way all the same.
-    const sealed = pending<{ phase: 'act2.sealing' }>();
+    const sealed = pending<PieceView>();
     vi.mocked(api.seal).mockReturnValue(sealed.promise);
     const pushNotice = vi.fn();
     aSecondOn(() =>
@@ -643,7 +644,7 @@ describe('RisksPanel', () => {
       ),
     );
     await userEvent.click(addTheSandbox());
-    await waitFor(() => expect(api.seal).toHaveBeenCalledWith(content.suggested_order));
+    await waitFor(() => expect(api.seal).toHaveBeenCalledWith());
     const refusal = 'This needs the phase act2.build: the session is in act2.sealing.';
     await act(async () => sealed.reject(new ApiError(409, refusal)));
     // The refusal has been taken in: the call is over, and nothing was said of it.

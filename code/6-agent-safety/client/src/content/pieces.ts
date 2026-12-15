@@ -269,19 +269,12 @@ function toolsWatch(asks: CardId[], keyAttached: boolean): string | null {
 }
 
 // What the Sandbox's row says of the seal's step under way (the sandbox's `step`), after
-// "Applying: ". The first six are the classic seal's steps, in the other branch's words (its
-// LV_STEP); the last three are the piece flow's own: the tools' providers taken off until the
-// provider piece, the conversation with the agent with no shell carried over, and the to-do list
-// uploaded. A map, not an object: a step is the backend's word, and may be one that every object
-// has, such as "constructor".
+// "Applying: ", in lab/server/engine.py's own words for it (SEALING): "create" while room.py's
+// commands make the sandbox, then the parts of lab.pieces.add. A map, not an object: a step is the
+// server's word, and may be one that every object has, such as "constructor".
 export const SEAL_STEPS: ReadonlyMap<string, string> = new Map([
   ['create', 'creating the sandbox'],
-  ['ready', 'waiting for it to come up'],
-  ['logs', 'following its log'],
-  ['forward', 'opening the port forward'],
-  ['health', 'checking the agent answers'],
-  ['chat', 'connecting the chat'],
-  ['detach', "keeping the tools' keys out until their provider is added"],
-  ['carry', 'carrying in the conversation so far'],
-  ['upload', 'uploading the to-do list'],
+  ['ready', 'waiting for the sandbox to be ready'],
+  ['agent', 'starting the agent inside the sandbox'],
+  ['chat', 'checking that the agent answers'],
 ]);

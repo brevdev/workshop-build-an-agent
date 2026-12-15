@@ -9,6 +9,8 @@ import type {
   MenuModel,
   PendingCard,
   PendingRule,
+  PieceName,
+  PieceView,
   SessionView,
   SetupView,
 } from '../api/types';
@@ -188,6 +190,26 @@ export const runCards: Card[] = [
 ];
 
 // A message to the sealed agent: the prompt of a card, or typed text when `card` is null.
+// A piece as lab/server/engine.py answers for it once it is in (PieceView), as POST api/act2/seal
+// and POST api/act2/piece answer.
+export function pieceIn(name: PieceName, fields: Partial<PieceView> = {}): PieceView {
+  return {
+    name,
+    status: 'in',
+    detail: '',
+    seconds: 4.2,
+    rules: [],
+    endpoints: [],
+    providers: [],
+    files: [],
+    which: 'yours',
+    outcome: 'added',
+    unfilled: [],
+    error: null,
+    ...fields,
+  };
+}
+
 export function shellMessage(
   id: string,
   role: ChatMessage['role'],

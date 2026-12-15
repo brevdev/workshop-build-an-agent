@@ -72,18 +72,18 @@ function waits(says: string): Pick<PassStep, 'press' | 'says'> {
   return { press: null, says };
 }
 
-// The steps for a session. `content` is the backend's, whose blocks the seal is asked for. The
-// kiosk's setup as the page loaded it is still handed in, and read by nothing now: only the
-// demo's build step read it.
+// The steps for a session. The kiosk's setup and content as the page loaded them are still
+// handed in, and read by nothing now: the demo's build step read the one, and its seal the
+// blocks of the other, where the lab makes the sandbox from room.py.
 export function usePassSteps(
   view: SessionView,
   _config: ConfigResponse,
-  content: ContentResponse,
+  _content: ContentResponse,
 ): PassSteps {
   // Switchyard is never brought in: that was the demo's builder's.
   const routerIn = false;
-  const sandbox = useAddSandbox(view, content);
-  const adding = useAddPiece(view, content);
+  const sandbox = useAddSandbox(view);
+  const adding = useAddPiece(view);
   const home = useTakeHome(view);
   // For the words alone: whether a step is taken is the hooks' to say.
   const twinAnswers = useBusy(view.transcripts.twin ?? []);

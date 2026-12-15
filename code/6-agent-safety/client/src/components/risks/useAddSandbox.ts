@@ -2,7 +2,7 @@
 // and the technical dock's step chip, which stands in the panel's place and presses the same.
 import { useState } from 'react';
 import { api, ApiError } from '../../api/client';
-import type { ContentResponse, SessionView } from '../../api/types';
+import type { SessionView } from '../../api/types';
 import { plainRefusal } from '../../content/notices';
 import { useApiAction } from '../../hooks/useApiAction';
 import { stageStep } from '../stage/stageStep';
@@ -50,7 +50,7 @@ export type AddSandbox = {
 // own Add the sandbox is live for that moment: pressed then, its seal may reach the web app
 // first, and this one is refused for the phase it finds (409), with the sandbox under way all
 // the same. That is no error to show: the screen says where the session is.
-export function useAddSandbox(view: SessionView, content: ContentResponse): AddSandbox {
+export function useAddSandbox(view: SessionView): AddSandbox {
   const { run, busy } = useApiAction();
   // The session has begun its shell: the stage takes the step away as the new phase arrives, a
   // moment after the answer, and until then nothing more is asked for.
@@ -76,7 +76,7 @@ export function useAddSandbox(view: SessionView, content: ContentResponse): AddS
       }
       setBegun(true);
       try {
-        await api.seal(content.suggested_order);
+        await api.seal();
       } catch (e) {
         if (!(e instanceof ApiError && e.status === 409)) throw e;
       }

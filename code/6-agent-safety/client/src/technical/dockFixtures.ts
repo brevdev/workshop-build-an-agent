@@ -43,16 +43,18 @@ export const SEALING: SessionView = {
   phase: 'act2.sealing',
   sandbox: { ...RISKS.sandbox, name: 'sb-e35a31a1', status: 'sealing', step: 'create' },
 };
-const CREATE =
-  'openshell sandbox create --name sb-<id> --from shellblocks-sandbox:0.1.0 --policy policy.yaml ' +
-  '--workspace shellblocks -- start-agent';
+// What lab/server/behind.py writes behind the sandbox once it is in.
+const BEHIND =
+  '# YOUR code (room.py, Exercise 1) built this piece.\n' +
+  '$ openshell sandbox create --name my-agent --from m6lab-agent:latest --policy room/sandbox.yaml\n' +
+  '[exit 0]';
 
 export function pieces(...names: PieceName[]): SessionView {
   return {
     ...runView,
     flow: 'asyougo',
     risks: true,
-    artifacts: { sandbox: CREATE },
+    artifacts: { sandbox: BEHIND },
     sandbox: { ...runView.sandbox, pieces: names },
   };
 }

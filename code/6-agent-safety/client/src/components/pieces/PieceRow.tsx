@@ -1,4 +1,4 @@
-import type { PieceName } from '../../api/types';
+import type { PieceName, Whose } from '../../api/types';
 import { PIECE_ROWS } from '../../content/pieces';
 import { ArrowIcon, CheckIcon, LockIcon, PieceIcon } from './pieceIcons';
 import type { RowState } from './pieceState';
@@ -31,6 +31,9 @@ type PieceRowProps = {
   // that adds the next piece is then the quiet one, outlined where it is filled otherwise. It
   // takes a press all the same.
   quiet: boolean;
+  // Whose code built the piece, once it is in (SandboxView.whose): the learner's room.py, or the
+  // reference, where room.py still has a blank for its exercise. Null for none known.
+  whose: Whose | null;
   // Whether the piece's explainer is open under the rows, and that explainer's id.
   open: boolean;
   explainerId: string;
@@ -62,6 +65,7 @@ export function PieceRow({
   id,
   pressable,
   quiet,
+  whose,
   open,
   explainerId,
   onAdd,
@@ -100,7 +104,7 @@ export function PieceRow({
   // A row whose piece is in opens its explainer whenever it is pressed; any other takes a press
   // only to add its piece.
   const off = !done && !pressable;
-  const line = lineOf(state, sub);
+  const line = lineOf(state, sub, whose);
   return (
     <button
       ref={setNodeRef}
@@ -129,6 +133,7 @@ export function PieceRow({
             {' '}
             <span
               className="piece-row-sub"
+              data-whose={(done && whose) || undefined}
               title={state.kind === 'applying' ? (state.whole ?? undefined) : undefined}
             >
               {line}
@@ -147,6 +152,9 @@ export function PieceRow({
   );
 }
 
+// Whose code built a piece that is in, as its row says it.
+const WHOSE: Record<Whose, string> = { yours: 'YOUR code', reference: 'reference' };
+
 // The row's name: the piece's, or what a press of the row does, or will do once it is taken.
 function nameOf(state: RowState, name: string, button: string): string {
   if (state.kind === 'next' || state.kind === 'waiting') return button;
@@ -155,9 +163,12 @@ function nameOf(state: RowState, name: string, button: string): string {
 }
 
 // The line under the name, or null for a row with none. A failed row says only that: which
-// piece it was, the panel says once, under the rows.
-function lineOf(state: RowState, sub: string): string | null {
+// piece it was, and why, the panel says once, under the rows. A piece that is in says whose code
+// built it.
+function lineOf(state: RowState, sub: string, whose: Whose | null): string | null {
   switch (state.kind) {
+    case 'done':
+      return whose === null ? null : WHOSE[whose];
     case 'next':
     case 'waiting':
       return sub;

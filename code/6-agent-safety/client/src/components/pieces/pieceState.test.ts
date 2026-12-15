@@ -118,8 +118,8 @@ describe('rowState', () => {
   });
 
   test('a seal under way over a failed sandbox piece names no step', () => {
-    const failed = piece('sandbox', 'failed', 'The seal failed at its upload step: refused');
-    for (const step of ['', 'upload', 'ready']) {
+    const failed = piece('sandbox', 'failed', 'Exercise 1 raised NameError');
+    for (const step of ['', 'agent', 'ready']) {
       expect(
         rowState(at('act2.sealing', { status: 'failed', step, piece: failed }), 'sandbox'),
       ).toEqual({ kind: 'applying', words: 'Applying', whole: null });
@@ -127,13 +127,17 @@ describe('rowState', () => {
     // With its piece applying, or none yet, the step is said.
     expect(
       rowState(
-        at('act2.sealing', { step: 'upload', piece: piece('sandbox', 'applying') }),
+        at('act2.sealing', { step: 'agent', piece: piece('sandbox', 'applying') }),
         'sandbox',
       ),
-    ).toEqual({ kind: 'applying', words: 'Applying: uploading the to-do list', whole: null });
+    ).toEqual({
+      kind: 'applying',
+      words: 'Applying: starting the agent inside the sandbox',
+      whole: null,
+    });
     expect(rowState(at('act2.sealing', { step: 'ready' }), 'sandbox')).toEqual({
       kind: 'applying',
-      words: 'Applying: waiting for it to come up',
+      words: 'Applying: waiting for the sandbox to be ready',
       whole: null,
     });
   });

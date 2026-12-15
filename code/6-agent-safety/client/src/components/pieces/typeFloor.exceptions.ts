@@ -32,4 +32,9 @@ export const EXCEPTIONS: { selector: string; size: string; why: string }[] = [
     size: '13px',
     why: "The real thing behind a piece, a command or lines of policy, behind its fold: text for whoever opens it, set small enough that a line of it holds in a panel 320 px wide, a little over the other branch's 12.5 px.",
   },
+  {
+    selector: '.pieces-error',
+    size: '13px',
+    why: "Why a piece failed, in the lab's own words, all of them, as they came: lines from OpenShell or from room.py, in the size of the real thing behind a piece, so that a line of them holds in a panel 320 px wide.",
+  },
 ];

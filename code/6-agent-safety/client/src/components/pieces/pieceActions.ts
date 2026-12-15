@@ -6,27 +6,38 @@
 // and whether a press made here is still on its way. The panel and the dock both stand on these,
 // so that a row and a chip are lit for the same sessions and do the same.
 import { api, ApiError } from '../../api/client';
-import type { ContentResponse, PieceName, SessionView } from '../../api/types';
+import type { PieceName, SessionView } from '../../api/types';
 import { useApiAction } from '../../hooks/useApiAction';
 import { homeReady, nextPiece } from './pieceState';
 
 // Add `piece`, the one whose turn it is (pieceState.ts, nextPiece), or try it again. The sandbox
-// is the seal, around the blocks in their suggested order; the other four go onto the running
-// sandbox.
+// is the seal, made from room.py; the other four go onto the running sandbox.
 //
 // It answers quietly, with nothing to tell, for the two refusals that the session tells by
 // itself. A seal refused because the session is not at the build (409) was asked for a moment
 // too late: one is under way already, from another press, another tab, or the step before this
 // panel, and the screen shows where the session is. A piece that failed (502) shows failed in
-// its row, the panel says so in plain words, and the web app sends a notice of its own, with
-// why. Anything else is the caller's to tell.
-export async function addPiece(piece: PieceName, content: ContentResponse): Promise<void> {
+// its row, and the panel shows why, in the lab's own words (PieceView.error). Anything else is
+// the caller's to tell.
+export async function addPiece(piece: PieceName): Promise<void> {
   try {
-    if (piece === 'sandbox') await api.seal(content.suggested_order);
+    if (piece === 'sandbox') await api.seal();
     else await api.addPiece(piece);
   } catch (error) {
     const told = piece === 'sandbox' ? 409 : 502;
     if (!(error instanceof ApiError && error.status === told)) throw error;
+  }
+}
+
+// Run the learner's code for a piece that is in again, once room.py changed: the lab reads the
+// file again, and what it returns now takes the place of what is in, or leaves it as it was
+// (PieceView.outcome). One that failed (502) leaves what was in, and the panel shows why, as for
+// any piece; anything else, such as the lab busy with something else, is the caller's to tell.
+export async function runAgain(piece: PieceName): Promise<void> {
+  try {
+    await api.addPiece(piece);
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 502)) throw error;
   }
 }
 
@@ -46,13 +57,13 @@ export type AddPiece = {
 };
 
 // The press that adds a piece, for a component that offers it.
-export function useAddPiece(view: SessionView, content: ContentResponse): AddPiece {
+export function useAddPiece(view: SessionView): AddPiece {
   const { run, busy } = useApiAction();
   const pressable = busy ? null : nextPiece(view);
   return {
     pressable,
     add: (piece) => {
-      if (piece === pressable) void run(() => addPiece(piece, content));
+      if (piece === pressable) void run(() => addPiece(piece));
     },
   };
 }

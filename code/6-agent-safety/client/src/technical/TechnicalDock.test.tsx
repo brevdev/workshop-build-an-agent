@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { api, forgetApiCalls } from '../api/client';
 import { useSessionStream } from '../api/stream';
-import type { SessionView } from '../api/types';
+import type { CommandView, SessionView } from '../api/types';
 import { StageLayout } from '../components/stage/StageLayout';
 import { PushNoticeContext, forgetTold, useApiAction } from '../hooks/useApiAction';
 import { NoticesContext } from '../hooks/useNotices';
@@ -413,17 +413,51 @@ describe('TechnicalDock', () => {
     expect(dock()).toBeNull();
   });
 
-  test("the log shows the backend's commands, the page's calls and the raw lines", async () => {
-    const view = { ...pieces('sandbox'), feed: [line(ALLOWED), line(DENIED)] };
+  test("the log shows the commands that really ran, the page's calls and the raw lines", async () => {
+    // lab/server/engine.py: each command that ran, masked, whose it was, and what it printed.
+    const commands: CommandView[] = [
+      {
+        id: 'cmd-1',
+        ts: 1793311752.1,
+        text: 'openshell sandbox create --name my-agent --from m6lab-agent:latest --policy room/sandbox.yaml',
+        exit: 0,
+        output: 'Created sandbox my-agent\n',
+        seconds: 6.3,
+        by: 'yours',
+        piece: 'sandbox',
+      },
+      {
+        id: 'cmd-2',
+        ts: 1793311753.4,
+        text: 'openshell sandbox list',
+        exit: 0,
+        output: 'NAME      PHASE\nmy-agent  Ready',
+        seconds: 0.4,
+        by: 'lab',
+        piece: null,
+      },
+    ];
+    const view = { ...pieces('sandbox'), feed: [line(ALLOWED), line(DENIED)], commands };
     render(docked(view));
     const log = screen.getByRole('region', { name: 'Commands and log lines' });
     const rows = () => [...log.querySelectorAll('.tech-row')];
-    const row = (text: string) => rows().find((found) => found.textContent === text)!;
+    const row = (text: string | RegExp) =>
+      rows().find((found) =>
+        typeof text === 'string' ? found.textContent === text : text.test(found.textContent ?? ''),
+      )!;
 
-    // A command, as typed at a prompt.
-    const command = row('$ openshell logs sb-e35a31a1 --tail --source all --workspace shellblocks &');
-    expect(command.querySelector('.tech-prompt')).toHaveTextContent('$');
-    expect(command.querySelector('.tech-typed')).toHaveTextContent(/^openshell logs/);
+    // A command that ran, as typed at a prompt, with whose it was, then what it printed.
+    const create = row(/^\$ openshell sandbox create --name my-agent/);
+    expect(create.querySelector('.tech-prompt')).toHaveTextContent('$');
+    expect(create.querySelector('.tech-typed')).toHaveTextContent(commands[0].text);
+    expect(create.querySelector('.tech-by')).toHaveTextContent('your code');
+    expect(row('Created sandbox my-agent')).toHaveAttribute('data-kind', 'output');
+    // The lab's own housekeeping is marked as the lab's.
+    const look = row(/^\$ openshell sandbox list/);
+    expect(look.querySelector('.tech-by')).toHaveTextContent("the lab's own");
+    expect(row('my-agent  Ready')).toHaveAttribute('data-kind', 'output');
+    // Nothing made up: the only commands are the two that ran.
+    expect(rows().filter((each) => each.getAttribute('data-kind') === 'command')).toHaveLength(2);
     // A raw line, whole, its head quiet and its verdict in its tone.
     expect(row(ALLOWED).querySelector('.tech-ok')).toHaveTextContent(/^ALLOWED$/);
     expect(row(DENIED).querySelector('.tech-bad')).toHaveTextContent(/^DENIED$/);

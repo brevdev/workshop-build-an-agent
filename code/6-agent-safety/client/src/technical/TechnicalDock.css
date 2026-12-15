@@ -327,6 +327,37 @@
   color: #808080;
 }
 
+/* Whose a command was, and how it stands while it runs or once it failed: quiet, after what was
+   typed. The learner's own code is in green. */
+.tech-by,
+.tech-exit {
+  margin-left: 1ch;
+  color: #808080;
+}
+
+.tech-by::before {
+  content: '[';
+}
+
+.tech-by::after {
+  content: ']';
+}
+
+.tech-by[data-by='yours'] {
+  color: #76b900;
+}
+
+/* What a command printed, a line each, under it. */
+.tech-output {
+  display: block;
+  padding-left: 2ch;
+  color: #b3b3b3;
+}
+
+.tech-row[data-kind='output'][data-tone='bad'] .tech-output {
+  color: #f44336;
+}
+
 .tech-bad {
   color: #f44336;
 }

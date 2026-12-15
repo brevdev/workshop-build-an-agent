@@ -15,9 +15,8 @@ import { piecesIn } from '../../state/pieces';
 
 // A piece's row: in; being added, with what the row says of it and, where that is cut short, the
 // whole of it; failed; the next to add; waiting, its turn come but the session not yet taking
-// it; or locked until the pieces before it are in. Why a piece failed is OpenShell's own line,
-// which no row holds: the panel says in plain words that the piece was not added, and the line
-// itself is the technical view's, among its notices.
+// it; or locked until the pieces before it are in. Why a piece failed is the lab's own words
+// (PieceView.error), which no row holds: the panel shows them once, under the rows.
 export type RowState =
   | { kind: 'done' }
   | { kind: 'applying'; words: string; whole: string | null }

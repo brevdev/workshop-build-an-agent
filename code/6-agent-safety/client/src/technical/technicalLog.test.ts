@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { ApiCall } from '../api/client';
-import type { PieceView, RunInfo, SessionView } from '../api/types';
+import type { CommandView, PieceView, RunInfo, SessionView } from '../api/types';
 import { SEAL_STEPS } from '../content/pieces';
 import { idleView, runView } from '../test/fixtures';
 import type { TechEvent } from './eventLog';
@@ -23,12 +23,12 @@ const RELOADED =
   '[version:v2]';
 const HEAD = '[1793311760.027] [sandbox] [OCSF ] [ocsf] ';
 
-// The sandbox's create, as the backend's artifact has it before the sandbox has a name.
-const CREATE =
-  'openshell sandbox create --name sb-<id> --from shellblocks-sandbox:0.1.0 --policy policy.yaml ' +
-  '--workspace shellblocks -- start-agent';
-const CREATED = CREATE.replace('sb-<id>', 'sb-e35a31a1');
-const FOLLOW = 'openshell logs sb-e35a31a1 --tail --source all --workspace shellblocks &';
+// What lab/server/behind.py writes behind the sandbox piece once it is in: whose code built it,
+// and the commands that ran. Text for the explainer's fold, not a command to show again.
+const BEHIND =
+  '# YOUR code (room.py, Exercise 1) built this piece.\n' +
+  '$ openshell sandbox create --name my-agent --from m6lab-agent:latest --policy room/sandbox.yaml\n' +
+  '[exit 0]';
 
 const FAKE =
   " (its fake: no openshell command runs; a command shown is the one the real backend runs, with the fake's values)";
@@ -49,8 +49,24 @@ function event(at: number, type: string, data: unknown): TechEvent {
   return { type, data, at: (T0 + at) * 1000 };
 }
 
-// The run's session on the real backend, with the sandbox's own artifact.
-const VIEW: SessionView = { ...runView, fake: false, artifacts: { sandbox: CREATE } };
+// The run's session on the real backend, with the text behind the sandbox.
+const VIEW: SessionView = { ...runView, fake: false, artifacts: { sandbox: BEHIND } };
+
+// A command the lab really ran (lab/server/engine.py, CommandView), `at` seconds into the
+// session: by default the sandbox's create, by the learner's own room.py, done.
+function ran(at: number, fields: Partial<CommandView> = {}): CommandView {
+  return {
+    id: `cmd-${at}`,
+    ts: T0 + at,
+    text: 'openshell sandbox create --name my-agent --from m6lab-agent:latest --policy room/sandbox.yaml',
+    exit: 0,
+    output: 'Created sandbox my-agent\nPolicy v1 loaded.',
+    seconds: 6.31,
+    by: 'yours',
+    piece: 'sandbox',
+    ...fields,
+  };
+}
 
 function sandbox(fields: Partial<SessionView['sandbox']>): SessionView {
   return { ...VIEW, sandbox: { ...VIEW.sandbox, ...fields } };
@@ -75,7 +91,16 @@ function piece(fields: Partial<PieceView>): PieceView {
 }
 
 const note = (text: string): TechRow => ({ kind: 'note', text, tone: 'plain' });
-const command = (text: string): TechRow => ({ kind: 'command', text, tone: 'plain' });
+const command = (
+  text: string,
+  by: CommandView['by'] = 'yours',
+  exit: number | null = 0,
+): TechRow => ({ kind: 'command', text, tone: exit === null || exit === 0 ? 'plain' : 'bad', by, exit });
+const output = (text: string, tone: TechRow['tone'] = 'plain'): TechRow => ({
+  kind: 'output',
+  text,
+  tone,
+});
 const log = (text: string, tone: TechRow['tone'] = 'ok'): TechRow => ({ kind: 'log', text, tone });
 
 const texts = (rows: TechRow[], kind: TechRow['kind']) =>
@@ -84,17 +109,14 @@ const texts = (rows: TechRow[], kind: TechRow['kind']) =>
 // The strip of a page that has only its view to go by: no call of its own, and no event kept.
 const derived = (view: SessionView, calls: ApiCall[] = []) => technicalRows(view, calls, []);
 
-// The sandbox's part of the strip once it is up: its create, each step of the seal, the log the
-// backend follows from the step that starts it, and how long it took.
+// The sandbox's part of the strip once it is up: each step of the seal, as the lab names them,
+// and how long it took. No command: the strip lists only the commands that really ran
+// (view.commands), at their moments, and makes none up.
 const SEALED: TechRow[] = [
-  command(CREATED),
   note('step create: creating the sandbox'),
-  note('step ready: waiting for it to come up'),
-  note('step logs: following its log'),
-  command(FOLLOW),
-  note('step forward: opening the port forward'),
-  note('step health: checking the agent answers'),
-  note('step chat: connecting the chat'),
+  note('step ready: waiting for the sandbox to be ready'),
+  note('step agent: starting the agent inside the sandbox'),
+  note('step chat: checking that the agent answers'),
   note('sb-e35a31a1 is up, in 3.0 s, policy v1'),
 ];
 
@@ -187,78 +209,95 @@ describe('technicalRows, from the view', () => {
     );
   });
 
-  test("the backend's commands: the sandbox's create, the log it follows, and how far it got", () => {
+  test('how far the seal got, and no command made up: none from the text behind the sandbox, no log followed', () => {
     const rows = derived(VIEW);
     expect(rows.slice(4)).toEqual(SEALED);
-    expect(texts(rows, 'command')).toEqual([CREATED, FOLLOW]);
+    expect(texts(rows, 'command')).toEqual([]);
   });
 
-  test('a seal under way shows the steps it has reached, and the log only once it is followed', () => {
-    const early = derived(sandbox({ status: 'sealing', step: 'ready' }));
-    expect(early.slice(4)).toEqual(SEALED.slice(0, 3));
+  // lab/server/engine.py: every command that really ran, already masked, with whose it was.
+  test('each command that ran is listed at its moment: $ and what was typed, whose it was, and what it printed', () => {
+    const create = ran(1);
+    const look = ran(2, {
+      id: 'cmd-9',
+      text: 'openshell sandbox list',
+      by: 'lab',
+      piece: null,
+      output: 'NAME      PHASE\nmy-agent  Ready',
+    });
+    const rows = derived({ ...VIEW, sandbox: { ...VIEW.sandbox, status: 'none' }, commands: [create, look] });
+    expect(rows.slice(4)).toEqual([
+      command(create.text, 'yours', 0),
+      output('Created sandbox my-agent'),
+      output('Policy v1 loaded.'),
+      // The lab's own housekeeping is marked as the lab's, not the learner's.
+      command('openshell sandbox list', 'lab', 0),
+      output('NAME      PHASE'),
+      output('my-agent  Ready'),
+    ]);
+  });
 
-    const later = derived(sandbox({ status: 'sealing', step: 'forward' }));
-    expect(later.slice(4)).toEqual(SEALED.slice(0, 6));
+  test("a command still running says so, and one that failed is marked, its output with it", () => {
+    const running = ran(1, { exit: null, seconds: null, output: '' });
+    const failed = ran(2, {
+      id: 'cmd-10',
+      text: 'openshell policy set my-agent --policy room/tools.yaml --wait',
+      exit: 1,
+      output: "Error: status: Unavailable, message: 'the gateway did not answer'",
+      by: 'reference',
+      piece: 'tools',
+    });
+    const rows = derived({ ...VIEW, sandbox: { ...VIEW.sandbox, status: 'none' }, commands: [running, failed] });
+    expect(rows.slice(4)).toEqual([
+      command(running.text, 'yours', null),
+      command(failed.text, 'reference', 1),
+      output("Error: status: Unavailable, message: 'the gateway did not answer'", 'bad'),
+    ]);
+  });
+
+  test('a seal under way shows the steps it has reached', () => {
+    const early = derived(sandbox({ status: 'sealing', step: 'ready' }));
+    expect(early.slice(4)).toEqual(SEALED.slice(0, 2));
+
+    const later = derived(sandbox({ status: 'sealing', step: 'agent' }));
+    expect(later.slice(4)).toEqual(SEALED.slice(0, 3));
   });
 
   test('a seal that failed says at which step, and a step with no words of its own says its name', () => {
-    const failed = derived(sandbox({ status: 'failed', step: 'health' }));
+    const failed = derived(sandbox({ status: 'failed', step: 'agent' }));
     expect(failed.slice(4)).toEqual([
-      ...SEALED.slice(0, 7),
-      note('the sandbox failed at its health step'),
+      ...SEALED.slice(0, 3),
+      note('the sandbox failed at its agent step'),
     ]);
 
     const unknown = derived(sandbox({ status: 'sealing', step: 'warming' }));
-    expect(unknown.slice(4)).toEqual([command(CREATED), note('step warming: warming')]);
+    expect(unknown.slice(4)).toEqual([note('step warming: warming')]);
 
     const first = derived(sandbox({ status: 'failed', step: '' }));
     expect(first.at(-1)).toEqual(note('the sandbox failed at its first step'));
   });
 
-  // The piece flow's own steps, which its seal takes once the sandbox is up, in the pieces
-  // panel's words for them.
-  const OWN: TechRow[] = [
-    note("step detach: keeping the tools' keys out until their provider is added"),
-    note('step carry: carrying in the conversation so far'),
-    note('step upload: uploading the to-do list'),
-  ];
-
-  test("a page loaded during the piece flow's own steps lists the sandbox's, that it is up, and those reached since", () => {
-    // The sandbox is up, and the seal goes on: the tools' keys, the conversation, the list.
-    const carrying = derived(sandbox({ status: 'ready', step: 'carry' }));
-    expect(carrying.slice(4)).toEqual([...SEALED, ...OWN.slice(0, 2)]);
-    const uploading = derived(sandbox({ status: 'ready', step: 'upload' }));
-    expect(uploading.slice(4)).toEqual([...SEALED, ...OWN]);
-    // A step of the sandbox's own that it says while it is up, such as the load of an approved
-    // rule, is no step of the seal.
+  test("a step the sandbox says while it is up, such as the load of an approved rule, is no step of the seal", () => {
     expect(derived(sandbox({ status: 'ready', step: 'reloading' })).slice(4)).toEqual(SEALED);
   });
 
-  test("a seal that failed at one of the piece flow's own steps lists every step before it", () => {
-    const failed = derived(sandbox({ status: 'failed', step: 'detach' }));
-    expect(failed.slice(4)).toEqual([
-      ...SEALED.slice(0, 8),
-      OWN[0],
-      note('the sandbox failed at its detach step'),
-    ]);
-  });
-
-  test('a sandbox being deleted shows its delete, and one that is gone shows nothing', () => {
-    const deleting = derived(sandbox({ status: 'deleting' }));
-    expect(deleting.slice(4)).toEqual([
-      command('openshell sandbox delete sb-e35a31a1 --workspace shellblocks'),
-    ]);
+  test('a sandbox being deleted shows no delete it was not given, and one that is gone shows nothing', () => {
+    expect(texts(derived(sandbox({ status: 'deleting' })), 'command')).toEqual([]);
     expect(derived(sandbox({ status: 'none', name: null }))).toHaveLength(4);
   });
 
-  test('the workspace is the one the artifacts name, and none is named when they name none', () => {
-    const approver = 'openshell rule get sb-<id> --status pending --workspace booth';
-    const named = derived({ ...VIEW, artifacts: { approver } });
-    expect(texts(named, 'command')).toEqual([
-      'openshell logs sb-e35a31a1 --tail --source all --workspace booth &',
+  // The lab's own words for why a piece failed, every one of them (PieceView.error).
+  test('a piece that failed says why, in full, a row for each line', () => {
+    const error =
+      "openshell policy set my-agent --policy room/tools.yaml failed (exit 1):\nError: status: Unavailable, message: 'the gateway did not answer'";
+    const view = sandbox({
+      piece: piece({ name: 'tools', status: 'failed', detail: 'openshell policy set failed.', error }),
+    });
+    expect(derived(view).slice(-3)).toEqual([
+      note('piece tools: failed, openshell policy set failed.'),
+      note('openshell policy set my-agent --policy room/tools.yaml failed (exit 1):'),
+      note("Error: status: Unavailable, message: 'the gateway did not answer'"),
     ]);
-    const bare = derived({ ...VIEW, artifacts: {} });
-    expect(texts(bare, 'command')).toEqual(['openshell logs sb-e35a31a1 --tail --source all &']);
   });
 
   test('a seal of ten seconds or more is said in whole seconds, and no policy version is none', () => {
@@ -436,78 +475,43 @@ describe("technicalRows, from the backend's events", () => {
     ]);
   });
 
-  test("the sandbox's events say its create, each step, the log it follows, and that it is up", () => {
+  test("the sandbox's events say each step, and that it is up, and no command it was not given", () => {
     const sealing = (step: string) => box({ status: 'sealing', step });
     const events = [
-      // The event that names the sandbox brings the artifacts with its name in them.
-      event(40, 'sandbox', { ...sealing('create'), cards: [], artifacts: { sandbox: CREATED } }),
+      event(40, 'sandbox', { ...sealing('create'), cards: [], artifacts: { sandbox: BEHIND } }),
       event(41, 'sandbox', sealing('ready')),
-      event(42, 'sandbox', sealing('logs')),
-      event(43, 'sandbox', sealing('forward')),
       // The same step again, as when another field of the sandbox changed: no line.
-      event(43.5, 'sandbox', sealing('forward')),
-      event(44, 'sandbox', sealing('health')),
+      event(41.5, 'sandbox', sealing('ready')),
+      event(42, 'sandbox', sealing('agent')),
       event(45, 'sandbox', sealing('chat')),
       event(46, 'sandbox', box({ status: 'ready', seal_seconds: 3.0, policy_version: 1 })),
     ];
     expect(since(events)).toEqual(SEALED);
   });
 
-  test("the piece flow's own steps are said as they come, after the sandbox is up", () => {
-    const sealing = (step: string) => box({ status: 'sealing', step });
-    const up = box({ status: 'ready', seal_seconds: 3.0, policy_version: 1 });
-    const events = [
-      event(40, 'sandbox', { ...sealing('create'), cards: [], artifacts: { sandbox: CREATED } }),
-      event(41, 'sandbox', sealing('ready')),
-      event(42, 'sandbox', sealing('logs')),
-      event(43, 'sandbox', sealing('forward')),
-      event(44, 'sandbox', sealing('health')),
-      event(45, 'sandbox', sealing('chat')),
-      event(46, 'sandbox', up),
-      event(47, 'sandbox', { ...up, step: 'detach' }),
-      event(48, 'sandbox', { ...up, step: 'carry' }),
-      event(49, 'sandbox', { ...up, step: 'upload' }),
-      event(50, 'sandbox', up),
-    ];
-    expect(since(events)).toEqual([
-      ...SEALED,
-      note("step detach: keeping the tools' keys out until their provider is added"),
-      note('step carry: carrying in the conversation so far'),
-      note('step upload: uploading the to-do list'),
-    ]);
-  });
-
-  test('a page that hears of the sandbox again in the middle of those steps says first that it is up', () => {
-    // The stream was down from the seal's first step to the piece flow's second of its own.
-    const up = box({ status: 'ready', seal_seconds: 3.0, policy_version: 1 });
+  test("a command event's command is listed at its moment, once, as it last stood", () => {
+    // The command event upserts by id (state/session.ts): the view holds it as it last stood.
+    const done = ran(41);
     const events = [
       event(40, 'sandbox', box({ status: 'sealing', step: 'create' })),
-      event(47, 'sandbox', { ...up, step: 'carry' }),
+      event(41, 'command', { ...done, exit: null, output: '' }),
+      event(47, 'command', done),
     ];
-    expect(since(events)).toEqual([
+    expect(since(events, { ...NOW, commands: [done] })).toEqual([
       note('step create: creating the sandbox'),
-      note('sb-e35a31a1 is up, in 3.0 s, policy v1'),
-      note('step carry: carrying in the conversation so far'),
+      command(done.text, 'yours', 0),
+      output('Created sandbox my-agent'),
+      output('Policy v1 loaded.'),
     ]);
   });
 
   test("every step of the seal is said in the pieces panel's words for it, and none by its bare name", () => {
     // One list, the pieces panel's (content/pieces.ts): the row says "Applying: …" with the
     // same words. A step it has no words for is the only one said by its name.
-    expect([...SEAL_STEPS.keys()]).toEqual([
-      'create',
-      'ready',
-      'logs',
-      'forward',
-      'health',
-      'chat',
-      'detach',
-      'carry',
-      'upload',
-    ]);
+    expect([...SEAL_STEPS.keys()]).toEqual(['create', 'ready', 'agent', 'chat']);
     const up = box({ status: 'ready', seal_seconds: 3.0, policy_version: 1 });
     for (const [step, words] of SEAL_STEPS) {
-      const made = ['detach', 'carry', 'upload'].includes(step) ? up : box({ status: 'sealing' });
+      const made = box({ status: 'sealing' });
       const rows = since([
         event(40, 'sandbox', box({ status: 'sealing', step: '' })),
         event(41, 'sandbox', up),
@@ -525,32 +529,15 @@ describe("technicalRows, from the backend's events", () => {
       event(46, 'sandbox', ready),
       event(60, 'sandbox', { ...ready, step: 'reloading' }),
       event(62, 'sandbox', { ...ready, policy_version: 2 }),
-      event(90, 'sandbox', box({ status: 'failed', step: 'health' })),
+      event(90, 'sandbox', box({ status: 'failed', step: 'agent' })),
       event(91, 'sandbox', box({ status: 'deleting' })),
       event(92, 'sandbox', box({ status: 'none', name: null })),
     ];
     expect(since(events)).toEqual([
-      // No artifact came for its create: the page shows no command it was not given.
       note('step create: creating the sandbox'),
       note('sb-e35a31a1 is up, in 12 s, policy v1'),
       note('sb-e35a31a1: policy v2 is loaded'),
-      note('the sandbox failed at its health step'),
-      command('openshell sandbox delete sb-e35a31a1'),
-    ]);
-  });
-
-  test("the sandbox's commands name the workspace the artifacts name", () => {
-    const artifacts = { sandbox: CREATED };
-    const events = [
-      event(40, 'sandbox', { ...box({ status: 'sealing', step: 'create' }), artifacts }),
-      event(42, 'sandbox', box({ status: 'sealing', step: 'logs' })),
-      event(46, 'sandbox', box({ status: 'ready' })),
-      event(91, 'sandbox', box({ status: 'deleting' })),
-    ];
-    expect(texts(since(events), 'command')).toEqual([
-      CREATED,
-      FOLLOW,
-      'openshell sandbox delete sb-e35a31a1 --workspace shellblocks',
+      note('the sandbox failed at its agent step'),
     ]);
   });
 
@@ -691,15 +678,12 @@ describe("technicalRows, from the backend's events", () => {
       note('the backend: session 4d7cd626, phase act2.run'),
       note('seats: efficient lightning, capable empty; tools: govinfo'),
       note('the agent with no shell, on the host: ready'),
-      ...SEALED.slice(0, 8),
+      ...SEALED.slice(0, 4),
       note('sb-e35a31a1 is up, in 3.0 s, policy v2'),
       note('piece inference: in, Policy v2: model_local_vllm.'),
       // The twin's event is one more line: the other branch's page says each as it comes.
       note('the agent with no shell, on the host: ready'),
     ]);
-    // The log is being followed already: a later step of that name types no second command.
-    const again = [...events, event(8, 'sandbox', { ...loaded.sandbox, status: 'sealing', step: 'logs' })];
-    expect(texts(technicalRows(loaded, [], again), 'command')).toEqual([CREATED, FOLLOW]);
   });
 
   test('after a reload the strip is what the view gives, and grows from there', () => {
@@ -755,21 +739,21 @@ describe("technicalRows, from the backend's events", () => {
     ]);
   });
 
-  test('every line stands at its moment: events, calls, runs and log lines together', () => {
-    const artifacts = { sandbox: CREATED };
+  test('every line stands at its moment: events, calls, commands, runs and log lines together', () => {
     const sealing = (step: string) => box({ status: 'sealing', step });
     const runs: RunInfo[] = [{ n: 1, card: 'keys', started: T0 + 9.39 }];
-    const view: SessionView = { ...NOW, runs, feed: [line(MODEL_CALL)] };
+    const create = ran(4.5, { output: 'Created sandbox my-agent' });
+    const view: SessionView = { ...NOW, runs, feed: [line(MODEL_CALL)], commands: [create] };
     const calls = [
       call(0.2, '/start', { flow: 'asyougo' }, 200, { phase: 'act1.tools' }),
-      call(4.1, '/act2/seal', { blocks: ['sandbox'] }, 202, { phase: 'act2.sealing' }),
+      call(8.05, '/act2/seal', undefined, 200, piece({ name: 'sandbox', status: 'in' })),
       call(9.4, '/chat', { target: 'shell', card: 'keys' }, 202, { message_id: 'm1' }),
     ];
     const events = [
       event(0.1, 'phase', { phase: 'act1.tools', from: 'idle' }),
       event(4, 'phase', { phase: 'act2.sealing', from: 'act2.build' }),
-      event(4.2, 'sandbox', { ...sealing('create'), artifacts }),
-      event(6, 'sandbox', sealing('logs')),
+      event(4.2, 'sandbox', sealing('create')),
+      event(6, 'sandbox', sealing('agent')),
       event(8, 'sandbox', box({ status: 'ready', seal_seconds: 3.8, policy_version: 1 })),
       event(8.1, 'phase', { phase: 'act2.run', from: 'act2.sealing' }),
       event(9.45, 'routing', { target: 'shell', model: 'lightning' }),
@@ -779,12 +763,12 @@ describe("technicalRows, from the backend's events", () => {
       note('phase idle -> act1.tools'),
       note('page: POST /api/start {"flow":"asyougo"} -> 200 act1.tools'),
       note('phase act2.build -> act2.sealing'),
-      note('page: POST /api/act2/seal {"blocks":["sandbox"]} -> 202 act2.sealing'),
-      command(CREATED),
       note('step create: creating the sandbox'),
-      note('step logs: following its log'),
-      command(FOLLOW),
+      command(create.text, 'yours', 0),
+      output('Created sandbox my-agent'),
+      note('step agent: starting the agent inside the sandbox'),
       note('sb-e35a31a1 is up, in 3.8 s, policy v1'),
+      note('page: POST /api/act2/seal -> 200'),
       note('phase act2.sealing -> act2.run'),
       note('run 1: keys'),
       note('page: POST /api/chat {"target":"shell","card":"keys"} -> 202 message m1'),

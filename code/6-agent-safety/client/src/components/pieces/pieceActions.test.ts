@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { api, ApiError } from '../../api/client';
 import { PIECES } from '../../api/types';
-import { content } from '../../test/fixtures';
-import { addPiece, takeHome } from './pieceActions';
+import { pieceIn } from '../../test/fixtures';
+import { addPiece, runAgain, takeHome } from './pieceActions';
 
 vi.mock('../../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../api/client')>();
@@ -11,21 +11,21 @@ vi.mock('../../api/client', async (importOriginal) => {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.mocked(api.seal).mockResolvedValue({ phase: 'act2.sealing' });
+  vi.mocked(api.seal).mockResolvedValue(pieceIn('sandbox'));
   vi.mocked(api.exportRepo).mockResolvedValue({ phase: 'act3.export' });
 });
 
 describe('addPiece', () => {
-  test('the sandbox is the seal, around the blocks in their suggested order', async () => {
-    await expect(addPiece('sandbox', content)).resolves.toBeUndefined();
-    expect(api.seal).toHaveBeenCalledExactlyOnceWith(content.suggested_order);
+  test('the sandbox is the seal, which the lab makes from room.py: it takes no body', async () => {
+    await expect(addPiece('sandbox')).resolves.toBeUndefined();
+    expect(api.seal).toHaveBeenCalledExactlyOnceWith();
     expect(api.addPiece).not.toHaveBeenCalled();
   });
 
   test.each(PIECES.filter((piece) => piece !== 'sandbox'))(
     'another piece is added to the running sandbox: %s',
     async (piece) => {
-      await expect(addPiece(piece, content)).resolves.toBeUndefined();
+      await expect(addPiece(piece)).resolves.toBeUndefined();
       expect(api.addPiece).toHaveBeenCalledExactlyOnceWith(piece);
       expect(api.seal).not.toHaveBeenCalled();
     },
@@ -35,23 +35,23 @@ describe('addPiece', () => {
     vi.mocked(api.seal).mockRejectedValue(
       new ApiError(409, 'This needs act2.build, and the session is in act2.sealing'),
     );
-    await expect(addPiece('sandbox', content)).resolves.toBeUndefined();
+    await expect(addPiece('sandbox')).resolves.toBeUndefined();
   });
 
   test("any other failure of the seal is the caller's to tell", async () => {
     const down = new ApiError(502, 'The gateway did not answer');
     vi.mocked(api.seal).mockRejectedValue(down);
-    await expect(addPiece('sandbox', content)).rejects.toBe(down);
+    await expect(addPiece('sandbox')).rejects.toBe(down);
     const lost = new TypeError('Failed to fetch');
     vi.mocked(api.seal).mockRejectedValue(lost);
-    await expect(addPiece('sandbox', content)).rejects.toBe(lost);
+    await expect(addPiece('sandbox')).rejects.toBe(lost);
   });
 
   test('a piece that failed is quiet: the session shows it failed, and why', async () => {
     vi.mocked(api.addPiece).mockRejectedValue(
       new ApiError(502, 'The tools piece failed: the gateway did not answer'),
     );
-    await expect(addPiece('tools', content)).resolves.toBeUndefined();
+    await expect(addPiece('tools')).resolves.toBeUndefined();
   });
 
   test("any other refusal of a piece is the caller's to tell", async () => {
@@ -60,10 +60,35 @@ describe('addPiece', () => {
       'A piece goes on in act2.run, and the session is in act2.sealing',
     );
     vi.mocked(api.addPiece).mockRejectedValue(early);
-    await expect(addPiece('tools', content)).rejects.toBe(early);
+    await expect(addPiece('tools')).rejects.toBe(early);
     const lost = new TypeError('Failed to fetch');
     vi.mocked(api.addPiece).mockRejectedValue(lost);
-    await expect(addPiece('tools', content)).rejects.toBe(lost);
+    await expect(addPiece('tools')).rejects.toBe(lost);
+  });
+});
+
+describe('runAgain', () => {
+  test.each(PIECES)('runs the code for a piece that is in again, the sandbox too: %s', async (piece) => {
+    vi.mocked(api.addPiece).mockResolvedValue(pieceIn(piece, { outcome: 'already' }));
+    await expect(runAgain(piece)).resolves.toBeUndefined();
+    expect(api.addPiece).toHaveBeenCalledExactlyOnceWith(piece);
+    expect(api.seal).not.toHaveBeenCalled();
+  });
+
+  test('a run that failed is quiet: the panel shows why, and what was in stays in', async () => {
+    vi.mocked(api.addPiece).mockRejectedValue(
+      new ApiError(502, "The tools piece failed: Exercise 3 raised KeyError: 'endpoints'"),
+    );
+    await expect(runAgain('tools')).resolves.toBeUndefined();
+  });
+
+  test("any other refusal is the caller's to tell: a changed sandbox, or the lab busy", async () => {
+    const fixed = new ApiError(409, 'Exercise 1 changed while its sandbox runs.');
+    vi.mocked(api.addPiece).mockRejectedValue(fixed);
+    await expect(runAgain('sandbox')).rejects.toBe(fixed);
+    const busy = new ApiError(409, 'The tools piece is being added: wait for it to finish.');
+    vi.mocked(api.addPiece).mockRejectedValue(busy);
+    await expect(runAgain('provider')).rejects.toBe(busy);
   });
 });
 

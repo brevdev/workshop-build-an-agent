@@ -3,7 +3,6 @@
 // for relative to the page: JupyterLab serves the page at <base>/proxy/<port>/ and passes on only
 // what is under that prefix, so an address from the root of the host would never reach the lab.
 import type {
-  BlockId,
   ConfigResponse,
   ContentResponse,
   Decision,
@@ -169,12 +168,14 @@ export const api = {
   chooseSkills: (skills: string[]) => call<PhaseReply>('POST', '/act1/skills', { skills }),
   build: () => call<PhaseReply>('POST', '/act1/build'),
   beginShell: () => call<PhaseReply>('POST', '/act2/begin'),
-  seal: (blocks: BlockId[]) => call<PhaseReply>('POST', '/act2/seal', { blocks }),
-  // Add the piece flow's next piece to the running sandbox; the sandbox itself is the seal. It
-  // answers once the piece is in. One that failed is a refusal, with why, and may be asked for
+  // Make the sandbox, the first piece, with the learner's room.py (lab/server/app.py takes no
+  // body). It answers once the sandbox is there and the agent in it answers, with the piece.
+  seal: () => call<PieceView>('POST', '/act2/seal'),
+  // Add the next piece to the running sandbox, or add a piece that is in again once room.py
+  // changed: the lab reads the file again. It answers once the piece is in, with what adding it
+  // did (PieceView.outcome). One that failed is a refusal (502), with why, and may be asked for
   // again.
-  addPiece: (piece: Exclude<PieceName, 'sandbox'>) =>
-    call<PieceView>('POST', '/act2/piece', { piece }),
+  addPiece: (piece: PieceName) => call<PieceView>('POST', '/act2/piece', { piece }),
   chat: (body: { target: Target; text?: string; card?: string }) =>
     call<SentReply>('POST', '/chat', body),
   stopChat: (target: Target) => call<StopReply>('POST', '/chat/stop', { target }),

@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ApiError, api, forgetApiCalls } from '../api/client';
-import type { SessionView } from '../api/types';
+import type { PieceView, SessionView } from '../api/types';
 import { PiecesPanel } from '../components/pieces/PiecesPanel';
 import { RisksPanel } from '../components/risks/RisksPanel';
 import { stageStep } from '../components/stage/stageStep';
 import { forgetAsked } from '../state/outcomes';
 import { FakeEventSource } from '../test/fakeEventSource';
-import { config, content } from '../test/fixtures';
+import { config, content, pieceIn } from '../test/fixtures';
 import {
   BEGUN,
   BUILD,
@@ -61,7 +61,7 @@ beforeEach(() => {
   vi.stubGlobal('EventSource', FakeEventSource);
   vi.mocked(api.build).mockResolvedValue({ phase: 'act1.building' });
   vi.mocked(api.beginShell).mockResolvedValue({ phase: 'act2.build' });
-  vi.mocked(api.seal).mockResolvedValue({ phase: 'act2.sealing' });
+  vi.mocked(api.seal).mockResolvedValue(pieceIn('sandbox'));
   vi.mocked(api.addPiece).mockResolvedValue(asked(RISKS, 'inference', 'in').sandbox.piece!);
   vi.mocked(api.exportRepo).mockResolvedValue({ phase: 'act3.export' });
 });
@@ -218,7 +218,7 @@ describe('the step chips', () => {
       expect(stepCalls()).toEqual({
         ...NO_CALLS,
         beginShell: [[]],
-        seal: [[content.suggested_order]],
+        seal: [[]],
       });
       const [began] = vi.mocked(api.beginShell).mock.invocationCallOrder;
       const [sealed] = vi.mocked(api.seal).mock.invocationCallOrder;
@@ -228,7 +228,7 @@ describe('the step chips', () => {
     test('with the shell begun, Add the sandbox asks for the seal alone', async () => {
       render(docked(BEGUN));
       await press(chip('Add the sandbox'));
-      expect(stepCalls()).toEqual({ ...NO_CALLS, seal: [[content.suggested_order]] });
+      expect(stepCalls()).toEqual({ ...NO_CALLS, seal: [[]] });
     });
 
     test('with 2 of 5 in, the next chip adds its piece', async () => {
@@ -373,7 +373,7 @@ describe('the step chips', () => {
       drawn(PIECE_CHIPS, ['next', 'dim', 'dim', 'dim', 'dim'], 'Add the sandbox'),
     );
     await press(chip('Add the sandbox'));
-    expect(stepCalls()).toEqual({ ...NO_CALLS, seal: [[content.suggested_order]] });
+    expect(stepCalls()).toEqual({ ...NO_CALLS, seal: [[]] });
   });
 
   describe('a press while the call is out sends nothing more', () => {
@@ -408,7 +408,7 @@ describe('the step chips', () => {
   });
 
   test('Add the sandbox takes no other press while its two calls are out, whatever step the first one brought', async () => {
-    const seal = pending<{ phase: 'act2.sealing' }>();
+    const seal = pending<PieceView>();
     vi.mocked(api.seal).mockReturnValue(seal.promise);
     const { rerender } = render(docked(RISKS));
     await press(chip('Add the sandbox'));
@@ -423,7 +423,7 @@ describe('the step chips', () => {
     expect(api.seal).toHaveBeenCalledOnce();
 
     // The seal is answered, and the sandbox is being made: every chip is dim.
-    await act(async () => seal.resolve({ phase: 'act2.sealing' }));
+    await act(async () => seal.resolve(pieceIn('sandbox')));
     rerender(docked(SEALING));
     expect(chips()).toEqual(drawn(PIECE_CHIPS, ALL_DIM));
   });
@@ -436,7 +436,7 @@ describe('the step chips', () => {
     expect(stepCalls()).toEqual({
       ...NO_CALLS,
       beginShell: [[]],
-      seal: [[content.suggested_order]],
+      seal: [[]],
     });
 
     // Back at the built agent, with the dock up all the while: the sandbox can be asked for
@@ -500,7 +500,7 @@ describe('the step chips', () => {
     await press(chip('Add the sandbox'));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(parts()).toEqual(['tech-kick', 'tech-chips', 'tech-tui', 'tech-log']);
-    expect(api.seal).toHaveBeenCalledExactlyOnceWith(content.suggested_order);
+    expect(api.seal).toHaveBeenCalledExactlyOnceWith();
     first.unmount();
 
     // Nor once the session has left the step, as when it went on from another tab.
@@ -531,7 +531,7 @@ describe('the step chips', () => {
     );
     await press(chip('Add the sandbox'));
     expect(api.beginShell).toHaveBeenCalledTimes(2);
-    expect(api.seal).toHaveBeenCalledExactlyOnceWith(content.suggested_order);
+    expect(api.seal).toHaveBeenCalledExactlyOnceWith();
     expect(chip('Add the sandbox')).not.toHaveAttribute(
       'title',
       expect.stringMatching(/not added/),
@@ -649,7 +649,7 @@ describe('the step chips', () => {
     expect(stepCalls()).toEqual({
       ...NO_CALLS,
       beginShell: [[]],
-      seal: [[content.suggested_order]],
+      seal: [[]],
     });
   });
 });

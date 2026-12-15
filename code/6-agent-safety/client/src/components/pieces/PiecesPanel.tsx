@@ -23,6 +23,7 @@ import { PieceExplainer } from './PieceExplainer';
 import { PieceRow } from './PieceRow';
 import { answering, explainedBuild, piecesIn, rowState } from './pieceState';
 import { RevokeList } from './RevokeList';
+import { RunAgain } from './RunAgain';
 import { TestIt } from './TestIt';
 import './PiecesPanel.css';
 
@@ -54,8 +55,8 @@ export type PiecesPanelProps = {
 // is pieceActions.ts's, which the technical dock's step chips stand on too.
 //
 // Under the rows: the hosts the visitor let in at the door, each with its Revoke; that the last
-// piece was not added, when it was not, in plain words, with what to do: why is OpenShell's own
-// line, which is the technical view's to show, among its notices; Test it, the ask that shows what the latest piece
+// piece was not added, when it was not, or that its code run again failed, with what to do, and
+// why, in the lab's own words, all of them; Test it, the ask that shows what the latest piece
 // changed, which a press plays on the agent in the sandbox as a card of the chat's, and which
 // steps on through the piece's asks as each is tried (testAskFor); with every piece in, the
 // way on to the take-home; and last the explainer of the piece selected, which opens by itself
@@ -79,13 +80,7 @@ export type PiecesPanelProps = {
 //
 // The row that adds a piece now, and Test it, can be picked up and carried onto the room, where
 // each does what its press does (PieceRow, TestIt; dnd/carry.ts).
-export function PiecesPanel({
-  view,
-  config,
-  content,
-  selected,
-  onSelect,
-}: PiecesPanelProps): ReactNode {
+export function PiecesPanel({ view, config, selected, onSelect }: PiecesPanelProps): ReactNode {
   const id = useId();
   const headingId = `${id}-heading`;
   const explainerId = `${id}-explainer`;
@@ -93,7 +88,7 @@ export function PiecesPanel({
   const panel = useRef<HTMLDivElement>(null);
   // The one piece whose row takes a press for now, or none: the next, or the one to try again,
   // unless the agent is answering or a press made here is still on its way; and the press.
-  const adding = useAddPiece(view, content);
+  const adding = useAddPiece(view);
   // The way Test it asks the agent in the sandbox: one ask at a time, whichever control of the
   // stage sent the one on its way.
   const asking = useAsk(view, 'shell');
@@ -108,6 +103,22 @@ export function PiecesPanel({
   const nameOf = (piece: PieceName) => pieceName(piece, models);
   const applying = rows.some(({ state }) => state.kind === 'applying');
   const failed = rows.find(({ state }) => state.kind === 'failed');
+  // Why the piece the lab tried last failed, in its own words (PieceView.error), and what that
+  // means for the room: the piece whose row offers to try again was not added; one that is in,
+  // whose code ran again and failed, left what was in as it was.
+  const tried = view.sandbox.piece;
+  const why =
+    failed !== undefined
+      ? {
+          head: `${nameOf(failed.piece)} was not added. Try again.`,
+          error: tried?.name === failed.piece ? tried.error : null,
+        }
+      : tried?.status === 'failed' && pieces.includes(tried.name)
+        ? {
+            head: `Running the code for ${nameOf(tried.name)} again failed. What was in is still in.`,
+            error: tried.error,
+          }
+        : null;
   // The agent in the sandbox is answering: it takes one ask at a time.
   const busy = answering(view);
   // The agent is in its sandbox, to be asked: not yet while the sandbox is made, and no more
@@ -228,6 +239,7 @@ export function PiecesPanel({
                 // Its turn to press, with no press made here still on its way to the web app.
                 pressable={piece === adding.pressable}
                 quiet={toTest}
+                whose={view.sandbox.whose[piece] ?? null}
                 open={selected === piece}
                 explainerId={explainerId}
                 onAdd={() => adding.add(piece)}
@@ -237,10 +249,12 @@ export function PiecesPanel({
           ))}
         </ol>
         <RevokeList view={view} config={config} />
-        {failed !== undefined && (
-          <p className="pieces-why" role="alert">
-            {nameOf(failed.piece)} was not added. Try again.
-          </p>
+        {why !== null && (
+          // Why, in the lab's own words, all of them, as OpenShell or room.py gave them.
+          <div className="pieces-why" role="alert">
+            <p>{why.head}</p>
+            {why.error !== null && <pre className="pieces-error">{why.error}</pre>}
+          </div>
         )}
         {!inExplainer && testIt}
         {count === PIECES.length && (
@@ -265,6 +279,7 @@ export function PiecesPanel({
           build={explainedBuild(view, config)}
           artifacts={view.artifacts}
           action={inExplainer ? testIt : null}
+          again={pieces.includes(selected) ? <RunAgain piece={selected} view={view} /> : null}
           onClose={close}
         />
       )}

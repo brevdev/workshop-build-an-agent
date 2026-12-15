@@ -509,17 +509,14 @@ describe('explainerFor', () => {
 });
 
 describe('SEAL_STEPS', () => {
-  test("each step of the seal in plain words: the other branch's, and this flow's three", () => {
+  // lab/server/engine.py sets the sandbox's step as the seal goes on: "create" while room.py's
+  // commands make it, then the parts of lab.pieces.add (SEALING), each in the lab's own words.
+  test('each step of the seal, as the lab names it, in plain words', () => {
     expect([...SEAL_STEPS]).toEqual([
       ['create', 'creating the sandbox'],
-      ['ready', 'waiting for it to come up'],
-      ['logs', 'following its log'],
-      ['forward', 'opening the port forward'],
-      ['health', 'checking the agent answers'],
-      ['chat', 'connecting the chat'],
-      ['detach', "keeping the tools' keys out until their provider is added"],
-      ['carry', 'carrying in the conversation so far'],
-      ['upload', 'uploading the to-do list'],
+      ['ready', 'waiting for the sandbox to be ready'],
+      ['agent', 'starting the agent inside the sandbox'],
+      ['chat', 'checking that the agent answers'],
     ]);
   });
 });

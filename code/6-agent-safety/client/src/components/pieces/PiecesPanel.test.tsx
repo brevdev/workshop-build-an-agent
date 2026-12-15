@@ -151,8 +151,14 @@ function shell(
   return at('act2.run', { name: 'sb-e35a31a1', status: 'ready', pieces, ...sandbox }, fields);
 }
 
-// The piece asked for last, and how it went.
-function piece(name: PieceName, status: PieceView['status'], detail = ''): PieceView {
+// The piece asked for last, and how it went. A failed one carries why, as lab/server/engine.py
+// sends it: its line (`detail`) is the first sentence of the error, and `error` all of it.
+function piece(
+  name: PieceName,
+  status: PieceView['status'],
+  detail = '',
+  fields: Partial<PieceView> = {},
+): PieceView {
   return {
     name,
     status,
@@ -165,7 +171,8 @@ function piece(name: PieceName, status: PieceView['status'], detail = ''): Piece
     which: null,
     outcome: null,
     unfilled: [],
-    error: null,
+    error: status === 'failed' && detail !== '' ? detail : null,
+    ...fields,
   };
 }
 
@@ -232,7 +239,7 @@ const waits = (element: HTMLElement) => element.getAttribute('aria-disabled') ==
 beforeEach(() => {
   vi.resetAllMocks();
   forgetAsked();
-  vi.mocked(api.seal).mockResolvedValue({ phase: 'act2.sealing' });
+  vi.mocked(api.seal).mockResolvedValue(piece('sandbox', 'in'));
   vi.mocked(api.addPiece).mockResolvedValue(piece('inference', 'in'));
   vi.mocked(api.chat).mockResolvedValue({ message_id: 'm1', thread_id: 'thread-2' });
   vi.mocked(api.revoke).mockResolvedValue(decision('revoked', 3));
@@ -349,7 +356,10 @@ describe('PiecesPanel', () => {
     );
     expect(states()).toEqual(['done', 'failed', 'locked', 'locked', 'locked']);
     expect(screen.getByRole('alert')).toHaveTextContent(
-      /^Inference Policy - Local Model was not added\. Try again\.$/,
+      /^Inference Policy - Local Model was not added\. Try again\./,
+    );
+    expect(screen.getByRole('alert').querySelector('pre')).toHaveTextContent(
+      /^the gateway did not answer$/,
     );
     expect(api.addPiece).not.toHaveBeenCalled();
   });
@@ -359,7 +369,7 @@ describe('PiecesPanel', () => {
     const { rerender } = render(panel(at('act2.sealing', { status: 'sealing', step: 'ready' })));
     expect(states()).toEqual(['applying', 'locked', 'locked', 'locked', 'locked']);
     expect(row(0).querySelector('.piece-row-name')).toHaveTextContent(/^Sandbox$/);
-    expect(sub(0)).toBe('Applying: waiting for it to come up');
+    expect(sub(0)).toBe('Applying: waiting for the sandbox to be ready');
     expect(noButton(/Add the sandbox/)).not.toBeInTheDocument();
     rerender(panel(shell(1, { piece: piece('sandbox', 'in') })));
     expect(states()).toEqual(['done', 'next', 'locked', 'locked', 'locked']);
@@ -423,23 +433,94 @@ describe('PiecesPanel', () => {
     expect(add).not.toSatisfy(waits);
   });
 
-  test('the sandbox row asks for the seal, around the blocks in their order', async () => {
+  test('the sandbox row asks for the seal, which the lab makes from room.py', async () => {
     render(panel(at('act2.build')));
     await userEvent.click(adds('sandbox'));
-    expect(api.seal).toHaveBeenCalledExactlyOnceWith(content.suggested_order);
+    expect(api.seal).toHaveBeenCalledExactlyOnceWith();
     expect(api.addPiece).not.toHaveBeenCalled();
   });
 
-  test("a failed piece says so in plain words and offers try again; OpenShell's own line is technical mode's", async () => {
-    const why = "policy set: Error: status: Unavailable, message: 'the gateway did not answer'";
-    render(panel(shell(2, { piece: piece('tools', 'failed', why) })));
-    expect(states()).toEqual(['done', 'done', 'failed', 'locked', 'locked']);
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      /^Network policies for tools was not added\. Try again\.$/,
+  // Whose code built each piece that is in (SandboxView.whose): the learner's own room.py, or
+  // the reference, where room.py still has a blank for its exercise.
+  test("a piece that is in says whose code built it: the learner's, or the reference", () => {
+    render(panel(shell(2, { whose: { sandbox: 'yours', inference: 'reference' } })));
+    expect(within(row(0)).getByText('YOUR code')).toBeInTheDocument();
+    expect(within(row(1)).getByText('reference')).toBeInTheDocument();
+    // A piece that is not in yet was built by nobody.
+    expect(within(row(2)).queryByText(/YOUR code|reference/)).not.toBeInTheDocument();
+  });
+
+  // A piece that is in can be added again once room.py changed: the lab reads the file again
+  // (POST api/act2/piece), and says what came of it.
+  test.each(PIECES)('Run my code again, in the %s piece\'s explainer, posts the piece again', async (name) => {
+    vi.mocked(api.addPiece).mockResolvedValue(piece(name, 'in', '', { outcome: 'already' }));
+    render(panel(shell(5, { whose: { [name]: 'yours' } }), name));
+    const opened = screen.getByRole('region');
+    await userEvent.click(within(opened).getByRole('button', { name: 'Run my code again' }));
+    expect(api.addPiece).toHaveBeenCalledExactlyOnceWith(name);
+    expect(api.seal).not.toHaveBeenCalled();
+  });
+
+  test('what running the code again did: left as it was, or put in again', () => {
+    const { rerender } = render(
+      panel(shell(3, { piece: piece('tools', 'in', '', { outcome: 'already' }) }), 'tools'),
     );
-    // Nothing of the error's own words is on the page, in sight or behind a pointer.
-    expect(document.body.innerHTML).not.toContain('policy set');
-    expect(document.body.innerHTML).not.toContain('Unavailable');
+    expect(screen.getByRole('region')).toHaveTextContent(
+      'room.py returns the same as before: the piece is as it was.',
+    );
+    rerender(panel(shell(3, { piece: piece('tools', 'in', '', { outcome: 'replaced' }) }), 'tools'));
+    expect(screen.getByRole('region')).toHaveTextContent(
+      'What room.py returns now took the place of what was in.',
+    );
+  });
+
+  test('Run my code again waits while a piece goes in, and while the agent answers', () => {
+    const { rerender } = render(
+      panel(shell(3, { piece: piece('provider', 'applying', 'Running the code in room.py') }), 'tools'),
+    );
+    expect(waits(button('Run my code again'))).toBe(true);
+    rerender(
+      panel(
+        shell(3, {}, {
+          transcripts: {
+            twin: [],
+            shell: [{ ...shellMessage('m1', 'user', 'hello', HELLO), status: 'streaming' }],
+          },
+        }),
+        'tools',
+      ),
+    );
+    expect(waits(button('Run my code again'))).toBe(true);
+    rerender(panel(shell(3), 'tools'));
+    expect(waits(button('Run my code again'))).toBe(false);
+  });
+
+  // A piece that was in, and failed as it was added again, is still in: the lab keeps what was
+  // there. Why it failed is said all the same, in full.
+  test('a piece that fails as its code runs again says why in full, and that the piece in is unchanged', () => {
+    const why = "Exercise 3 (room.py, line 112) raised KeyError: 'endpoints'";
+    render(panel(shell(3, { piece: piece('tools', 'failed', why) })));
+    expect(states()).toEqual(['done', 'done', 'done', 'next', 'locked']);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(
+      /^Running the code for Network policies for tools again failed\. What was in is still in\./,
+    );
+    expect(alert.querySelector('pre')?.textContent).toBe(why);
+  });
+
+  // Nothing is abstracted away: why a piece failed is the lab's own words, all of them, as
+  // OpenShell or the learner's room.py gave them (PieceView.error), and the panel shows them.
+  test('a failed piece says so, shows why in full, in its own words, and offers try again', async () => {
+    const why =
+      "openshell policy set my-agent --policy room/tools.yaml failed (exit 1):\nError: status: Unavailable, message: 'the gateway did not answer'";
+    render(
+      panel(shell(2, { piece: piece('tools', 'failed', 'openshell policy set failed.', { error: why }) })),
+    );
+    expect(states()).toEqual(['done', 'done', 'failed', 'locked', 'locked']);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(/^Network policies for tools was not added\. Try again\./);
+    // Every word of it, its lines as they came.
+    expect(alert.querySelector('pre')?.textContent).toBe(why);
     // Said once, where a screen reader hears it: the row itself is short.
     expect(screen.getAllByText(/was not added/)).toHaveLength(1);
     expect(sub(2)).toBe('Not added');
@@ -463,14 +544,15 @@ describe('PiecesPanel', () => {
   test.each(['failed', 'deleting', 'none'] as const)(
     'a failed sandbox offers try again: the sandbox %s',
     async (status) => {
-      const why = 'The seal failed at its upload step: the upload was refused';
+      const why = "Exercise 1 (room.py, line 58) raised NameError: name 'polcy' is not defined";
       render(panel(at('act2.build', { status, piece: piece('sandbox', 'failed', why) })));
       expect(states()).toEqual(['failed', 'locked', 'locked', 'locked', 'locked']);
-      expect(screen.getByRole('alert')).toHaveTextContent(/^Sandbox was not added\. Try again\.$/);
-      expect(document.body.innerHTML).not.toContain('upload');
+      expect(screen.getByRole('alert')).toHaveTextContent(/^Sandbox was not added\. Try again\./);
+      expect(screen.getByRole('alert').querySelector('pre')?.textContent).toBe(why);
       expect(screen.getAllByText(/was not added/)).toHaveLength(1);
       await userEvent.click(button('Try again Not added'));
-      expect(api.seal).toHaveBeenCalledExactlyOnceWith(content.suggested_order);
+      // The seal takes no body (lab/server/app.py): the sandbox is made from room.py.
+      expect(api.seal).toHaveBeenCalledExactlyOnceWith();
     },
   );
 
@@ -479,12 +561,12 @@ describe('PiecesPanel', () => {
   test.each([
     ['as a new try begins', 'none', ''],
     ['as a new try begins, the last step still named', 'none', 'ready'],
-    ['as the failed sandbox is torn down', 'failed', 'upload'],
-    ['as the failed sandbox is torn down', 'deleting', 'upload'],
+    ['as the failed sandbox is torn down', 'failed', 'agent'],
+    ['as the failed sandbox is torn down', 'deleting', 'agent'],
   ] as const)(
     'a seal under way over a failed sandbox piece says plain Applying: %s (%s)',
     (_when, status, step) => {
-      const before = piece('sandbox', 'failed', 'The seal failed at its upload step: refused');
+      const before = piece('sandbox', 'failed', 'The sandbox did not answer in time.');
       render(panel(at('act2.sealing', { status, step, piece: before })));
       expect(states()).toEqual(['applying', 'locked', 'locked', 'locked', 'locked']);
       expect(sub(0)).toBe('Applying');
@@ -535,7 +617,7 @@ describe('PiecesPanel', () => {
     expect(states()).toEqual(['next', 'locked', 'locked', 'locked', 'locked']);
     expect(noButton(/Test it/)).not.toBeInTheDocument();
     await userEvent.click(adds('sandbox'));
-    expect(api.seal).toHaveBeenCalledExactlyOnceWith(content.suggested_order);
+    expect(api.seal).toHaveBeenCalledExactlyOnceWith();
     expect(api.addPiece).not.toHaveBeenCalled();
     // While the sandbox before it is torn down, the list is still the old one's: the seal is
     // under way, and no piece of the old sandbox is said to have gone in.
@@ -578,7 +660,7 @@ describe('PiecesPanel', () => {
     let taken = () => {};
     vi.mocked(api.seal).mockReturnValue(
       new Promise((resolve) => {
-        taken = () => resolve({ phase: 'act2.sealing' });
+        taken = () => resolve(piece('sandbox', 'in'));
       }),
     );
     render(panel(at('act2.build')));
@@ -918,7 +1000,7 @@ describe('PiecesPanel', () => {
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     const tests = () => screen.getAllByRole('button', { name: /^Test it: / });
 
-    test("in the explainer of the piece it tests, while that explainer is on show: after what to watch for, before the fold, the explainer's one action", () => {
+    test('in the explainer of the piece it tests, while that explainer is on show: after what to watch for, before the fold, before Run my code again', () => {
       // Three pieces in: Test it tests the tools' policies, the latest.
       render(panel(shell(3), 'tools'));
       const region = explainer('Network policies for tools');
@@ -929,6 +1011,7 @@ describe('PiecesPanel', () => {
       expect(within(region).getAllByRole('button').map((each) => each.textContent)).toEqual([
         '×',
         `Test it: "${WEATHER}"`,
+        'Run my code again',
       ]);
       // The same row as under the rows: its words, its whole ask to whoever hovers it.
       expect(ask).toHaveClass('pieces-test');
@@ -2035,9 +2118,13 @@ describe('PiecesPanel.css', () => {
     expect(foot).not.toContainElement(within(region).getByRole('button', { name: 'Close' }));
   });
 
-  test('an explainer with neither a test nor a fold has no foot', () => {
-    render(panel(shell(2, {}, { artifacts: {} }), 'sandbox'));
-    expect(explainer('Sandbox').querySelector('.piece-explainer-foot')).toBeNull();
+  // A piece that is in always has its code to run again: only one that is not in yet, picked in
+  // the room, can have none of the three.
+  test('an explainer with neither a test, nor code to run again, nor a fold has no foot', () => {
+    render(panel(shell(2, {}, { artifacts: {} }), 'tools'));
+    expect(
+      explainer('Network policies for tools').querySelector('.piece-explainer-foot'),
+    ).toBeNull();
   });
 
   test('a button with the focus shows it, and one that waits says so', () => {

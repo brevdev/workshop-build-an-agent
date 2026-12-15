@@ -79,14 +79,14 @@ function askOf(view: SessionView, piece: PieceName): Card | null {
 // (dnd/carry.ts): the hand carries a chip with the piece's name, and let go on the room the
 // sandbox is added as by a press, once, under the same hold of the panel's first second. Let go
 // anywhere else the chip floats back, and nothing is added. While it waits it is none to pick up.
-export function RisksPanel({ view, content }: RisksPanelProps) {
+export function RisksPanel({ view }: RisksPanelProps) {
   const heading = useId();
   const asking = useAsk(view, 'twin');
   // Add the sandbox: the press, whether it takes one now, and why the sandbox was not added, the
   // last time it was asked for, as the line by the button says it: in a visitor's words. The
   // web app's own are technical mode's, and in technical mode the dock stands in this panel's
   // place.
-  const sandbox = useAddSandbox(view, content);
+  const sandbox = useAddSandbox(view);
   const { plainly } = sandbox;
   // Nothing is tried and the sandbox is not added while the agent answers, the sandbox is asked
   // for, or an ask is on its way, from here or from the chat; and why, for the controls to say.

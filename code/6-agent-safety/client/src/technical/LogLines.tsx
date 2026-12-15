@@ -8,14 +8,39 @@ const LOOK: Record<Exclude<LogPart['look'], 'plain'>, string> = {
   bad: 'tech-bad',
 };
 
-// One line of the strip, as the other branch's page draws it: a command behind a green prompt, a
-// log line whole, its head quiet and its verdict in green or red, or a note as a comment.
+// Whose a command was, as the strip marks it after what was typed (CommandView.by).
+const BY: Record<NonNullable<TechRow['by']>, string> = {
+  yours: 'your code',
+  reference: 'the reference',
+  lab: "the lab's own",
+};
+
+// One line of the strip, as the other branch's page draws it: a command behind a green prompt,
+// marked with whose it was and, while it runs or once it failed, how it stands, then each line it
+// printed; a log line whole, its head quiet and its verdict in green or red; or a note as a
+// comment.
 function Row({ row }: { row: TechRow }) {
   if (row.kind === 'command') {
     return (
-      <div className="tech-row" data-kind="command">
+      <div className="tech-row" data-kind="command" data-tone={row.tone}>
         <span className="tech-prompt">$ </span>
         <span className="tech-typed">{row.text}</span>
+        {row.by !== undefined && (
+          <span className="tech-by" data-by={row.by}>
+            {BY[row.by]}
+          </span>
+        )}
+        {row.exit === null && <span className="tech-exit">running</span>}
+        {row.exit !== undefined && row.exit !== null && row.exit !== 0 && (
+          <span className="tech-exit tech-bad">exit {row.exit}</span>
+        )}
+      </div>
+    );
+  }
+  if (row.kind === 'output') {
+    return (
+      <div className="tech-row" data-kind="output" data-tone={row.tone}>
+        <span className="tech-output">{row.text}</span>
       </div>
     );
   }
@@ -41,8 +66,8 @@ function Row({ row }: { row: TechRow }) {
   );
 }
 
-// The strip under the TUI: the backend's commands, the page's own requests and the sandbox's raw
-// log lines, the newest at the bottom, where the strip stays while the reader is there. It is the
+// The strip under the TUI: the commands the lab really ran, the page's own requests and the
+// sandbox's raw log lines, the newest at the bottom, where the strip stays while the reader is there. It is the
 // one place on the stage that shows them. It takes the focus, so that the keyboard can scroll it,
 // and it announces nothing as it grows.
 export function LogLines({ rows }: { rows: TechRow[] }) {

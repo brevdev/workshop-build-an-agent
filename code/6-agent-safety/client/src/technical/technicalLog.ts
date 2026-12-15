@@ -1,10 +1,12 @@
-// The lines of technical mode's strip, under the real TUI: what the backend really ran, logged and
+// The lines of technical mode's strip, under the real TUI: what the lab really ran, logged and
 // said, in the other branch's live page's words (its tmRow, tmApi, tmEvent and tmSandbox). A
-// command ($) is one the backend runs, typed with the backend's own arguments: the sandbox's
-// create from its artifact, the log it follows, its delete. A log line is a line of the sandbox's
-// log, raw, as `openshell logs` prints it. A note (#) is everything else: this page's own requests
-// with the backend's answers, the session, its phases, the seats, the seal's steps, the pieces,
-// the runs, the model each turn was routed to, the backend's notices.
+// command ($) is one the lab really ran, as lab/server/engine.py sends it (view.commands): what
+// was typed, already masked, whose it was (the learner's room.py, the reference, or the lab's
+// own), how it ended, and what it printed, a row for each line. The strip makes no command up. A
+// log line is a line of the sandbox's log, raw, as `openshell logs` prints it. A note (#) is
+// everything else: this page's own requests with the lab's answers, the session, its phases, the
+// seats, the seal's steps, the pieces, with why one failed in full, the runs, the model each turn
+// was routed to, the lab's notices.
 //
 // That page wrote its strip as the backend's events came, and kept it. Here the strip is made
 // anew each time, from three things the page keeps: the backend's events since the snapshot that
@@ -13,6 +15,7 @@
 // is to say after a reload, and goes on with what happened since, each line at its moment.
 import type { ApiCall } from '../api/client';
 import type {
+  CommandView,
   ExportView,
   FeedItem,
   PieceView,
@@ -26,11 +29,15 @@ import { SEAL_STEPS as SEAL_WORDS } from '../content/pieces';
 import type { TechEvent } from './eventLog';
 
 export type TechRow = {
-  kind: 'command' | 'log' | 'note';
+  kind: 'command' | 'output' | 'log' | 'note';
   text: string;
   // What a log line says was done: ok for one let through or a policy loaded, bad for one
-  // refused. Plain for a line that says neither, and for every command and note.
+  // refused. Bad too for a command that failed, and each line it printed. Plain for a line that
+  // says none of these, and for every note.
   tone: 'ok' | 'bad' | 'plain';
+  // A command's: whose it was, and its exit status, or null while it still runs.
+  by?: CommandView['by'];
+  exit?: number | null;
 };
 
 // The strip's first line.
@@ -71,8 +78,16 @@ function logRow(text: string): TechRow {
   return { kind: 'log', text, tone };
 }
 
-function command(text: string): TechRow {
-  return { kind: 'command', text, tone: 'plain' };
+// A command that ran, then what it printed, a row for each line.
+function commandRows({ text, exit, output, by }: CommandView): TechRow[] {
+  const tone = exit === null || exit === 0 ? 'plain' : 'bad';
+  const printed = output.replace(/\n+$/, '');
+  return [
+    { kind: 'command', text, tone, by, exit },
+    ...(printed === ''
+      ? []
+      : printed.split('\n').map((line): TechRow => ({ kind: 'output', text: line, tone }))),
+  ];
 }
 
 // A note, one row for each of its lines.
@@ -101,8 +116,10 @@ function twinLine({ status, detail }: Pick<TwinView, 'status' | 'detail'>): stri
   return `the agent with no shell, on the host: ${status}${detail ? `, ${detail}` : ''}`;
 }
 
-function pieceLine({ name, status, detail }: PieceView): string {
-  return `piece ${name}: ${status}${detail ? `, ${detail}` : ''}`;
+// A piece as it stands, and for one that failed, why, in the lab's own words, all of them.
+function pieceLine({ name, status, detail, error }: PieceView): string {
+  const why = status === 'failed' && error ? `\n${error}` : '';
+  return `piece ${name}: ${status}${detail ? `, ${detail}` : ''}${why}`;
 }
 
 function routingLine(model: string): string {
@@ -118,15 +135,10 @@ function runLine({ n, card }: RunInfo): string {
   return `run ${n}: ${card || 'typed text'}`;
 }
 
-// The seal's steps in the order the backend takes them, each with its words: the pieces panel's
-// own list (content/pieces.ts, SEAL_STEPS), whose row says the same words after "Applying: ".
-// One list, read here and kept nowhere else, so that a step the backend gains is said in both
-// places or in neither.
-//
-// The sandbox's own steps come first (shellblocks/server/shell.py, seal), and at the end of the
-// last of them, `chat`, the sandbox is up. The piece flow's seal goes on from there with steps
-// of its own (shellblocks/server/asyougo.py, seal: the tools' keys taken out, the conversation
-// carried in, the to-do list uploaded), which the sandbox says while it is up.
+// The seal's steps in the order the lab takes them, each with its words: the pieces panel's own
+// list (content/pieces.ts, SEAL_STEPS), whose row says the same words after "Applying: ". One
+// list, read here and kept nowhere else, so that a step the lab gains is said in both places or
+// in neither. At the end of the last of them, `chat`, the sandbox is up.
 const SEAL_STEPS = [...SEAL_WORDS.keys()];
 const UP_AFTER = SEAL_STEPS.indexOf('chat');
 
@@ -168,24 +180,6 @@ function failedLine(step: string): string {
   return `the sandbox failed at its ${step || 'first'} step`;
 }
 
-// The workspace the backend's commands name, read off the artifact of one that names it.
-function workspaceOf(artifacts: Record<string, string>): string | null {
-  const named = /--workspace (\S+)/.exec(artifacts.approver || artifacts.sandbox || '');
-  return named === null ? null : named[1];
-}
-
-function scoped(workspace: string | null): string {
-  return workspace === null ? '' : ` --workspace ${workspace}`;
-}
-
-function followLine(name: string, workspace: string | null): string {
-  return `openshell logs ${name} --tail --source all${scoped(workspace)} &`;
-}
-
-function deleteLine(name: string, workspace: string | null): string {
-  return `openshell sandbox delete ${name}${scoped(workspace)}`;
-}
-
 // What a line of the feed is in the strip: a line of the sandbox's log, raw; what the shell says
 // of the models, which no log line says; or nothing, for a line that the backend wrote itself.
 function feedRows({ event, layer, sentence }: FeedItem): TechRow[] {
@@ -221,23 +215,18 @@ function pageLine({ method, path, body, status, text }: ApiCall): string {
 }
 
 // What the strip opens with: the session as `base` has it. Its line; the seats and tools; the
-// agent with no shell, once it has been started; the sandbox, by its create as its artifact has
-// it, the steps its seal has reached, with the log the backend follows from the step that starts
-// it, how it came up, with the steps a seal has taken since, or where it failed, or by its
-// delete; the piece asked for last; the model of a turn under way; and the take-home.
+// agent with no shell, once it has been started; the sandbox, by the steps its seal has reached,
+// how it came up, with the steps a seal has taken since, or where it failed; the piece asked for
+// last; the model of a turn under way; and the take-home. The commands that ran come at their
+// moments (technicalRows).
 function openingRows(base: SessionView): TechRow[] {
   const rows = [...notes(sessionLine(base)), ...notes(seatsLine(base.selection))];
   if (base.twin.status !== 'stopped') rows.push(...notes(twinLine(base.twin)));
 
   const { name, status, step, piece } = base.sandbox;
-  const workspace = workspaceOf(base.artifacts);
-  if (name !== null && status === 'deleting') rows.push(command(deleteLine(name, workspace)));
   if (name !== null && status !== 'deleting' && status !== 'none') {
-    const create = base.artifacts.sandbox;
-    if (create) rows.push(command(create.replace('sb-<id>', name)));
     for (const reached of stepsReached(base.sandbox)) {
       rows.push(...notes(stepLine(reached)));
-      if (reached === 'logs') rows.push(command(followLine(name, workspace)));
       // It is up at the end of the last step that makes it, before any that a seal takes after.
       if (status === 'ready' && SEAL_STEPS.indexOf(reached) === UP_AFTER) {
         rows.push(...notes(upLine(name, base.sandbox)));
@@ -252,20 +241,16 @@ function openingRows(base: SessionView): TechRow[] {
 }
 
 // What the strip has said of the sandbox so far, which says whether an event has a line to add:
-// the sandbox as the last event had it, its name and the workspace its commands name, whether the
-// log is being followed, the piece said last, and the artifacts as they stand.
+// the sandbox as the last event had it, its name, and the piece said last.
 type Said = {
   sandbox: Partial<SandboxView>;
   name: string | null;
-  workspace: string | null;
-  following: boolean;
   piece: string;
-  artifacts: Record<string, string>;
 };
 
-// A piece as it was said: another name, status or detail is a line of its own.
-function pieceKey({ name, status, detail }: PieceView): string {
-  return `${name}|${status}|${detail || ''}`;
+// A piece as it was said: another name, status, detail or error is a line of its own.
+function pieceKey({ name, status, detail, error }: PieceView): string {
+  return `${name}|${status}|${detail || ''}|${error || ''}`;
 }
 
 // What the opening has said of `base`.
@@ -274,35 +259,22 @@ function saidOf(base: SessionView): Said {
   return {
     sandbox: { ...base.sandbox },
     name,
-    workspace: workspaceOf(base.artifacts),
-    following: name !== null && stepsReached(base.sandbox).includes('logs'),
     piece: piece === null ? '' : pieceKey(piece),
-    artifacts: base.artifacts,
   };
 }
 
-// The lines for the sandbox as an event has it, `now`, against what was said so far: its create
-// when it is named, each new step of its seal, the log the backend follows from the step that
-// starts it, that it is up, each step a seal takes after that, each policy that loads after,
-// where it failed, and its delete.
+// The lines for the sandbox as an event has it, `now`, against what was said so far: each new
+// step of its seal, that it is up, each step a seal takes after that, each policy that loads
+// after, and where it failed.
 function sandboxRows(told: Said, now: SandboxView): TechRow[] {
   const rows: TechRow[] = [];
   const before = told.sandbox;
   const name = now.name || told.name;
-  if (now.name && now.status === 'sealing' && now.name !== before.name) {
-    told.name = now.name;
-    told.workspace = workspaceOf(told.artifacts) ?? told.workspace;
-    const create = told.artifacts.sandbox;
-    if (create) rows.push(command(create.replace('sb-<id>', now.name)));
-  }
+  if (now.name && now.name !== before.name) told.name = now.name;
   // A new step of the seal: one that makes the sandbox, said while it seals, or one that a
   // seal takes once the sandbox is up, said after the line that says it is.
   const stepped = Boolean(now.step) && now.step !== before.step;
   if (now.status === 'sealing' && stepped) rows.push(...notes(stepLine(now.step)));
-  if (now.status === 'sealing' && now.step === 'logs' && name && !told.following) {
-    told.following = true;
-    rows.push(command(followLine(name, told.workspace)));
-  }
   if (now.status === 'ready' && before.status !== 'ready') rows.push(...notes(upLine(name, now)));
   if (now.status === 'ready' && stepped && afterUp(now.step)) {
     rows.push(...notes(stepLine(now.step)));
@@ -318,13 +290,7 @@ function sandboxRows(told: Said, now: SandboxView): TechRow[] {
   if (now.status === 'failed' && before.status !== 'failed') {
     rows.push(...notes(failedLine(now.step)));
   }
-  if (now.status === 'deleting' && before.status !== 'deleting' && name) {
-    rows.push(command(deleteLine(name, told.workspace)));
-  }
-  if (now.status === 'none' && before.status && before.status !== 'none') {
-    told.name = null;
-    told.following = false;
-  }
+  if (now.status === 'none' && before.status && before.status !== 'none') told.name = null;
   told.sandbox = { ...before, ...now };
   return rows;
 }
@@ -343,8 +309,7 @@ function pieceRows(told: Said, piece: PieceView | null | undefined): TechRow[] {
 // the events brought them (technicalRows).
 function eventRows(told: Said, { type, data }: TechEvent): TechRow[] {
   if (typeof data !== 'object' || data === null) return [];
-  const carried = data as { artifacts?: Record<string, string>; piece?: PieceView | null };
-  if (carried.artifacts) told.artifacts = carried.artifacts;
+  const carried = data as { piece?: PieceView | null };
   const rows: TechRow[] = [];
   switch (type) {
     case 'snapshot': {
@@ -354,7 +319,6 @@ function eventRows(told: Said, { type, data }: TechEvent): TechRow[] {
       rows.push(...notes(sessionLine(view)));
       rows.push(...sandboxRows(told, view.sandbox), ...pieceRows(told, view.sandbox.piece));
       told.name = view.sandbox.name;
-      told.workspace = workspaceOf(view.artifacts) ?? told.workspace;
       break;
     }
     case 'phase': {
@@ -401,7 +365,8 @@ type Timed = { at: number; rows: TechRow[] };
 // such snapshot, as when the events are another session's, with the session as `view` has it
 // now. Then come the lines that have a moment, in the order of their moments: each event after
 // the snapshot, when it arrived; each call of the page's since the snapshot, when it was
-// answered; each run of the shell's agent, when it began; each line of the feed, at its own time.
+// answered; each command the lab ran (view.commands), when it began, as it last stood; each run
+// of the shell's agent, when it began; each line of the feed, at its own time.
 // A run and a line of the feed are listed once each, whether the snapshot, an event or the view
 // brought them: the view keeps the newest two hundred lines of the feed, and the events may hold
 // older ones.
@@ -443,6 +408,7 @@ export function technicalRows(
   for (const call of calls) {
     if (call.at >= since) timed.push({ at: call.at / 1000, rows: notes(pageLine(call)) });
   }
+  for (const ran of view.commands) timed.push({ at: ran.ts, rows: commandRows(ran) });
   for (const run of runs.values()) timed.push({ at: run.started, rows: notes(runLine(run)) });
   for (const item of feed.values()) timed.push({ at: item.event.ts, rows: feedRows(item) });
 

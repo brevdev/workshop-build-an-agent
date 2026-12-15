@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { api, ApiError, apiCalls, errorMessage, forgetApiCalls, onApiCalls } from './client';
-import type { BlockId, Decision } from './types';
+import { pieceIn } from '../test/fixtures';
+import type { Decision } from './types';
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -44,19 +45,6 @@ const approved: Decision = {
   reload_s: 0.4,
   by: 'you',
 };
-
-const TEN: BlockId[] = [
-  'sandbox',
-  'supervisor',
-  'gateway',
-  'filesystem',
-  'process',
-  'network',
-  'provider',
-  'inference',
-  'approver',
-  'audit',
-];
 
 describe('api', () => {
   test("each call is asked for relative to the page, so that it stays under the proxy's prefix", async () => {
@@ -116,15 +104,36 @@ describe('api', () => {
     await expect(api.addPiece('inference')).rejects.toMatchObject({ status: 502, detail });
   });
 
-  test('seal sends the blocks', async () => {
-    fetchMock.mockResolvedValue(answer(202, JSON.stringify({ phase: 'act2.sealing' })));
-    await expect(api.seal(TEN)).resolves.toEqual({ phase: 'act2.sealing' });
+  // lab/server/app.py: the lab makes the sandbox from room.py, reads past any body, and answers
+  // once the sandbox is there with its piece.
+  test('seal sends no body, and answers with the sandbox piece', async () => {
+    const sandbox = pieceIn('sandbox');
+    fetchMock.mockResolvedValue(answer(200, JSON.stringify(sandbox)));
+    await expect(api.seal()).resolves.toEqual(sandbox);
     expect(sent()).toEqual({
       url: 'api/act2/seal',
       method: 'POST',
-      body: { blocks: TEN },
+      body: undefined,
+      contentType: null,
+    });
+  });
+
+  test('addPiece sends any piece, the sandbox too, to add it or run its code again', async () => {
+    const again = pieceIn('sandbox', { outcome: 'already' });
+    fetchMock.mockResolvedValue(answer(200, JSON.stringify(again)));
+    await expect(api.addPiece('sandbox')).resolves.toEqual(again);
+    expect(sent()).toEqual({
+      url: 'api/act2/piece',
+      method: 'POST',
+      body: { piece: 'sandbox' },
       contentType: 'application/json',
     });
+  });
+
+  test('setup sends no body, and answers that it runs', async () => {
+    fetchMock.mockResolvedValue(answer(202, JSON.stringify({ status: 'running' })));
+    await expect(api.setup()).resolves.toEqual({ status: 'running' });
+    expect(sent()).toEqual({ url: 'api/setup', method: 'POST', body: undefined, contentType: null });
   });
 
   // Every other call, as the demo's server served it: the method, the address, the body, and the

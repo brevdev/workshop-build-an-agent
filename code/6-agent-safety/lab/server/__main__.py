@@ -3,6 +3,9 @@
 One process serves the page, its API and its streams on 127.0.0.1: the launcher's proxy is the
 way in. Any other address is refused unless M6LAB_ALLOW_REMOTE=1 asks for it by name, because
 whoever reaches this port can change the lab.
+
+One lab server serves the lab on a machine. A start that finds it running serves no lab: it only
+sends its visitors there, and serves the lab itself once that server is gone (handover.py).
 """
 
 import argparse
@@ -11,11 +14,12 @@ import logging
 import logging.handlers
 import os
 import sys
+from typing import IO
 
 import uvicorn
 
 from .. import settings, shell
-from .app import create_app
+from . import handover
 
 # This machine's own names: only what runs on it can reach a server that listens there.
 LOCAL = ("127.0.0.1", "localhost", "::1")
@@ -33,7 +37,37 @@ class _Server(uvicorn.Server):
 
     A server that stops waits for every connection to close, and an event stream never closes
     by itself: without this, Ctrl-C (or the launcher's signal) would wait for the page to go.
+
+    The lab's server holds the lock on the lab's server record (handover.py) from the look at it
+    until it answers on its port: a start that looks meanwhile waits, and then finds it answering.
     """
+
+    def __init__(self, config: uvicorn.Config, lock: IO | None = None) -> None:
+        super().__init__(config)
+        self._lock = lock
+
+    async def startup(self, sockets=None) -> None:
+        await super().startup(sockets=sockets)
+        self._unlock()
+
+    async def shutdown(self, sockets=None) -> None:
+        await super().shutdown(sockets=sockets)
+        # Here and not only after run(): uvicorn hands a signal that stopped it (the launcher's
+        # SIGTERM) back to the process as it returns, and the process then ends at once.
+        await asyncio.to_thread(self.let_go)
+
+    def let_go(self) -> None:
+        """As the server ends: the lock, if it is held still, and the record, if it is this
+        server's."""
+        self._unlock()
+        token = getattr(self.config.app.state, "token", None)
+        if token:
+            handover.forget(token)
+
+    def _unlock(self) -> None:
+        if self._lock is not None:
+            self._lock.close()
+            self._lock = None
 
     def handle_exit(self, sig, frame) -> None:
         closing = self.config.app.state.closing
@@ -87,13 +121,45 @@ def main(argv: list[str] | None = None) -> int:
               f"name: set {ALLOW_REMOTE}=1 and run it again.", file=sys.stderr)
         return 2
     _log()
+    server = _server(args.host, args.port)
+    try:
+        server.run()
+    finally:
+        server.let_go()
+    return 0
+
+
+def _server(host: str, port: int) -> _Server:
+    """The server this process runs on its port: the lab's, or a stand-in while the lab's server
+    that the lab's folder records answers on its own port (handover.py)."""
+    lock = handover.take()
+    try:
+        found = handover.running() if lock is not None else None
+        if found is None:
+            app = _lab()
+            if lock is None or not handover.record(port, host, app.state.token):
+                logging.getLogger(__name__).warning(handover.UNRECORDED, settings.STATE_DIR)
+            return _Server(_config(app, host, port), lock=lock)
+    except BaseException:
+        if lock is not None:
+            lock.close()
+        raise
+    lock.close()
+    return _Server(_config(handover.StandIn(port, host, found, _lab), host, port))
+
+
+def _lab():
+    """The lab's app, imported only here: a stand-in serves no lab, and needs none of it."""
+    from .app import create_app
+    return create_app()
+
+
+def _config(app, host: str, port: int) -> uvicorn.Config:
     # proxy_headers=False: who a request comes from is the address it connects from, never a
     # header's say-so. No access log: the page's stream and its looks at the terminal would
     # fill it.
-    server = _Server(uvicorn.Config(create_app(), host=args.host, port=args.port,
-                                    log_level="warning", access_log=False, proxy_headers=False))
-    server.run()
-    return 0
+    return uvicorn.Config(app, host=host, port=port, log_level="warning", access_log=False,
+                          proxy_headers=False)
 
 
 if __name__ == "__main__":

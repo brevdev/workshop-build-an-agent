@@ -12,6 +12,7 @@ until it ends, and this one ends only when the server stops.
 import asyncio
 import json
 import logging
+import os
 import signal
 
 import httpx
@@ -622,24 +623,38 @@ def test_the_page_is_looked_for_in_the_modules_own_folder():
     assert lab_app.SITE == settings.MODULE_DIR / "client" / "site"
 
 
+async def test_a_lab_server_says_which_one_it_is_with_the_token_it_made(client, web, page, broker, terminal, site):
+    answer = await client.get("/api/server")
+    assert answer.status_code == 200 and answer.json() == {"token": web.state.token}
+    another = lab_app.create_app(engine=page.engine, site=site, broker=broker, terminal=terminal)
+    assert len(web.state.token) >= 32 and another.state.token != web.state.token
+
+
 # -- the command that serves it --------------------------------------------------------------------------------
 
 class Served(Exception):
     """Raised in the server's place, with what it was given."""
 
 
+def recorded_server() -> dict | None:
+    """The lab's server as the lab's folder records it (lab/server/handover.py)."""
+    path = settings.STATE_DIR / "server.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
 @pytest.fixture
-def serve(monkeypatch):
+def serve(monkeypatch, tmp_path):
     """main(), with a server that only notes what it was asked to serve."""
     asked = {}
 
     def run(self):
         asked.update(host=self.config.host, port=self.config.port, app=self.config.app,
-                     access_log=self.config.access_log)
+                     access_log=self.config.access_log, recorded=recorded_server())
 
     monkeypatch.setattr(serving._Server, "run", run)
     # The tests' own logging stays as it is, and nothing is written to the real lab's folder.
     monkeypatch.setattr(serving, "_log", lambda: asked.update(logged=True))
+    monkeypatch.setattr(settings, "STATE_DIR", tmp_path / "state")
     monkeypatch.delenv("M6LAB_ALLOW_REMOTE", raising=False)
     return asked
 
@@ -648,6 +663,10 @@ def test_the_server_listens_on_this_machine_alone(serve):
     assert serving.main(["--port", "8123"]) == 0
     assert (serve["host"], serve["port"], serve["access_log"]) == ("127.0.0.1", 8123, False)
     assert isinstance(serve["app"].state.engine, Engine) and serve["logged"]
+    # While it ran, the lab's folder named it as the lab's server; once it returned, no more.
+    assert serve["recorded"] == {"pid": os.getpid(), "port": 8123, "token": serve["app"].state.token,
+                                 "host": "127.0.0.1"}
+    assert recorded_server() is None
 
 
 def test_any_other_address_is_refused_unless_it_is_asked_for_by_name(serve, capsys, monkeypatch):

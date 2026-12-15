@@ -18,6 +18,7 @@ goes on.
 import asyncio
 import html
 import logging
+import secrets
 import time
 from collections.abc import AsyncIterator, Coroutine
 from contextlib import asynccontextmanager
@@ -73,6 +74,9 @@ def create_app(
     # Reading the lab as the server starts, and work that was begun and is not waited for.
     app.state.starting = None
     app.state.background = set()
+    # Made new for each server: GET /api/server answers with it, and the lab's folder records it,
+    # so that another start can tell this server from anything else on its port later.
+    app.state.token = secrets.token_hex(16)
 
     app.add_middleware(_Plainly)
     for kind, status in ((Busy, 409), (OutOfOrder, 409), (ChatBusy, 409), (Gone, 404),
@@ -253,6 +257,14 @@ async def config() -> dict:
 async def page_content() -> dict:
     """The order of the pieces, and the asks that should be stopped."""
     return content.content()
+
+
+@api.get("/server")
+async def server(request: Request) -> dict:
+    """Which lab server this is: the token it made as it started, which the lab's folder records
+    too. Another start asks for it to tell whether the lab's server still runs on the port it
+    recorded (lab/server/handover.py)."""
+    return {"token": request.app.state.token}
 
 
 @api.get("/session")

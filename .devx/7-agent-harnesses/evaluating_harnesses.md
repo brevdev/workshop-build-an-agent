@@ -6,7 +6,7 @@ You came into this module having built six agents. You leave knowing what was ac
 
 ## What Your Exercises Map To
 
-Just like Module 6 mapped its exercises to the production NemoClaw stack, here's where each lab exercise lives in the real ecosystem:
+Module 6's exercises produced real OpenShell policies and commands. In the same spirit, here's where each lab exercise lives in the real ecosystem:
 
 | Lab exercise | Production counterpart |
 |---|---|
@@ -39,7 +39,7 @@ Choose skills for the libraries you use, verify their provenance, and check that
 
 The harness layer is where the agent industry is innovating fastest, so it's best practice not to tie your work to one harness. Build on pieces that work across them:
 
-- **NemoClaw** makes open harnesses safer (Module 6)
+- **OpenShell** keeps an agent inside limits set from outside it, whatever its harness, and NemoClaw packages it as a reference stack (Module 6)
 - **Nemotron** supplies model inference through compatible endpoints (Modules 1–5)
 - **Verified Skills** provide portable instructions for compatible harnesses with access to the required NVIDIA libraries and hardware (this module)
 
@@ -55,7 +55,7 @@ Open, portable, verifiable. Capability that travels.
   <div class="dx-cell"><h4>MODULE 3</h4><span class="dx-big">Evaluation</span>Adversarial test cases</div>
   <div class="dx-cell"><h4>MODULE 4</h4><span class="dx-big">Custom CLI agent</span>HITL + command allowlists</div>
   <div class="dx-cell"><h4>MODULE 5</h4><span class="dx-big">Deep agent</span>Container isolation + resource limits</div>
-  <div class="dx-cell"><h4>MODULE 6</h4><span class="dx-big">Hardened agent</span>Kernel enforcement + continuous evaluation</div>
+  <div class="dx-cell"><h4>MODULE 6</h4><span class="dx-big">Sandboxed agent</span>Limits outside the agent + keys it never holds</div>
   <div class="dx-cell is-wide"><h4>MODULE 7 - YOU ARE HERE</h4><span class="dx-big">The harness layer</span>Context overhead + skills in compatible harnesses</div>
 </div>
 
@@ -69,7 +69,7 @@ Open, portable, verifiable. Capability that travels.
 - 🧩 [Agent Skills specification](https://agentskills.io) — the open spec behind the portability
 - 🥧 [pi](https://github.com/badlogic/pi-mono) — the minimal harness that inspired Exercises 2 and 5
 - 📜 [Hermes](https://hermes-agent.nousresearch.com) — the self-improving harness you drove in the lab; see the [NemoClaw-for-Hermes blueprint](https://build.nvidia.com/nvidia/nemoclaw-for-hermes-agent)
-- 🦞 [OpenClaw docs](https://docs.openclaw.ai) — your Module 6 harness
+- 🦞 [OpenClaw docs](https://docs.openclaw.ai) — the original always-on harness from the landscape
 - ⚡ [RAPIDS cuDF docs](https://docs.rapids.ai/api/cudf/stable/) — the library behind your Exercise 4 speedup
 - 🚀 Keep an eye on [build.nvidia.com](https://build.nvidia.com) — agent demos built on these skills (including cuOpt) are landing soon
 

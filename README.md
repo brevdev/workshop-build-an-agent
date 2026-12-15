@@ -11,7 +11,7 @@ This workshop provides everything you need to become proficient in agentic AI de
 * **Module 3 - Agent Evaluation**: Learn to measure and improve agent quality using RAGAS metrics and LLM-as-a-judge techniques
 * **Module 4 - Agent Customization**: Customize your agent beyond prompt engineering and tools with agent skills and reinforcement learning (RL).
 * **Module 5 - Deep Agents**: Build deep agents that autonomously handle complex, multi-step tasks—and use sandboxing to restrict their access.
-* **Module 6 - Agent Safety**: Secure autonomous agents with kernel-level enforcement (via OpenShell) and privacy routing using NVIDIA's NemoClaw stack.
+* **Module 6 - Agent Safety**: Build an NVIDIA OpenShell sandbox around a deep agent, piece by piece, so the agent's limits are enforced from outside it.
 * **Module 7 - Agent Harnesses & Skills**: Separate the harness layer from the LLM, survey harness architectures from OpenClaw to pi to Claude Code, and supercharge any of them with portable, GPU-accelerated NVIDIA Verified Skills.
 
 At the end of this workshop, you will take home:
@@ -28,6 +28,8 @@ The entire workshop can take anywhere from 14 to 21 hours to complete, depending
 ## Check your setup
 
 Open **Workshop Utilities → Workshop Health** in the JupyterLab launcher to check your environment, keys, model endpoints, and local services. Use **Secrets Manager** in the same section to save or update keys.
+
+Module 6's hands-on lab, the **OpenShell Lab**, needs Linux 6.2 or newer and Docker Engine 28 or newer on the host; Workshop Health checks both. On an older host you can still work through every other module and read Module 6's concept pages. A kernel older than 6.2 needs a newer operating system or machine image (Ubuntu 24.04 ships Linux 6.8).
 
 To start a module over, close its notebooks and run `python code/workshop_support/reset.py <module number>` in a terminal. It copies your exercise files to `~/workshop-backups/`, restores them from git, and stops the module's servers. It shows what it will do and asks first.
 
@@ -98,24 +100,26 @@ Build autonomous agents that handle complex, multi-step tasks with planning and 
 
 ### Module 6: Agent Safety (2-2.5 hours)
 
-Secure autonomous agents with kernel-level enforcement, data routing, and continuous safety evaluation.
+Keep an autonomous agent within limits it cannot change, enforced from outside it with NVIDIA OpenShell.
 
-**What you'll build**: An OpenClaw personal assistant agent that executes inside and outside of an Openshell sandbox, complete with network and filesystem policies that demonstrate how the NVIDIA NemoClaw reference stack improves agent security.
+**What you'll build**: An OpenShell sandbox around a small deep agent (Nemotron, a weather tool, web search and its own files), in five pieces you write yourself in `room.py`: Sandbox, Model access, Tool rules, Keys stay outside, and You at the door. In the **OpenShell Lab** you first watch the agent's risky requests happen with nothing around it, then add each piece and test it in the chat.
 
 **Key concepts**:
-- How approval (Module 4), container controls (Module 5), and kernel restrictions work together
-- Setting up and running an OpenClaw autonomous agent
-- Kernel-level enforcement with OpenShell (Landlock LSM, seccomp BPF, OPA proxy)
-- Improved security for routing inference via a privacy router
-- Red-team testing with adversarial probes
-- Safety evaluation using LLM-as-judge (extending Module 3's evaluation framework)
-- The NemoClaw reference architecture (OpenClaw + OpenShell + Nemotron + Privacy Router)
+- Why an agent's limits belong outside the agent, and what the prompt, the harness and a sandbox can each stop
+- OpenShell's gateway, sandbox and supervisor, and the four questions they answer: where an agent can connect, which files it can touch, which kernel operations it can ask for, and how much authority it has
+- Policies: one narrow network rule per tool, everything else denied by default, and which rules are fixed at start and which reload while the agent runs
+- Keys the agent never holds: it sees a placeholder, and the real key is added on the way out
+- Answering the requests that wait at the door, as the operator outside the sandbox
+- What a sandbox cannot stop, and how to choose a control for each kind of failure
+- Where NVIDIA NemoClaw fits: a reference stack that packages OpenShell with an agent, policies and setup
+
+**You'll need**: an NVIDIA API key and a Tavily API key (both required), and a host that meets the lab's requirements in [Check your setup](#check-your-setup).
 
 ### Module 7: Agent Harnesses & Skills (2-3 hours)
 
 Understand the harness layer that turns a stateless LLM into a capable agent — and the open skills format that makes capability portable across every harness.
 
-**What you'll build**: A minimal pi-style harness from scratch (four tools, sub-1k-token prompt), a context-tax measurement suite with lazy skill loading, a portable skill that runs unchanged in your harness and OpenClaw, and a GPU-accelerated agent powered by the NVIDIA-verified cuDF skill.
+**What you'll build**: A minimal pi-style harness from scratch (four tools, sub-1k-token prompt), a context-tax measurement suite with lazy skill loading, a portable skill that runs unchanged in your harness and Hermes, and a GPU-accelerated agent powered by the NVIDIA-verified cuDF skill.
 
 **Key concepts**:
 - The harness vs. LLM separation, and the five things harnesses own (memory, self-evolution, skills, tool calling, token efficiency)
@@ -134,7 +138,7 @@ By the end of this workshop, you'll know how to:
 - **Use NVIDIA technology** including NIM, Nemotron models, and NeMo Retriever
 - **Customize agents** through synthetic data generation and reinforcement learning
 - **Build deep agents** with planning, delegation, and sandboxed execution
-- **Secure agents** with kernel-level enforcement, data classification, and red-team evaluation
+- **Secure agents** with an OpenShell sandbox: policies enforced outside the agent, keys it never holds, and requests you approve at the door
 - **Choose and extend agent harnesses** using the context-tax framework and portable, NVIDIA-verified skills
 - **Deploy and monitor** agents in production environments
 - **Continuously improve** agent performance through systematic evaluation
@@ -161,6 +165,6 @@ In **both**, you can also just describe what you need (e.g. "help me with Module
    This assistant credential is separate from your NVIDIA key. Then start the tutor — in **Claude Code** type `/workshop` to get oriented (or `/module-3`); in **Codex** type `$workshop` (or `$module-3`, or run `/skills` to pick from a menu). The skills load automatically because you're running inside the project. *(If a CLI isn't found — e.g. an older build — run `sudo npm install -g @anthropic-ai/claude-code` or `sudo npm install -g @openai/codex` once.)*
 2. **Against a local clone.** Prefer your own machine/editor? Install your assistant (`npm install -g @anthropic-ai/claude-code` **or** `npm install -g @openai/codex`), clone this repo, and run `claude` or `codex` from the repo root — the skills load automatically.
 
-> **What the tutor will and won't do:** it's *guide-only* by design — it won't run GPU training, drive the live agent/sandbox/red-team, or fill in exercise blanks for you. Genuine setup/environment problems (keys, Docker, a broken control plane, OOM) it *will* help you fix directly.
+> **What the tutor will and won't do:** it's *guide-only* by design — it won't run GPU training, drive the live agent or sandbox, or fill in exercise blanks for you. Genuine setup/environment problems (keys, Docker, a broken control plane, OOM) it *will* help you fix directly.
 >
 > *Persistence:* your assistant's settings and memory are kept when the workshop environment is rebuilt. Claude Code keeps credentials outside its volume, so you'll re-enter the Anthropic API key after a rebuild; Codex stores auth inside `~/.codex/`, so a single `codex login` persists across rebuilds.

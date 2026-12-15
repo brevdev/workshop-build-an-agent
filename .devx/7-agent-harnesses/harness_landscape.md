@@ -47,11 +47,11 @@ Click through the tabs — each profile covers the philosophy, what it optimizes
 
 ### OpenClaw <span class="dx-chip">OPEN SOURCE</span> · the OG
 
-> **Philosophy:** Open community, config-first, always-on. The original — and the harness you already know from Module 6.
+> **Philosophy:** Open community, config-first, always-on. The original open harness.
 
 Agents are configured with markdown (`SOUL.md`, `AGENTS.md`), run continuously on heartbeats, and self-evolve their own memory. Powers the NVIDIA NemoClaw reference stack <span class="dx-chip is-green">NemoClaw ✓</span>
 
-**Choose it when:** you want an always-on autonomous agent, a plugin ecosystem, and any model (it runs Nemotron via NVIDIA endpoints, as you configured in Module 6).
+**Choose it when:** you want an always-on autonomous agent, a plugin ecosystem, and any model (it runs Nemotron via NVIDIA endpoints, as your Module 6 agent did).
 
 **Watch for:** maximal context tax; safety is your job (that's what Module 6 was about).
 
@@ -149,7 +149,7 @@ Work through the three questions below. Your path ends at a recommendation.
 <summary><b>🔄 Always-on assistant (heartbeats, evolving memory)</b></summary>
 
 > ### 🦞 → **OpenClaw** &nbsp;<span class="dx-chip is-green">recommended</span>
-> The community standard for always-on agents — and you ran one inside a sandbox in Module 6. Prefer stronger defaults and a curated skill hub? Pick Hermes instead.
+> The community standard for always-on agents — and NVIDIA's NemoClaw stack runs it inside an OpenShell sandbox, the kind you built in Module 6. Prefer stronger defaults and a curated skill hub? Pick Hermes instead.
 
 </details>
 
@@ -219,7 +219,7 @@ Whichever harness you land on, the NVIDIA pieces come with you:
   <p class="dx-quiz-q">You are running a small local model where every token of context counts, and you are happy for capabilities to load only when a task needs them. Which harness on this page is built around that tradeoff?</p>
   <button class="dx-quiz-opt" data-fb="Claude Code is an integrated coding workflow with much more built in. The minimal pole of this page is a different harness.">Claude Code</button>
   <button class="dx-quiz-opt" data-right data-fb="Right. pi is the minimal pole: a system prompt under 1,000 tokens, four core tools, and lazy skills that cost one line of context until they are invoked.">pi</button>
-  <button class="dx-quiz-opt" data-fb="OpenClaw is the always-on agent from Module 6. This page lists maximal context tax as the thing to watch for with it.">OpenClaw</button>
+  <button class="dx-quiz-opt" data-fb="OpenClaw is built for always-on agents, and this page lists maximal context tax as the thing to watch for with it.">OpenClaw</button>
   <button class="dx-quiz-opt" data-fb="OpenCode leaves the context tax in your hands, and a fully loaded config approaches the maximal harnesses. It is not built around a minimal default.">OpenCode</button>
 </div>
 

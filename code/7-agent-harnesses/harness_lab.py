@@ -359,7 +359,7 @@ def self_evolve_skill(transcript: str, skills_dir: Path = SKILLS_DIR) -> Path:
     #   1. invoke_with_retry(model, SKILL_AUTHOR_PROMPT.format(transcript=...))
     #   2. strip any ``` fences from the response content
     #   3. parse_frontmatter() to VALIDATE before saving — a malformed skill
-    #      breaks the lazy loader on the next run (Module 6 lesson!)
+    #      breaks the lazy loader on the next run (check before it lands!)
     #   4. get skill_target(skills_dir, meta["name"]), save there, and return the path
     raise NotImplementedError("Complete Exercise 5")
 

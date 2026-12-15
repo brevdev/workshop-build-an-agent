@@ -400,5 +400,5 @@ Each tool has different strengths. As your evaluation needs grow, consider how t
 <div class="dx-bento dx-reveal">
   <div class="dx-cell is-wide"><h4>MODULE 04: CUSTOMIZATION</h4><span class="dx-chip is-green">NEXT UP</span> Tailor agents to your use case - custom tools, GRPO fine-tuning, and synthetic data generation for specialized behavior.</div>
   <div class="dx-cell"><h4>MODULE 05: DEEP AGENTS</h4>Agents that plan, delegate to sub-agents, and tackle long-horizon multi-step tasks.</div>
-  <div class="dx-cell"><h4>MODULE 06: AGENT SAFETY</h4>Run agents that touch real systems safely - sandboxing, guardrails, and operator controls.</div>
+  <div class="dx-cell"><h4>MODULE 06: AGENT SAFETY</h4>Keep an agent inside limits set from outside it - build an OpenShell sandbox around a deep agent, piece by piece.</div>
 </div>

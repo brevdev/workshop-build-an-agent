@@ -105,7 +105,7 @@ model:
   api_key: ${NVIDIA_API_KEY}
 ```
 
-> Prefer to reuse the sandboxed OpenClaw agent from Module 6? That works too — the point is *a* full harness, not a specific one.
+> Hermes is our pick, not a requirement: any full harness you can point at the same Nemotron endpoint works too — the point is *a* full harness, not a specific one.
 
 </details>
 
@@ -297,7 +297,7 @@ The finale, inspired by pi's self-extension: an agent that improves its own scaf
 
 1. Reviews its own transcript for reusable procedure — invoke the model with `SKILL_AUTHOR_PROMPT.format(transcript=...)`
 2. Strips any Markdown code fences from the response
-3. **Validates** the result with `parse_frontmatter()` *before* saving — a malformed skill breaks your lazy loader on the next run (the Module 6 lesson)
+3. **Validates** the result with `parse_frontmatter()` *before* saving — a malformed skill breaks your lazy loader on the next run (the habit from Module 6's door: check before anything goes through)
 4. Saves it to `skills_dir / <name> / "SKILL.md"` and returns the path — where your lazy loader picks it up on the very next run
 
 <details class="dx-peek is-solution">
@@ -316,7 +316,7 @@ print(f"🌱  Agent wrote itself a new skill: {target}")
 return target
 ````
 
-The `parse_frontmatter()` call is the line to internalize: validate *before* anything lands in the skills directory, not after the loader crashes on the next run — that's exactly the kind of self-evolution failure Module 6 warned about. (Production note: this is why NemoClaw treats the skills directory as a write-policied path.)
+The `parse_frontmatter()` call is the line to internalize: validate *before* anything lands in the skills directory, not after the loader crashes on the next run — the same habit as the door in Module 6, where nothing goes through until it has been checked. (Production note: the same risk is why a sandbox policy decides which folders an agent may write at all, as your Sandbox piece did in Module 6.)
 
 </details>
 

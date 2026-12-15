@@ -14,7 +14,7 @@ Every module so far handed you an agent. Seen through this module's lens, it als
   <div class="dx-cell"><h4>MODULE 3</h4><span class="dx-big">Evaluation</span>Judging what the loop produced</div>
   <div class="dx-cell"><h4>MODULE 4</h4><span class="dx-big">Custom CLI agent</span>Synthetic data + policy training</div>
   <div class="dx-cell"><h4>MODULE 5</h4><span class="dx-big">Deep agent</span>deepagents + Docker sandboxing</div>
-  <div class="dx-cell is-wide"><h4>MODULE 6</h4><span class="dx-big">Hardened OpenClaw</span>An always-on agent under kernel enforcement</div>
+  <div class="dx-cell is-wide"><h4>MODULE 6</h4><span class="dx-big">Sandboxed agent</span>deepagents inside an OpenShell sandbox you built</div>
 </div>
 
 This module names the pattern those six have in common — and takes it apart.
@@ -98,11 +98,11 @@ In an OpenClaw deployment, these choices appear in configuration and workspace f
 
 - `MEMORY.md`, `USER.md`, `state/` → **memory**
 - Permission to propose and save reusable procedures → **optional self-evolution**
-- The skills option in the setup wizard → **skills**
+- The skills option in its setup wizard → **skills**
 - The gateway brokering filesystem, shell, and network access → **tool calling**
 - Model context limits and history compaction → **context management**
 
-OpenClaw *is* a harness. So is deepagents. So is the bare ReAct loop from Module 1 — just a very small one.
+OpenClaw *is* a harness. So is deepagents, which ran your agents in Modules 5 and 6. So is the bare ReAct loop from Module 1 — just a very small one.
 
 <div class="dx-island dx-quiz">
   <p class="dx-island-title">CHECK YOUR UNDERSTANDING</p>

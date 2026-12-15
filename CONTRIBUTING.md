@@ -49,6 +49,8 @@ Save this file, you'll use it in the next step.
 
     The workshop needs one GPU with 80 GB of memory (A100 or H100 80GB) for Module 4's training. For Module 2's optional local NIM, prefer an R580 or newer driver (data-center GPUs with older drivers use CUDA forward compatibility) and at least 250 GB of disk: the default BF16 profile does not fit next to the workshop image on a 124 GB disk, where learners must use `nim_setup.py --profile nvfp4`.
 
+    Module 6's OpenShell Lab needs Linux 6.2 or newer and Docker Engine 28 or newer on the machine. The startup script upgrades an older Docker Engine from Docker's apt repository, but it can only warn about an older kernel: choose a machine image that ships Linux 6.2 or newer (Ubuntu 24.04 ships 6.8).
+
 1. Provide your new Workshop Launchable with a name.
 
 1. Click `Create Launchable` and you will be provided with a link to your Lauchable!

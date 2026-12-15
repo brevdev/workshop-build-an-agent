@@ -225,6 +225,6 @@ This is the same cycle production teams follow: build, extend, measure, improve.
 
 <div class="dx-bento dx-reveal">
   <div class="dx-cell is-wide"><h4>MODULE 05: DEEP AGENTS</h4><span class="dx-chip is-green">NEXT UP</span> Autonomous agents that plan, delegate to sub-agents, and tackle long-horizon multi-step tasks - plus sandboxing to contain them.</div>
-  <div class="dx-cell"><h4>MODULE 06: AGENT SAFETY</h4>Run agents that touch real systems safely - sandboxing, guardrails, and operator controls.</div>
+  <div class="dx-cell"><h4>MODULE 06: AGENT SAFETY</h4>Keep an agent inside limits set from outside it - build an OpenShell sandbox around a deep agent, piece by piece.</div>
   <div class="dx-cell"><h4>MODULE 07: AGENT HARNESSES</h4>Same model, different harness - how the scaffolding around an agent shapes what it can do.</div>
 </div>

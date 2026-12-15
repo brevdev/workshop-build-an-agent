@@ -215,8 +215,6 @@ code/4-agent-customization/outputs/
 code/4-agent-customization/unsloth_compiled_cache/
 # Projects the Module 4 agent creates in its working directory (e.g. `langgraph new`)
 code/4-agent-customization/bash_agent/*/
-# The policy file Module 6's exercises export and edit
-code/6-agent-safety/policies/lab-policy.yaml
 # Server logs from the release checks (tests/e2e)
 tests/e2e/.*.log
 tests/e2e/.stash/

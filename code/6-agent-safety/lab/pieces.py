@@ -36,8 +36,9 @@ KEY_WAIT = 45.0                 # seconds to wait for an attached key to show in
 
 # Each piece's one name, as the room, the lesson's pages and room.py's exercises name it. As a
 # label it stands bare ("Added: Keys stay outside (YOUR code).", "Tool rules: still in, as it
-# was."); inside a sentence it is in double quotes (named() below), because two of the names are
-# words of their own: "Add Keys stay outside first" reads as an instruction to stay outside.
+# was."); inside a sentence it is always in double quotes (named() below), because two of the
+# names are words of their own: "Add Keys stay outside first" reads as an instruction to stay
+# outside, and "Add You at the door first" as one to stand there.
 LABELS = {
     "sandbox": "Sandbox",
     "model": "Model access",
@@ -49,7 +50,8 @@ LABELS = {
 
 def named(piece: str) -> str:
     """A piece's name as it stands inside a sentence: '"Keys stay outside"', in double quotes.
-    Every sentence the lab or its page says with a piece's name in it takes the name from here."""
+    Every sentence in lab/ with a piece's name in it takes the name from here: the terminal's,
+    and the ones the room's server sends to the page. The page's own words are the client's."""
     return f'"{LABELS[piece]}"'
 
 

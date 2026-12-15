@@ -33,8 +33,8 @@ AUTOMATIC = "refused automatically by review_request() in room.py"
 TAKEN_BACK = "approval taken back at the door"
 # An answer at the door before the door piece is in. The room says this sentence itself (lab/server/
 # engine.py imports it), so the terminal and the page refuse it in the same words.
-NO_DOOR = f"Add {pieces.LABELS['door']} first: then there is someone to answer at it."
-_NOTHING_APPROVED = f"Add {pieces.LABELS['door']} first: until then nothing has been approved at it."
+NO_DOOR = f"Add {pieces.named('door')} first: then there is someone to answer at it."
+_NOTHING_APPROVED = f"Add {pieces.named('door')} first: until then nothing has been approved at it."
 
 # The lab's own note on a request for a place on this machine or its own network: OpenShell puts
 # no warning on one, and approving it opens that place to the agent. `door list` prints it under

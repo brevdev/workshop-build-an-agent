@@ -621,7 +621,7 @@ async def test_answers_at_the_door_need_the_door(page, lab):
     await built(page, "provider")
     for answer in (page.engine.approve("c1"), page.engine.reject("c1", "no"),
                    page.engine.revoke("example.com", 443)):
-        with pytest.raises(OutOfOrder, match="^Add You at the door first: then there is someone to answer at it.$"):
+        with pytest.raises(OutOfOrder, match='^Add "You at the door" first: then there is someone to answer at it.$'):
             await answer
 
 

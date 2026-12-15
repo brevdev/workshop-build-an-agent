@@ -1408,6 +1408,7 @@ describe('PiecesPanel', () => {
             onWide={onWide}
             onSend={() => Promise.resolve(true)}
             onStop={() => Promise.resolve(true)}
+            onNew={() => Promise.resolve(true)}
             onCard={() => {}}
           />
         );

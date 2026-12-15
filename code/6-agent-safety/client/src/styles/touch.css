@@ -87,6 +87,7 @@
   .piece-explainer-close,
   .approval-card-link,
   .live-chat-more,
+  .live-chat-new,
   .live-chat-risky-chip,
   .tool-chip-toggle,
   .chat-fold-toggle,
@@ -100,6 +101,7 @@
   .approval-card-link::after,
   .live-chat-more::after,
   .live-chat-expand::after,
+  .live-chat-new::after,
   .live-chat-risky-chip::after,
   .tool-chip-toggle::after,
   .chat-fold-toggle::after,
@@ -128,6 +130,12 @@
   /* Expand, 32 px as drawn, 6 px under the chat's top edge: up to that edge, and as far down. */
   .live-chat-expand::after {
     inset: -7px;
+  }
+
+  /* New conversation, 28 px as drawn: over the agent's line above it, which takes no press, and
+     into the log's top margin under it. */
+  .live-chat-new::after {
+    inset: -9px;
   }
 
   .live-chat-risky-chip::after,

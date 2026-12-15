@@ -176,6 +176,57 @@
   color: #8dc63f;
 }
 
+/* Where the agent is, with New conversation at the head's right, under Expand, its right edge
+   under Expand's: on one line where both fit, as "in the sandbox" does in the panel at its
+   narrowest, 300 px; New conversation on a line of its own, still at the right, where they do
+   not, as "no OpenShell yet" there. */
+.live-chat-where-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.live-chat-new {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  margin: 2px -4px 0 auto;
+  padding: 0 7px;
+  background: #1a1a1a;
+  border: 1px solid #333333;
+  border-radius: 8px;
+  color: #e6e6e6;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    color 0.2s,
+    opacity 0.2s;
+}
+
+.live-chat-new:hover:not([aria-disabled='true']) {
+  background: #242424;
+  border-color: #76b900;
+  color: #ffffff;
+}
+
+.live-chat-new[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.live-chat-new:focus-visible {
+  outline: 2px solid #76b900;
+  outline-offset: 2px;
+}
+
 /* The log: everything the chat shows, the latest at the bottom, under a soft edge at its top. It
    scrolls, in its place with no bar to show for it, and keeps to its bottom unless the reader
    took it away (useStickToBottom): the browser moves it for nothing that changes in it. It keeps
@@ -1334,6 +1385,7 @@
    or blinks. Everything is simply there. */
 .live-chat[data-calm] > *,
 .live-chat[data-calm] .live-chat-expand,
+.live-chat[data-calm] .live-chat-new,
 .live-chat[data-calm] .live-chat-chip,
 .live-chat[data-calm] .live-chat-more,
 .live-chat[data-calm] .live-chat-more-chevron,

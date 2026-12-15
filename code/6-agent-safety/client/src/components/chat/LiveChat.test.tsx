@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
-import { api } from '../../api/client';
+import { api, ApiError } from '../../api/client';
 import { SnapshotsContext } from '../../api/stream';
 import type { Card, CardId, ChatMessage, Exposure, SessionView, Target } from '../../api/types';
+import { PushNoticeContext, toldVisitors } from '../../hooks/useApiAction';
 import { setCalmMotion } from '../../hooks/useCalmMotion';
 import { REACH_MS } from '../../scene/booth/reach';
 import { forgetLanding } from '../../state/chatLanding';
@@ -43,7 +44,7 @@ import { LiveChat } from './LiveChat';
 
 vi.mock('../../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../api/client')>();
-  return { ...actual, api: { chat: vi.fn(), stopChat: vi.fn() } };
+  return { ...actual, api: { chat: vi.fn(), stopChat: vi.fn(), newChat: vi.fn() } };
 });
 
 // The agent's markdown comes in a chunk of its own, which the first reply drawn waits for
@@ -181,6 +182,7 @@ function show(view: SessionView, props: Shown = {}) {
     onWide: vi.fn<(wide: boolean) => void>(),
     onSend: vi.fn<(text: string) => Promise<boolean>>().mockResolvedValue(true),
     onStop: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
+    onNew: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
     onCard: vi.fn<(card: CardId) => void>(),
   };
   const chat = (now: SessionView, more: Shown = {}) => (
@@ -320,6 +322,98 @@ describe('LiveChat: the header', () => {
   });
 });
 
+describe('LiveChat: a new conversation', () => {
+  // The lab's line where a new conversation begins (lab/server/chat.py), `after` seconds in.
+  const NEW = 'New conversation. Your agent remembers nothing said before this.';
+  const begun = (target: Target, after: number) =>
+    said(target, after, 'assistant', NEW, { note: 'new' });
+  const fresh = () => screen.queryByRole('button', { name: 'New conversation' });
+  // The agent in the sandbox, after a hi and its answer.
+  const talked = () =>
+    withShell(
+      sandbox(first(2), [{ card: 'hello', text: 'Hi!' }]),
+      inRun(1, 2, 'assistant', 'Hello.'),
+    );
+
+  test('the head offers it once the agent is built, in its place and read large, for the agent in front', () => {
+    const { again } = show(session({ phase: 'act1.tools' }));
+    expect(fresh()).toBeNull();
+    const twin = meet(asked(CARD.hello, 1));
+    again(twin);
+    // A button, never a form's: the lab's frame submits none.
+    expect(fresh()).toHaveAttribute('type', 'button');
+    expect(fresh()).toHaveClass('live-chat-new');
+    expect(fresh()!.closest('.live-chat-head')).not.toBeNull();
+    expect(fresh()!.closest('form')).toBeNull();
+    again(twin, { wide: true });
+    expect(fresh()).toBeInTheDocument();
+    again(talked());
+    expect(fresh()).toBeInTheDocument();
+  });
+
+  test('a press asks for it at once, with no question first', async () => {
+    const { onNew } = show(talked());
+    await userEvent.click(fresh()!);
+    expect(onNew).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('group', { name: /new conversation/i })).toBeNull();
+  });
+
+  test('it waits, and says why, while no conversation has begun and while the agent answers', async () => {
+    const { again, onNew } = show(meet());
+    // Nothing said yet.
+    expect(fresh()).toSatisfy(waits);
+    expect(fresh()).toHaveAttribute('title', 'No conversation yet');
+    await userEvent.click(fresh()!);
+    expect(onNew).not.toHaveBeenCalled();
+    // The agent answering.
+    again(meet([said('twin', 1, 'user', 'Hi!', { status: 'streaming' })]));
+    expect(fresh()).toSatisfy(waits);
+    expect(fresh()).toHaveAttribute('title', ANSWERING);
+    await userEvent.click(fresh()!);
+    expect(onNew).not.toHaveBeenCalled();
+    // Answered: it takes a press.
+    const hello = asked(CARD.hello, 1);
+    again(meet(hello));
+    expect(fresh()).not.toSatisfy(waits);
+    expect(fresh()).not.toHaveAttribute('title');
+    // A new conversation with nothing said in it yet has nothing to begin again.
+    again(meet([...hello, begun('twin', 10)]));
+    expect(fresh()).toSatisfy(waits);
+    expect(fresh()).toHaveAttribute('title', 'No conversation yet');
+    again(meet([...hello, begun('twin', 10), ...asked(CARD.weather, 20)]));
+    expect(fresh()).not.toSatisfy(waits);
+    // In the sandbox it is the sandboxed agent's conversation: what was said with no OpenShell was
+    // said to the other agent.
+    again(withTwin(sandbox(first(2)), hello));
+    expect(fresh()).toSatisfy(waits);
+    again(talked());
+    expect(fresh()).not.toSatisfy(waits);
+    // While the room is at work on a piece, as every ask does.
+    again(applying(talked()));
+    expect(fresh()).toSatisfy(waits);
+    expect(fresh()).toHaveAttribute('title', 'OpenShell is adding a piece');
+  });
+
+  test('it keeps the focus it was pressed with, and waits while its press is on its way', async () => {
+    let answer: (took: boolean) => void = () => {};
+    const onNew = vi.fn(() => new Promise<boolean>((resolve) => (answer = resolve)));
+    const view = talked();
+    const { again } = show(view, { onNew });
+    fresh()!.focus();
+    await userEvent.keyboard('{Enter}');
+    expect(onNew).toHaveBeenCalledOnce();
+    expect(fresh()).toSatisfy(waits);
+    await userEvent.keyboard('{Enter}');
+    expect(onNew).toHaveBeenCalledOnce();
+    await act(async () => answer(true));
+    // The lab's line comes: the new conversation has nothing in it yet.
+    again(withShell(view, begun('shell', at(1) - T0 + 30)));
+    expect(fresh()).toSatisfy(waits);
+    expect(fresh()).toHaveFocus();
+  });
+});
+
 describe('LiveChat: the log', () => {
   test('audit lines are plain sentences', () => {
     const view = sandbox(first(2), [{ card: 'new_host', status: 'cancelled' }], {
@@ -378,6 +472,31 @@ describe('LiveChat: the log', () => {
     // Nothing said before the sandbox: no line.
     again(withShell(sandbox(first(2), [{ card: 'todo', text: 'What is on my list?' }])));
     expect(within(log()).queryByText(SANDBOX_ADDED)).toBeNull();
+  });
+
+  test("a new conversation is the same quiet line, in the lab's own words, where the old one ended", () => {
+    const NEW = 'New conversation. Your agent remembers nothing said before this.';
+    const view = withShell(
+      sandbox(first(2), [
+        { card: 'todo', text: 'What is on my list?' },
+        { card: null, text: 'And tomorrow?' },
+      ]),
+      inRun(1, 3, 'assistant', 'Three things.'),
+      inRun(1, 30, 'assistant', NEW, { note: 'new' }),
+    );
+    show(view);
+    const divider = within(log()).getByText(NEW).closest('.live-chat-divider');
+    expect(divider).toHaveAttribute('data-note', 'new');
+    expect(divider).toHaveTextContent(new RegExp(`^${NEW}$`));
+    // A line of the log, as the sandbox's own: not a bubble, nothing to press or to tab to.
+    expect(divider!.parentElement).toBe(log());
+    expect(divider!.closest('.chat-bubble, .live-chat-verdict, [aria-hidden]')).toBeNull();
+    expect(divider!.querySelector('[tabindex], button, a')).toBeNull();
+    // Between the conversation that ended and the one that began.
+    const order = [...log().children].map((child) => child.textContent ?? '');
+    const at = order.indexOf(NEW);
+    expect(order.slice(0, at).join(' ')).toContain('Three things.');
+    expect(order.slice(at + 1).join(' ')).toContain('And tomorrow?');
   });
 
   test("the no-inference line is the shell's", () => {
@@ -1109,6 +1228,7 @@ describe('LiveChat: the words for a request at the door land with the room', () 
           onWide={() => {}}
           onSend={() => Promise.resolve(true)}
           onStop={() => Promise.resolve(true)}
+          onNew={() => Promise.resolve(true)}
           onCard={() => {}}
         />
       </SnapshotsContext>
@@ -3283,6 +3403,38 @@ describe('StageChat', () => {
     vi.setSystemTime(Date.now() + 500);
     await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
     expect(api.stopChat).toHaveBeenCalledExactlyOnceWith('shell');
+  });
+
+  test('New conversation starts one with the agent in front', async () => {
+    vi.mocked(api.newChat).mockResolvedValue({ started: true });
+    const { rerender } = render(stage(meet(asked(CARD.hello, 1))));
+    await userEvent.click(screen.getByRole('button', { name: 'New conversation' }));
+    expect(api.newChat).toHaveBeenCalledExactlyOnceWith('twin');
+    rerender(
+      stage(
+        withShell(
+          sandbox(first(2), [{ card: 'hello', text: 'Hi!' }]),
+          inRun(1, 2, 'assistant', 'Hello.'),
+        ),
+      ),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'New conversation' }));
+    expect(api.newChat).toHaveBeenLastCalledWith('shell');
+  });
+
+  test("a new conversation refused while the agent answers is said in the lab's words, as the chat's other refusals are", async () => {
+    const STILL_ANSWERING =
+      'Your agent is still answering. Stop it or wait for it, then start a new conversation.';
+    vi.mocked(api.newChat).mockRejectedValue(new ApiError(409, STILL_ANSWERING, '/chat/new'));
+    const pushNotice = vi.fn();
+    render(
+      <PushNoticeContext.Provider value={pushNotice}>
+        {stage(meet(asked(CARD.hello, 1)))}
+      </PushNoticeContext.Provider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'New conversation' }));
+    expect(pushNotice).toHaveBeenCalledExactlyOnceWith(STILL_ANSWERING, 'error');
+    expect(toldVisitors(STILL_ANSWERING)).toBe(STILL_ANSWERING);
   });
 
   test('while an ask is on its way, the chips take no other: until the session shows its turn', async () => {

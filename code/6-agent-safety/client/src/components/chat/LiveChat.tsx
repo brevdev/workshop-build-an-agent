@@ -17,8 +17,16 @@ import { ChatEntries } from './ChatEntries';
 import { CHAT_CAP, CHAT_CAP_WIDE, chatEntries } from './chatEntries';
 import { ChatHeader } from './ChatHeader';
 import { ChatInput } from './ChatInput';
-import { isAdding, isBuilt, isSettling, takesTyping, whyNoAsk } from './chatState';
+import {
+  conversationBegun,
+  isAdding,
+  isBuilt,
+  isSettling,
+  takesTyping,
+  whyNoAsk,
+} from './chatState';
 import { ExpandIcon } from './icons';
+import { NewConversation } from './NewConversation';
 import { RiskyRow } from './RiskyRow';
 import { useLanded } from './useLanded';
 import { useShortStage } from './useShortStage';
@@ -39,6 +47,9 @@ export type LiveChatProps = {
   onSend: (text: string) => Promise<boolean>;
   // Stops the agent's run in flight, and answers whether the web app took the stop.
   onStop: () => Promise<boolean>;
+  // Begins a new conversation with the agent in front of the visitor, and answers whether the
+  // web app took it.
+  onNew: () => Promise<boolean>;
   // Plays a card, a chip's or a risky ask's, on the agent in front of the visitor.
   onCard: (card: CardId) => void;
 };
@@ -61,8 +72,13 @@ const ANSWERING = 'Your agent is answering';
 // rest: the words stay out while the panel moves, and come back in at its new size.
 const FADE_MS = 110;
 
+// What New conversation says while nothing has been said since the last new one, or at all.
+const NO_CONVERSATION = 'No conversation yet';
+
 // The stage's chat, one for the whole pass, in the look of the other branch's live page: its
-// head (ChatHeader), with the agent and where it is; the log (ChatEntries), with the messages,
+// head (ChatHeader), with the agent and where it is, and New conversation (NewConversation),
+// which waits as the asks do and while nothing has been said yet to begin again; the log
+// (ChatEntries), with the messages,
 // the audit camera's lines, the tool calls and the verdicts; the asks, four chips under "Try
 // asking" with every other ask behind "More asks" (AskChips), and the risky ones in a red row
 // of their own (RiskyRow); and the input
@@ -104,6 +120,7 @@ export function LiveChat({
   onWide,
   onSend,
   onStop,
+  onNew,
   onCard,
 }: LiveChatProps) {
   const titleId = useId();
@@ -126,11 +143,17 @@ export function LiveChat({
   const busy = useBusy(view.transcripts[target] ?? []);
   const built = isBuilt(view);
   const adding = isAdding(view);
+  // Expand and New conversation, from the moment there is an agent to the take-home, whose
+  // screen comes in over the stage.
+  const controls = built && view.phase !== 'act3.export';
   // No ask goes to the agent while it answers the last one, nor while the words of a request on
   // its way to the door are held.
   const waits = locked || busy || shown !== view;
   const why = waits ? (whyNoAsk(view) ?? ANSWERING) : null;
   const typing = !waits && takesTyping(view);
+  // A new conversation waits as an ask does, and while there is nothing to begin again.
+  const begun = conversationBegun(view.transcripts[target] ?? []);
+  const fresh = why ?? (begun ? null : NO_CONVERSATION);
   // The agent with no shell takes the chips alone while the presenter has typing locked.
   const chipsOnly = built && target === 'twin' && !takesTyping(view);
   const placeholder = isSettling(view) ? ONE_MOMENT : chipsOnly ? TYPING_LATER : ASK;
@@ -208,7 +231,7 @@ export function LiveChat({
       data-moving={moving || undefined}
       data-calm={calm || undefined}
     >
-      {built && view.phase !== 'act3.export' && (
+      {controls && (
         <button
           type="button"
           className="live-chat-expand"
@@ -222,7 +245,13 @@ export function LiveChat({
           <span>{large ? 'Close' : 'Expand'}</span>
         </button>
       )}
-      <ChatHeader view={view} config={config} target={target} titleId={titleId} />
+      <ChatHeader
+        view={view}
+        config={config}
+        target={target}
+        titleId={titleId}
+        action={controls ? <NewConversation waits={fresh} onNew={onNew} /> : null}
+      />
       <ChatEntries
         entries={entries}
         view={shown}

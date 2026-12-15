@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ConfigResponse, SessionView, Target } from '../../api/types';
 import { seatedModels } from '../../content/models';
 import { isBuilt, isMovingIn } from './chatState';
@@ -9,6 +10,9 @@ type ChatHeaderProps = {
   target: Target;
   // The id the chat's title carries, by which the panel and its log are named.
   titleId: string;
+  // What stands at the head's right on the line of where the agent is: New conversation, once
+  // there is an agent. Null for nothing.
+  action?: ReactNode;
 };
 
 // Where the agent is, under its line.
@@ -45,9 +49,10 @@ function placeOf(view: SessionView): string {
 
 // The head of the chat, as the other branch's live page draws it: the panel's title in small
 // capitals; the agent's line, a lamp that lights once the agent is built, then "Deep Agents" and
-// its models, or that it is not built yet, or starting; and under it where the agent is. The
-// line's title holds the whole of it, should the panel cut it short.
-export function ChatHeader({ view, config, target, titleId }: ChatHeaderProps) {
+// its models, or that it is not built yet, or starting; and under it where the agent is, with
+// the head's `action` at the right of that line, under Expand. The agent's line's title holds the
+// whole of it, should the panel cut it short.
+export function ChatHeader({ view, config, target, titleId, action = null }: ChatHeaderProps) {
   const built = isBuilt(view);
   const models = modelsOf(view, config, target);
   const place = built ? placeOf(view) : null;
@@ -71,9 +76,12 @@ export function ChatHeader({ view, config, target, titleId }: ChatHeaderProps) {
         )}
       </p>
       {place !== null && (
-        <p className="live-chat-where" data-in={place === IN_THE_SANDBOX || undefined}>
-          {place}
-        </p>
+        <div className="live-chat-where-row">
+          <p className="live-chat-where" data-in={place === IN_THE_SANDBOX || undefined}>
+            {place}
+          </p>
+          {action}
+        </div>
       )}
     </div>
   );

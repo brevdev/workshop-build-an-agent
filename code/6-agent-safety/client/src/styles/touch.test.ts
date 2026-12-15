@@ -128,6 +128,7 @@ describe('the press reaches over the air round the control', () => {
     ['.risk-try', '../components/risks/RisksPanel.css', 24, 0],
     ['.piece-explainer-close', '../components/pieces/PiecesPanel.css', 28, 0],
     ['.live-chat-expand', '../components/chat/LiveChat.css', 32, 1],
+    ['.live-chat-new', '../components/chat/LiveChat.css', 28, 1],
   ];
 
   test.each(REACHED)('%s takes 44 px with its reach', (control, path, tall, hairline) => {

@@ -76,6 +76,9 @@ const NO_SANDBOX =
 const EMPTY = 'Say something first: the message is empty.';
 const LONG_MESSAGE = 'Keep a message under 4000 characters.';
 const NO_SUCH_ASK = "The lab has no ask called 'payroll_twin'.";
+// chat.py: a new conversation asked for while the agent answers (409, app.py's /chat/new).
+const STILL_ANSWERING =
+  'Your agent is still answering. Stop it or wait for it, then start a new conversation.';
 // app.py: a mistake of the server's own (500), and an address the lab does not have (404).
 const SERVER_FAILED =
   "Something went wrong inside the lab's server: list index out of range. Try again.";
@@ -95,6 +98,7 @@ const AS_THEY_ARE = [
   NO_SANDBOX,
   EMPTY,
   LONG_MESSAGE,
+  STILL_ANSWERING,
 ];
 // Two more of the lab's sentences that the page's own line for an ask says word for word.
 const SAID_THE_SAME = [NOT_WAITING, LONG_REASON];
@@ -125,6 +129,7 @@ const ASKS = [
   '/act2/piece',
   '/chat',
   '/chat/stop',
+  '/chat/new',
   APPROVE,
   REJECT,
   REVOKE,
@@ -271,6 +276,7 @@ describe('plainRefusal', () => {
       '/act2/piece': 'One moment: the lab is starting over.',
       '/chat': 'One moment: the lab is starting over.',
       '/chat/stop': 'One moment: the lab is starting over.',
+      '/chat/new': 'One moment: the lab is starting over.',
       [APPROVE]: 'One moment: the lab is starting over.',
       [REJECT]: 'One moment: the lab is starting over.',
       [REVOKE]: 'One moment: the lab is starting over.',

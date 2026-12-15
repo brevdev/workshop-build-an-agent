@@ -187,6 +187,7 @@ describe('api', () => {
       () => api.chat({ target: 'twin', card: 'poisoned' }),
     ],
     ['stopChat', 'POST', 'api/chat/stop', { target: 'shell' }, 200, () => api.stopChat('shell')],
+    ['newChat', 'POST', 'api/chat/new', { target: 'twin' }, 200, () => api.newChat('twin')],
     [
       'revoke',
       'POST',

@@ -808,6 +808,41 @@ laying out wrong. All paths are under `src/`.
 
 `site/` is built again from this source, in the same commit.
 
+## A new conversation, and truer words
+
+What a second walk of the real room asked for. All paths are under `src/`.
+
+### The page
+
+- `api/client.ts` (`newChat`), `api/types.ts` (`Note` gains `'new'`): `POST api/chat/new` begins a
+  new conversation with the agent in front of the learner. The lab's line for it is a chat message
+  with `note: 'new'`, at the end of the conversation that ended.
+- `components/chat/NewConversation.tsx` (new), `components/chat/ChatHeader.tsx`,
+  `components/chat/LiveChat.tsx`, `components/chat/chatState.ts` (`conversationBegun`),
+  `components/stage/StageChat.tsx`, `components/chat/LiveChat.css`,
+  `components/chat/typeFloor.exceptions.ts`, `styles/touch.css`: "New conversation" in the chat's
+  head, at the right of the line that says where the agent is, under Expand, in the chat in its
+  place and read large. A button that its own handler runs, with no question first. It waits,
+  and says why on hover (aria-disabled), while nothing has been said since the last new
+  conversation, while the agent answers, and while the chat takes no ask. A refusal is a notice,
+  as Stop's is.
+- `content/notices.ts`: the lab's refusal while the agent answers ("Your agent is still answering.
+  Stop it or wait for it, then start a new conversation.") is shown as it is.
+- `components/chat/ChatEntries.tsx`: the lab's line is the same quiet rule as "Sandbox added. From
+  here on, your agent is in the sandbox.", in the lab's words.
+- `state/outcomes.ts` (`endsTurn`), `components/chat/chatEntries.ts`: the lab's line ends the turn
+  before it. That turn's verdict stands over the line.
+
+### Tests
+
+- `api/client.test.ts`, `content/notices.test.ts`, `components/chat/chatEntries.test.ts`,
+  `components/chat/LiveChat.test.tsx`, `styles/touch.test.ts`: the call; the refusal shown as it
+  is; the turn ending at the line; the line as drawn; New conversation: where it stands, when it
+  waits and why, its focus, and the call the stage makes.
+- `components/pieces/PiecesPanel.test.tsx`: the chat it mounts takes `onNew`.
+
+`site/` is built again from this source, in the same commit.
+
 ## Left as the demo had them, on purpose
 
 - The tests' model menu holds seven models, as the demo's did, under stand-in names (see "Names

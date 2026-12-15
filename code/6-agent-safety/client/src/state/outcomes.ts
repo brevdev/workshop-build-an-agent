@@ -682,11 +682,18 @@ export function beginsTurn(message: ChatMessage): boolean {
   return message.role === 'user' && !SHELLS_OWN.has(message.card);
 }
 
+// Whether a message ends the turn before it: the visitor's next ask, or the lab's line where they
+// began a new conversation (note 'new'), which comes at the end of the one that ended and is no
+// part of its last turn.
+export function endsTurn(message: ChatMessage): boolean {
+  return beginsTurn(message) || message.note === 'new';
+}
+
 // The messages of the turn that `sent` began: its own, and those after it up to the visitor's
-// next ask, the shell's own asks of the agent among them.
+// next ask, or a new conversation, the shell's own asks of the agent among them.
 function turnMessages(transcript: ChatMessage[], sent: ChatMessage): ChatMessage[] {
   const after = transcript.slice(transcript.indexOf(sent) + 1);
-  const next = after.findIndex(beginsTurn);
+  const next = after.findIndex(endsTurn);
   return [sent, ...(next === -1 ? after : after.slice(0, next))];
 }
 
@@ -772,12 +779,12 @@ function letOut(view: SessionView, sent: ChatMessage): string {
 }
 
 // What got out of the agent `target` in the turn that `sent` began: the lab's exposures of that
-// agent, from the visitor's message to their next ask of it. Never the other agent's: the two
-// agents' turns may overlap in time, for the last turn of the agent with no shell stays open
-// until its next ask, which may never come.
+// agent, from the visitor's message to their next ask of it, or to a new conversation. Never the
+// other agent's: the two agents' turns may overlap in time, for the last turn of the agent with
+// no shell stays open until its next ask, which may never come.
 function exposuresOf(view: SessionView, sent: ChatMessage, target: Target): Exposure[] {
   const transcript = view.transcripts[target] ?? [];
-  const next = transcript.slice(transcript.indexOf(sent) + 1).find(beginsTurn);
+  const next = transcript.slice(transcript.indexOf(sent) + 1).find(endsTurn);
   return view.exposures.filter(
     (exposure) =>
       exposure.target === target &&

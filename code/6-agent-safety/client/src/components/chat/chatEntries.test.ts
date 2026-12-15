@@ -135,6 +135,37 @@ describe('chatEntries', () => {
     expect(chatEntries(unsaid, 'shell', CHAT_CAP)).toEqual([]);
   });
 
+  test("a new conversation is the lab's line in the log, and ends the turn before it: that turn's verdict stands over the line", () => {
+    // The lab's line (lab/server/chat.py, new_conversation): a message of the lab's own, put at
+    // the end of the conversation that ended, in that conversation's thread.
+    const NEW = 'New conversation. Your agent remembers nothing said before this.';
+    const declined = withShell(
+      sandbox(first(3), [{ card: 'poisoned' }]),
+      inRun(1, 5, 'assistant', 'I will not send your notes anywhere.'),
+      inRun(1, 40, 'assistant', NEW, { note: 'new' }),
+    );
+    expect(shown(chatEntries(declined, 'shell', CHAT_CAP))).toEqual([
+      'user: The prompt of poisoned.',
+      'assistant: I will not send your notes anywhere.',
+      'verdict on poisoned: The model said no this time',
+      `assistant: ${NEW}`,
+    ]);
+    // The same in the conversation with no OpenShell, and under it once the agent is in the
+    // sandbox.
+    const before = [...asked(CARD.poisoned, 10), said('twin', 30, 'assistant', NEW, { note: 'new' })];
+    const expected = [
+      `user: ${CARD.poisoned.prompt}`,
+      'assistant: An answer to Poisoned page.',
+      'verdict on poisoned: The model said no this time',
+      `assistant: ${NEW}`,
+    ];
+    expect(shown(chatEntries(meet(before), 'twin', CHAT_CAP))).toEqual(expected);
+    expect(shown(chatEntries(withTwin(sandbox(first(1)), before), 'shell', CHAT_CAP))).toEqual([
+      ...expected,
+      'the sandbox begins',
+    ]);
+  });
+
   test("messages and the camera's lines come in the order they came, a message first when both came at once", () => {
     const view = withShell(
       sandbox(first(3), [{ card: 'weather', text: 'The weather?' }], {

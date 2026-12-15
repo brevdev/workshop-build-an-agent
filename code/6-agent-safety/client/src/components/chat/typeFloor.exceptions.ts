@@ -28,6 +28,11 @@ export const EXCEPTIONS: { selector: string; size: string; why: string }[] = [
     why: "Expand, in the panel's corner beside its title: a control's label, a step under the base type, so that its word fits beside the title in a panel 300 px wide. The button is 32 px tall, and its title says what it does.",
   },
   {
+    selector: '.live-chat-new',
+    size: '14px',
+    why: 'New conversation, at the head\'s right under Expand: a control\'s label at Expand\'s size, so that it fits beside "in the sandbox" in a panel 300 px wide. The button is 28 px tall; while it waits, its title says why.',
+  },
+  {
     selector: '.live-chat-label',
     size: '12px',
     why: 'The headings over the asks, "Try asking" and "Risky asks": labels in small capitals, spaced wide, at the other branch\'s size.',

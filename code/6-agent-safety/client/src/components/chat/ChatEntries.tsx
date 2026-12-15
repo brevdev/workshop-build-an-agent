@@ -103,7 +103,8 @@ function emptyWords(view: SessionView): ReactNode {
 // stage the first test's verdict is, and its head says who stopped the agent. A message is main's own
 // (ChatMessageView), in the look of the other branch's; between them stand the audit camera's
 // lines, the tool calls as quiet lines, after a risky ask's run the verdict on it, and where the
-// sandbox begins a quiet rule that says so. Two
+// sandbox begins a quiet rule that says so; where the learner began a new conversation, the lab's
+// line for it is the same rule. Two
 // messages are lines of their own, not the agent's words. The line that says the door denied the
 // agent its model for want of the inference policy is the shell doing its job, and is said as
 // its verdicts are, under "Blocked by OpenShell": it ends the first test every visitor runs, and
@@ -218,6 +219,14 @@ export function ChatEntries({
           );
         }
         const { message } = entry;
+        // Where the learner began a new conversation: the same quiet rule, in the lab's words.
+        if (message.note === 'new') {
+          return (
+            <p key={message.id} className="live-chat-divider" data-note="new">
+              <span>{message.text}</span>
+            </p>
+          );
+        }
         if (message.note === 'piece') {
           const refused = { head: BLOCKED, text: message.text, tone: 'red' as const };
           return <VerdictLine key={message.id} verdict={refused} />;

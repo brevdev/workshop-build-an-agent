@@ -177,6 +177,8 @@ const AS_THEY_ARE: RegExp[] = [
   /^There is no sandbox yet\. Add "?Sandbox"? first: then the agent inside it takes messages\.$/,
   /^Say something first: the message is empty\.$/,
   /^Keep a message under \d+ characters\.$/,
+  // chat.py, a new conversation asked for while the agent answers (app.py's /chat/new).
+  /^Your agent is still answering\. Stop it or wait for it, then start a new conversation\.$/,
 ];
 
 // A piece's name as the lab's sentences say it, in double quotes or not ('The "Tool rules"

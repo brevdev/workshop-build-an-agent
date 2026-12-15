@@ -177,8 +177,10 @@ export type Decision = {
 // it, if one did; 'piece' for the line that says, in the piece flow, that the door denied the run's
 // call to its model because the inference policy is not in yet, in place of the error the agent's
 // client would give after its retries; 'error' for the lab's line that says why a turn failed,
-// after any words the agent had written (lab/server/chat.py, _end).
-export type Note = 'guard' | 'door' | 'stop' | 'point' | 'filtered' | 'piece' | 'error';
+// after any words the agent had written (lab/server/chat.py, _end); 'new' for the lab's line where
+// the learner began a new conversation, at the end of the one that ended, in its thread
+// (lab/server/chat.py, new_conversation): it is never sent to the agent.
+export type Note = 'guard' | 'door' | 'stop' | 'point' | 'filtered' | 'piece' | 'error' | 'new';
 
 // One message of a transcript as it is so far: a reply streams in as the same message, by id.
 export type ChatMessage = {

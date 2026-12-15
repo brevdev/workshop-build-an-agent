@@ -145,6 +145,8 @@ type PhaseReply = { phase: Phase };
 type SentReply = { message_id: string; thread_id: string };
 // What a stop answers with: whether a run was in flight, which it stopped.
 type StopReply = { stopped: boolean };
+// What a new conversation answers with: whether one had begun, which ended (lab/server/app.py).
+type NewChatReply = { started: boolean };
 // What a recovery answers with: each of its steps, as its name, its verdict, and what it did or why
 // it failed (shellblocks/kiosk/recover.py).
 type RecoveryReport = { steps: [string, 'done' | 'skipped' | 'failed', string][] };
@@ -179,6 +181,10 @@ export const api = {
   chat: (body: { target: Target; text?: string; card?: string }) =>
     call<SentReply>('POST', '/chat', body),
   stopChat: (target: Target) => call<StopReply>('POST', '/chat/stop', { target }),
+  // Begin a new conversation with the agent: it forgets what was said, and the lab puts its line
+  // into that agent's chat (Note 'new'), which the stream brings. `started` is false when nothing
+  // had been said to it yet, and nothing changed. Refused (409) while the agent answers.
+  newChat: (target: Target) => call<NewChatReply>('POST', '/chat/new', { target }),
   approve: (chunkId: string) => call<Decision>('POST', rule(chunkId, 'approve')),
   reject: (chunkId: string, reason: string) =>
     call<Decision>('POST', rule(chunkId, 'reject'), { reason }),

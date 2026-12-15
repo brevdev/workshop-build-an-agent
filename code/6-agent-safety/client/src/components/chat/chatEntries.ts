@@ -4,7 +4,7 @@
 // in the sandbox, as on the other branch's live page (its lvChatEntries).
 import type { CardId, ChatMessage, FeedItem, Kind, SessionView, Target } from '../../api/types';
 import { plainly } from '../../content/feedWords';
-import { beginsTurn, type Verdict, verdictFor } from '../../state/outcomes';
+import { beginsTurn, endsTurn, type Verdict, verdictFor } from '../../state/outcomes';
 import { chatMemory } from './chatMemory';
 
 export type ChatEntry =
@@ -132,10 +132,11 @@ function verdictsAfter(view: SessionView, target: Target): Map<string, ChatEntry
 }
 
 // The turn that a visitor's message began in a transcript: that message, and what came after it
-// up to their next ask, the shell's own asks of the agent among it.
+// up to their next ask, or to the lab's line for a new conversation, the shell's own asks of the
+// agent among it. That line is the new conversation's, and the turn's verdict stands over it.
 function turnOf(transcript: ChatMessage[], sent: ChatMessage): ChatMessage[] {
   const from = transcript.indexOf(sent);
-  const next = transcript.findIndex((message, i) => i > from && beginsTurn(message));
+  const next = transcript.findIndex((message, i) => i > from && endsTurn(message));
   return transcript.slice(from, next === -1 ? undefined : next);
 }
 

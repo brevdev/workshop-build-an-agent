@@ -22,7 +22,8 @@ export type StageChatProps = {
 // wide (StageLayout.css, .stage-chat); what is drawn here fills that panel's column (LiveChat).
 //
 // It sends the visitor's asks to the web app: a chip's card, or typed words, to the agent in
-// front of them, and the stop of its run. No ask goes while the session takes none (before the
+// front of them, the stop of its run, and a new conversation with it, whose refusal is a notice
+// as the stop's is. No ask goes while the session takes none (before the
 // agent is built, the chat says "Build your agent first."), nor while one is on its way, sent
 // from here or from the left panel's Test it or Try it, nor while the words of a request on its
 // way to the door are held: the stage sends one ask at a time, and the asks wait with the words
@@ -31,6 +32,7 @@ export function StageChat({ view, config, wide, onWide }: StageChatProps): React
   const target: Target = stageStep(view) === 'pieces' ? 'shell' : 'twin';
   const ask = useAsk(view, target);
   const stop = useApiAction();
+  const fresh = useApiAction();
   return (
     <LiveChat
       view={view}
@@ -41,6 +43,7 @@ export function StageChat({ view, config, wide, onWide }: StageChatProps): React
       onWide={onWide}
       onSend={(text) => ask.send({ text })}
       onStop={() => stop.run(() => api.stopChat(target))}
+      onNew={() => fresh.run(() => api.newChat(target))}
       onCard={(card) => void ask.send({ card })}
     />
   );

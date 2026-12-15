@@ -2,7 +2,7 @@
 // with, whether the room is at work on the sandbox or on a piece, and whether an ask can go to the
 // agent now, as a chip's or as typed words. The rules are the other branch's live page's (its
 // lvBuilt, st.adding, lvChatOpen and lvTyping).
-import type { Phase, SessionView } from '../../api/types';
+import type { ChatMessage, Phase, SessionView } from '../../api/types';
 
 // The phases before there is an agent: the builder, and the agent starting.
 const NOT_BUILT: ReadonlySet<Phase> = new Set(['idle', 'reset', 'act1.tools', 'act1.building']);
@@ -53,6 +53,18 @@ export function whyNoAsk(view: SessionView): string | null {
   // The sandbox was asked for and is not being made: the pieces panel offers to add it.
   if (view.phase === 'act2.build') return 'Add Sandbox first';
   return 'The chat takes no ask right now';
+}
+
+// Whether a conversation with an agent has begun, by its transcript: something was said to it
+// since the lab's line for the last new conversation (note 'new'), or at all when there is none.
+// Until then a new conversation has nothing to begin again: the lab would change nothing.
+export function conversationBegun(messages: ChatMessage[]): boolean {
+  let begun = false;
+  for (const message of messages) {
+    if (message.note === 'new') begun = false;
+    else if (message.role === 'user') begun = true;
+  }
+  return begun;
 }
 
 // Whether the agent in front of the visitor takes typed words: in the sandbox always, and with

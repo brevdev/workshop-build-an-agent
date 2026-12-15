@@ -26,10 +26,10 @@ function latestPlay(view: SessionView): { sent: ChatMessage; card: Card } | null
 // It is said of a turn this page saw under way, and once: a verdict that is already there when
 // the page comes up, as after a reload, is the chat's to show and no news for the hint. The turn
 // is over when the view gives its play a verdict, which it does not while the play's run is in
-// flight, nor for one that was stopped or that waits at the door. What is said is the verdict as
-// it was at that moment, the same one for as long as it is up, so that the hint's words do not
-// change under whoever hears them read. The next risky ask's verdict takes its place, for a
-// moment of its own.
+// flight, nor for one that was stopped before anything got out or that waits at the door. What
+// is said is the verdict as it was at that moment, the same one for as long as it is up, so that
+// the hint's words do not change under whoever hears them read. The next risky ask's verdict
+// takes its place, for a moment of its own.
 //
 // A verdict is of the step it was said at, and goes with it, however much of its moment is
 // left: what nothing stopped with no shell is not said again of the agent once it is in its

@@ -206,13 +206,14 @@ describe('roleOf', () => {
     expect(roleOf(menu('super_vl'), efficient)).toBe('capable');
   });
 
-  test("an agent's only model keeps the role the menu gives it, whichever seat it sits in", () => {
-    // One pick takes the efficient seat: a capable model alone is not said to be efficient.
-    expect(roleOf(menu('claude_opus'), seats('claude_opus', null))).toBe('capable');
-    expect(roleOf(menu('lightning'), seats('lightning', null))).toBe('efficient');
-    expect(roleOf(menu('super_vl'), seats('super_vl', null))).toBe('efficient');
-    // As a web app from before would seat a capable model alone.
-    expect(roleOf(menu('gpt'), seats(null, 'gpt'))).toBe('capable');
+  test("an agent's only model has no role, whichever seat it sits in", () => {
+    // Nothing chooses between models when there is one: the lab's agent has one model, and a
+    // reply in the sandbox is signed with its name alone, not "Nemotron · efficient".
+    expect(roleOf(menu('claude_opus'), seats('claude_opus', null))).toBeNull();
+    expect(roleOf(menu('lightning'), seats('lightning', null))).toBeNull();
+    expect(roleOf(menu('super_vl'), seats('super_vl', null))).toBeNull();
+    // In the other seat, it is still alone.
+    expect(roleOf(menu('gpt'), seats(null, 'gpt'))).toBeNull();
   });
 
   test('a model that is not in the agent has none', () => {

@@ -372,6 +372,12 @@
   overflow-wrap: anywhere;
 }
 
+/* It scrolls, so the keyboard reaches it too (tabIndex), and shows where it is. */
+.pieces-error:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
 /* Whose code built a piece that is in, under its name: the learner's own, in green; the
    reference's, quiet. */
 .piece-row-sub[data-whose='yours'] {

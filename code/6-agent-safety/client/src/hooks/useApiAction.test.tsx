@@ -98,21 +98,23 @@ describe('useApiAction', () => {
     expect(pushNotice).toHaveBeenCalledExactlyOnceWith('Not in this phase', 'error');
   });
 
-  test("a refusal is pushed in the web app's own words, with what a visitor is told in their place", async () => {
+  test("a refusal is pushed in the lab's own words, with what the learner is told in their place", async () => {
     const pushNotice = vi.fn();
     const { result } = renderHook(() => useApiAction(), { wrapper: withNotices(pushNotice) });
-    const decided = 'The draft rule 097cc892-1332-4c1e-9d3a-51f0c2a7be10 is already decided';
+    // An answer at the door that OpenShell did not take (lab/server/engine.py, DoorFailed).
+    const failed = 'The answer at the door failed: Error: chunk not found';
     const asked = '/rules/097cc892-1332-4c1e-9d3a-51f0c2a7be10/approve';
-    expect(toldVisitors(decided)).toBeUndefined();
+    expect(toldVisitors(failed)).toBeUndefined();
     await act(async () => {
-      await result.current.run(() => Promise.reject(new ApiError(409, decided, asked)));
+      await result.current.run(() => Promise.reject(new ApiError(502, failed, asked)));
     });
-    // The notice is the web app's sentence, which technical mode shows as it is.
-    expect(pushNotice).toHaveBeenCalledExactlyOnceWith(decided, 'error');
+    // The notice is the lab's sentence, which technical mode shows as it is.
+    expect(pushNotice).toHaveBeenCalledExactlyOnceWith(failed, 'error');
     // What stands for it everywhere else: by its kind, and by what was asked.
-    expect(toldVisitors(decided)).toBe('That request was already decided.');
+    expect(toldVisitors(failed)).toBe('Your decision did not go through this time. Try again.');
     // By its kind alone, when the page cannot say what was asked.
-    const past = 'This needs the phase idle, and the session is in act1.tools';
+    const past =
+      'Adding a piece goes on in act2.build or act2.run, and the session is in act3.export.';
     await act(async () => {
       await result.current.run(() => Promise.reject(new ApiError(409, past)));
     });
@@ -127,8 +129,9 @@ describe('useApiAction', () => {
 
   test('two asks refused with one sentence each keep their own line, and a notice on show keeps the words it came with', async () => {
     // The stream shows a repeated error once: the notice on show is the first refusal's, and
-    // what is refused in the same words after it must not change what it says.
-    const resetting = 'The kiosk is resetting; try again in a moment';
+    // what is refused in the same words after it must not change what it says. The lab refuses
+    // every change in these words while the room is being emptied (engine.py, Busy).
+    const resetting = 'The room is being emptied: wait for it to finish.';
     const clock = vi.spyOn(Date, 'now');
     const { result } = renderHook(() => useApiAction(), { wrapper: withNotices(vi.fn()) });
     const refusedAt = async (at: number, asked: string) => {
@@ -137,28 +140,28 @@ describe('useApiAction', () => {
         await result.current.run(() => Promise.reject(new ApiError(409, resetting, asked)));
       });
     };
-    // The start, sent with a visitor's first pick while the last reset ends; its notice came then.
-    await refusedAt(1793311800_000, '/start');
+    // A piece, added in another tab as the room is emptied; its notice came then.
+    await refusedAt(1793311800_000, '/act2/piece');
     const came = 1793311800_000 / 1000;
-    expect(toldVisitors(resetting, came)).toBe('One moment: the lab is getting ready.');
-    // The reset, pressed two seconds later and refused in the same words.
+    expect(toldVisitors(resetting, came)).toBe('One moment: the lab is starting over.');
+    // Start over, pressed two seconds later and refused in the same words.
     await refusedAt(1793311802_000, '/reset');
-    expect(toldVisitors(resetting, came)).toBe('One moment: the lab is getting ready.');
+    expect(toldVisitors(resetting, came)).toBe('One moment: the lab is starting over.');
     // Its own notice, had the first been dismissed by then, says its own line.
     expect(toldVisitors(resetting, 1793311802_000 / 1000)).toBe(
       'One moment: the lab is already starting over.',
     );
-    // The start again, later: the same ask and the same sentence, noted at its own moment.
-    await refusedAt(1793311809_000, '/start');
+    // The piece again, later: the same ask and the same sentence, noted at its own moment.
+    await refusedAt(1793311809_000, '/act2/piece');
     expect(toldVisitors(resetting, 1793311809_000 / 1000)).toBe(
-      'One moment: the lab is getting ready.',
+      'One moment: the lab is starting over.',
     );
     expect(toldVisitors(resetting, 1793311802_500 / 1000)).toBe(
       'One moment: the lab is already starting over.',
     );
     // Two in one moment: the first is the one whose push made the notice.
     await refusedAt(1793311820_000, '/reset');
-    await refusedAt(1793311820_000, '/start');
+    await refusedAt(1793311820_000, '/act2/piece');
     expect(toldVisitors(resetting, 1793311820_000 / 1000)).toBe(
       'One moment: the lab is already starting over.',
     );
@@ -175,19 +178,23 @@ describe('useApiAction', () => {
       void result.current.run(() => new Promise((_, reject) => (refuse = reject)));
     });
     session = 'the-next-attendee';
-    await act(async () => refuse(new ApiError(409, 'The kiosk was reset while this waited')));
-    expect(toldVisitors('The kiosk was reset while this waited')).toBeUndefined();
+    const emptied = 'The room is being emptied: wait for it to finish.';
+    await act(async () => refuse(new ApiError(409, emptied)));
+    expect(toldVisitors(emptied)).toBeUndefined();
   });
 
   test('the page keeps what it told of its newest fifty refusals, and lets the oldest go', async () => {
     const { result } = renderHook(() => useApiAction(), { wrapper: withNotices(vi.fn()) });
     for (let i = 0; i < 51; i += 1) {
       await act(async () => {
-        await result.current.run(() => Promise.reject(new ApiError(404, `No card ${i}`)));
+        await result.current.run(() =>
+          Promise.reject(new ApiError(404, `The sandbox holds no rule approved for host-${i}:443.`)),
+        );
       });
     }
-    expect(toldVisitors('No card 0')).toBeUndefined();
-    expect(toldVisitors('No card 1')).toBe('That is no longer there: the room has changed since.');
-    expect(toldVisitors('No card 50')).toBe('That is no longer there: the room has changed since.');
+    const gone = (i: number) => `The sandbox holds no rule approved for host-${i}:443.`;
+    expect(toldVisitors(gone(0))).toBeUndefined();
+    expect(toldVisitors(gone(1))).toBe('That is no longer there: the room has changed since.');
+    expect(toldVisitors(gone(50))).toBe('That is no longer there: the room has changed since.');
   });
 });

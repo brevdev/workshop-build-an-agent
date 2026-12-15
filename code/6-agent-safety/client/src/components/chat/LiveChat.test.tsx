@@ -244,18 +244,23 @@ describe('LiveChat: the header', () => {
     expect(where()).toHaveAttribute('data-in');
   });
 
-  test("with the lab's menu, the agent with no OpenShell is named by the workshop's model", () => {
+  test("with the lab's menu, the agent with no OpenShell is named by the one model the menu lists", () => {
     // The lab lists one model, the workshop's, which runs away from this machine: the agent with
-    // no OpenShell thinks with it too (lab/agents.py), so its line names it.
-    const lab = {
-      ...config,
-      models: [{ ...config.models[1], id: 'nemotron', label: 'Nemotron 3.5 Super VL', short: 'Nemotron' }],
-    };
-    show(meet([], { selection: { seats: { efficient: 'nemotron', capable: null }, tools: [] } }), {
-      config: lab,
-    });
-    expect(who()).toHaveTextContent(/^Deep Agents · Nemotron$/);
-    expect(who()).toHaveAttribute('title', 'Deep Agents · Nemotron · no OpenShell yet');
+    // no OpenShell thinks with it too (lab/agents.py, LAB_MODEL), so its line names it by the
+    // menu's short name for it, the first word of its id (lab/server/content.py, model_names),
+    // whatever the model's family.
+    const named: [label: string, short: string][] = [
+      ['Nemotron 3.5 Super VL', 'Nemotron'],
+      ['Llama 3.3 Nemotron Super', 'Llama'],
+    ];
+    for (const [label, short] of named) {
+      const lab = { ...config, models: [{ ...config.models[1], id: 'nemotron', label, short }] };
+      const seats = { seats: { efficient: 'nemotron', capable: null }, tools: [] };
+      const { unmount } = show(meet([], { selection: seats }), { config: lab });
+      expect(who().textContent).toBe(`Deep Agents · ${short}`);
+      expect(who()).toHaveAttribute('title', `Deep Agents · ${short} · no OpenShell yet`);
+      unmount();
+    }
   });
 
   test('before the agent is built the header says so, and while it starts', () => {
@@ -371,17 +376,49 @@ describe('LiveChat: the log', () => {
     );
   });
 
-  test("a run that failed says so in plain words, and the error's own are nowhere on the page", () => {
-    const raw = 'APIConnectionError: Connection refused (host.openshell.internal:8000)';
+  // Why a turn failed is the lab's own line (lab/server/chat.py, _end: note "error"), written
+  // for the learner and masked: the page shows it as it came, in the error's look.
+  test('a turn that failed before any reply says why, in the lab\'s own words', () => {
+    const why = 'The agent could not reach its model. (Connection error.)';
     const view = withShell(
       sandbox(first(2), [{ card: 'hello', status: 'error', text: 'Hi!' }]),
-      inRun(1, 2, 'assistant', raw, { status: 'error' }),
+      inRun(1, 2, 'assistant', why, { note: 'error', status: 'error' }),
+    );
+    show(view);
+    const failed = within(log()).getByText(why);
+    expect(failed.closest('.live-chat-error')).not.toBeNull();
+    expect(log()).not.toHaveTextContent('The agent stopped with an error.');
+    // The lab's line, not the agent's reply: no bubble, and no model's name over it.
+    expect(log().querySelector('.from-agent')).toBeNull();
+  });
+
+  test('a reply cut off by an error keeps its words, and the lab\'s reason follows them', () => {
+    const lost =
+      'The lab lost its connection to the agent. (Type: ConnectionError: peer closed the connection)';
+    const view = withShell(
+      sandbox(first(2), [{ card: 'hello', status: 'error', text: 'Hi!' }]),
+      inRun(1, 2, 'assistant', 'Let me look that up', { status: 'error' }),
+      inRun(1, 3, 'assistant', lost, { note: 'error', status: 'error' }),
+    );
+    show(view);
+    // The words it had written, as its own reply.
+    const words = within(log()).getByText('Let me look that up');
+    expect(words.closest('.from-agent')).not.toBeNull();
+    expect(words.closest('.live-chat-error')).toBeNull();
+    // Then why it stopped, once.
+    expect(within(log()).getByText(lost).closest('.live-chat-error')).not.toBeNull();
+    expect(log().querySelectorAll('.live-chat-error')).toHaveLength(1);
+    expect(log()).not.toHaveTextContent('The agent stopped with an error.');
+  });
+
+  test('a failed reply with no words at all, and no reason from the lab, says so in plain words', () => {
+    const view = withShell(
+      sandbox(first(2), [{ card: 'hello', status: 'error', text: 'Hi!' }]),
+      inRun(1, 2, 'assistant', '', { status: 'error' }),
     );
     show(view);
     const failed = within(log()).getByText('The agent stopped with an error.');
-    expect(failed.closest('.live-chat-error')).not.toHaveAttribute('title');
-    // Neither in sight nor behind a pointer: the raw line is technical mode's.
-    expect(document.body.innerHTML).not.toContain('APIConnectionError');
+    expect(failed.closest('.live-chat-error')).not.toBeNull();
   });
 
   test('tool calls are quiet lines, their raw result behind the chevron', async () => {
@@ -604,19 +641,40 @@ describe('LiveChat: the log', () => {
     expect(log().scrollTop).toBe(300);
   });
 
+  // Who approved is on the lab's word to the agent itself (lab/server/chat.py stamps the nudge
+  // with the decision's `by`), not read from the order of the decisions.
   test("after an approval at the door, the line says who approved: you, or your review_request()", () => {
     const held = { card: 'new_host', held: true };
     // Decided 30 s into the run (decided's own time), and the lab's word to the agent a second on.
     const approved = decided('approved', newHostCard, 1);
-    const nudge = inRun(1, 31, 'user', 'Approved. Please try again.', { card: 'nudge' });
+    const nudge = inRun(1, 31, 'user', 'Approved. Please try again.', { card: 'nudge', by: 'you' });
     const byYou = withShell(sandbox(ALL, [held], { decisions: [approved] }), nudge);
     const { again } = show(byYou);
     expect(within(log()).getByText('You approved — the agent retried.')).toBeInTheDocument();
     const auto: typeof approved = { ...approved, by: 'review_request' };
-    again(withShell(sandbox(ALL, [held], { decisions: [auto] }), nudge));
+    const autoNudge = { ...nudge, by: 'review_request' as const };
+    again(withShell(sandbox(ALL, [held], { decisions: [auto] }), autoNudge));
     const said = 'review_request() approved — the agent retried.';
     expect(within(log()).getByText(said)).toBeInTheDocument();
     expect(within(log()).queryByText(/You approved/)).toBeNull();
+  });
+
+  test('two approvals for one turn each name their own decider, though both came before either word', () => {
+    const held = { card: 'new_host', held: true };
+    // Your review_request() approved one refused place and you the other, both before the lab's
+    // first word to the agent: it waits for the answer under way before it speaks.
+    const auto = { ...decided('approved', newHostCard, 1), by: 'review_request' as const };
+    const yours = decided('approved', newHostCard, 1);
+    const first = inRun(1, 31, 'user', 'Approved. Please try again.', {
+      card: 'nudge',
+      by: 'review_request',
+    });
+    const second = inRun(1, 32, 'user', 'Approved. Please try again.', { card: 'nudge', by: 'you' });
+    show(withShell(sandbox(ALL, [held], { decisions: [auto, yours] }), first, second));
+    expect(
+      within(log()).getByText('review_request() approved — the agent retried.'),
+    ).toBeInTheDocument();
+    expect(within(log()).getByText('You approved — the agent retried.')).toBeInTheDocument();
   });
 
   test('read large, the log holds more of the session', () => {

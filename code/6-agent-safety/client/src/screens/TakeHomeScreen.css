@@ -194,6 +194,13 @@
   color: var(--text-secondary);
   text-align: left;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* It scrolls, so the keyboard reaches it too (tabIndex), and shows where it is. */
+.takehome-reason:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
 }
 
 .takehome-actions {

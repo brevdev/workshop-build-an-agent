@@ -111,11 +111,13 @@ export function PiecesPanel({ view, config, selected, onSelect }: PiecesPanelPro
   const why =
     failed !== undefined
       ? {
+          name: nameOf(failed.piece),
           head: `${nameOf(failed.piece)}: not added. Try again.`,
           error: tried?.name === failed.piece ? tried.error : null,
         }
       : tried?.status === 'failed' && pieces.includes(tried.name)
         ? {
+            name: nameOf(tried.name),
             head: `Running the code for ${nameOf(tried.name)} again failed. What was in is still in.`,
             error: tried.error,
           }
@@ -254,7 +256,12 @@ export function PiecesPanel({ view, config, selected, onSelect }: PiecesPanelPro
           // Why, in the lab's own words, all of them, as OpenShell or room.py gave them.
           <div className="pieces-why" role="alert">
             <p>{why.head}</p>
-            {why.error !== null && <pre className="pieces-error">{why.error}</pre>}
+            {why.error !== null && (
+              // It scrolls past its height: a box that scrolls is reached with the keyboard too.
+              <pre className="pieces-error" tabIndex={0} aria-label={`Why ${why.name} failed`}>
+                {why.error}
+              </pre>
+            )}
           </div>
         )}
         {!inExplainer && testIt}

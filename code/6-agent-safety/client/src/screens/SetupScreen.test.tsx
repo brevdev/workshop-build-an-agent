@@ -5,6 +5,7 @@ import { api, ApiError } from '../api/client';
 import type { SetupView } from '../api/types';
 import { PushNoticeContext } from '../hooks/useApiAction';
 import { labReady } from '../test/fixtures';
+import { declared, stylesheetRules } from '../test/stylesheets';
 import { SetupScreen } from './SetupScreen';
 
 vi.mock('../api/client', async (importOriginal) => {
@@ -17,7 +18,9 @@ beforeEach(() => {
 });
 
 // The lab coming up, as lab/server/engine.py sends it: the first two steps done, the third
-// running with the real lines it printed so far, the rest still to come.
+// running with the real lines it printed so far, the rest still to come. The commands are the
+// lab's own: its first check of Docker (lab/preflight.py) and its gateway's image
+// (lab/settings.py, GATEWAY_IMAGE).
 const running: SetupView = {
   ...labReady,
   status: 'running',
@@ -26,17 +29,18 @@ const running: SetupView = {
     status: i < 2 ? 'done' : i === 2 ? 'running' : 'waiting',
     lines:
       i === 0
-        ? ['$ docker info --format {{.ServerVersion}}']
+        ? ["$ docker version --format '{{.Server.Version}}'"]
         : i === 2
           ? [
-              '$ docker pull ghcr.io/nvidia/openshell/gateway:0.1.12',
-              '0.1.12: Pulling from nvidia/openshell/gateway',
+              '$ docker pull quay.io/ai-openshell/gateway:0.1.12',
+              '0.1.12: Pulling from ai-openshell/gateway',
             ]
           : [],
   })),
 };
 
-// A machine that is not ready: the first step failed on two of its checks, each with its fix.
+// A machine that is not ready: the first step failed on two of its checks, each with its fix, in
+// the lab's own words (lab/preflight.py, and engine.py for the error).
 const failed: SetupView = {
   status: 'failed',
   steps: labReady.steps.map((step, i) => ({
@@ -45,24 +49,33 @@ const failed: SetupView = {
     lines: [],
   })),
   checks: [
-    { id: 'docker', title: 'Docker answers', ok: true, detail: 'Docker 28.1.1', fix: '' },
     {
       id: 'kernel',
-      title: 'The kernel is new enough',
+      title: 'Linux kernel 6.2 or newer, with Landlock',
       ok: false,
-      detail: 'This machine runs Linux 5.15.',
-      fix: 'OpenShell needs Linux 6.2 or newer. Use a machine with a newer kernel.',
+      detail: 'This machine runs Linux 5.15.0-91-generic.',
+      fix:
+        "OpenShell's file rules use a kernel feature called Landlock, which needs Linux 6.2 or " +
+        'newer. Use a newer machine image (Ubuntu 24.04 or later has it).',
     },
     {
-      id: 'disk',
-      title: 'There is room on the disk',
+      id: 'docker',
+      title: 'Docker Engine 28 or newer',
+      ok: true,
+      detail: 'Docker Engine 29.2.1.',
+      fix: '',
+    },
+    {
+      id: 'keys.tavily',
+      title: 'TAVILY_API_KEY is set',
       ok: false,
-      detail: '3 GB free.',
-      fix: 'Free at least 20 GB, then press Try again.',
+      detail: "Not found. It is needed for the agent's web search.",
+      fix: 'Add TAVILY_API_KEY to secrets.env (see the Setting up Secrets page), then try again.',
     },
   ],
   error:
-    'This machine is not ready for the lab: The kernel is new enough; There is room on the disk. Each check that failed says how to fix it.',
+    'This machine is not ready for the lab: Linux kernel 6.2 or newer, with Landlock; ' +
+    'TAVILY_API_KEY is set. Each check that failed says how to fix it.',
 };
 
 function stepNamed(label: string): HTMLElement {
@@ -88,10 +101,10 @@ describe('SetupScreen', () => {
     expect(within(stepNamed('Start the gateway')).getByText('Waiting')).toBeInTheDocument();
     // The real lines, as they came: the command with its `$`, then what it printed.
     const images = stepNamed("Get OpenShell's images");
-    expect(images).toHaveTextContent('$ docker pull ghcr.io/nvidia/openshell/gateway:0.1.12');
-    expect(images).toHaveTextContent('0.1.12: Pulling from nvidia/openshell/gateway');
+    expect(images).toHaveTextContent('$ docker pull quay.io/ai-openshell/gateway:0.1.12');
+    expect(images).toHaveTextContent('0.1.12: Pulling from ai-openshell/gateway');
     expect(stepNamed('Check this machine')).toHaveTextContent(
-      '$ docker info --format {{.ServerVersion}}',
+      "$ docker version --format '{{.Server.Version}}'",
     );
     // Nothing to press while it runs: it is already doing the one thing there is to do.
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
@@ -105,14 +118,31 @@ describe('SetupScreen', () => {
       'listitem',
     );
     expect(fixes).toHaveLength(2);
-    expect(fixes[0]).toHaveTextContent('The kernel is new enough');
-    expect(fixes[0]).toHaveTextContent('This machine runs Linux 5.15.');
-    expect(fixes[0]).toHaveTextContent(
-      'OpenShell needs Linux 6.2 or newer. Use a machine with a newer kernel.',
+    expect(fixes[0]).toHaveTextContent('Linux kernel 6.2 or newer, with Landlock');
+    expect(fixes[0]).toHaveTextContent('This machine runs Linux 5.15.0-91-generic.');
+    expect(fixes[0]).toHaveTextContent('Use a newer machine image (Ubuntu 24.04 or later has it).');
+    expect(fixes[1]).toHaveTextContent(
+      'Add TAVILY_API_KEY to secrets.env (see the Setting up Secrets page), then try again.',
     );
-    expect(fixes[1]).toHaveTextContent('Free at least 20 GB, then press Try again.');
     // A check that passed is no failure.
-    expect(screen.queryByText('Docker answers')).not.toBeInTheDocument();
+    expect(screen.queryByText('Docker Engine 28 or newer')).not.toBeInTheDocument();
+  });
+
+  test('a long error keeps its lines, in a box the keyboard can reach to scroll it', () => {
+    // A step's whole output, as the lab passes it on (lab/runtime.py, the gateway's last lines).
+    const tail = Array.from({ length: 20 }, (_, i) => `gateway  | waiting for the database (${i + 1})`);
+    const long: SetupView = {
+      ...labReady,
+      status: 'failed',
+      error: ['The gateway started but did not answer. Its last lines:', ...tail].join('\n'),
+    };
+    render(<SetupScreen setup={long} />);
+    const error = screen.getByRole('alert');
+    expect(error.textContent).toBe(long.error);
+    // A box that scrolls is reached with the keyboard too, as each step's lines are.
+    expect(error).toHaveAttribute('tabindex', '0');
+    // Try again is still there to press.
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
   });
 
   test('Try again sets the lab up again: it posts api/setup, once', async () => {
@@ -157,5 +187,26 @@ describe('SetupScreen', () => {
       'Looking at what is on this machine',
     );
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
+// jsdom applies no stylesheet, so the stylesheet itself is read, as written.
+describe('SetupScreen.css', () => {
+  const rule = (selector: string) => {
+    const found = stylesheetRules('./SetupScreen.css', import.meta.url).find(
+      (each) => each.selector === selector,
+    );
+    if (found === undefined) throw new Error(`SetupScreen.css has no rule for ${selector}`);
+    return found.body;
+  };
+
+  test('an error keeps its line breaks, wraps a long word, and scrolls past a height', () => {
+    const error = rule('.setup-error');
+    expect(declared(error, 'white-space')).toBe('pre-wrap');
+    expect(declared(error, 'overflow-wrap')).toBe('anywhere');
+    expect(declared(error, 'max-height')).toBe(declared(rule('.setup-lines'), 'max-height'));
+    expect(declared(error, 'overflow')).toBe('auto');
+    // Reached with the keyboard, it shows where the keyboard is.
+    expect(declared(rule('.setup-error:focus-visible'), 'outline')).toBeDefined();
   });
 });

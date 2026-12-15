@@ -44,15 +44,26 @@
   gap: var(--space-6);
 }
 
+/* The lab's error, which can be a step's whole output: its lines kept, a long word wrapped, and
+   no taller than a step's lines, so that What to fix and Try again stay near. */
 .setup-error {
   margin: 0;
   max-width: 38em;
+  max-height: 16rem;
+  overflow: auto;
   padding: var(--space-3) var(--space-4);
   border-left: 3px solid var(--r400);
   background: rgba(244, 67, 54, 0.08);
   font-size: var(--text-md);
   line-height: var(--leading-normal);
   color: var(--text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.setup-error:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
 }
 
 .setup-fixes {

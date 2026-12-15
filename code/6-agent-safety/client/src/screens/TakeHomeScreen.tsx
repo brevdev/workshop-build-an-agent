@@ -127,7 +127,16 @@ function Failed({ exported }: { exported: ExportView }) {
     <div className="takehome-failed">
       <div className="takehome-error" role="alert">
         <p>Your files could not be gathered. Try again, or go back to the room.</p>
-        {reason && <pre className="takehome-reason">{reason}</pre>}
+        {reason && (
+          // It scrolls past its height: a box that scrolls is reached with the keyboard too.
+          <pre
+            className="takehome-reason"
+            tabIndex={0}
+            aria-label="Why your files could not be gathered"
+          >
+            {reason}
+          </pre>
+        )}
       </div>
       <div className="takehome-actions">
         <button

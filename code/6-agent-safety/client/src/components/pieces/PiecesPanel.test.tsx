@@ -455,17 +455,43 @@ describe('PiecesPanel', () => {
     expect(api.seal).not.toHaveBeenCalled();
   });
 
-  test('what running the code again did: left as it was, or put in again', () => {
-    const { rerender } = render(
-      panel(shell(3, { piece: piece('tools', 'in', '', { outcome: 'already' }) }), 'tools'),
-    );
-    expect(screen.getByRole('region')).toHaveTextContent(
-      'The piece was left as it was.',
-    );
-    rerender(panel(shell(3, { piece: piece('tools', 'in', '', { outcome: 'replaced' }) }), 'tools'));
-    expect(screen.getByRole('region')).toHaveTextContent(
-      'What room.py returns now took the place of what was in.',
-    );
+  // What running the code again did is said from this button's own reply (the PieceView that
+  // POST api/act2/piece answers), not from the session's last piece, which another press, a
+  // refusal or the read-back of the room may have set.
+  test('what running the code again did: left as it was, or put in again, from its own reply', async () => {
+    render(panel(shell(3, { piece: piece('tools', 'in', '', { outcome: 'already' }) }), 'tools'));
+    const region = screen.getByRole('region');
+    expect(region).not.toHaveTextContent('The piece was left as it was.');
+    vi.mocked(api.addPiece).mockResolvedValue(piece('tools', 'in', '', { outcome: 'already' }));
+    await userEvent.click(within(region).getByRole('button', { name: 'Run my code again' }));
+    expect(region).toHaveTextContent('The piece was left as it was.');
+    vi.mocked(api.addPiece).mockResolvedValue(piece('tools', 'in', '', { outcome: 'replaced' }));
+    await userEvent.click(within(region).getByRole('button', { name: 'Run my code again' }));
+    expect(region).toHaveTextContent('What room.py returns now took the place of what was in.');
+    expect(region).not.toHaveTextContent('The piece was left as it was.');
+  });
+
+  // The lab refuses to change a running sandbox's file and process rules (lab/pieces.py, FIXED):
+  // a 409, while the session's piece says the sandbox was left as it was. Only the notice speaks.
+  test('a refusal to run the code again shows only its notice, and no line of what it did', async () => {
+    const fixed =
+      "room.py's sandbox_policy() or sandbox_commands() returns something else than the sandbox " +
+      "that is running was built from. A sandbox's file and process rules are fixed when it " +
+      'starts, so they cannot be changed in place: empty the room with `python -m lab reset`, ' +
+      'then add Sandbox again.';
+    const pushNotice = vi.fn();
+    vi.mocked(api.addPiece).mockRejectedValue(new ApiError(409, fixed, 'POST /act2/piece'));
+    const view = shell(5, {
+      whose: { sandbox: 'yours' },
+      piece: piece('sandbox', 'in', '', { outcome: 'already' }),
+    });
+    render(<PushNoticeContext value={pushNotice}>{panel(view, 'sandbox')}</PushNoticeContext>);
+    const region = screen.getByRole('region');
+    await userEvent.click(within(region).getByRole('button', { name: 'Run my code again' }));
+    expect(api.addPiece).toHaveBeenCalledExactlyOnceWith('sandbox');
+    expect(pushNotice).toHaveBeenCalledTimes(1);
+    expect(region.querySelector('.piece-run-again-said')).toBeNull();
+    expect(region).not.toHaveTextContent('The piece was left as it was.');
   });
 
   test('Run my code again waits while a piece goes in, and while the agent answers', () => {
@@ -490,9 +516,12 @@ describe('PiecesPanel', () => {
   });
 
   // A piece that was in, and failed as it was added again, is still in: the lab keeps what was
-  // there. Why it failed is said all the same, in full.
+  // there. Why it failed is said all the same, in full: the lab's words for a function of
+  // room.py that stopped, and after a blank line its sentence for a piece that was in
+  // (lab/pieces.py, add and _then).
   test('a piece that fails as its code runs again says why in full, and that the piece in is unchanged', () => {
-    const why = "Exercise 3 (room.py, line 112) raised KeyError: 'endpoints'";
+    const why =
+      "tools_policy() stopped with KeyError: 'endpoints'\n\nThe Tool rules piece is still in, as it was.";
     render(panel(shell(3, { piece: piece('tools', 'failed', why) })));
     expect(states()).toEqual(['done', 'done', 'done', 'next', 'locked']);
     const alert = screen.getByRole('alert');
@@ -503,18 +532,25 @@ describe('PiecesPanel', () => {
   });
 
   // Nothing is abstracted away: why a piece failed is the lab's own words, all of them, as
-  // OpenShell or the learner's room.py gave them (PieceView.error), and the panel shows them.
+  // OpenShell or the learner's room.py gave them (PieceView.error), and the panel shows them. A
+  // command that failed for a piece that was not in is its error as OpenShell printed it, and
+  // nothing more (lab/pieces.py): OpenShell 0.1.12 draws its errors in a box down the left.
   test('a failed piece says so, shows why in full, in its own words, and offers try again', async () => {
     const why =
-      "openshell policy set my-agent --policy room/3-policy-with-tools.yaml failed (exit 1):\nError: status: Unavailable, message: 'the gateway did not answer'";
-    render(
-      panel(shell(2, { piece: piece('tools', 'failed', 'openshell policy set failed.', { error: why }) })),
-    );
+      "Error:   × code: 'Client specified an invalid argument', message: \"policy is not valid:\n" +
+      "  │ unknown field 'endpoint'. See the policy schema.\"";
+    // The piece's detail is the error's first sentence (lab/server/engine.py, _first_sentence).
+    const first = why.split('\n')[0];
+    render(panel(shell(2, { piece: piece('tools', 'failed', first, { error: why }) })));
     expect(states()).toEqual(['done', 'done', 'failed', 'locked', 'locked']);
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent(/^Tool rules: not added\. Try again\./);
-    // Every word of it, its lines as they came.
-    expect(alert.querySelector('pre')?.textContent).toBe(why);
+    // Every word of it, its lines as they came, in a box that scrolls: the keyboard reaches it
+    // too, and it is named for what it holds.
+    const words = alert.querySelector('pre')!;
+    expect(words.textContent).toBe(why);
+    expect(words).toHaveAttribute('tabindex', '0');
+    expect(words).toHaveAttribute('aria-label', 'Why Tool rules failed');
     // Said once, where a screen reader hears it: the row itself is short.
     expect(screen.getAllByText(/: not added\./)).toHaveLength(1);
     expect(sub(2)).toBe('Not added');
@@ -536,7 +572,7 @@ describe('PiecesPanel', () => {
   test.each(['failed', 'deleting', 'none'] as const)(
     'a failed sandbox offers try again: the sandbox %s',
     async (status) => {
-      const why = "Exercise 1 (room.py, line 58) raised NameError: name 'polcy' is not defined";
+      const why = "sandbox_policy() stopped with NameError: name 'polcy' is not defined";
       render(panel(at('act2.build', { status, piece: piece('sandbox', 'failed', why) })));
       expect(states()).toEqual(['failed', 'locked', 'locked', 'locked', 'locked']);
       expect(screen.getByRole('alert')).toHaveTextContent(/^Sandbox: not added\. Try again\./);
@@ -1875,6 +1911,13 @@ describe('PiecesPanel', () => {
 const RULES = stylesheetRules('./PiecesPanel.css', import.meta.url);
 
 describe('PiecesPanel.css', () => {
+  test('why a piece failed scrolls in its box, which shows where the keyboard is', () => {
+    const words = rule('.pieces-error');
+    expect(declared(words, 'overflow')).toBe('auto');
+    expect(declared(words, 'white-space')).toBe('pre-wrap');
+    expect(declared(rule('.pieces-error:focus-visible'), 'outline')).toBeDefined();
+  });
+
   test('calm motion stops everything that moves: the glow and the ring that turns', () => {
     const moving = RULES.filter(
       ({ selector, body }) =>

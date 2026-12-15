@@ -7,6 +7,7 @@ import type { Decision, ExportView, Recap, SessionView } from '../api/types';
 import { StageRoom } from '../components/stage/StageRoom';
 import { config, content } from '../test/fixtures';
 import { sandbox } from '../test/pieceFlow';
+import { declared, stylesheetRules } from '../test/stylesheets';
 import { TakeHomeScreen } from './TakeHomeScreen';
 
 vi.mock('../api/client', async (importOriginal) => {
@@ -87,14 +88,15 @@ const DONE: Partial<ExportView> = {
   recap: RECAP,
 };
 
-// The lab's own words for why it failed, already masked by it (lab.shell.mask).
+// The lab's own words for why it failed, already masked by it: the problem itself, as Python
+// says it (lab/server/engine.py, export: shell.mask(str(problem))).
 const FAILED: Partial<ExportView> = {
   status: 'failed',
   mode: 'local',
   step: '',
   url: null,
   files: [],
-  error: "openshell policy get my-agent failed (exit 1): the gateway did not answer",
+  error: "[Errno 13] Permission denied: '/project/code/6-agent-safety/room'",
   recap: null,
 };
 
@@ -406,11 +408,15 @@ describe('TakeHomeScreen when the export failed', () => {
     const failed = takeHome(FAILED);
     const { rerender } = show(failed);
     const alert = screen.getByRole('alert');
-    expect(alert.querySelector('pre')!.textContent).toBe(FAILED.error);
+    const words = alert.querySelector('pre')!;
+    expect(words.textContent).toBe(FAILED.error);
+    // It scrolls past its height: the keyboard reaches it too, and it is named for what it holds.
+    expect(words).toHaveAttribute('tabindex', '0');
+    expect(words).toHaveAttribute('aria-label', 'Why your files could not be gathered');
     // Another failure, for another reason, says that one.
-    const policy = "The sandbox's policy could not be read: the gateway did not answer";
-    rerender(screenFor(takeHome({ ...FAILED, error: policy })));
-    expect(screen.getByRole('alert').querySelector('pre')!.textContent).toBe(policy);
+    const other = "[Errno 5] Input/output error: '/project/code/6-agent-safety/room/1-sandbox-policy.yaml'";
+    rerender(screenFor(takeHome({ ...FAILED, error: other })));
+    expect(screen.getByRole('alert').querySelector('pre')!.textContent).toBe(other);
   });
 
   test('a failure that gave no reason says the same, with no empty box', () => {
@@ -432,9 +438,9 @@ describe('TakeHomeScreen when the export failed', () => {
   test('Try again can be pressed again when the export fails once more', async () => {
     const { rerender } = show(takeHome(FAILED));
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    // The sandbox's policy could not be read: the export failed again.
-    const policy = "The sandbox's policy could not be read: the gateway did not answer";
-    rerender(screenFor(takeHome({ ...FAILED, error: policy })));
+    // The export failed again, for another reason.
+    const other = "[Errno 5] Input/output error: '/project/code/6-agent-safety/room/1-sandbox-policy.yaml'";
+    rerender(screenFor(takeHome({ ...FAILED, error: other })));
     expect(screen.getByRole('alert')).toHaveTextContent(NOT_GATHERED);
     const again = screen.getByRole('button', { name: 'Try again' });
     expect(again).toBeEnabled();
@@ -449,5 +455,24 @@ describe('TakeHomeScreen when the export failed', () => {
     expect(screen.getByRole('button', { name: 'Start over' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeDisabled();
     expect(api.exportRepo).not.toHaveBeenCalled();
+  });
+});
+
+// jsdom applies no stylesheet, so the stylesheet itself is read, as written.
+describe('TakeHomeScreen.css', () => {
+  const rule = (selector: string) => {
+    const found = stylesheetRules('./TakeHomeScreen.css', import.meta.url).find(
+      (each) => each.selector === selector,
+    );
+    if (found === undefined) throw new Error(`TakeHomeScreen.css has no rule for ${selector}`);
+    return found.body;
+  };
+
+  test("the lab's reason keeps its lines, wraps a long path, scrolls, and shows where the keyboard is", () => {
+    const reason = rule('.takehome-reason');
+    expect(declared(reason, 'white-space')).toBe('pre-wrap');
+    expect(declared(reason, 'overflow-wrap')).toBe('anywhere');
+    expect(declared(reason, 'overflow')).toBe('auto');
+    expect(declared(rule('.takehome-reason:focus-visible'), 'outline')).toBeDefined();
   });
 });

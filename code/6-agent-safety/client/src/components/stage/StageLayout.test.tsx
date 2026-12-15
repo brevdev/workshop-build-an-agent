@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Notice } from '../../api/stream';
 import type { SessionView } from '../../api/types';
+import { tellVisitors } from '../../hooks/useApiAction';
 import { setCalmMotion } from '../../hooks/useCalmMotion';
 import { NoticesContext } from '../../hooks/useNotices';
 import { declared, stylesheetRules } from '../../test/stylesheets';
@@ -245,13 +246,22 @@ describe('StageLayout', () => {
     expect(declared(rule(".stage-hint[data-tone='grey']"), 'font-weight')).toBe('700');
   });
 
-  // The notices as App hands them down: what the stream brought, and the way to dismiss one.
+  // The notices as App hands them down: what the stream brought, and the way to dismiss one. The
+  // lab's own notice, written for the learner and shown as it is (lab/server/engine.py,
+  // SANDBOX_GONE); and a refusal of the lab's as the page pushes it, with the line it tells the
+  // learner in its place (useApiAction).
+  const SANDBOX_GONE =
+    'The sandbox is gone: it was deleted outside this page. The room is empty again. Add the ' +
+    'sandbox to build it again.';
+  const PIECE_FAILED = "The inference piece failed: Error: provider 'nvidia' already exists";
+  const PIECE_LINE = 'Model access: not added this time. Try adding it again.';
   const NOTICES: Notice[] = [
-    { id: 1, text: 'Resetting in 60 s unless someone continues', level: 'warn', ts: 1793275200 },
-    { id: 2, text: 'The inference piece failed: no route', level: 'error', ts: 1793275201 },
+    { id: 1, text: SANDBOX_GONE, level: 'warn', ts: 1793275200 },
+    { id: 2, text: PIECE_FAILED, level: 'error', ts: 1793275201 },
   ];
 
   function noticed(dismiss: (id: number) => void = () => {}, shown: Shown = {}) {
+    tellVisitors(PIECE_FAILED, PIECE_LINE, '/act2/piece');
     return (
       <NoticesContext value={{ notices: NOTICES, dismiss }}>{layout(shown)}</NoticesContext>
     );
@@ -268,8 +278,8 @@ describe('StageLayout', () => {
         .getAllByRole('button')
         .map((toast) => [toast.textContent, toast.dataset.level]),
     ).toEqual([
-      ['Resetting in 60 s unless someone continues', 'warn'],
-      ['Model access: not added this time. Try adding it again.', 'error'],
+      [SANDBOX_GONE, 'warn'],
+      [PIECE_LINE, 'error'],
     ]);
     // Neither in a panel nor in the header: nothing of the stage is theirs to cover.
     for (const part of ['.stage-header', '.stage-left', '.stage-chat', '.stage-hint-band']) {
@@ -279,17 +289,17 @@ describe('StageLayout', () => {
     expect(dismiss).toHaveBeenCalledExactlyOnceWith(2);
   });
 
-  test("the notices say plain words to a visitor, and the backend's own in technical mode", () => {
+  test("the notices say plain words to the learner, and the lab's own in technical mode", () => {
     const { container, rerender } = render(noticed());
     const said = () =>
       within(stage(container).querySelector<HTMLElement>('.notice-toasts')!)
         .getAllByRole('button')
         .map((toast) => toast.textContent);
-    expect(said()[1]).toBe('Model access: not added this time. Try adding it again.');
+    expect(said()).toEqual([SANDBOX_GONE, PIECE_LINE]);
     rerender(noticed(undefined, { technical: true }));
-    expect(said()[1]).toBe('The inference piece failed: no route');
+    expect(said()).toEqual([SANDBOX_GONE, PIECE_FAILED]);
     rerender(noticed());
-    expect(said()[1]).toBe('Model access: not added this time. Try adding it again.');
+    expect(said()).toEqual([SANDBOX_GONE, PIECE_LINE]);
   });
 
   // What the left panel holds at three steps, as the panels are made: a heading, then controls.

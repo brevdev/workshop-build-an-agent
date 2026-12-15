@@ -7,16 +7,37 @@ import { forgetTold, tellVisitors } from '../hooks/useApiAction';
 import { setCalmMotion } from '../hooks/useCalmMotion';
 import { NoticeToasts } from './NoticeToasts';
 
+// The lab's own notices, each written for the learner (lab/server/engine.py, session.notice).
+const SANDBOX_GONE =
+  'The sandbox is gone: it was deleted outside this page. The room is empty again. Add the ' +
+  'sandbox to build it again.';
+const NOT_EMPTIED = 'Emptying the room did not finish: Error: sandbox not found';
+const NOT_LOADED =
+  'The sandbox did not say that it loaded the change within 30 seconds. It may still be ' +
+  'loading it: if the agent is refused there again, ask again in a moment.';
+
 const notices: Notice[] = [
-  { id: 1, text: 'Resetting in 60 s unless someone continues', level: 'warn', ts: 1793275200 },
-  { id: 2, text: 'The seal failed at its create step: no image', level: 'error', ts: 1793275201 },
-  { id: 4, text: 'Sealed in 31.0 s, over the 30 s budget', level: 'info', ts: 1793275202 },
+  { id: 1, text: SANDBOX_GONE, level: 'warn', ts: 1793275200 },
+  { id: 2, text: NOT_EMPTIED, level: 'error', ts: 1793275201 },
+  { id: 4, text: NOT_LOADED, level: 'warn', ts: 1793275202 },
 ];
 
-// A refusal of the web app's, as the page pushes it, and one of the backend's own notices.
-const DECIDED = 'The draft rule 097cc892-1332-4c1e-9d3a-51f0c2a7be10 is already decided';
-const PIECE_FAILED = 'The tools piece failed: openshell policy set sb-e35a31a1: exit 1';
-const TORN_DOWN = 'The sandbox sb-e35a31a1 could not be deleted: gateway unreachable';
+// Refusals of the lab's, as the page pushes them (engine.py, DoorFailed and PieceFailed), with
+// the line the page tells the learner in their place.
+const DOOR_FAILED = 'The answer at the door failed: Error: chunk not found';
+const DECISION_LINE = 'Your decision did not go through this time. Try again.';
+const PIECE_FAILED =
+  "The tools piece failed: Error: policy is not valid: unknown field 'endpoint'. See the policy schema.";
+const PIECE_LINE = 'Tool rules: not added this time. Try adding it again.';
+// Two more failures of the same piece, in other words.
+const PIECE_STOPPED = "The tools piece failed: tools_policy() stopped with KeyError: 'endpoints'";
+const PIECE_EXIT = 'The tools piece failed: exit code 1';
+
+// Notes the line the page tells the learner for each failure of the tool rules, as useApiAction
+// does as it pushes the refusal.
+function toldOfThePiece(...texts: string[]): void {
+  for (const text of texts) tellVisitors(text, PIECE_LINE, '/act2/piece');
+}
 
 function notice(id: number, text: string, level: Notice['level'] = 'error'): Notice {
   return { id, text, level, ts: 1793275200 + id };
@@ -35,63 +56,58 @@ describe('NoticeToasts', () => {
   test('shows each notice in the order it came, in the tone of its level', () => {
     render(<NoticeToasts notices={notices} onDismiss={() => {}} />);
     const toasts = screen.getAllByRole('button');
+    // The lab's notices are written for the learner: each is shown as it is.
     expect(toasts.map((toast) => [toast.textContent, toast.dataset.level])).toEqual([
-      ['Resetting in 60 s unless someone continues', 'warn'],
-      ['The sandbox was not added this time. Add it again.', 'error'],
-      ['The sandbox took longer than usual to go in.', 'info'],
+      [SANDBOX_GONE, 'warn'],
+      [NOT_EMPTIED, 'error'],
+      [NOT_LOADED, 'warn'],
     ]);
   });
 
   test('a click dismisses the notice clicked', async () => {
     const onDismiss = vi.fn();
     render(<NoticeToasts notices={notices} onDismiss={onDismiss} />);
-    await userEvent.click(
-      screen.getByRole('button', { name: 'The sandbox took longer than usual to go in.' }),
-    );
+    await userEvent.click(screen.getByRole('button', { name: NOT_LOADED }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(onDismiss).toHaveBeenCalledWith(4);
   });
 
-  test("a visitor reads plain words: a refusal by what the page told of it, the backend's notice by its kind", () => {
-    tellVisitors(DECIDED, 'That request was already decided.');
+  test("the learner reads a refusal by what the page told of it, and the lab's notice as it is", () => {
+    tellVisitors(DOOR_FAILED, DECISION_LINE, '/rules/097cc892/approve');
+    toldOfThePiece(PIECE_FAILED);
     render(
       <NoticeToasts
-        notices={[notice(1, DECIDED), notice(2, PIECE_FAILED), notice(3, TORN_DOWN, 'warn')]}
+        notices={[notice(1, DOOR_FAILED), notice(2, PIECE_FAILED), notice(3, SANDBOX_GONE, 'warn')]}
         onDismiss={() => {}}
       />,
     );
-    expect(shown()).toEqual([
-      'That request was already decided.',
-      'Tool rules: not added this time. Try adding it again.',
-      'The lab sent a note. Turn on Technical to read it.',
-    ]);
-    // Nothing of the backend's own words is on the page, nor behind a pointer.
-    expect(document.body).not.toHaveTextContent(/097cc892|sb-e35a31a1|draft rule/);
+    expect(shown()).toEqual([DECISION_LINE, PIECE_LINE, SANDBOX_GONE]);
+    // Nothing of the lab's own words for a refusal is on the page, nor behind a pointer.
+    expect(document.body).not.toHaveTextContent(/chunk not found|policy is not valid/);
     for (const toast of screen.getAllByRole('button')) expect(toast).not.toHaveAttribute('title');
   });
 
-  test("in technical mode each notice says the backend's own words", () => {
-    tellVisitors(DECIDED, 'That request was already decided.');
-    const raw = [notice(1, DECIDED), notice(2, PIECE_FAILED), notice(3, TORN_DOWN, 'warn')];
+  test("in technical mode each notice says the lab's own words", () => {
+    tellVisitors(DOOR_FAILED, DECISION_LINE, '/rules/097cc892/approve');
+    toldOfThePiece(PIECE_FAILED);
+    const raw = [notice(1, DOOR_FAILED), notice(2, PIECE_FAILED), notice(3, SANDBOX_GONE, 'warn')];
     const { rerender } = render(<NoticeToasts notices={raw} onDismiss={() => {}} technical />);
-    expect(shown()).toEqual([DECIDED, PIECE_FAILED, TORN_DOWN]);
+    expect(shown()).toEqual([DOOR_FAILED, PIECE_FAILED, SANDBOX_GONE]);
     // And plain words again as technical mode goes off.
     rerender(<NoticeToasts notices={raw} onDismiss={() => {}} />);
-    expect(shown()[0]).toBe('That request was already decided.');
+    expect(shown()[0]).toBe(DECISION_LINE);
   });
 
-  test('notices that say the same to a visitor are one toast, and a press dismisses them all', async () => {
+  test('notices that say the same to the learner are one toast, and a press dismisses them all', async () => {
     const onDismiss = vi.fn();
+    toldOfThePiece(PIECE_EXIT, PIECE_STOPPED);
     const twice = [
-      notice(1, 'The tools piece failed: exit 1'),
-      notice(2, 'Resetting in 60 s unless someone continues', 'warn'),
-      notice(3, 'The tools piece failed: timed out'),
+      notice(1, PIECE_EXIT),
+      notice(2, SANDBOX_GONE, 'warn'),
+      notice(3, PIECE_STOPPED),
     ];
     const { rerender } = render(<NoticeToasts notices={twice} onDismiss={onDismiss} />);
-    expect(shown()).toEqual([
-      'Tool rules: not added this time. Try adding it again.',
-      'Resetting in 60 s unless someone continues',
-    ]);
+    expect(shown()).toEqual([PIECE_LINE, SANDBOX_GONE]);
     await userEvent.click(screen.getByRole('button', { name: /^Tool rules/ }));
     expect(onDismiss.mock.calls).toEqual([[1], [3]]);
     // In technical mode they say different things, and are two.
@@ -100,8 +116,9 @@ describe('NoticeToasts', () => {
   });
 
   test('a toast that stands for two notices stays as it is while either of them lives', () => {
-    const first = notice(1, 'The tools piece failed: exit 1', 'warn');
-    const second = notice(3, 'The tools piece failed: timed out', 'warn');
+    toldOfThePiece(PIECE_EXIT, PIECE_STOPPED, PIECE_FAILED);
+    const first = notice(1, PIECE_EXIT, 'warn');
+    const second = notice(3, PIECE_STOPPED, 'warn');
     const { rerender } = render(<NoticeToasts notices={[first, second]} onDismiss={() => {}} />);
     const toast = screen.getByRole('button');
     // The first has had its six seconds, and goes: the toast is the same one, with nothing
@@ -113,7 +130,7 @@ describe('NoticeToasts', () => {
     // A third joins it, and it is still the one toast.
     rerender(
       <NoticeToasts
-        notices={[second, notice(5, 'The tools piece failed: no gateway', 'warn')]}
+        notices={[second, notice(5, PIECE_FAILED, 'warn')]}
         onDismiss={() => {}}
       />,
     );
@@ -121,26 +138,27 @@ describe('NoticeToasts', () => {
   });
 
   test('in technical mode, where each of them is a toast of its own, the second stays as it is when the first goes', () => {
-    const first = notice(1, 'The tools piece failed: exit 1', 'warn');
-    const second = notice(3, 'The tools piece failed: timed out', 'warn');
+    toldOfThePiece(PIECE_EXIT, PIECE_STOPPED, PIECE_FAILED);
+    const first = notice(1, PIECE_EXIT, 'warn');
+    const second = notice(3, PIECE_STOPPED, 'warn');
     const { rerender } = render(
       <NoticeToasts notices={[first, second]} onDismiss={() => {}} technical />,
     );
     const [leaving, toast] = screen.getAllByRole('button');
-    expect(toast).toHaveTextContent(/^The tools piece failed: timed out$/);
+    expect(toast.textContent).toBe(PIECE_STOPPED);
     // The toasts on the page but for the first's, which stays a moment as it goes.
     const others = () => screen.getAllByRole('button').filter((each) => each !== leaving);
     // The first has had its six seconds, and goes: the second is the same element, which did
     // not leave to come in again with the same words.
     rerender(<NoticeToasts notices={[second]} onDismiss={() => {}} technical />);
     expect(others()).toEqual([toast]);
-    expect(toast).toHaveTextContent(/^The tools piece failed: timed out$/);
-    // Technical mode goes off: it is the same toast still, in a visitor's words.
+    expect(toast.textContent).toBe(PIECE_STOPPED);
+    // Technical mode goes off: it is the same toast still, in the learner's words.
     rerender(<NoticeToasts notices={[second]} onDismiss={() => {}} />);
     expect(others()).toEqual([toast]);
     expect(toast).toHaveTextContent(/^Tool rules: not added this time\./);
     // A third that says the same joins it, and the second goes: one toast throughout.
-    const third = notice(5, 'The tools piece failed: no gateway', 'warn');
+    const third = notice(5, PIECE_FAILED, 'warn');
     rerender(<NoticeToasts notices={[second, third]} onDismiss={() => {}} />);
     expect(others()).toEqual([toast]);
     rerender(<NoticeToasts notices={[third]} onDismiss={() => {}} />);
@@ -148,8 +166,9 @@ describe('NoticeToasts', () => {
   });
 
   test('one toast becomes two as technical mode goes on, the first of them the same toast, and one again as it goes off', () => {
-    const first = notice(1, 'The tools piece failed: exit 1', 'warn');
-    const second = notice(3, 'The tools piece failed: timed out', 'warn');
+    toldOfThePiece(PIECE_EXIT, PIECE_STOPPED);
+    const first = notice(1, PIECE_EXIT, 'warn');
+    const second = notice(3, PIECE_STOPPED, 'warn');
     const both = [first, second];
     const { rerender } = render(<NoticeToasts notices={both} onDismiss={() => {}} />);
     const toast = screen.getByRole('button');
@@ -166,23 +185,24 @@ describe('NoticeToasts', () => {
   });
 
   test('a notice on show keeps the words it came with, whatever is refused in the same words after it', () => {
-    const resetting = 'The kiosk is resetting; try again in a moment';
+    // The lab's refusal of anything while the room is being emptied (engine.py, Busy).
+    const emptying = 'The room is being emptied: wait for it to finish.';
     const clock = vi.spyOn(Date, 'now');
     clock.mockReturnValue(1793311800_000);
-    tellVisitors(resetting, 'One moment: the lab is getting ready.', '/start');
-    const came = [{ id: 1, text: resetting, level: 'error' as const, ts: 1793311800 }];
+    tellVisitors(emptying, 'One moment: the lab is starting over.', '/act2/piece');
+    const came = [{ id: 1, text: emptying, level: 'error' as const, ts: 1793311800 }];
     const { rerender } = render(<NoticeToasts notices={came} onDismiss={() => {}} />);
-    expect(shown()).toEqual(['One moment: the lab is getting ready.']);
+    expect(shown()).toEqual(['One moment: the lab is starting over.']);
     // Another ask is refused in the same words: the stream adds no notice for it.
     clock.mockReturnValue(1793311802_000);
-    tellVisitors(resetting, 'One moment: the lab is already starting over.', '/reset');
+    tellVisitors(emptying, 'One moment: the lab is already starting over.', '/reset');
     rerender(<NoticeToasts notices={[...came]} onDismiss={() => {}} />);
-    expect(shown()).toEqual(['One moment: the lab is getting ready.']);
+    expect(shown()).toEqual(['One moment: the lab is starting over.']);
     clock.mockRestore();
   });
 
   test('a notice springs up into place, and with calm motion is simply there', async () => {
-    const one = [notice(1, 'Resetting in 60 s unless someone continues', 'warn')];
+    const one = [notice(1, SANDBOX_GONE, 'warn')];
     const { rerender, unmount } = render(<NoticeToasts notices={[]} onDismiss={() => {}} />);
     rerender(<NoticeToasts notices={one} onDismiss={() => {}} />);
     // On its way in: 16 px under its place, and not yet seen.

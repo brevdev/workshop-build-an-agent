@@ -56,12 +56,12 @@ export function placeOf(model: Pick<MenuModel, 'home'>): string {
 // Switchyard chooses between, it is the seat the web app gave it, whatever the menu calls the
 // model: of two models of one tier, which the builder no longer puts in one agent and a
 // session may still hold, one sits in the efficient seat. An agent's only model has
-// no other to be told from, and nothing chooses it: it keeps the role the menu gives it, its
-// tier, which is what its card said before it went in.
+// no other to be told from, and nothing chooses it: it has no role, and its replies wear its
+// name alone. The lab's agent has one model, so its badge never says a role.
 export function roleOf(model: MenuModel, seats: Seats): Role | null {
   const seat = seatOf(model.id, seats);
   if (seat === null) return null;
-  return seats.efficient !== null && seats.capable !== null ? seat : model.tier;
+  return seats.efficient !== null && seats.capable !== null ? seat : null;
 }
 
 // A model's line, for the copy of its card that flies to its chip with no face of its own: the

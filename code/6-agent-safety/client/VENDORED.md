@@ -425,6 +425,65 @@ but `index.html`.
 
 The tests that read the old words now read the new ones.
 
+## Fixed after review
+
+A review of the lab's page, and the pass over its words, found these. One line each. All paths
+are under `src/`.
+
+### The page
+
+- `content/feedWords.ts`, `content/room.ts`: the lines of a key added or stopped are found by the
+  lab's own words for them, "the supervisor", in lower case.
+- `api/types.ts`: a chat note can be `error`, the lab's line of why a turn failed. A nudge says
+  who approved.
+- `components/chat/ChatEntries.tsx`: a turn that failed shows the lab's reason on its error line.
+  A reply cut short keeps the words it had. The general line shows only when the lab gave no
+  reason. The nudge's line names the one the lab says approved.
+- `hooks/useBoothBubble.ts`: the lab's line of why a turn failed is that failure, not one more
+  line after it.
+- `components/pieces/pieceActions.ts`, `components/pieces/RunAgain.tsx`: "Run my code again"
+  says what it did only from its own answer. A refusal shows only its notice.
+- `components/pieces/PiecesPanel.tsx` and `.css`, `screens/SetupScreen.tsx` and `.css`,
+  `screens/TakeHomeScreen.tsx` and `.css`: the lab's long errors wrap, scroll in their box, and
+  can be reached with the keyboard, which shows where it is.
+- `state/outcomes.ts`, `components/stage/useVerdictHint.ts`: a run of the agent with no
+  OpenShell that was stopped, or failed, after something got out says that something got out.
+- `content/notices.ts`, `components/NoticeToasts.tsx`, `hooks/useApiAction.ts`: the lab's notices
+  are shown as they are. A refusal written for the learner is shown as it is; any other is said by
+  its kind. The lines for sentences the lab never sends are gone, and so are the demo's notices.
+- `components/chat/ChatHeader.tsx`: the agent with no OpenShell is named by the one model the
+  lab's menu lists.
+- `content/models.ts`: an agent's only model has no role. A reply is signed with the model's
+  name alone.
+- `technical/technicalLog.ts`: the strip's second line names the agent's one model, as "model:
+  nemotron; tools: …". Only two models are said by their seats.
+
+### Test helpers
+
+- `test/fixtures.ts`: a comment moved to the function it is about.
+
+### Tests
+
+- `content/notices.test.ts`: rewritten around the lab's own sentences, each set against a line.
+- `App.test.tsx`, `components/NoticeToasts.test.tsx`, `components/ResetButton.test.tsx`,
+  `components/risks/RisksPanel.test.tsx`, `components/stage/StageLayout.test.tsx`,
+  `hooks/useApiAction.test.tsx`, `technical/StepChips.test.tsx`: the lab's refusals and notices,
+  word for word.
+- `components/chat/LiveChat.test.tsx`: a failed turn with no reply, with part of one, with no
+  model access yet, and with the connection lost. The nudge's approver. The header's model.
+- `components/chat/AuditLine.test.tsx`, `content/room.test.ts`, `content/roomLabels.test.ts`,
+  `state/chatLanding.room.test.ts`: the key lines in the lab's words.
+- `hooks/useBoothBubble.test.ts`: the error line ends no run.
+- `components/pieces/PiecesPanel.test.tsx`, `components/pieces/pieceActions.test.ts`: "Run my
+  code again" after a refusal, and while the session's piece says it was left as it was. Why a
+  piece failed, in the lab's and OpenShell's words, in a box the keyboard reaches.
+- `screens/SetupScreen.test.tsx`, `screens/TakeHomeScreen.test.tsx`: the lab's commands, checks
+  and errors, and the box each long error scrolls in.
+- `state/outcomes.test.ts`: a stopped or failed run after something got out. The key lines.
+- `content/models.test.ts`, `components/chat/replyRole.test.tsx`: an only model has no role.
+- `technical/technicalLog.test.ts`, `technical/TechnicalDock.test.tsx`: the model line, and a
+  failed piece in OpenShell's words.
+
 ## Left as the demo had them, on purpose
 
 - The tests' model menu (`test/fixtures.ts`, and the tests that read it) names other makers'
@@ -455,7 +514,7 @@ Kept to make the cut small. Each can go in a later change.
   `scene/booth/tools/codelab.ts`, `chart.ts` and `easel.ts`). The booth no longer asks for one:
   none of the lab's tools makes a picture, and its server has no address to fetch one from.
 - Comments that still name removed files: `content/roomLabels.ts`, `content/models.ts`,
-  `content/notices.ts`, `components/Stage.tsx`, `components/ResetButton.tsx`,
+  `components/Stage.tsx`, `components/ResetButton.tsx`,
   `components/chat/icons.tsx`, `components/ModelBadge.tsx`, `scene/robot/robot.ts`,
   `scene/webgl.ts`, `scene/engine/quality.ts`, `api/types.ts`, `screens/Screen.tsx`,
   `styles/touch.css`, the CSS of the three panels, and the chunk comment in `vite.config.ts`.

@@ -173,7 +173,7 @@ describe('technicalRows, from the view', () => {
     expect(rows.map((row) => row.text).join('\n')).not.toContain('approved');
   });
 
-  test('the strip opens with what it is, the session, its seats and the agent with no shell', () => {
+  test('the strip opens with what it is, the session, its model and the agent with no shell', () => {
     const rows = derived({ ...VIEW, sandbox: runView.sandbox, artifacts: {} });
     expect(INTRO).toBe(
       "Technical mode: the commands the lab runs, with their real arguments, and OpenShell's " +
@@ -182,7 +182,7 @@ describe('technicalRows, from the view', () => {
     expect(rows.slice(0, 4)).toEqual([
       note(INTRO),
       note('the lab: session 4d7cd626, phase act2.run'),
-      note('seats: efficient lightning, capable empty; tools: govinfo'),
+      note('model: lightning; tools: govinfo'),
       note('the agent with no OpenShell: ready'),
     ]);
   });
@@ -193,7 +193,7 @@ describe('technicalRows, from the view', () => {
     );
   });
 
-  test('the seats and tools say empty and none, and a stopped twin says nothing', () => {
+  test('an only model is the model, whichever seat it is in; no tools say none, and a stopped twin says nothing', () => {
     const view: SessionView = {
       ...VIEW,
       phase: 'act1.tools',
@@ -204,7 +204,7 @@ describe('technicalRows, from the view', () => {
     expect(derived(view)).toEqual([
       note(INTRO),
       note('the lab: session 4d7cd626, phase act1.tools'),
-      note('seats: efficient empty, capable opus; tools: none'),
+      note('model: opus; tools: none'),
     ]);
   });
 
@@ -292,17 +292,21 @@ describe('technicalRows, from the view', () => {
     expect(derived(sandbox({ status: 'none', name: null }))).toHaveLength(4);
   });
 
-  // The lab's own words for why a piece failed, every one of them (PieceView.error).
+  // The lab's own words for why a piece failed, every one of them (PieceView.error): for a
+  // command that failed, OpenShell's error as it printed it, which 0.1.12 draws in a box down the
+  // left, and nothing more for a piece that was not in (lab/pieces.py). The piece's detail is the
+  // error's first sentence (lab/server/engine.py, _first_sentence).
   test('a piece that failed says why, in full, a row for each line', () => {
-    const error =
-      "openshell policy set my-agent --policy room/3-policy-with-tools.yaml failed (exit 1):\nError: status: Unavailable, message: 'the gateway did not answer'";
+    const first =
+      "Error:   × code: 'Client specified an invalid argument', message: \"policy is not valid:";
+    const second = "  │ unknown field 'endpoint'. See the policy schema.\"";
     const view = sandbox({
-      piece: piece({ name: 'tools', status: 'failed', detail: 'openshell policy set failed.', error }),
+      piece: piece({ name: 'tools', status: 'failed', detail: first, error: `${first}\n${second}` }),
     });
     expect(derived(view).slice(-3)).toEqual([
-      note('piece tools: failed, openshell policy set failed.'),
-      note('openshell policy set my-agent --policy room/3-policy-with-tools.yaml failed (exit 1):'),
-      note("Error: status: Unavailable, message: 'the gateway did not answer'"),
+      note(`piece tools: failed, ${first}`),
+      note(first),
+      note(second),
     ]);
   });
 
@@ -420,7 +424,7 @@ const NOW: SessionView = { ...IDLE, phase: 'act2.run', started_at: T0 };
 const OPENING: TechRow[] = [
   note(INTRO),
   note('the lab: session 4d7cd626, phase idle'),
-  note('seats: efficient empty, capable empty; tools: none'),
+  note('model: none; tools: none'),
 ];
 
 // The lines the strip has for what came after the snapshot.
@@ -451,7 +455,7 @@ describe("technicalRows, from the backend's events", () => {
     ]);
   });
 
-  test('a selection event says the seats and the tools, each time they change', () => {
+  test('a selection event says the model and the tools, each time they change; two models are said by their seats', () => {
     const seats = { efficient: 'lightning', capable: null };
     const events = [
       event(2, 'selection', { selection: { seats, tools: [] } }),
@@ -461,8 +465,8 @@ describe("technicalRows, from the backend's events", () => {
       }),
     ];
     expect(since(events)).toEqual([
-      note('seats: efficient lightning, capable empty; tools: none'),
-      note('seats: efficient lightning, capable empty; tools: weather, web_search'),
+      note('model: lightning; tools: none'),
+      note('model: lightning; tools: weather, web_search'),
       note('seats: efficient lightning, capable opus; tools: weather'),
     ]);
   });
@@ -682,7 +686,7 @@ describe("technicalRows, from the backend's events", () => {
     expect(rows).toEqual([
       note(INTRO),
       note('the lab: session 4d7cd626, phase act2.run'),
-      note('seats: efficient lightning, capable empty; tools: govinfo'),
+      note('model: lightning; tools: govinfo'),
       note('the agent with no OpenShell: ready'),
       ...SEALED.slice(0, 4),
       note('sb-e35a31a1 is up, in 3.0 s, policy v2'),

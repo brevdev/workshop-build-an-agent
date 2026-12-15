@@ -27,7 +27,7 @@ type ChatEntriesProps = {
   titleId: string;
 };
 
-// What a failed reply says, in place of the error's own words, which are an exception's.
+// What a failed reply says when it has no words at all, and the lab sent no reason with it.
 const FAILED = 'The agent stopped with an error.';
 
 // How long after the chat is laid out anew the log goes to its latest once more, in ms: the stage
@@ -58,16 +58,11 @@ function rowsOf(entries: ChatEntry[]): Row[] {
   return rows;
 }
 
-// Who made the approval that the lab's word to the agent after it (a nudge) follows: the latest
-// approval by the nudge's time. The lab records a decision before it tells the agent of it
-// (lab/server/chat.py, _on_decision), whoever made it: the learner, or review_request() by
-// itself. Null for any other message, and for a nudge with no approval before it.
-function approverOf(view: SessionView, message: ChatMessage): Decision['by'] | null {
-  if (message.card !== 'nudge') return null;
-  const approvals = view.decisions.filter(
-    (decision) => decision.decision === 'approved' && decision.ts <= message.ts,
-  );
-  return approvals.at(-1)?.by ?? null;
+// Who made the approval that the lab's word to the agent after it (a nudge) follows, as the lab
+// stamps it on that word (lab/server/chat.py, _on_decision): the learner, or their
+// review_request(). Null for any other message, and for a nudge that does not say.
+function approverOf(message: ChatMessage): Decision['by'] | null {
+  return message.card === 'nudge' ? (message.by ?? null) : null;
 }
 
 // A line in the error look: red-edged, "Error" in small capitals over what it says.
@@ -134,7 +129,7 @@ export function ChatEntries({
   const working = busy && last !== undefined && (last.role === 'user' || last.status !== 'streaming');
   const modelFor = (message: ChatMessage) => modelOf(message.model, config);
   // The role its card and its chip say it has (content/models.ts, roleOf): with two models the
-  // seat, and for an agent's only model the role the menu gives it.
+  // seat, and for an agent's only model none.
   const tierFor = (message: ChatMessage) => {
     const model = modelFor(message);
     return model === null ? null : roleOf(model, view.selection.seats);
@@ -211,7 +206,18 @@ export function ChatEntries({
           const refused = { head: BLOCKED, text: message.text, tone: 'red' as const };
           return <VerdictLine key={message.id} verdict={refused} />;
         }
-        if (message.role === 'assistant' && message.note === null && message.status === 'error') {
+        // Why a turn failed, in the lab's own words (lab/server/chat.py, _end), written for the
+        // learner and masked. A reply the error cut off keeps its words, as the agent's; one
+        // with none says only that it failed.
+        if (message.role === 'assistant' && message.note === 'error') {
+          return <ErrorLine key={message.id} text={message.text || FAILED} />;
+        }
+        if (
+          message.role === 'assistant' &&
+          message.note === null &&
+          message.status === 'error' &&
+          message.text.trim() === ''
+        ) {
           return <ErrorLine key={message.id} text={FAILED} />;
         }
         return (
@@ -222,7 +228,7 @@ export function ChatEntries({
             tier={tierFor(message)}
             variant="live"
             onFold={onFold}
-            decidedBy={approverOf(view, message)}
+            decidedBy={approverOf(message)}
           />
         );
       })}

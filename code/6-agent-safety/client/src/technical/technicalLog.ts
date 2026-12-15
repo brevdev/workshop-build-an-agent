@@ -105,11 +105,15 @@ function sessionLine({ id, phase, fake }: SessionView): string {
   return `the lab: session ${id.slice(0, 8)}, phase ${phase}${faked}`;
 }
 
+// The agent's model and tools. The lab's agent has one model, in the first seat, so the line names
+// it: "model: nemotron; tools: weather, web_search". Only a build with two models, which the lab
+// never makes, is said by its two seats.
 function seatsLine({ seats, tools }: Selection): string {
-  return (
-    `seats: efficient ${seats.efficient || 'empty'}, capable ${seats.capable || 'empty'}; ` +
-    `tools: ${tools.join(', ') || 'none'}`
-  );
+  const listed = `tools: ${tools.join(', ') || 'none'}`;
+  if (seats.efficient && seats.capable) {
+    return `seats: efficient ${seats.efficient}, capable ${seats.capable}; ${listed}`;
+  }
+  return `model: ${seats.efficient || seats.capable || 'none'}; ${listed}`;
 }
 
 function twinLine({ status, detail }: Pick<TwinView, 'status' | 'detail'>): string {

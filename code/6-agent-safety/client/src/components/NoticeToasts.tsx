@@ -8,11 +8,11 @@ import './NoticeToasts.css';
 // A toast: what it says, in the tone of its level, and the notices it stands for.
 type Toast = { key: string; text: string; level: Notice['level']; ids: number[] };
 
-// What a notice says to a visitor: the line the page noted for it as it pushed it, a refusal's
-// by its kind and by what was asked (useApiAction), or else the plain words for one of the
-// backend's own (content/notices.ts).
-function plainly({ text, level, ts }: Notice): string {
-  return toldVisitors(text, ts) ?? plainNotice(text, level);
+// What a notice says to the learner: the line the page noted for it as it pushed it, a refusal's
+// by its kind and by what was asked (useApiAction), or else the lab's own notice, which is
+// written for the learner and is shown as it is (content/notices.ts).
+function plainly({ text, ts }: Notice): string {
+  return toldVisitors(text, ts) ?? plainNotice(text);
 }
 
 // The key each notice's toast has, by the notice's id, for as long as the notice lives: the

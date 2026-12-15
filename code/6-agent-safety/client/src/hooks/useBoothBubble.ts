@@ -122,7 +122,8 @@ function endOfRun(run: EndedRun, outOfReach: boolean): Line | null {
     return endLine(run, 'model', NO_MODEL_WORDS);
   }
   if (opener.status === 'error') {
-    if (after.some((message) => message.note !== null)) return null;
+    // The lab's line of why it failed (note 'error') is the failure itself, not another line.
+    if (after.some((message) => message.note !== null && message.note !== 'error')) return null;
     return outOfReach
       ? endLine(run, 'model', NO_MODEL_WORDS)
       : endLine(run, 'failed', FAILED_WORDS);

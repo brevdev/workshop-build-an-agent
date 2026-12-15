@@ -497,9 +497,9 @@ describe('ResetButton', () => {
 
   test.each<[string, Error, string]>([
     [
-      'a reset the web app refuses, as during a recovery,',
-      new ApiError(409, 'The kiosk is resetting; try again in a moment'),
-      'The kiosk is resetting; try again in a moment',
+      'a reset the lab refuses, as while the room is already being emptied,',
+      new ApiError(409, 'The room is being emptied: wait for it to finish.'),
+      'The room is being emptied: wait for it to finish.',
     ],
     ['a reset that never reaches the web app', new TypeError('Failed to fetch'), 'Failed to fetch'],
   ])('%s is an error notice, and the pill is back at once', async (_, error, notice) => {

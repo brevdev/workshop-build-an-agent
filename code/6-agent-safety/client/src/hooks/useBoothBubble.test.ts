@@ -174,6 +174,28 @@ describe('the booth bubble', () => {
     expect(says(result)).toBe(FAILED_WORDS);
   });
 
+  // The lab ends every failed turn with its own line of why (lab/server/chat.py, _end: note
+  // "error"), after any words the agent wrote: that is the failure itself, not another line of
+  // the shell's that says how the run ended.
+  test("the lab's own line of why a turn failed does not silence the bubble's word for it", () => {
+    const view = (messages: ChatMessage[]): SessionView => ({
+      ...idleView,
+      flow: 'asyougo',
+      phase: 'act1.unshielded',
+      transcripts: { twin: messages.map((m) => ({ ...m, target: 'twin' as const })), shell: [] },
+    });
+    const { result, rerender } = bubble(view([asked('streaming')]), 'twin');
+    const why = 'The lab lost its connection to the agent. (Type: ConnectionError)';
+    rerender({
+      view: view([
+        asked('error'),
+        msg('a1', 'assistant', 'error', { text: 'Let me look' }),
+        msg('a2', 'assistant', 'error', { text: why, note: 'error' }),
+      ]),
+    });
+    expect(says(result)).toBe(FAILED_WORDS);
+  });
+
   test('a run the shell ended with a line of its own leaves the line to the chat', () => {
     const pieces: PieceName[] = ['sandbox', 'inference', 'tools', 'provider'];
     const { result, rerender } = bubble(inSandbox([asked('streaming')], pieces));

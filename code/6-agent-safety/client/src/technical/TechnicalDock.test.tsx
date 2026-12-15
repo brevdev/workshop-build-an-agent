@@ -507,9 +507,9 @@ describe('TechnicalDock', () => {
     const said = [
       `# ${INTRO}`,
       '# the lab: session 4d7cd626, phase idle',
-      '# seats: efficient empty, capable empty; tools: none',
+      '# model: none; tools: none',
       '# phase idle -> act1.tools',
-      '# seats: efficient lightning, capable empty; tools: weather',
+      '# model: lightning; tools: weather',
       '# model: lightning is answering',
     ];
     expect(rows()).toEqual(said);
@@ -519,12 +519,14 @@ describe('TechnicalDock', () => {
     expect(rows()).toEqual([...said, '# warn: Sealed in 31.0 s, over the 30 s budget']);
   });
 
-  test("a visitor reads a refusal and a notice in plain words; technical mode has the backend's own, in the notices and in the strip", async () => {
-    const decided = 'The draft rule 097cc892-1332-4c1e-9d3a-51f0c2a7be10 is already decided';
-    const failed = 'The tools piece failed: openshell policy set sb-e35a31a1: exit 1';
+  test("the learner reads a refusal in plain words and the lab's notice as it is; technical mode has the lab's own, in the notices and in the strip", async () => {
+    // An answer at the door that OpenShell did not take (lab/server/engine.py, DoorFailed), and
+    // a notice of the lab's, written for the learner.
+    const decided = 'The answer at the door failed: Error: chunk not found';
+    const failed = 'Emptying the room did not finish: Error: sandbox not found';
     fetchMock.mockImplementation(async (url) => {
       if (url === './api/tui') return json(tui);
-      return json({ detail: decided }, 409);
+      return json({ detail: decided }, 502);
     });
     // A press of the page's own, as the door's card makes it.
     function Approve() {
@@ -556,25 +558,23 @@ describe('TechnicalDock', () => {
     const toasts = () =>
       [...document.querySelectorAll('.notice-toast')].map((toast) => toast.textContent);
 
-    // The visitor's stage: plain words, and nothing of an id, a rule or a command.
-    expect(toasts()).toEqual([
-      'That request was already decided.',
-      'Tool rules: not added this time. Try adding it again.',
-    ]);
-    expect(document.body).not.toHaveTextContent(/097cc892|draft rule|sb-e35a31a1|openshell/);
+    // The learner's stage: the refusal in plain words, with nothing of its id or OpenShell's
+    // error, and the lab's notice as it is.
+    expect(toasts()).toEqual(['Your decision did not go through this time. Try again.', failed]);
+    expect(document.body).not.toHaveTextContent(/097cc892|chunk not found/);
 
-    // Technical mode: the same notices in the backend's words, and the strip has both as they
-    // came, the page's call with the web app's answer and the backend's notice.
+    // Technical mode: the same notices in the lab's words, and the strip has both as they came,
+    // the page's call with the lab's answer and the lab's notice.
     fireEvent.click(pill());
     expect(toasts()).toEqual([decided, failed]);
     const log = screen.getByRole('region', { name: 'Commands and log lines' });
     const rows = [...log.querySelectorAll('.tech-row')].map((row) => row.textContent);
-    expect(rows).toContain(`# page: POST /api/rules/097cc892/approve -> 409 ${decided}`);
+    expect(rows).toContain(`# page: POST /api/rules/097cc892/approve -> 502 ${decided}`);
     expect(rows).toContain(`# error: ${failed}`);
 
     // And plain words again as it goes off.
     fireEvent.click(pill());
-    expect(toasts()[0]).toBe('That request was already decided.');
+    expect(toasts()[0]).toBe('Your decision did not go through this time. Try again.');
   });
 
   test('the log can be scrolled from the keyboard', () => {

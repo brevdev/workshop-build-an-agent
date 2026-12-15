@@ -451,14 +451,16 @@ describe('the step chips', () => {
     expect(api.seal).toHaveBeenCalledTimes(2);
   });
 
-  test("a shell that does not begin is said in a line under the chips, in the web app's own words, for as long as it stands", async () => {
+  test("a room that is not begun is said in a line under the chips, in the lab's own words, for as long as it stands", async () => {
+    // The lab's sentence when another tab asked for the sandbox first (lab/server/engine.py,
+    // begin), which names a phase of the session.
     const refused = new ApiError(
       409,
-      'The agent with no shell is still answering: wait for it to finish, or stop it, and then ' +
-        'add the sandbox again',
+      'Building the room needs the phase act1.unshielded, and the session is in act2.sealing.',
+      '/act2/begin',
     );
-    // By the risks panel's button the refusal is said in a visitor's words, with none of the web
-    // app's: those are technical mode's.
+    // By the risks panel's button the refusal is said in the learner's words, with none of the
+    // lab's: those are technical mode's.
     vi.mocked(api.beginShell).mockRejectedValueOnce(refused);
     const panel = aSecondOn(() =>
       render(
@@ -468,12 +470,15 @@ describe('the step chips', () => {
       ),
     );
     await press(screen.getByRole('button', { name: 'Add Sandbox' }));
-    expect(screen.getByRole('alert').textContent).toBe('That cannot be done right now.');
-    expect(screen.getByRole('alert')).toHaveAttribute('title', 'That cannot be done right now.');
+    expect(screen.getByRole('alert').textContent).toBe('The sandbox has already been asked for.');
+    expect(screen.getByRole('alert')).toHaveAttribute(
+      'title',
+      'The sandbox has already been asked for.',
+    );
     panel.unmount();
     // The dock's line for it, in the panel's own component, which cuts a long one short and
     // keeps the whole on hover.
-    const words = /^The sandbox was not added: The agent with no shell .*…$/;
+    const words = /^The sandbox was not added: Building the room .*…$/;
     const whole = `The sandbox was not added: ${refused.detail}`;
 
     // The dock says nothing until there is something to say.
@@ -487,7 +492,7 @@ describe('the step chips', () => {
     expect(parts()).toEqual(['tech-kick', 'tech-chips', 'tech-tui', 'tech-log']);
 
     await press(chip('Add Sandbox'));
-    // The web app's words, said as they come, under the chips and over the TUI.
+    // The lab's words, said as they come, under the chips and over the TUI.
     const said = screen.getByRole('alert');
     expect(said.textContent).toMatch(words);
     expect(said.textContent!.length).toBeLessThanOrEqual(96);

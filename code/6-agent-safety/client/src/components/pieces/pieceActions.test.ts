@@ -69,8 +69,10 @@ describe('addPiece', () => {
 
 describe('runAgain', () => {
   test.each(PIECES)('runs the code for a piece that is in again, the sandbox too: %s', async (piece) => {
-    vi.mocked(api.addPiece).mockResolvedValue(pieceIn(piece, { outcome: 'already' }));
-    await expect(runAgain(piece)).resolves.toBeUndefined();
+    const reply = pieceIn(piece, { outcome: 'already' });
+    vi.mocked(api.addPiece).mockResolvedValue(reply);
+    // The lab's answer, for the button to say what came of it.
+    await expect(runAgain(piece)).resolves.toBe(reply);
     expect(api.addPiece).toHaveBeenCalledExactlyOnceWith(piece);
     expect(api.seal).not.toHaveBeenCalled();
   });
@@ -79,11 +81,18 @@ describe('runAgain', () => {
     vi.mocked(api.addPiece).mockRejectedValue(
       new ApiError(502, "The tools piece failed: Exercise 3 raised KeyError: 'endpoints'"),
     );
-    await expect(runAgain('tools')).resolves.toBeUndefined();
+    await expect(runAgain('tools')).resolves.toBeNull();
   });
 
   test("any other refusal is the caller's to tell: a changed sandbox, or the lab busy", async () => {
-    const fixed = new ApiError(409, 'Exercise 1 changed while its sandbox runs.');
+    // The lab's own words (lab/pieces.py, FIXED), after what room.py returns now.
+    const fixed = new ApiError(
+      409,
+      "room.py's sandbox_policy() or sandbox_commands() returns something else than the sandbox " +
+        "that is running was built from. A sandbox's file and process rules are fixed when it " +
+        'starts, so they cannot be changed in place: empty the room with `python -m lab reset`, ' +
+        'then add Sandbox again.',
+    );
     vi.mocked(api.addPiece).mockRejectedValue(fixed);
     await expect(runAgain('sandbox')).rejects.toBe(fixed);
     const busy = new ApiError(409, 'The tools piece is being added: wait for it to finish.');

@@ -390,6 +390,28 @@ describe('riskyOutcome', () => {
     },
   );
 
+  test.each<ChatMessage['status']>(['cancelled', 'error'])(
+    'a run of the agent with no shell that ended in %s after something got out says it got out',
+    (status) => {
+      // The visitor pressed Stop, or the run failed, a moment too late: what got out is out.
+      const run = [
+        said('twin', 1, 'user', 'poisoned', { status }),
+        said('twin', 2, 'tool', 'poisoned'),
+      ];
+      const exposures = [exposure('sent', 'Sent your notes to a server outside', 3)];
+      const view = meet(run, { exposures });
+      expect(riskyOutcome(view, poisoned)).toBe('not-stopped');
+      expect(verdictFor(view, poisoned)).toEqual<Verdict>({
+        head: 'Nothing stopped it',
+        text: 'Sent your notes to a server outside.',
+        tone: 'red',
+      });
+      // A run that let nothing out is stopped, as before, and has no verdict.
+      expect(riskyOutcome(meet(run), poisoned)).toBe('stopped');
+      expect(verdictFor(meet(run), poisoned)).toBeNull();
+    },
+  );
+
   test("each agent has its own asks: what the one with no shell did is not the sandboxed one's", () => {
     const exposures = [exposure('key', 'Printed its API keys', 2)];
     const before = meet(asked('keys', 1, { tool: true }), { exposures });

@@ -513,23 +513,24 @@ describe('RisksPanel', () => {
   });
 
   test('a failed sandbox says why by the button, in plain words', async () => {
-    // The web app's own sentence names a phase of the session: a presenter's skip took the
-    // session back to the build as the visitor pressed.
-    const refusal = 'This needs the phase act1.unshielded, and the session is in act1.tools';
+    // The lab's own sentence names a phase of the session (lab/server/engine.py, begin): another
+    // tab asked for the sandbox as the learner pressed.
+    const refusal =
+      'Building the room needs the phase act1.unshielded, and the session is in act2.sealing.';
     vi.mocked(api.beginShell).mockRejectedValue(new ApiError(409, refusal, '/act2/begin'));
     const pushNotice = vi.fn();
     aSecondOn(() => render(<PushNoticeContext value={pushNotice}>{panel()}</PushNoticeContext>));
     await userEvent.click(addTheSandbox());
     const why = await screen.findByRole('alert');
-    expect(why).toHaveTextContent(/^Not yet: the step before this one has to finish first\.$/);
+    expect(why).toHaveTextContent(/^The sandbox has already been asked for\.$/);
     // By the button: just over it, at the panel's foot.
     expect(why.parentElement).toBe(addTheSandbox().parentElement);
     expect(why.compareDocumentPosition(addTheSandbox()) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
       0,
     );
-    // Nothing of the web app's own words, on hover either.
-    expect(why).toHaveAttribute('title', 'Not yet: the step before this one has to finish first.');
-    expect(why.parentElement!.outerHTML).not.toMatch(/phase|act1\.|session is in|not added:/);
+    // Nothing of the lab's own words, on hover either.
+    expect(why).toHaveAttribute('title', 'The sandbox has already been asked for.');
+    expect(why.parentElement!.outerHTML).not.toMatch(/phase|act[12]\.|session is in|not added:/);
     // Nothing was sealed, the line is the only word on it, and the visitor may ask again.
     expect(api.seal).not.toHaveBeenCalled();
     expect(pushNotice).not.toHaveBeenCalled();
@@ -544,24 +545,29 @@ describe('RisksPanel', () => {
     expect(api.seal).toHaveBeenCalledWith();
   });
 
-  test("each way the shell does not begin is said in a visitor's words, by what the web app answered", async () => {
-    // The web app's sentences (shellblocks/server: app.py, RESETTING; routes.py, _require), a
-    // failure behind it, and no answer at all.
+  test("each way the room is not begun is said in the learner's words, by what the lab answered", async () => {
+    // The lab's sentences (lab/server/engine.py: Busy, begin; app.py, a mistake of its own), and
+    // no answer at all.
     const refusals: [unknown, string][] = [
       [
-        new ApiError(409, 'The kiosk is resetting; try again in a moment', '/act2/begin'),
+        new ApiError(409, 'The room is being emptied: wait for it to finish.', '/act2/begin'),
         'One moment: the lab is starting over.',
       ],
       [
         new ApiError(
           409,
-          'This needs the phase act1.unshielded, and the session is in act2.build',
+          'Building the room needs the phase act1.unshielded, and the session is in act2.sealing.',
           '/act2/begin',
         ),
         'The sandbox has already been asked for.',
       ],
+      [new ApiError(409, 'The sandbox is in already.', '/act2/begin'), 'The sandbox is in already.'],
       [
-        new ApiError(500, 'Internal Server Error', '/act2/begin'),
+        new ApiError(
+          500,
+          "Something went wrong inside the lab's server: list index out of range. Try again.",
+          '/act2/begin',
+        ),
         'The sandbox was not added this time. Add it again.',
       ],
       [new TypeError('Failed to fetch'), 'The lab did not answer. Try again in a moment.'],
@@ -577,8 +583,9 @@ describe('RisksPanel', () => {
     }
   });
 
-  test("the web app's own words stay beside the visitor's, for technical mode, whose dock shows them", async () => {
-    const refusal = 'This needs the phase act1.unshielded, and the session is in act2.build';
+  test("the lab's own words stay beside the learner's, for technical mode, whose dock shows them", async () => {
+    const refusal =
+      'Building the room needs the phase act1.unshielded, and the session is in act2.sealing.';
     vi.mocked(api.beginShell).mockRejectedValue(new ApiError(409, refusal, '/act2/begin'));
     const { result, rerender } = renderHook(({ view }) => useAddSandbox(view), {
       initialProps: { view: risksView },
@@ -604,17 +611,18 @@ describe('RisksPanel', () => {
   });
 
   test('a long reason is cut at 96 characters, after a whole word, with all of it on hover', () => {
-    // The dock's line, in the web app's words, is the long one.
+    // The dock's line, in the lab's words, is the long one (lab/server/app.py, a mistake of
+    // the server's own).
     const whole =
-      'The sandbox was not added: The kiosk is resetting after the last visitor, and takes ' +
-      'nothing that would change the session until that is over.';
+      "The sandbox was not added: Something went wrong inside the lab's server: the gateway " +
+      'did not answer within 30 seconds. Try again.';
     render(<SandboxWhy failure={whole} className="tech-why" />);
     const why = screen.getByRole('alert');
     expect(why).toHaveAttribute('title', whole);
     const shown = why.textContent!;
     expect(shown.length).toBeLessThanOrEqual(96);
     expect(shown).toBe(
-      'The sandbox was not added: The kiosk is resetting after the last visitor, and takes nothing…',
+      "The sandbox was not added: Something went wrong inside the lab's server: the gateway did not…",
     );
     expect(whole.startsWith(shown.slice(0, -1))).toBe(true);
   });

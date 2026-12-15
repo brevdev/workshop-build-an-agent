@@ -6,7 +6,7 @@
 // and whether a press made here is still on its way. The panel and the dock both stand on these,
 // so that a row and a chip are lit for the same sessions and do the same.
 import { api, ApiError } from '../../api/client';
-import type { PieceName, SessionView } from '../../api/types';
+import type { PieceName, PieceView, SessionView } from '../../api/types';
 import { useApiAction } from '../../hooks/useApiAction';
 import { homeReady, nextPiece } from './pieceState';
 
@@ -31,13 +31,15 @@ export async function addPiece(piece: PieceName): Promise<void> {
 
 // Run the learner's code for a piece that is in again, once room.py changed: the lab reads the
 // file again, and what it returns now takes the place of what is in, or leaves it as it was
-// (PieceView.outcome). One that failed (502) leaves what was in, and the panel shows why, as for
-// any piece; anything else, such as the lab busy with something else, is the caller's to tell.
-export async function runAgain(piece: PieceName): Promise<void> {
+// (PieceView.outcome), which it answers with. One that failed (502) leaves what was in, and the
+// panel shows why, as for any piece: null. Anything else, such as the lab busy with something
+// else or a sandbox whose rules cannot change in place, is the caller's to tell.
+export async function runAgain(piece: PieceName): Promise<PieceView | null> {
   try {
-    await api.addPiece(piece);
+    return await api.addPiece(piece);
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 502)) throw error;
+    return null;
   }
 }
 

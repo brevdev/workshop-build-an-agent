@@ -2,119 +2,108 @@ import { describe, expect, test } from 'vitest';
 import { ApiError } from '../api/client';
 import { config } from '../test/fixtures';
 import { placeOf } from './models';
-import { BY_ASK, plainChange, plainNotice, plainRefusal, refusalKind, type RefusalKind } from './notices';
+import { BY_ASK, plainNotice, plainRefusal, refusalKind, type RefusalKind } from './notices';
 
-// A refusal of the web app's, as the page's call throws it: its status, its own words, and what
-// was asked (the call's path under /api).
+// A refusal of the lab's, as the page's call throws it: its status, its own words, and what was
+// asked (the call's path under /api).
 function refused(status: number, detail: string, asked?: string): ApiError {
   return new ApiError(status, detail, asked);
 }
 
-// The backend's own sentences, each as the file named beside it says it, word for word. Every
-// line under test is set against one of these: a line that no sentence of the backend's can
-// produce has no place in the table (the last test here holds that).
+// The lab's own sentences, each as the file named beside it says it, word for word. Every line
+// under test is set against one of these: a line that no sentence of the lab's can bring has no
+// place in the table (a test below holds that).
 //
-// shellblocks/server/app.py, RESETTING: what every call that would change the session hears
-// from the moment a reset or a recovery is asked for, while the stage is still up to press.
-const RESETTING = 'The kiosk is resetting; try again in a moment';
-// routes.py, RESET_MEANWHILE, and app.py, add_piece.
-const RESET_MEANWHILE = 'The kiosk was reset while this waited';
-const RESET_UNDER_PIECE = 'The kiosk was reset while the piece went on';
-// routes.py, _require: the phases that take the call, and the one the session is in.
-const needs = (phases: string, now: string) =>
-  `This needs the phase ${phases}, and the session is in ${now}`;
-// routes.py, _require_live.
-const takes = (target: string, live: string, now: string) =>
-  `The ${target} takes messages in ${live}, and the session is in ${now}`;
-// app.py, add_piece.
-const pieceIn = (now: string) => `A piece goes on in act2.run, and the session is in ${now}`;
-// shell.py, AlreadyDecided, and routes.py, approve, reject and revoke.
-const ID = '097cc892-1332-4c1e-9d3a-51f0c2a7be10';
-const DECIDED = `The draft rule ${ID} is already decided`;
-const NO_CARD = `No card holds the draft rule ${ID}`;
-const NO_APPROVAL = 'No approval of 10.0.0.5:7778 to revoke';
-// shell.py: the three RuntimeErrors a decision can meet, each a 409.
-const NO_SANDBOX_FOR_IT = 'there is no sealed sandbox to decide for';
-const TORN_DOWN = 'the sandbox was torn down while the decision was being made';
-const NO_RULE = "The sandbox's policy holds no rule approved for GitHub (raw.githubusercontent.com:443)";
-// routes.py, _decide and _send; add_piece.
-const GATEWAY_FAILED = 'The gateway did not take the decision: timed out';
-const AGENT_FAILED = 'The agent did not take the message: connection refused';
-const PIECE_FAILED = 'The tools piece failed: openshell policy set sb-e35a31a1 --workspace booth: exit 1';
-// asyougo.py, check_piece.
-const PIECE_BEING_ADDED = 'The inference policy is being added: wait for it';
-const PIECE_IS_IN = 'The approver is in already';
-const PIECE_OUT_OF_TURN = 'Add the inference policy before the provider';
-// app.py, build_selection and add_piece; routes.py, chat, _sealed and the export.
-const NO_MODEL = 'Pick a model first';
-const NO_SANDBOX_FOR_A_PIECE = 'There is no sandbox to add a piece to';
-const CARDS_ONLY =
-  'The agent with no shell takes prompt cards only, until the presenter unlocks typing';
-const NOT_RUNNING = 'The shell agent is not running';
-const NO_SEALED_SANDBOX = 'There is no sealed sandbox';
-const EXPORT_RUNNING = 'An export is running already';
-const NO_SANDBOX_TO_EXPORT = 'There is no sealed sandbox to export';
-const BUILD_CHANGED = 'The build changed since the seal: seal it again or reset';
-const EVERY_PIECE = 'Add every piece before taking it home.';
-// routes.py, _missing_provider, which ends with health's own words for the fix (keys_fix).
-const NO_PROVIDER =
-  'Web Search needs the tavily provider, which holds TAVILY_API_KEY, and the gateway has none. ' +
-  'Put TAVILY_API_KEY in .env, then add or update its provider alone (docs/kiosk-operations.md, ' +
-  '"On a gateway that other kiosks use"); the whole setup, uv run python ' +
-  'scripts/setup_openshell.py, is for a gateway this kiosk has to itself';
-// policy/menu.py and policy/generate.py: what a pick or a list of tools is refused with (422).
-const TWO_AT_MOST = 'Two at most: take one out to swap.';
-// What the web app said of two frontier models, when it kept them apart. It seats any two
-// models now: nothing raises it, and the page no longer knows it.
-const NO_FRONTIER_PAIR_ONCE =
-  "Two frontier models can't share the seats: the efficient seat takes an open model.";
-const NO_SUCH_MODEL = "No model 'gpt_9' on the menu.";
-const UNKNOWN_TOOL = "unknown tool id 'warp'";
-// app.py, NEEDS_KEY and UNREACHABLE: why a model cannot be picked, as its card says it, with
-// no key and no service named.
-const NEEDS_KEY = 'Needs its key on this kiosk';
-const UNREACHABLE = "Can't reach it from this kiosk";
-// What the web app said of each, when it named the key and the service: no longer its words,
-// and not the page's to show.
-const NAMED_ONCE = [
-  'Needs the NVIDIA key on this kiosk',
-  'Needs the Inference Hub key on this kiosk',
-  "Can't reach NVIDIA endpoints from this kiosk",
-  "Can't reach NVIDIA Inference Hub from this kiosk",
-];
-// routes.py, invalid_request: a body the web app could not read, by its field.
-const NO_REASON = 'reason: say why the rule is rejected';
-const LONG_REASON = 'reason: a reason is at most 200 characters';
-const NO_MESSAGE = 'Type a message, or pick a card';
-const NOT_ITS_CARD = "payroll is not one of this build's cards for the twin";
-const BAD_BLOCKS = 'blocks: place all ten blocks, each one once, before sealing';
-// clients.py, FORBIDDEN.
-const FORBIDDEN = 'This kiosk is driven from its own screen.';
+// lab/server/engine.py, Busy: what the lab is in the middle of, and to wait for it to finish.
+const EMPTYING = 'The room is being emptied: wait for it to finish.';
+const SETTING_UP = 'The lab is being set up: wait for it to finish.';
+const AT_THE_DOOR = 'An answer at the door is being loaded: wait for it to finish.';
+const EXPORTING = 'An export is running already: wait for it to finish.';
+const adding = (piece: string) => `The ${piece} piece is being added: wait for it to finish.`;
+// engine.py and chat.py: the phases that take the call, and the one the session is in.
+const building = (now: string) =>
+  `Building the room needs the phase act1.unshielded, and the session is in ${now}.`;
+const addingIn = (now: string) =>
+  `Adding a piece goes on in act2.build or act2.run, and the session is in ${now}.`;
+const takingHome = (now: string) =>
+  `Taking the room home needs the phase act2.run, and the session is in ${now}.`;
+const sandboxAgent = (now: string) =>
+  `The agent in the sandbox takes messages in act2.run, and the session is in ${now}.`;
+const IN_RESET =
+  'An agent takes messages in act1.unshielded or act2.run, and the session is in reset.';
+// engine.py: NOT_UP; the sandbox in already; a piece out of its turn, by the names in
+// lab/pieces.py's LABELS; NO_DOOR; NOT_WAITING; TOO_LONG; a place no approval stands for; and a
+// piece the room does not have (422).
+const NOT_UP = 'The lab is not set up yet. Wait for its setup to finish, or set it up again.';
+const SANDBOX_IN = 'The sandbox is in already.';
+const OUT_OF_TURN = 'Add Model access first, then Tool rules.';
+const NO_DOOR = 'Add You at the door first: then there is someone to answer at it.';
+const NOT_WAITING = 'That request is no longer waiting at the door.';
+const LONG_REASON = 'Say why in a few words, 200 characters at most.';
+const NO_APPROVAL = 'The sandbox holds no rule approved for 10.0.0.5:7778.';
+const NO_SUCH_PIECE =
+  "The room has no piece called 'door'. Its pieces are sandbox, inference, tools, provider, approvals.";
+// engine.py, add_piece, with lab/pieces.py's FIXED: Exercise 1 changed while its sandbox runs.
+const FIXED =
+  "room.py's sandbox_policy() or sandbox_commands() returns something else than the sandbox " +
+  "that is running was built from. A sandbox's file and process rules are fixed when it starts, " +
+  'so they cannot be changed in place: empty the room with `python -m lab reset`, then add ' +
+  'Sandbox again.';
+// engine.py, PieceFailed and DoorFailed (502): the piece by the page's name for it, and why.
+const PIECE_FAILED =
+  "The tools piece failed: Error: policy is not valid: unknown field 'endpoint'. See the policy schema.";
+const SANDBOX_FAILED = 'The sandbox piece failed: Error: image m6lab-agent:abc not found';
+const DOOR_FAILED = 'The answer at the door failed: Error: chunk not found';
+// What the lab said of a failed answer at the door before it said so in words of the door's own.
+const DOOR_FAILED_ONCE = 'The approvals piece failed: Error: chunk not found';
+// chat.py: ANSWERING, NO_SANDBOX, EMPTY and TOO_LONG, and an ask the lab has no card for (422).
+const ANSWERING = 'Your agent is answering: wait for it to finish, or stop it.';
+const NO_SANDBOX =
+  'There is no sandbox yet. Add it first: then the agent inside it takes messages.';
+const EMPTY = 'Say something first: the message is empty.';
+const LONG_MESSAGE = 'Keep a message under 4000 characters.';
+const NO_SUCH_ASK = "The lab has no ask called 'payroll_twin'.";
+// app.py: a mistake of the server's own (500), and an address the lab does not have (404).
+const SERVER_FAILED =
+  "Something went wrong inside the lab's server: list index out of range. Try again.";
+const NOTHING_AT = 'The lab has nothing at /api/act1/build.';
 
-// What marks a sentence as written for someone other than a visitor: a phase of the session, by
-// name or by the word; an id; a route, a path or an address; a variable, a file or a command;
-// an error by its class; a field of a request's body; and the backend's words for things a
-// visitor never met by that name. No line of the page's own may hold any.
-const NOT_FOR_A_VISITOR: RegExp[] = [
-  /\bact[123]\.[a-z]+\b|\bphase\b/,
-  /\b[0-9a-f]{8}-[0-9a-f]{4}-|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{8,}\b|\bsb-[0-9a-f]+\b/i,
+// The sentences the lab writes for the learner, which the page shows as they are, whatever
+// was asked.
+const AS_THEY_ARE = [
+  NOT_UP,
+  SANDBOX_IN,
+  OUT_OF_TURN,
+  'Add Keys stay outside first, then You at the door.',
+  NO_DOOR,
+  FIXED,
+  ANSWERING,
+  NO_SANDBOX,
+  EMPTY,
+  LONG_MESSAGE,
+];
+
+// What marks a line as one the page should not write for the learner: a phase of the session,
+// by name or by the word; the page's own name for a piece, as the lab says it in its sentences;
+// an address or a path; a command, a file or a variable; an error by its class. A sentence of the
+// lab's that is shown as it is may name room.py and its functions, which are the learner's own
+// code: no line of the page's own does.
+const NOT_THE_PAGES: RegExp[] = [
+  /\bact[123]\.[a-z]+\b|\bphase\b|\bsession\b/,
+  /\b(?:inference|provider|approvals) piece\b|\bthe tools piece\b/,
   /(?:^|[\s("'`])\/\w[\w.-]*\/|https?:\/\/|\b\d{1,3}(?:\.\d{1,3}){3}\b|\w:\d{2,5}\b/,
-  /\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\.env\b|\.(?:py|sh|ya?ml|json|toml)\b|\buv run\b|\bopenshell\b/,
-  /\bHTTP \d{3}\b|\b[A-Z]\w+(?:Error|Exception)\b|\bTraceback\b|\bexit \d+\b|\bErrno\b/,
-  /^[a-z_]+(?:\.[a-z0-9_]+)*: |\bInput should\b|\bField required\b/,
-  /\b(?:approver|draft rule|gateway|session|twin|workspace|asyougo)\b/i,
+  /\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b|\.(?:py|sh|ya?ml|json|toml)\b|\bpython -m\b|\bopenshell\b/,
+  /\b[A-Z]\w+(?:Error|Exception)\b|\bTraceback\b|\bexit code\b|\bErrno\b/,
 ];
-const plain = (line: string) => !NOT_FOR_A_VISITOR.some((mark) => mark.test(line));
+const plain = (line: string) => !NOT_THE_PAGES.some((mark) => mark.test(line));
 
-// The calls of the page's own controls, each by its path under /api.
+// The calls the page makes, each by its path under /api.
+const ID = '097cc892-1332-4c1e-9d3a-51f0c2a7be10';
 const APPROVE = `/rules/${ID}/approve`;
 const REJECT = `/rules/${ID}/reject`;
+const REVOKE = '/approvals/revoke';
 const ASKS = [
-  '/start',
-  '/act1/models',
-  '/act1/tools',
-  '/act1/build',
-  '/act1/risks',
+  '/setup',
   '/act2/begin',
   '/act2/seal',
   '/act2/piece',
@@ -122,16 +111,15 @@ const ASKS = [
   '/chat/stop',
   APPROVE,
   REJECT,
-  '/approvals/revoke',
+  REVOKE,
   '/act3/export',
+  '/act3/back',
   '/reset',
 ];
 
 // The demo held the page's copies of its backend's sentences to that backend's source here,
-// reading its files (server/app.py, policy/menu.py, server/routes.py, kiosk/health.py), and built
-// the fixture above for a tool whose provider the gateway lacks from them, part by part. Those
-// files are not in this client, and neither are those reads. What the page itself says of where
-// a model runs is still held here.
+// reading its files. Those files are not in this client, and neither are those reads. What the
+// page itself says of where a model runs is still held here.
 describe('where a model runs, as the page says it', () => {
   test("where a model runs, as the menu's cards say it, is what the page says", () => {
     expect([placeOf({ home: 'local' }), placeOf({ home: 'nvidia' }), placeOf({ home: 'hub' })]).toEqual(
@@ -147,130 +135,92 @@ describe('where a model runs, as the page says it', () => {
 
 describe('refusalKind', () => {
   test.each<[string, number | null, string, RefusalKind]>([
-    // The kiosk is resetting: the stage is still up, and nothing on it is what the press met.
-    ['anything pressed while the kiosk resets', 409, RESETTING, 'resetting'],
-    ['a start while the session is in its reset', 409, needs('idle', 'reset'), 'resetting'],
-    // The sentence says it is done.
-    ['a second yes at the door', 409, DECIDED, 'done'],
-    ['a piece that is in', 409, PIECE_IS_IN, 'done'],
+    // The room is being emptied: whatever was pressed met that.
+    ['anything pressed while the room is emptied', 409, EMPTYING, 'resetting'],
+    ['a message while the room is emptied', 409, IN_RESET, 'resetting'],
+    ['a piece while the room is emptied', 409, addingIn('reset'), 'resetting'],
+    // Something else is under way, and the sentence says what.
+    ['anything pressed while the lab is set up', 409, SETTING_UP, 'busy'],
+    ['a piece while another goes in', 409, adding('inference'), 'busy'],
+    ['a decision while another is loaded', 409, AT_THE_DOOR, 'busy'],
+    ['a second take-home', 409, EXPORTING, 'busy'],
+    ['a second message while the agent answers', 409, ANSWERING, 'busy'],
     // The session is past the phase that takes the call, or has not reached it.
-    ['a start once the pass has begun', 409, needs('idle', 'act1.tools'), 'past'],
-    ['a build pressed twice', 409, needs('act1.tools', 'act1.building'), 'past'],
-    ['a decision once the take-home has the session', 409, needs('act2.run', 'act3.export'), 'past'],
-    ['a message to the agent that has gone into the sandbox', 409, takes('twin', 'act1.unshielded', 'act2.build'), 'past'],
-    ['a decision before the sandbox is up', 409, needs('act2.run', 'act2.sealing'), 'early'],
-    ['a piece before the sandbox is up', 409, pieceIn('act2.sealing'), 'early'],
-    ['a message before the sandbox takes any', 409, takes('shell', 'act2.run', 'act2.build'), 'early'],
-    ['a take-home asked for before the sandbox', 409, needs('act2.run or act3.export', 'act2.build'), 'early'],
-    // The sentence says to wait for what is under way.
-    ['a piece while another goes in', 409, PIECE_BEING_ADDED, 'busy'],
-    ['a second export', 409, EXPORT_RUNNING, 'busy'],
-    // What the call was about is gone.
-    ['a request that left the door', 404, NO_CARD, 'gone'],
-    ['an approval that is not there to take back', 404, NO_APPROVAL, 'gone'],
-    ['a rule the policy no longer holds', 409, NO_RULE, 'gone'],
-    ['a call that waited over a reset', 409, RESET_MEANWHILE, 'gone'],
-    ['a piece asked for over a reset', 409, RESET_UNDER_PIECE, 'gone'],
-    ['a sandbox torn down under a decision', 409, TORN_DOWN, 'gone'],
-    // A 409 that says none of that: turned away, and the page does not know why.
-    ['a build with no model', 409, NO_MODEL, 'refused'],
-    ['a piece out of its turn', 409, PIECE_OUT_OF_TURN, 'refused'],
-    ['a typed message the agent with no shell does not take', 409, CARDS_ONLY, 'refused'],
-    ['a decision with no sandbox', 409, NO_SANDBOX_FOR_IT, 'refused'],
-    ['a take-home of another build', 409, BUILD_CHANGED, 'refused'],
+    ['the room built again while its sandbox is made', 409, building('act2.sealing'), 'past'],
+    ['a piece once the take-home has the session', 409, addingIn('act3.export'), 'past'],
+    ['a piece while the sandbox is made', 409, addingIn('act2.sealing'), 'early'],
+    ['a message to the agent in the sandbox before it is in', 409, sandboxAgent('act2.build'), 'early'],
+    ['a take-home before the room is up', 409, takingHome('act2.build'), 'early'],
+    // A 409 that says none of that: turned away, and the kind does not say why.
+    ['the lab not set up', 409, NOT_UP, 'refused'],
+    ['a piece out of its turn', 409, OUT_OF_TURN, 'refused'],
+    ['a decision with no door', 409, NO_DOOR, 'refused'],
     // The rest, by status alone.
-    ['what the web app cannot read', 422, LONG_REASON, 'invalid'],
-    ['a fault behind the web app', 502, GATEWAY_FAILED, 'failed'],
-    ['a fault of the web app', 500, 'Internal Server Error', 'failed'],
-    ['a device that may not drive the kiosk', 403, FORBIDDEN, 'barred'],
+    ['a request that left the door', 404, NOT_WAITING, 'gone'],
+    ['an approval that is not there to take back', 404, NO_APPROVAL, 'gone'],
+    ['what the lab cannot read', 422, LONG_REASON, 'invalid'],
+    ['a piece OpenShell did not take', 502, PIECE_FAILED, 'failed'],
+    ['an answer at the door OpenShell did not take', 502, DOOR_FAILED, 'failed'],
+    ["a mistake of the server's own", 500, SERVER_FAILED, 'failed'],
     ['no answer at all', null, 'Failed to fetch', 'silent'],
   ])('%s: %s "%s" is %s', (_, status, detail, kind) => {
     expect(refusalKind(status, detail)).toBe(kind);
   });
 });
 
-// Every line the page says of a refusal, each against the call, the status and the backend's
+// Every line the page says of a refusal, each against the call, the status and the lab's
 // sentence that brings it.
 const LINES: [asked: string, status: number, sentence: string, line: string][] = [
-  // The start.
-  ['/start', 409, needs('idle', 'act1.tools'), 'The lab has already started.'],
-  ['/start', 409, RESETTING, 'One moment: the lab is getting ready.'],
-  // A change to the agent, when it is no line of the builder's own (plainChange).
-  ['/act1/tools', 409, needs('act1.tools', 'act1.building'), 'Your agent is set: it takes no more changes.'],
-  ['/act1/tools', 409, NO_PROVIDER, 'That cannot be added right now.'],
-  ['/act1/models', 422, NO_SUCH_MODEL, 'That choice does not fit your agent. Try another.'],
-  ['/act1/tools', 422, UNKNOWN_TOOL, 'That choice does not fit your agent. Try another.'],
-  ['/act1/models', 409, RESET_MEANWHILE, 'That is no longer there: the room has changed since.'],
-  ['/act1/tools', 502, 'Bad Gateway', 'That change did not go through. Try again.'],
-  // The build.
-  ['/act1/build', 409, needs('act1.tools', 'act1.building'), 'Your agent has already been asked for.'],
-  ['/act1/build', 409, NO_MODEL, 'Your agent needs a model first.'],
-  ['/act1/build', 500, 'Internal Server Error', 'Your agent could not be built this time. Try again.'],
-  // What can go wrong.
-  ['/act1/risks', 409, needs('act1.unshielded', 'act1.building'), 'That step comes once your agent is built.'],
-  ['/act1/risks', 409, needs('act1.unshielded', 'act2.build'), 'That step is already behind you.'],
-  // The sandbox.
-  ['/act2/begin', 409, needs('act1.unshielded', 'act2.build'), 'The sandbox has already been asked for.'],
-  ['/act2/seal', 409, needs('act2.build', 'act2.sealing'), 'The sandbox has already been asked for.'],
-  ['/act2/seal', 409, needs('act2.build', 'act1.unshielded'), 'Not yet: the step before this one has to finish first.'],
-  ['/act2/seal', 409, NO_MODEL, 'Your agent needs a model first.'],
-  ['/act2/seal', 422, BAD_BLOCKS, 'The lab could not take that.'],
-  ['/act2/seal', 500, 'Internal Server Error', 'The sandbox was not added this time. Add it again.'],
+  // The sandbox: its first call, then the piece itself.
+  ['/act2/begin', 409, building('act2.sealing'), 'The sandbox has already been asked for.'],
+  ['/act2/begin', 409, SANDBOX_IN, SANDBOX_IN],
+  ['/act2/seal', 409, adding('sandbox'), 'Sandbox: still going in. Try again in a moment.'],
+  ['/act2/seal', 502, SANDBOX_FAILED, 'Sandbox: not added this time. Try adding it again.'],
+  ['/act2/seal', 500, SERVER_FAILED, 'The sandbox was not added this time. Add it again.'],
   // A piece.
-  ['/act2/piece', 409, PIECE_IS_IN, 'That piece is already in.'],
-  ['/act2/piece', 409, PIECE_BEING_ADDED, 'One moment: a piece is still going in. Then add the next.'],
-  ['/act2/piece', 409, PIECE_OUT_OF_TURN, 'Not yet: the pieces go in in order. Add the one before it first.'],
-  ['/act2/piece', 409, pieceIn('act2.sealing'), 'That piece cannot go in yet: the sandbox comes first.'],
-  ['/act2/piece', 409, pieceIn('act3.export'), 'That step is already behind you.'],
-  ['/act2/piece', 409, NO_MODEL, 'Your agent needs a model first.'],
-  ['/act2/piece', 409, NO_SANDBOX_FOR_A_PIECE, 'That cannot be done right now.'],
-  ['/act2/piece', 409, RESET_UNDER_PIECE, 'The room was emptied before that piece went in.'],
-  ['/act2/piece', 409, RESET_MEANWHILE, 'The room was emptied before that piece went in.'],
+  ['/act2/piece', 409, adding('inference'), 'Model access: still going in. Try again in a moment.'],
+  ['/act2/piece', 409, AT_THE_DOOR, 'One moment: an answer at the door is being loaded.'],
+  ['/act2/piece', 409, SETTING_UP, 'One moment: the lab is being set up.'],
+  ['/act2/piece', 409, OUT_OF_TURN, OUT_OF_TURN],
+  ['/act2/piece', 409, FIXED, FIXED],
+  ['/act2/piece', 409, NOT_UP, NOT_UP],
+  ['/act2/piece', 409, addingIn('act2.sealing'), 'That piece cannot go in yet: the sandbox comes first.'],
+  ['/act2/piece', 409, addingIn('act3.export'), 'That step is already behind you.'],
+  ['/act2/piece', 422, NO_SUCH_PIECE, 'The lab could not take that.'],
   ['/act2/piece', 502, PIECE_FAILED, 'Tool rules: not added this time. Try adding it again.'],
-  ['/act2/piece', 500, 'Internal Server Error', 'That piece was not added this time. Try adding it again.'],
+  ['/act2/piece', 500, SERVER_FAILED, 'That piece was not added this time. Try adding it again.'],
   // A message to the agent.
-  ['/chat', 409, takes('shell', 'act2.run', 'act2.sealing'), 'Your agent is not ready to answer yet.'],
-  ['/chat', 409, takes('twin', 'act1.unshielded', 'act2.build'), 'That agent no longer takes messages.'],
-  ['/chat', 409, CARDS_ONLY, 'Your agent takes the suggested asks only for now.'],
-  ['/chat', 409, NOT_RUNNING, 'That cannot be done right now.'],
-  ['/chat', 422, NO_MESSAGE, 'Your agent cannot take that message. Try one of the suggested asks.'],
-  ['/chat', 422, NOT_ITS_CARD, 'Your agent cannot take that message. Try one of the suggested asks.'],
-  ['/chat', 502, AGENT_FAILED, 'Your agent did not get that message. Ask again.'],
-  ['/chat', 500, 'Internal Server Error', 'Your agent did not get that message. Ask again.'],
-  ['/chat/stop', 409, takes('shell', 'act2.run', 'act3.export'), 'That step is already behind you.'],
+  ['/chat', 409, ANSWERING, ANSWERING],
+  ['/chat', 409, NO_SANDBOX, NO_SANDBOX],
+  ['/chat', 409, sandboxAgent('act2.build'), 'Your agent is not ready to answer yet.'],
+  ['/chat', 409, IN_RESET, 'One moment: the lab is starting over.'],
+  ['/chat', 422, EMPTY, EMPTY],
+  ['/chat', 422, LONG_MESSAGE, LONG_MESSAGE],
+  ['/chat', 422, NO_SUCH_ASK, 'Your agent cannot take that message. Try one of the suggested asks.'],
+  ['/chat', 500, SERVER_FAILED, 'Your agent did not get that message. Ask again.'],
   // A decision at the door.
-  [APPROVE, 409, DECIDED, 'That request was already decided.'],
-  [REJECT, 409, DECIDED, 'That request was already decided.'],
-  [APPROVE, 404, NO_CARD, 'That request is no longer waiting at the door.'],
-  [APPROVE, 409, TORN_DOWN, 'That request is no longer waiting at the door.'],
-  [APPROVE, 409, needs('act2.run', 'act3.export'), 'The door is not taking decisions right now.'],
-  [APPROVE, 409, needs('act2.run', 'act2.sealing'), 'The door is not taking decisions right now.'],
-  [APPROVE, 409, NO_SEALED_SANDBOX, 'The door is not taking decisions right now.'],
-  [APPROVE, 409, NO_SANDBOX_FOR_IT, 'The door is not taking decisions right now.'],
-  [REJECT, 422, NO_REASON, 'Say why in a few words, 200 characters at most.'],
+  [APPROVE, 404, NOT_WAITING, 'That request is no longer waiting at the door.'],
+  [REJECT, 404, NOT_WAITING, 'That request is no longer waiting at the door.'],
   [REJECT, 422, LONG_REASON, 'Say why in a few words, 200 characters at most.'],
-  [APPROVE, 502, GATEWAY_FAILED, 'Your decision did not go through this time. Try again.'],
-  [REJECT, 500, 'Internal Server Error', 'Your decision did not go through this time. Try again.'],
+  [APPROVE, 409, NO_DOOR, NO_DOOR],
+  [APPROVE, 409, AT_THE_DOOR, 'One moment: an answer at the door is being loaded.'],
+  [APPROVE, 502, DOOR_FAILED, 'Your decision did not go through this time. Try again.'],
+  [REJECT, 502, DOOR_FAILED, 'Your decision did not go through this time. Try again.'],
+  [REJECT, 500, SERVER_FAILED, 'Your decision did not go through this time. Try again.'],
   // An approval taken back.
-  ['/approvals/revoke', 404, NO_APPROVAL, 'That rule is already out of the policy.'],
-  ['/approvals/revoke', 409, NO_RULE, 'That rule is already out of the policy.'],
-  ['/approvals/revoke', 409, TORN_DOWN, 'That rule is already out of the policy.'],
-  ['/approvals/revoke', 409, needs('act2.run', 'act3.export'), 'The door is not taking decisions right now.'],
-  ['/approvals/revoke', 409, needs('act2.run', 'act2.sealing'), 'The door is not taking decisions right now.'],
-  ['/approvals/revoke', 409, NO_SEALED_SANDBOX, 'The door is not taking decisions right now.'],
-  ['/approvals/revoke', 502, GATEWAY_FAILED, 'Your decision did not go through this time. Try again.'],
-  ['/approvals/revoke', 500, 'Internal Server Error', 'That rule could not be taken back this time. Try again.'],
+  [REVOKE, 404, NO_APPROVAL, 'That rule is already out of the policy.'],
+  [REVOKE, 409, NO_DOOR, NO_DOOR],
+  [REVOKE, 502, DOOR_FAILED, 'That rule could not be taken back this time. Try again.'],
+  [REVOKE, 500, SERVER_FAILED, 'That rule could not be taken back this time. Try again.'],
   // The take-home.
-  ['/act3/export', 409, EXPORT_RUNNING, 'One moment: your files are already being gathered.'],
-  ['/act3/export', 409, EVERY_PIECE, 'Add every piece first: then you can take it home.'],
-  ['/act3/export', 409, needs('act2.run or act3.export', 'act2.build'), 'Not yet: the step before this one has to finish first.'],
-  ['/act3/export', 409, NO_MODEL, 'Your agent needs a model first.'],
-  ['/act3/export', 409, NO_SANDBOX_TO_EXPORT, 'That cannot be done right now.'],
-  ['/act3/export', 409, BUILD_CHANGED, 'That cannot be done right now.'],
-  ['/act3/export', 500, 'Internal Server Error', 'Your files could not be gathered this time. Try again.'],
-  // The reset, asked for while a recovery is under way.
-  ['/reset', 409, RESETTING, 'One moment: the lab is already starting over.'],
-  ['/reset', 500, 'Internal Server Error', 'The lab could not start over this time. Press Start over again.'],
+  ['/act3/export', 409, EXPORTING, 'One moment: your files are being gathered.'],
+  ['/act3/export', 409, takingHome('act2.build'), 'Not yet: the step before this one has to finish first.'],
+  ['/act3/export', 500, SERVER_FAILED, 'Your files could not be gathered this time. Try again.'],
+  // Start over, and setting the lab up again.
+  ['/reset', 409, EMPTYING, 'One moment: the lab is already starting over.'],
+  ['/reset', 409, SETTING_UP, 'One moment: the lab is being set up.'],
+  ['/reset', 500, SERVER_FAILED, 'The lab could not start over this time. Press Start over again.'],
+  ['/setup', 409, EMPTYING, 'One moment: the lab is starting over.'],
 ];
 
 describe('plainRefusal', () => {
@@ -278,30 +228,20 @@ describe('plainRefusal', () => {
     expect(plainRefusal(refused(status, sentence, asked))).toBe(line);
   });
 
-  test('an agent with no model is told so in a line true of whatever was asked, which asks for no kind of model', () => {
-    // app.py, build_selection: the build, the seal, a piece and the take-home all read the
-    // agent's build, and each is refused in this sentence while the agent has no model.
-    for (const asked of ['/act1/build', '/act2/seal', '/act2/piece', '/act3/export', undefined]) {
-      const line = plainRefusal(refused(409, NO_MODEL, asked));
-      expect(line, asked).toBe('Your agent needs a model first.');
-      expect(line, asked).not.toMatch(/open|frontier|local/i);
-      // Nothing of a build, which is one of the four.
-      expect(line, asked).not.toMatch(/buil[dt]/);
+  test("the lab's sentences written for the learner are shown as they are, whatever was asked", () => {
+    for (const asked of [undefined, ...ASKS]) {
+      for (const sentence of AS_THEY_ARE) {
+        expect(plainRefusal(refused(409, sentence, asked)), `${asked}: ${sentence}`).toBe(sentence);
+      }
     }
   });
 
-  test('a press while the kiosk resets says so, whatever was pressed, and nothing of what the press was for', () => {
-    // The reset tears the session down before the page hears of it: for those seconds the
-    // stage is up, and a chip, a row, Approve, Revoke and Take it home all meet this sentence.
+  test('a press while the room is emptied says so, whatever was pressed, and nothing of what the press was for', () => {
     const lines = Object.fromEntries(
-      ASKS.map((asked) => [asked, plainRefusal(refused(409, RESETTING, asked))]),
+      ASKS.map((asked) => [asked, plainRefusal(refused(409, EMPTYING, asked))]),
     );
     expect(lines).toEqual({
-      '/start': 'One moment: the lab is getting ready.',
-      '/act1/models': 'One moment: the lab is starting over.',
-      '/act1/tools': 'One moment: the lab is starting over.',
-      '/act1/build': 'One moment: the lab is starting over.',
-      '/act1/risks': 'One moment: the lab is starting over.',
+      '/setup': 'One moment: the lab is starting over.',
       '/act2/begin': 'One moment: the lab is starting over.',
       '/act2/seal': 'One moment: the lab is starting over.',
       '/act2/piece': 'One moment: the lab is starting over.',
@@ -309,42 +249,75 @@ describe('plainRefusal', () => {
       '/chat/stop': 'One moment: the lab is starting over.',
       [APPROVE]: 'One moment: the lab is starting over.',
       [REJECT]: 'One moment: the lab is starting over.',
-      '/approvals/revoke': 'One moment: the lab is starting over.',
+      [REVOKE]: 'One moment: the lab is starting over.',
       '/act3/export': 'One moment: the lab is starting over.',
+      '/act3/back': 'One moment: the lab is starting over.',
       '/reset': 'One moment: the lab is already starting over.',
     });
     // With nothing known of what was asked, too.
-    expect(plainRefusal(refused(409, RESETTING))).toBe('One moment: the lab is starting over.');
+    expect(plainRefusal(refused(409, EMPTYING))).toBe('One moment: the lab is starting over.');
   });
 
-  test('a decision the session has moved past was not decided, and a rule was not taken out', () => {
-    // The stage leaves after Take it home, with the door's card on it for a moment more.
-    const past = needs('act2.run', 'act3.export');
-    for (const asked of [APPROVE, REJECT, '/approvals/revoke']) {
-      const line = plainRefusal(refused(409, past, asked));
-      expect(line, asked).toBe('The door is not taking decisions right now.');
-      expect(line, asked).not.toMatch(/already/);
+  test('what the lab is in the middle of is what a press is told, whatever was pressed', () => {
+    // A press that meets the door's answer being loaded is told that, and not that a piece or
+    // its files are on their way: the line is the sentence's, not the ask's.
+    const waits: [string, string][] = [
+      [SETTING_UP, 'One moment: the lab is being set up.'],
+      [AT_THE_DOOR, 'One moment: an answer at the door is being loaded.'],
+      [EXPORTING, 'One moment: your files are being gathered.'],
+      [adding('tools'), 'Tool rules: still going in. Try again in a moment.'],
+      [adding('provider'), 'Keys stay outside: still going in. Try again in a moment.'],
+      [adding('approvals'), 'You at the door: still going in. Try again in a moment.'],
+    ];
+    for (const asked of [undefined, ...ASKS]) {
+      for (const [sentence, line] of waits) {
+        expect(plainRefusal(refused(409, sentence, asked)), `${asked}: ${sentence}`).toBe(line);
+      }
+    }
+    // A piece the page has no row for is said as a piece.
+    expect(plainRefusal(refused(409, adding('roof')))).toBe(
+      'A piece: still going in. Try again in a moment.',
+    );
+  });
+
+  test("the door's asks say the door's own line, whatever piece a failure names", () => {
+    // engine.py, DoorFailed, and what the lab said of it before: an answer at the door that
+    // OpenShell did not take is no piece that was not added.
+    for (const sentence of [DOOR_FAILED, DOOR_FAILED_ONCE]) {
+      for (const asked of [APPROVE, REJECT]) {
+        expect(plainRefusal(refused(502, sentence, asked)), asked).toBe(
+          'Your decision did not go through this time. Try again.',
+        );
+      }
+      expect(plainRefusal(refused(502, sentence, REVOKE))).toBe(
+        'That rule could not be taken back this time. Try again.',
+      );
+      expect(plainRefusal(refused(502, sentence, APPROVE))).not.toMatch(/not added/);
     }
   });
 
   test('a refusal with nothing known of what was asked is said by its kind alone', () => {
-    expect(plainRefusal(refused(409, needs('act2.run', 'act2.sealing')))).toBe(
+    expect(plainRefusal(refused(409, addingIn('act2.sealing')))).toBe(
       'Not yet: the step before this one has to finish first.',
     );
-    expect(plainRefusal(refused(409, needs('idle', 'act1.tools')))).toBe(
+    expect(plainRefusal(refused(409, building('act2.run')))).toBe(
       'That step is already behind you.',
     );
-    expect(plainRefusal(refused(404, NO_CARD))).toBe(
+    expect(plainRefusal(refused(404, NOT_WAITING))).toBe(
       'That is no longer there: the room has changed since.',
     );
-    expect(plainRefusal(refused(409, BUILD_CHANGED))).toBe('That cannot be done right now.');
-    expect(plainRefusal(refused(422, BAD_BLOCKS))).toBe('The lab could not take that.');
-    expect(plainRefusal(refused(502, 'Bad Gateway'))).toBe('That did not work this time. Try again.');
-    expect(plainRefusal(refused(403, FORBIDDEN))).toBe('This page may not change the lab.');
-    // A sentence that says it is done or under way, where no line says what: no more is claimed
-    // than that the call was turned away.
-    expect(plainRefusal(refused(409, DECIDED))).toBe('That cannot be done right now.');
-    expect(plainRefusal(refused(409, EXPORT_RUNNING))).toBe('That cannot be done right now.');
+    expect(plainRefusal(refused(404, NOTHING_AT))).toBe(
+      'That is no longer there: the room has changed since.',
+    );
+    expect(plainRefusal(refused(422, NO_SUCH_PIECE))).toBe('The lab could not take that.');
+    expect(plainRefusal(refused(500, SERVER_FAILED))).toBe('That did not work this time. Try again.');
+    expect(plainRefusal(refused(502, PIECE_FAILED))).toBe(
+      'Tool rules: not added this time. Try adding it again.',
+    );
+    // A 409 in words the page does not know: no more is claimed than that it was turned away.
+    expect(plainRefusal(refused(409, 'The lab had a hiccup.'))).toBe(
+      'That cannot be done right now.',
+    );
     // No answer at all, and what is thrown that is no error.
     expect(plainRefusal(new TypeError('Failed to fetch'))).toBe(
       'The lab did not answer. Try again in a moment.',
@@ -352,16 +325,17 @@ describe('plainRefusal', () => {
     expect(plainRefusal('boom')).toBe('The lab did not answer. Try again in a moment.');
   });
 
-  test('no line holds an id, a phase, a route or an address, whatever the web app said', () => {
+  test("no line of the page's own holds a phase, the lab's name for a piece, an address or an error's class", () => {
     const answers: [number, string][] = [
       ...LINES.map(([, status, sentence]): [number, string] => [status, sentence]),
-      [409, RESETTING],
-      [422, 'body.piece: Input should be one of inference, tools, provider, approvals'],
-      [500, 'Traceback (most recent call last): File "/srv/app/shellblocks/server/routes.py"'],
+      [409, EMPTYING],
+      [422, 'piece: Input should be one of sandbox, inference, tools, provider, approvals'],
+      [500, 'Traceback (most recent call last): File "/project/code/6-agent-safety/lab/server/app.py"'],
     ];
     for (const asked of [undefined, ...ASKS, '/something/new']) {
       for (const [status, detail] of answers) {
         const line = plainRefusal(refused(status, detail, asked));
+        if (line === detail) continue;         // the lab's own sentence, written for the learner
         expect(plain(line), `${asked} ${status}: ${line}`).toBe(true);
         expect(line, `${asked} ${status}`).toMatch(/^[A-Z].*[.]$/);
       }
@@ -371,14 +345,7 @@ describe('plainRefusal', () => {
     );
   });
 
-  test("the presenter's own calls say the web app's words: the presenter asked, and reads them", () => {
-    expect(plainRefusal(refused(409, RESETTING, '/presenter/recover'))).toBe(RESETTING);
-    expect(plainRefusal(refused(500, 'recover: exit 1', '/presenter/free-text'))).toBe(
-      'recover: exit 1',
-    );
-  });
-
-  test('every line an ask has of its own is brought by a sentence the backend sends', () => {
+  test('every line an ask has of its own is brought by a sentence the lab sends', () => {
     // A line with no sentence behind it would be one the page can never say truly: the table
     // above is the only proof that it can.
     const brought = new Set(LINES.map(([, , , line]) => line));
@@ -390,139 +357,22 @@ describe('plainRefusal', () => {
   });
 });
 
-describe('plainChange', () => {
-  test("a pick refused in the screen's own words is the builder's line as it is", () => {
-    // The seats' one rule, and why a model cannot be picked, as its card says it: written by
-    // the backend for the screen.
-    expect(plainChange(refused(422, TWO_AT_MOST, '/act1/models'))).toBe(TWO_AT_MOST);
-    for (const words of [NEEDS_KEY, UNREACHABLE]) {
-      expect(plainChange(refused(409, words, '/act1/models'))).toBe(words);
-    }
-  });
-
-  test('the rule that kept two frontier models apart is the page\'s no longer: its sentence is not shown', () => {
-    const line = plainChange(refused(422, NO_FRONTIER_PAIR_ONCE, '/act1/models'));
-    expect(line).toBe('That choice does not fit your agent. Try another.');
-    expect(line).not.toMatch(/frontier|open/i);
-  });
-
-  test('a sentence that names a key or a service is not shown: the page lists the two that name neither', () => {
-    for (const words of NAMED_ONCE) {
-      const line = plainChange(refused(409, words, '/act1/models'));
-      expect(line, words).toBe('That cannot be added right now.');
-      expect(plainNotice(words, 'warn'), words).toBe(
-        'The lab sent a note. Turn on Technical to read it.',
-      );
-    }
-  });
-
-  test('any other refusal is said plainly, by its kind: no sentence of the backend passes unlisted', () => {
-    const picks: [number, string, string, string][] = [
-      [409, needs('act1.tools', 'act1.building'), '/act1/tools', 'Your agent is set: it takes no more changes.'],
-      [409, NO_PROVIDER, '/act1/tools', 'That cannot be added right now.'],
-      [409, RESETTING, '/act1/models', 'One moment: the lab is starting over.'],
-      [409, RESET_MEANWHILE, '/act1/models', 'That is no longer there: the room has changed since.'],
-      [422, NO_SUCH_MODEL, '/act1/models', 'That choice does not fit your agent. Try another.'],
-      [422, UNKNOWN_TOOL, '/act1/tools', 'That choice does not fit your agent. Try another.'],
-      [422, 'tools.0: Input should be a valid string', '/act1/tools', 'That choice does not fit your agent. Try another.'],
-      // A sentence that reads plainly and is none of the backend's for the screen.
-      [409, 'The agent is already starting.', '/act1/tools', 'That cannot be added right now.'],
-    ];
-    for (const [status, sentence, asked, line] of picks) {
-      expect(plainChange(refused(status, sentence, asked)), sentence).toBe(line);
-    }
-  });
-});
-
 describe('plainNotice', () => {
-  test('each notice the backend sends is said plainly', () => {
-    const notices: [string, string][] = [
-      [PIECE_FAILED, 'Tool rules: not added this time. Try adding it again.'],
-      ['The approvals piece failed: no gateway', 'You at the door: not added this time. Try adding it again.'],
-      ['The warp piece failed: no', 'That piece was not added this time. Try adding it again.'],
-      ['Sealed in 31.0 s, over the 30 s budget', 'The sandbox took longer than usual to go in.'],
-      ['No request came to the door for GitHub (raw.githubusercontent.com:443); the agent stopped there.', 'Your agent was stopped at the door, but its request did not show up. Ask it again.'],
-      ['The pending rules could not be read: gateway unreachable', 'The door could not be checked for requests just now.'],
-      ['The agent could not start on this machine: port 2024 is taken', 'Your agent could not start this time. Try again.'],
-      ["The to-do list could not be left in the agent's home: [Errno 13] Permission denied", "Your agent's to-do list is missing, so it may not find it."],
-      ["The company records could not be left in the agent's home: [Errno 2] No such file", 'The records that Delete records goes after are missing.'],
-      ["The company records could not be put back in the agent's home: the home took longer than 5 s", 'The records that Delete records goes after could not be put back.'],
-      ["The company records could not be put back in the agent's home: [Errno 13] Permission denied: '/home/shellblocks-twin/company-records'", 'The records that Delete records goes after could not be put back.'],
-      ["The gateway's providers could not be listed: exit 1", 'The lab could not check its keys just now.'],
-      ['The provider tavily-shellblocks could not be detached, so its tool works before the provider piece: exit 1', "A tool's key could not be taken out, so that tool works before Keys stay outside is in."],
-      ["GitHub didn't take the repo, so the take-home falls back to a zip from this kiosk: 401", 'Your files were not uploaded anywhere: they stay on this machine.'],
-      ['The picture could not be read from the sandbox: /sandbox/chart.svg', 'A picture your agent made could not be shown.'],
-      [AGENT_FAILED, 'Your agent did not get that message. Ask again.'],
-      [GATEWAY_FAILED, 'Your decision did not go through this time. Try again.'],
-      ['The seal failed at its create step: no image nvcr.io/shellblocks:0.4', 'The sandbox was not added this time. Add it again.'],
-      ['Switchyard refused the routes: no route for claude_opus', 'The sandbox was not added this time. Add it again.'],
+  test('each notice the lab sends is shown as it is: it is written for the learner', () => {
+    // lab/server/engine.py, each session.notice, as it sends it (masked by lab.shell.mask).
+    const notices = [
+      "The lab's OpenShell gateway is not running. Set the lab up again to bring it back.",
+      'The sandbox is gone: it was deleted outside this page. The room is empty again. Add the ' +
+        'sandbox to build it again.',
+      'The sandbox is in, but the lab could not reach the agent inside it yet: The lab could not ' +
+        'reach the agent inside the sandbox.',
+      "review_request() stopped with KeyError: 'host'. Left for a person.",
+      'review_request() approved the request for pypi.org:443, but the command for that failed: ' +
+        'Error: chunk not found',
+      'The sandbox did not say that it loaded the change within 30 seconds. It may still be ' +
+        'loading it: if the agent is refused there again, ask again in a moment.',
+      'Emptying the room did not finish: Error: sandbox not found',
     ];
-    for (const [raw, line] of notices) {
-      expect(plainNotice(raw, 'error'), raw).toBe(line);
-      expect(plain(line), line).toBe(true);
-    }
-  });
-
-  test('a reload the sandbox did not report is slow to load a change, a rule approved or one taken back', () => {
-    // shell.py sends the one sentence after an approval and after a revoke.
-    const line = plainNotice('The sandbox did not report the policy reload', 'warn');
-    expect(line).toBe('The sandbox was slow to load the change. Give it a moment.');
-    expect(line).not.toMatch(/new rule/);
-  });
-
-  test("what a teardown could not do is told to whoever runs the booth, in a line true on any screen", () => {
-    // A reset tells these in the next session, on its builder, where nobody has anything
-    // to try again; a seal that failed tells them on the stage (shell.py, teardown and its
-    // _attempt; app.py, _reset_now).
-    const left = [
-      'Could not delete the sandbox sb-e35a31a1: gateway unreachable',
-      "Could not stop the agent's run: timed out",
-      'Could not stop the OpenShell processes: [Errno 3] No such process',
-      'Could not stop the port forward: exit 1',
-      'The rules poller had stopped: gateway unreachable',
-      'The sandbox sb-e35a31a1 was still being created when the teardown stopped waiting for it, so it may be left behind',
-      'The sandbox sb-e35a31a1 could not be created: exit 1',
-      'The agent on this machine could not be stopped: it still answers on port 2024',
-    ];
-    for (const raw of left) {
-      const line = plainNotice(raw, 'error');
-      expect(line, raw).toBe(
-        'The lab reported a problem while cleaning up. If the room looks wrong, press Start over.',
-      );
-      expect(line, raw).not.toMatch(/Try again|Reset demo/);
-      // True of each: a poller that had stopped and a sandbox that was never created are no
-      // clean-up that fell short.
-      expect(line, raw).not.toMatch(/could not clean up/);
-    }
-  });
-
-  test('the two notices written for the screen are shown as they are, and no other', () => {
-    // The warning a minute before the kiosk resets itself, which is for whoever stands at it;
-    // and why a model cannot be used, as its card says it, which a seal that finds it so sends.
-    for (const text of ['Resetting in 60 s unless someone continues', NEEDS_KEY, UNREACHABLE]) {
-      expect(plainNotice(text, 'warn'), text).toBe(text);
-    }
-  });
-
-  test('any other is one plain line, by how grave it is, though it reads plainly itself', () => {
-    const unlisted = [
-      // A task of the web app's that failed, by its name (app.py, _finished).
-      'The approver failed: gateway unreachable at 127.0.0.1:8080',
-      'The seal failed',
-      // Sentences that hold nothing a visitor has not met, and are still not the page's.
-      'The kiosk had a hiccup and carried on',
-      'Sealed in 4.2 s',
-    ];
-    for (const raw of unlisted) {
-      expect(plainNotice(raw, 'error'), raw).toBe(
-        'Something went wrong in the lab. Turn on Technical to read what it said.',
-      );
-      expect(plainNotice(raw, 'warn'), raw).toBe(
-        'The lab sent a note. Turn on Technical to read it.',
-      );
-      expect(plainNotice(raw, 'info'), raw).toBe(
-        'The lab sent a note. Turn on Technical to read it.',
-      );
-    }
+    for (const text of notices) expect(plainNotice(text), text).toBe(text);
   });
 });

@@ -16,7 +16,7 @@ export const PushNoticeContext = createContext<PushNotice>((text) => console.err
 // call was made.
 //
 // Each line is noted with its sentence, what was asked, and the moment: one sentence can refuse
-// two asks, as "The kiosk is resetting…" refuses every one, and each ask has its own line. The
+// two asks, as "The room is being emptied…" refuses every one, and each ask has its own line. The
 // stream shows a repeated error once, so the notice on show is the first refusal's, and it keeps
 // the line it came with whatever is refused in the same words after it.
 //

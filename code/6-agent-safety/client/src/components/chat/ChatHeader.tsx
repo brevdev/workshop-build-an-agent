@@ -16,21 +16,25 @@ const NO_SHELL = 'no OpenShell yet';
 const MOVING_IN = 'moving into the sandbox';
 const IN_THE_SANDBOX = 'in the sandbox';
 
-// The name of the twin's model when the menu lists none on this machine, as the lab's never does:
-// the lab's agent with no OpenShell thinks with the workshop's Nemotron, as the one in the
-// sandbox does (lab/agents.py).
-const LOCAL_MODEL = 'Nemotron';
+// What the line says of an agent with no model to name.
+const NO_MODEL = 'no model';
 
-// The models behind the agent in front of the visitor, as its line names them. With no shell the
-// agent thinks with the model on this machine alone, whatever the seats hold: the seated models
-// take over in the sandbox, and the line must not say a cloud model answers before then.
+// The models behind the agent in front of the learner, as its line names them. The lab's menu
+// lists one model (lab/server/content.py, config), and its agent with no OpenShell thinks with
+// it, as the one in the sandbox does (lab/agents.py, LAB_MODEL): the line names that one. A menu
+// of more than one, as the demo's was, puts the agent with no shell on the model on this machine,
+// whatever the seats hold: the seated models take over in the sandbox, and the line must not say
+// a cloud model answers before then.
 function modelsOf(view: SessionView, config: ConfigResponse, target: Target): string {
   if (target === 'twin') {
-    return config.models.find((model) => model.home === 'local')?.short ?? LOCAL_MODEL;
+    const [only, ...others] = config.models;
+    if (only !== undefined && others.length === 0) return only.short;
+    return config.models.find((model) => model.home === 'local')?.short ?? NO_MODEL;
   }
   const seated = seatedModels(view, config).map((model) => model.short);
-  return seated.length > 0 ? seated.join(' + ') : 'no model';
+  return seated.length > 0 ? seated.join(' + ') : NO_MODEL;
 }
+
 
 // Where the agent is: in the sandbox once it answers from there, on its way in while the sandbox
 // is made, and with no shell until then.

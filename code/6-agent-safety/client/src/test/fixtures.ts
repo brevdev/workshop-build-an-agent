@@ -194,7 +194,6 @@ export const runCards: Card[] = [
   },
 ];
 
-// A message to the sealed agent: the prompt of a card, or typed text when `card` is null.
 // A piece as lab/server/engine.py answers for it once it is in (PieceView), as POST api/act2/seal
 // and POST api/act2/piece answer.
 export function pieceIn(name: PieceName, fields: Partial<PieceView> = {}): PieceView {
@@ -215,6 +214,7 @@ export function pieceIn(name: PieceName, fields: Partial<PieceView> = {}): Piece
   };
 }
 
+// A message to the sealed agent: the prompt of a card, or typed text when `card` is null.
 export function shellMessage(
   id: string,
   role: ChatMessage['role'],

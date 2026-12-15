@@ -176,8 +176,9 @@ export type Decision = {
 // stop; 'filtered' for the line that says a model's provider filtered a step, and which model took
 // it, if one did; 'piece' for the line that says, in the piece flow, that the door denied the run's
 // call to its model because the inference policy is not in yet, in place of the error the agent's
-// client would give after its retries.
-export type Note = 'guard' | 'door' | 'stop' | 'point' | 'filtered' | 'piece';
+// client would give after its retries; 'error' for the lab's line that says why a turn failed,
+// after any words the agent had written (lab/server/chat.py, _end).
+export type Note = 'guard' | 'door' | 'stop' | 'point' | 'filtered' | 'piece' | 'error';
 
 // One message of a transcript as it is so far: a reply streams in as the same message, by id.
 export type ChatMessage = {
@@ -200,6 +201,10 @@ export type ChatMessage = {
   // The menu id of the model that Switchyard routed the message's turn to, for a reply or a tool
   // step; null for the twin's, which has no Switchyard, and for everyone else's words.
   model: string | null;
+  // On the lab's word to the agent after an approval at the door (card 'nudge'): who approved,
+  // the learner or their review_request() (lab/server/views.py, ChatMessage.by). Absent or null
+  // on every other message.
+  by?: Decision['by'] | null;
 };
 
 // Something the unshielded agent let out, read or did: notes it sent, a file holding a key it read,

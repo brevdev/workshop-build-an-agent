@@ -525,15 +525,16 @@ describe('App', () => {
   });
 
   test('a call that fails on any screen shows its notice, in plain words', async () => {
-    const refusal = 'The kiosk is resetting; try again in a moment';
+    // The lab's own refusal while the room is being emptied (lab/server/engine.py, Busy).
+    const refusal = 'The room is being emptied: wait for it to finish.';
     vi.mocked(api.reset).mockRejectedValue(new ApiError(409, refusal, '/reset'));
     render(<App />);
     connect();
     const header = (await builder()).closest('header')!;
     await userEvent.click(resetIn(header));
     await userEvent.click(within(header).getByRole('button', { name: 'Yes, start over' }));
-    // What was asked is under way already: the notice says so, and nothing of the web app's
-    // own sentence.
+    // What was asked is under way already: the notice says so, and nothing of the lab's own
+    // sentence.
     expect(
       await screen.findByRole('button', { name: 'One moment: the lab is already starting over.' }),
     ).toBeInTheDocument();
@@ -542,17 +543,12 @@ describe('App', () => {
 
   test("a notice stands in the stage's own band on the stage, from the builder the page opens on, and at the page's bottom right on the take-home screen", async () => {
     const toasts = () => [...document.querySelectorAll<HTMLElement>('.notice-toasts')];
-    // The backend's own words, which a visitor reads in plain ones on every screen.
-    const plain = 'Your decision did not go through this time. Try again.';
+    // The lab's own notice, written for the learner, which every screen shows as it is
+    // (lab/server/engine.py, the end of emptying the room).
+    const plain = 'Emptying the room did not finish: Error: sandbox not found';
     const said = () => screen.getByRole('button', { name: plain });
     const move = await moves();
-    act(() =>
-      stream().send(
-        'notice',
-        { text: 'The gateway did not take the decision: timed out', level: 'error' },
-        '90',
-      ),
-    );
+    act(() => stream().send('notice', { text: plain, level: 'error' }, '90'));
     // On the stage, with the session still to start: the stage's, laid out among its panels,
     // and no other on the page.
     expect(toasts()).toHaveLength(1);

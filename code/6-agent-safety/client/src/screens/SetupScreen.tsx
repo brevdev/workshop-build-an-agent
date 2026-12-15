@@ -118,7 +118,9 @@ export function SetupScreen({ setup }: { setup: SetupView }) {
         {failed && (
           <div className="setup-failed">
             {setup.error !== null && (
-              <p className="setup-error" role="alert">
+              // The lab's error can be a step's whole output: it keeps its lines and scrolls, and
+              // a box that scrolls is reached with the keyboard too. Its words are its name.
+              <p className="setup-error" role="alert" tabIndex={0}>
                 {setup.error}
               </p>
             )}

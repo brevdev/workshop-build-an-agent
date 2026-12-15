@@ -58,11 +58,11 @@ describe("the role on a reply's badge", () => {
     expect(await badge(answered(pair, 'gpt'))).toBe('GPT-6 Astra · capable');
   });
 
-  test("an agent's only model keeps the role the menu gives it: a capable model alone is not said to be efficient", async () => {
-    // One pick takes the efficient seat, whichever model it is (shellblocks/policy/menu.py).
+  test("an agent's only model is named with no role: nothing chooses it", async () => {
+    // The lab's agent has one model, in the efficient seat: its replies wear its name alone.
     const alone = { seats: { efficient: 'claude_opus', capable: null }, tools: [] };
-    expect(await badge(answered(alone, 'claude_opus'))).toBe('Claude Opus · capable');
+    expect(await badge(answered(alone, 'claude_opus'))).toBe('Claude Opus');
     const lightning = { seats: { efficient: 'lightning', capable: null }, tools: [] };
-    expect(await badge(answered(lightning, 'lightning'))).toBe('Lightning · efficient');
+    expect(await badge(answered(lightning, 'lightning'))).toBe('Lightning');
   });
 });

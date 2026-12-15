@@ -397,6 +397,61 @@
     onCleanup(function () { observer.disconnect(); });
   }
 
+  /* Long inline code. Inline code stays on one line, so a span longer than the line runs on past
+     the column, and past the frame's edge (or the edge of a box that clips) its end is cut off.
+     Mark such a span, and the code in a table cut off the same way, with dx-code-long: the
+     stylesheet lets marked code wrap. Code that shows whole keeps its one line, even where it
+     reaches a little past the column: wrapped, it would split at a hyphen or mid-name. Judged
+     again when a folded section or a <details> opens (code can be measured only once it shows),
+     when the fonts arrive, and when the frame changes width. */
+  function initLongCode(root) {
+    var SEL = ':not(pre) > code:not([class*="lang-"]):not([class*="language-"])';
+    var judged = new WeakMap(), width = -1, frame = 0;
+    function clipEdge(el) {               /* the right edge past which el is cut off */
+      for (var a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+        var s = getComputedStyle(a);
+        if (s.overflowX !== 'visible') return a.getBoundingClientRect().right - (parseFloat(s.borderRightWidth) || 0);
+      }
+      return document.documentElement.clientWidth;
+    }
+    function cut(el) { return el.getBoundingClientRect().right > clipEdge(el) + 0.5; }
+    function update() {
+      frame = 0;
+      var codes = root.querySelectorAll(SEL), marks = [];
+      if (root.clientWidth !== width) {   /* a new width: judge every span whole again */
+        width = root.clientWidth;
+        judged = new WeakMap();
+        codes.forEach(function (c) { c.classList.remove('dx-code-long'); });
+      }
+      codes.forEach(function (c) {
+        if (judged.has(c) || !c.getClientRects().length) return;   /* judged, or folded away */
+        var table = c.closest('table'), long;
+        if (table) {
+          if (!judged.has(table)) judged.set(table, cut(table));
+          long = judged.get(table);
+        } else {
+          long = cut(c);
+        }
+        judged.set(c, true);
+        if (long) marks.push(c);
+      });
+      marks.forEach(function (c) { c.classList.add('dx-code-long'); });
+    }
+    function schedule() { if (!frame) frame = requestAnimationFrame(update); }
+    update();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { width = -1; schedule(); });
+    }
+    var observer = new MutationObserver(schedule);
+    observer.observe(root, { subtree: true, attributes: true, attributeFilter: ['style', 'open'] });
+    window.addEventListener('resize', schedule);
+    onCleanup(function () {
+      observer.disconnect();
+      window.removeEventListener('resize', schedule);
+      if (frame) cancelAnimationFrame(frame);
+    });
+  }
+
   function plugin(hook, vm) {
     hook.doneEach(function () {
       teardown();
@@ -416,6 +471,7 @@
       initBets(root);
       initReveals(root);
       initCodeAccessibility(root);
+      initLongCode(root);
       // tag code panels with their language for the pre::after chip
       root.querySelectorAll('pre[data-lang]').forEach(function () { /* docsify sets data-lang already */ });
       // Completion checkmark: single-section pages (no fold:breaks) are earned on

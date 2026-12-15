@@ -217,6 +217,22 @@
   padding: 0.12em 0.4em;
   color: #202020;
 }
+/* Long inline code. The docsify theme keeps inline code on one line (nowrap), so a path, URL or
+   command longer than the line ran past the frame's edge, which cut its end off. devx-theme.js
+   marks such a span, and the code in a table cut off the same way, with dx-code-long; marked
+   code may wrap and break anywhere. Code that shows whole is not marked and keeps its one line
+   (made wrappable, a short command would split wherever a line happens to end). Every module in
+   a narrow frame; Module 6, whose tables of commands are cut off even at 1440, at every width. */
+@media (max-width: 1000px) {
+  html .markdown-section code.dx-code-long:not([class*="lang-"]) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+html.dx-mod6 .markdown-section code.dx-code-long:not([class*="lang-"]) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 /* tables: engineering data sheet */
 .markdown-section table {

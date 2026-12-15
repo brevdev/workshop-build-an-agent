@@ -127,7 +127,7 @@ export const BY_ASK: Record<Ask, Partial<Record<RefusalKind, string>>> = {
     failed: SANDBOX_FAILED,
   },
   piece: {
-    early: 'That piece cannot go in yet: the sandbox comes first.',
+    early: 'That piece cannot go in yet: the Sandbox piece comes first.',
     failed: PIECE_FAILED,
   },
   chat: {
@@ -155,30 +155,34 @@ export const BY_ASK: Record<Ask, Partial<Record<RefusalKind, string>>> = {
 
 // The lab's refusals that are written for the learner, word for word, which are shown as they
 // are: each says more than its kind, in words the learner knows. A sentence of the lab's that is
-// not here is said by its kind, however plainly it reads.
+// not here is said by its kind, however plainly it reads. Where one names a piece, the lab may
+// set the name in double quotes ('Add "Sandbox" first: …'), and may not: both are read.
 const AS_THEY_ARE: RegExp[] = [
   // engine.py and chat.py, NOT_UP.
   /^The lab is not set up yet\. Wait for its setup to finish, or set it up again\.$/,
   // engine.py, begin (SANDBOX_IN).
-  /^The Sandbox piece is in already\.$/,
-  // engine.py, add_piece: a piece out of its turn, by the names in lab/pieces.py (LABELS).
+  /^The "?Sandbox"? piece is in already\.$/,
+  // engine.py, add_piece: a piece out of its turn, by the names in lab/pieces.py (LABELS), each
+  // in quotes or not.
   /^Add [^.:]+ first, then [^.:]+\.$/,
   // engine.py, NO_DOOR.
-  /^Add You at the door first: then there is someone to answer at it\.$/,
+  /^Add "?You at the door"? first: then there is someone to answer at it\.$/,
   // engine.py, add_piece, with lab/pieces.py's FIXED: Exercise 1 changed while its sandbox runs,
   // and the sandbox cannot take that in place. It names room.py's functions, the learner's own.
-  /\bcannot be changed in place: empty the room with `python -m lab reset`, then add Sandbox again\.$/,
+  /\bcannot be changed in place: empty the room with `python -m lab reset`, then add "?Sandbox"? again\.$/,
   // chat.py: ANSWERING, NO_SANDBOX, EMPTY and TOO_LONG.
   /^Your agent is answering: wait for it to finish, or stop it\.$/,
-  /^There is no sandbox yet\. Add Sandbox first: then the agent inside it takes messages\.$/,
+  /^There is no sandbox yet\. Add "?Sandbox"? first: then the agent inside it takes messages\.$/,
   /^Say something first: the message is empty\.$/,
   /^Keep a message under \d+ characters\.$/,
 ];
 
-// A piece's name as the lab's sentences say it ("The Tool rules piece …"), which is its row's
-// name too (lab/pieces.py, LABELS): null for a name the page has no row for.
+// A piece's name as the lab's sentences say it, in double quotes or not ('The "Tool rules"
+// piece …', 'The Tool rules piece …'), which is its row's name too (lab/pieces.py, LABELS): the
+// name with no quotes, or null for a name the page has no row for.
 function rowName(said: string): string | null {
-  return Object.values(PIECE_ROWS).some((row) => row.label === said) ? said : null;
+  const name = said.replace(/^"(.*)"$/, '$1');
+  return Object.values(PIECE_ROWS).some((row) => row.label === name) ? name : null;
 }
 
 // What the lab is in the middle of (engine.py, Busy), in plain words: what is under way, whatever

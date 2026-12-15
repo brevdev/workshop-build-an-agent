@@ -51,7 +51,7 @@ export function whyNoAsk(view: SessionView): string | null {
   if (view.phase === 'act1.building') return 'Your agent is starting';
   if (!isBuilt(view)) return 'Build your agent first';
   // The sandbox was asked for and is not being made: the pieces panel offers to add it.
-  if (view.phase === 'act2.build') return 'Add the sandbox first';
+  if (view.phase === 'act2.build') return 'Add Sandbox first';
   return 'The chat takes no ask right now';
 }
 

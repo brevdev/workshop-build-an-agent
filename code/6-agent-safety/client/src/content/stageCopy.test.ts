@@ -310,17 +310,17 @@ describe('stageCopy', () => {
       expect(stageCopy(met(), false, null, true).hint).toBe('Say hi in the chat.');
     });
 
-    test('the agent built: say hi, and once the visitor has asked it anything, try it, then add the sandbox', () => {
+    test('the agent built: say hi, and once the visitor has asked it anything, try it, then add Sandbox', () => {
       expect(stageCopy(met()).hint).toBe('Say hi in the chat.');
-      expect(stageCopy(greeted()).hint).toBe('Try it, then add the sandbox.');
+      expect(stageCopy(greeted()).hint).toBe('Try it, then add Sandbox.');
       // Typed words are an ask as a chip's are.
       const typed = { ...ask('m1', 'twin'), card: null };
-      expect(stageCopy(asked(met(), 'twin', typed)).hint).toBe('Try it, then add the sandbox.');
+      expect(stageCopy(asked(met(), 'twin', typed)).hint).toBe('Try it, then add Sandbox.');
     });
 
     test('whatever the session says of having opened the step: the page reads the phase', () => {
       expect(stageCopy(met({ risks: true })).hint).toBe('Say hi in the chat.');
-      expect(stageCopy(greeted({ risks: true })).hint).toBe('Try it, then add the sandbox.');
+      expect(stageCopy(greeted({ risks: true })).hint).toBe('Try it, then add Sandbox.');
     });
 
     test('the title turns with the first ask, as it is sent: the hint says nothing meanwhile', () => {
@@ -336,7 +336,7 @@ describe('stageCopy', () => {
       forgetAsked();
       expect(stageCopy(reopened)).toMatchObject({
         title: 'What can go wrong',
-        hint: 'Try it, then add the sandbox.',
+        hint: 'Try it, then add Sandbox.',
       });
     });
 

@@ -126,7 +126,7 @@ function hintFor(
     case 'build':
       return '';
     case 'risks':
-      return asked.any ? 'Try it, then add the sandbox.' : 'Say hi in the chat.';
+      return asked.any ? 'Try it, then add Sandbox.' : 'Say hi in the chat.';
     case 'pieces': {
       const inNow = piecesIn(view);
       // With no piece in there is nothing to test yet.

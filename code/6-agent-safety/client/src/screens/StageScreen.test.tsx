@@ -242,7 +242,7 @@ describe('StageScreen', () => {
     const hello = { ...shellMessage('u1', 'user', 'hello', 'Hi!'), target: 'twin' as const };
     rerender(stage({ ...built, transcripts: { twin: [hello], shell: [] } }));
     expect(title).toHaveTextContent(/^What can go wrong$/);
-    expect(screen.getByRole('status')).toHaveTextContent(/^Try it, then add the sandbox\.$/);
+    expect(screen.getByRole('status')).toHaveTextContent(/^Try it, then add Sandbox\.$/);
     rerender(stage(pieces(2)));
     expect(title).toHaveTextContent(/^Build the room, test as you go$/);
     expect(screen.getByText('2 of 5 pieces in')).toBeInTheDocument();

@@ -1272,7 +1272,7 @@ describe('LiveChat: the asks', () => {
     says('The sandbox is loading your decision');
     // The sandbox was asked for, and is not being made: the pieces panel offers to add it.
     again({ ...meet(), phase: 'act2.build' });
-    says('Add the sandbox first');
+    says('Add Sandbox first');
     // An ask is on its way to the agent, and the agent answers.
     again(run, { locked: true });
     says(ANSWERING);

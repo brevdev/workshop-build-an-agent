@@ -403,7 +403,7 @@ describe('StageLayout', () => {
     // On the page itself, with the panel the same: nothing has gone, and nothing takes it.
     act(() => chat.blur());
     expect(document.body).toHaveFocus();
-    rerender(page({ panel: 'risks', left: RISKS, hint: 'Try it, then add the sandbox.' }));
+    rerender(page({ panel: 'risks', left: RISKS, hint: 'Try it, then add Sandbox.' }));
     expect(document.body).toHaveFocus();
     // On the room's box, which holds it for whoever looks round the room with the keys.
     const { container } = render(<div tabIndex={-1} data-focus-rest />);

@@ -513,6 +513,11 @@ The review of the rewritten words found these. One line each. All paths are unde
   row's, so `pieceName` takes no models and `captionOf` no menu. The demo named model access by
   where its models ran.
 - `components/pieces/PieceRow.tsx`, `components/pieces/PieceExplainer.tsx`: comments only.
+- `content/notices.ts`: each matcher that reads a piece's name out of a lab sentence reads it in
+  double quotes or not (`Add "Sandbox" first: …`). A line of the page's names the piece as its
+  row does, with no quotes.
+- `content/notices.ts`, `components/chat/chatState.ts`, `content/stageCopy.ts`: the piece is
+  Sandbox: "the Sandbox piece comes first", "Add Sandbox first", "Try it, then add Sandbox.".
 
 ### Tests
 
@@ -523,6 +528,11 @@ The review of the rewritten words found these. One line each. All paths are unde
   `pieceName` is the row's name for every piece.
 - `content/roomLabels.test.ts`: `captionOf` without a menu. The test of model access's name by
   where models run is gone, with what it tested.
+- `content/notices.test.ts`: every lab sentence that names a piece, with the name in quotes and
+  without.
+- `content/notices.test.ts`, `components/chat/LiveChat.test.tsx`,
+  `components/stage/StageLayout.test.tsx`, `content/stageCopy.test.ts`,
+  `screens/StageScreen.test.tsx`: Sandbox by its name.
 
 ## Left as the demo had them, on purpose
 

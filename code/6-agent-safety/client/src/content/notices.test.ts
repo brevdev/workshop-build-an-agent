@@ -184,7 +184,7 @@ const LINES: [asked: string, status: number, sentence: string, line: string][] =
   ['/act2/piece', 409, OUT_OF_TURN, OUT_OF_TURN],
   ['/act2/piece', 409, FIXED, FIXED],
   ['/act2/piece', 409, NOT_UP, NOT_UP],
-  ['/act2/piece', 409, addingIn('act2.sealing'), 'That piece cannot go in yet: the sandbox comes first.'],
+  ['/act2/piece', 409, addingIn('act2.sealing'), 'That piece cannot go in yet: the Sandbox piece comes first.'],
   ['/act2/piece', 409, addingIn('act3.export'), 'That step is already behind you.'],
   ['/act2/piece', 422, NO_SUCH_PIECE, 'The lab could not take that.'],
   ['/act2/piece', 502, PIECE_FAILED, 'Tool rules: not added this time. Try adding it again.'],
@@ -278,6 +278,85 @@ describe('plainRefusal', () => {
     for (const piece of ['Roof', 'tools']) {
       expect(plainRefusal(refused(409, adding(piece)))).toBe(
         'A piece: still going in. Try again in a moment.',
+      );
+    }
+  });
+
+  // The lab's sentences may set a piece's name in double quotes (`Add "Tool rules" first, then
+  // "Keys stay outside".`), and may not. Each matcher that reads a name reads it either way: a
+  // sentence written for the learner is still shown as it is, in its own form, and a line of the
+  // page's names the piece as its row does, with no quotes.
+  test.each<[string, string, number, string, string, string | null]>([
+    ['engine.py, SANDBOX_IN', '/act2/begin', 409, SANDBOX_IN, 'The "Sandbox" piece is in already.', null],
+    [
+      'engine.py, a piece out of its turn',
+      '/act2/piece',
+      409,
+      OUT_OF_TURN,
+      'Add "Model access" first, then "Tool rules".',
+      null,
+    ],
+    [
+      'engine.py, NO_DOOR',
+      APPROVE,
+      409,
+      NO_DOOR,
+      'Add "You at the door" first: then there is someone to answer at it.',
+      null,
+    ],
+    [
+      'engine.py, FIXED',
+      '/act2/piece',
+      409,
+      FIXED,
+      FIXED.replace('then add Sandbox again.', 'then add "Sandbox" again.'),
+      null,
+    ],
+    [
+      'chat.py, NO_SANDBOX',
+      '/chat',
+      409,
+      NO_SANDBOX,
+      'There is no sandbox yet. Add "Sandbox" first: then the agent inside it takes messages.',
+      null,
+    ],
+    [
+      'engine.py, Busy',
+      '/act2/piece',
+      409,
+      adding('Keys stay outside'),
+      adding('"Keys stay outside"'),
+      'Keys stay outside: still going in. Try again in a moment.',
+    ],
+    [
+      'engine.py, PieceFailed',
+      '/act2/piece',
+      502,
+      PIECE_FAILED,
+      PIECE_FAILED.replace('The Tool rules piece', 'The "Tool rules" piece'),
+      'Tool rules: not added this time. Try adding it again.',
+    ],
+    [
+      'engine.py, PieceFailed for the sandbox',
+      '/act2/seal',
+      502,
+      SANDBOX_FAILED,
+      SANDBOX_FAILED.replace('The Sandbox piece', 'The "Sandbox" piece'),
+      'Sandbox: not added this time. Try adding it again.',
+    ],
+  ])('%s reads the piece by its name, in quotes or not', (_, asked, status, bare, quoted, line) => {
+    expect(quoted).not.toBe(bare);
+    expect(plainRefusal(refused(status, bare, asked))).toBe(line ?? bare);
+    expect(plainRefusal(refused(status, quoted, asked))).toBe(line ?? quoted);
+  });
+
+  test('a name in quotes that the page has no row for is said as a piece', () => {
+    for (const piece of ['"Roof"', '"tools"']) {
+      expect(plainRefusal(refused(409, adding(piece)))).toBe(
+        'A piece: still going in. Try again in a moment.',
+      );
+      expect(plainRefusal(refused(502, `The ${piece} piece failed: Error: boom`, '/act2/piece'))).toBe(
+        'That piece was not added this time. Try adding it again.',
       );
     }
   });

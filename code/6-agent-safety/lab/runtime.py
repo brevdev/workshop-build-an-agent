@@ -4,20 +4,24 @@ The gateway is OpenShell's control plane: the service that creates sandboxes, ho
 policies and keys, and that the `openshell` command talks to. The lab runs its own, in a
 container next to this one, so it never touches another OpenShell on the machine.
 
-`up` is safe to run again and again: it only does what is still missing.
+`up` is safe to run again and again: it only does what is still missing. One `up` or `down`
+runs at a time on this machine; another, from any page or terminal, waits for it.
 """
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import os
 import platform
 import shutil
 import tarfile
+import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterator
 
 from . import preflight, settings
 from .shell import Ran, base_env, run
@@ -500,6 +504,57 @@ def _wait_until_connected(seconds: float = 60.0) -> bool:
     return False
 
 
+# --- One setup at a time -----------------------------------------------------------
+
+WAITING_FOR_ANOTHER = ("Another OpenShell Lab page or terminal is setting the lab up or taking it down. "
+                       "This one waits for it to finish.")
+WAITED_TOO_LONG = ("Another OpenShell Lab page or terminal has been setting the lab up for more than "
+                   "15 minutes. Look at it, or stop it, then try again.")
+WAITING_AT_MOST = 15 * 60.0         # seconds, as WAITED_TOO_LONG says
+LOOK_AGAIN_EVERY = 0.5              # seconds between looks at whether the other has finished
+
+_holding = threading.local()        # .depth: how many calls of up and down this thread is inside
+
+
+@contextmanager
+def one_at_a_time(log: Log = print) -> Iterator[None]:
+    """Hold the lab's setup lock: one `up` or `down` at a time on this machine, whichever page,
+    terminal or thread asks.
+
+    The lock is a file in the state folder (made here if it is not there yet), held with flock,
+    so the operating system lets go of it when the process holding it ends, however it ends.
+    Whoever finds it held says so once, through `log`, and waits for it, WAITING_AT_MOST at most.
+    A thread that holds it already (`up` calling something that calls `down`) goes straight in.
+    """
+    if getattr(_holding, "depth", 0):
+        _holding.depth += 1
+        try:
+            yield
+        finally:
+            _holding.depth -= 1
+        return
+    settings.STATE_DIR.mkdir(parents=True, exist_ok=True)
+    with open(_state_file("setup.lock"), "a") as lock:
+        deadline, said = time.monotonic() + WAITING_AT_MOST, False
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if not said:
+                    log(WAITING_FOR_ANOTHER)
+                    said = True
+                if time.monotonic() >= deadline:
+                    raise SetupFailed(WAITED_TOO_LONG) from None
+                time.sleep(LOOK_AGAIN_EVERY)
+        _holding.depth = 1
+        try:
+            yield
+        finally:
+            _holding.depth = 0
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
 # --- up / down / status ------------------------------------------------------------
 
 STEPS = ("preflight", "cli", "images", "gateway", "agent-image", "world")
@@ -511,40 +566,42 @@ def up(log: Log = print, on_step: Callable[[str], None] | None = None,
 
     `on_step` is told which of STEPS begins, before it begins. `checks` are the machine's checks
     when the caller has just made them (preflight.run_preflight); without them they are made here.
+    It runs holding the lab's setup lock (one_at_a_time): one `up` or `down` at a time.
     """
     step = on_step or (lambda name: None)
-    step("preflight")
-    made = preflight.run_preflight() if checks is None else checks
-    failed = [check for check in made if not check.ok]
-    if failed:
-        raise SetupFailed("\n".join(
-            f"{check.title}: {check.detail} How to fix it: {check.fix}" for check in failed))
-    settings.STATE_DIR.mkdir(parents=True, exist_ok=True)
-    step("cli")
-    ensure_cli(log)
-    step("images")
-    _ensure_images(log)
+    step("preflight")                   # first, so that a wait for the lock shows under a step
+    with one_at_a_time(log):
+        made = preflight.run_preflight() if checks is None else checks
+        failed = [check for check in made if not check.ok]
+        if failed:
+            raise SetupFailed("\n".join(
+                f"{check.title}: {check.detail} How to fix it: {check.fix}" for check in failed))
+        settings.STATE_DIR.mkdir(parents=True, exist_ok=True)
+        step("cli")
+        ensure_cli(log)
+        step("images")
+        _ensure_images(log)
 
-    step("gateway")
-    tls = tls_enabled()
-    network = preflight.this_network()
-    data = _volume_path()
-    for attempt in (1, 2):
-        port = _ensure_gateway_container(data, network, tls, log)
-        _register(port, tls, data, log)
-        if _wait_until_connected():
-            log(f"OpenShell {settings.OPENSHELL_VERSION} gateway is up and connected")
-            step("agent-image")
-            build_agent_image(log)
-            step("world")
-            start_world(log)
-            return
-        logs = run(["docker", "logs", "--tail", "20", settings.GATEWAY_CONTAINER], timeout=20)
-        if attempt == 1:
-            log("The gateway is running but does not answer; starting a fresh one")
-            run(["docker", "rm", "-f", settings.GATEWAY_CONTAINER], timeout=30)
-    raise SetupFailed("The gateway started but did not answer. Its last lines:\n"
-                      + (logs.out + logs.err).strip())
+        step("gateway")
+        tls = tls_enabled()
+        network = preflight.this_network()
+        data = _volume_path()
+        for attempt in (1, 2):
+            port = _ensure_gateway_container(data, network, tls, log)
+            _register(port, tls, data, log)
+            if _wait_until_connected():
+                log(f"OpenShell {settings.OPENSHELL_VERSION} gateway is up and connected")
+                step("agent-image")
+                build_agent_image(log)
+                step("world")
+                start_world(log)
+                return
+            logs = run(["docker", "logs", "--tail", "20", settings.GATEWAY_CONTAINER], timeout=20)
+            if attempt == 1:
+                log("The gateway is running but does not answer; starting a fresh one")
+                run(["docker", "rm", "-f", settings.GATEWAY_CONTAINER], timeout=30)
+        raise SetupFailed("The gateway started but did not answer. Its last lines:\n"
+                          + (logs.out + logs.err).strip())
 
 
 def _ensure_gateway_container(data: str, network: str, tls: bool, log: Log) -> int:
@@ -598,40 +655,42 @@ def remove_sandbox_leftovers() -> None:
 def down(log: Log = print, images: bool = False) -> None:
     """Remove the lab's gateway, sandbox and containers, with their network, volume and notes, and
     nothing the lab did not create. room/ stays (`pieces.reset` deletes it), and so do the images
-    unless `images` is set."""
-    if _container_state(settings.GATEWAY_CONTAINER) == "running" and shutil.which(
-            "openshell", path=base_env()["PATH"]):
-        listed = osh("sandbox", "list", "--names", timeout=30)
-        for name in listed.out.split() if listed.ok else []:
-            log(f"Deleting sandbox {name}")
-            osh("sandbox", "delete", name, timeout=120)
-    remove_sandbox_leftovers()
-    for name in (settings.NOSHELL_CONTAINER, settings.GATE_CONTAINER, settings.WORLD_CONTAINER,
-                 settings.GATEWAY_CONTAINER):
-        if _container_state(name) is not None:
-            log(f"Removing {name}")
-            run(["docker", "rm", "-f", name], timeout=60)
-    remove_noshell_network()
-    run(["docker", "volume", "rm", "-f", settings.GATEWAY_VOLUME], timeout=30)
-    if shutil.which("openshell", path=base_env()["PATH"]) and registered():
-        osh("gateway", "remove", settings.GATEWAY, timeout=30)
-    shutil.rmtree(_cli_gateway_dir(), ignore_errors=True)       # `gateway remove` leaves the client key
-    shutil.rmtree(settings.STATE_DIR / "tls", ignore_errors=True)
-    for name in ("port", "tls-mode", "gateway.toml", "door"):
-        _state_file(name).unlink(missing_ok=True)
-    shutil.rmtree(settings.STATE_DIR / "in", ignore_errors=True)     # notes about a sandbox that is gone
-    if images:
-        # Only images the lab built or downloaded, and never by force: an image something else
-        # still runs from is Docker's to refuse.
-        tags = run(["docker", "images", "--format", "{{.Repository}}:{{.Tag}}",
-                    settings.AGENT_IMAGE], timeout=20, record=False).out.split()
-        ours = [*_downloaded(), *tags]
-        if ours:
-            removed = run(["docker", "rmi", *ours], timeout=120)
-            if not removed.ok:
-                log("Docker kept an image that is still in use:\n" + removed.err.strip())
-        _state_file("downloaded-images").unlink(missing_ok=True)
-    log("The lab's gateway, sandbox and containers are gone")
+    unless `images` is set. It runs holding the lab's setup lock, as `up` does (one_at_a_time);
+    the lock's file stays, since a page or terminal may be waiting on it."""
+    with one_at_a_time(log):
+        if _container_state(settings.GATEWAY_CONTAINER) == "running" and shutil.which(
+                "openshell", path=base_env()["PATH"]):
+            listed = osh("sandbox", "list", "--names", timeout=30)
+            for name in listed.out.split() if listed.ok else []:
+                log(f"Deleting sandbox {name}")
+                osh("sandbox", "delete", name, timeout=120)
+        remove_sandbox_leftovers()
+        for name in (settings.NOSHELL_CONTAINER, settings.GATE_CONTAINER, settings.WORLD_CONTAINER,
+                     settings.GATEWAY_CONTAINER):
+            if _container_state(name) is not None:
+                log(f"Removing {name}")
+                run(["docker", "rm", "-f", name], timeout=60)
+        remove_noshell_network()
+        run(["docker", "volume", "rm", "-f", settings.GATEWAY_VOLUME], timeout=30)
+        if shutil.which("openshell", path=base_env()["PATH"]) and registered():
+            osh("gateway", "remove", settings.GATEWAY, timeout=30)
+        shutil.rmtree(_cli_gateway_dir(), ignore_errors=True)       # `gateway remove` leaves the client key
+        shutil.rmtree(settings.STATE_DIR / "tls", ignore_errors=True)
+        for name in ("port", "tls-mode", "gateway.toml", "door"):
+            _state_file(name).unlink(missing_ok=True)
+        shutil.rmtree(settings.STATE_DIR / "in", ignore_errors=True)     # notes about a sandbox that is gone
+        if images:
+            # Only images the lab built or downloaded, and never by force: an image something else
+            # still runs from is Docker's to refuse.
+            tags = run(["docker", "images", "--format", "{{.Repository}}:{{.Tag}}",
+                        settings.AGENT_IMAGE], timeout=20, record=False).out.split()
+            ours = [*_downloaded(), *tags]
+            if ours:
+                removed = run(["docker", "rmi", *ours], timeout=120)
+                if not removed.ok:
+                    log("Docker kept an image that is still in use:\n" + removed.err.strip())
+            _state_file("downloaded-images").unlink(missing_ok=True)
+        log("The lab's gateway, sandbox and containers are gone")
 
 
 def status(record: bool = True) -> dict:

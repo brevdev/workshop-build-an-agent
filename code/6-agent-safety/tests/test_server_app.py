@@ -39,6 +39,7 @@ class Broker:
     def __init__(self) -> None:
         self.asked: list[tuple] = []
         self.stopped: list[str] = []
+        self.renewed: list[str] = []
         self.closed = False
         self.fails: Exception | None = None
 
@@ -50,6 +51,12 @@ class Broker:
 
     async def stop(self, target: str) -> bool:
         self.stopped.append(target)
+        return target == "shell"
+
+    def new_conversation(self, target: str) -> bool:
+        if self.fails is not None:
+            raise self.fails
+        self.renewed.append(target)
         return target == "shell"
 
     async def close(self) -> None:
@@ -354,6 +361,24 @@ async def test_stop_says_whether_an_answer_was_under_way(client, broker):
     assert (await client.post("/api/chat/stop", json={"target": "shell"})).json() == {"stopped": True}
     assert (await client.post("/api/chat/stop", json={"target": "twin"})).json() == {"stopped": False}
     assert broker.stopped == ["shell", "twin"]
+
+
+async def test_a_new_conversation_says_whether_one_began(client, broker):
+    began = await client.post("/api/chat/new", json={"target": "shell"})
+    assert (began.status_code, began.json()) == (200, {"started": True})
+    none = await client.post("/api/chat/new", json={"target": "twin"})
+    assert (none.status_code, none.json()) == (200, {"started": False})
+    assert broker.renewed == ["shell", "twin"]
+
+
+@pytest.mark.parametrize("problem, status", [
+    (ChatBusy("Your agent is still answering. Stop it or wait for it, then start a new conversation."), 409),
+    (ValueError("The lab has no agent called 'bob'."), 422),
+])
+async def test_a_new_conversation_the_lab_cannot_begin_is_refused_with_why(client, broker, problem, status):
+    broker.fails = problem
+    answer = await client.post("/api/chat/new", json={"target": "shell"})
+    assert (answer.status_code, answer.json()) == (status, {"detail": str(problem)})
 
 
 # -- the files to keep, and starting over ------------------------------------------------------------------------

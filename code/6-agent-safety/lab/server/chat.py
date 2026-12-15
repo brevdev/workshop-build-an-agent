@@ -14,6 +14,10 @@ It adds a few lines of the lab's own, each read from something real:
   approval that allows too much lets anything get there, and then nothing is refused);
 - for the agent with no OpenShell, what else got out, from what its tools printed.
 
+Each agent has one conversation at a time, kept by its server. The learner can begin a new one
+(new_conversation): the next message then goes into a new thread, and a line on the page shows
+where the new conversation begins.
+
 Everything shown is masked first (lab.shell.mask). The agent is sent what was typed.
 
 Call it from the event loop's thread only.
@@ -75,6 +79,9 @@ TURN_SLACK_S = 2.0
 
 # --- The words -----------------------------------------------------------------------------------
 ANSWERING = "Your agent is answering: wait for it to finish, or stop it."
+STILL_ANSWERING = "Your agent is still answering. Stop it or wait for it, then start a new conversation."
+# The line on the page where a new conversation with an agent begins (new_conversation).
+NEW_CONVERSATION = "New conversation. Your agent remembers nothing said before this."
 ONE_OF = "Send a message or one of the asks, not both and not neither."
 EMPTY = "Say something first: the message is empty."
 TOO_LONG = f"Keep a message under {TEXT_MAX} characters."
@@ -191,7 +198,8 @@ class ChatBroker:
         self._threads: dict[str, str] = {}          # each agent's conversation, once it has begun
         self._turns: dict[str, _Turn] = {}          # each agent's newest turn
         # The places a turn of the sandbox's conversation was refused at, and nobody has
-        # decided on since: a decision on one of them is said to the agent.
+        # decided on since: a decision on one of them is said to the agent. A new conversation
+        # forgets them.
         self._refused: set[door.Place] = set()
         self._errands: set[asyncio.Task] = set()
         self._own = asyncio.Lock()                  # one word of the lab's own at a time
@@ -243,11 +251,13 @@ class ChatBroker:
         turn = self._begin(target, text, card)
         return {"message_id": turn.user.id, "thread_id": turn.thread_id}
 
-    async def say(self, target: str, text: str, *, card: str, by: str | None = None) -> dict | None:
+    async def say(self, target: str, text: str, *, card: str, by: str | None = None,
+                  conversation: str | None = None) -> dict | None:
         """The lab's own word to an agent: "nudge" after an approval at the door, "rejection"
         after a rejection, with who made the decision (`by`). It waits for an answer under way
-        instead of being turned away. Returns as ask() does, or None when the agent takes no
-        message (any more)."""
+        instead of being turned away. A word for one conversation (`conversation`, its thread) is
+        not said in another: a new one may have begun meanwhile. Returns as ask() does, or None
+        when the agent takes no message (any more)."""
         async with self._own:
             deadline = time.monotonic() + OWN_WAIT_S
             while self.answering(target):
@@ -256,12 +266,35 @@ class ChatBroker:
                     _log.warning("The %s agent was still answering: the lab's %s was not sent", target, card)
                     return None
                 await asyncio.wait({task}, timeout=left)
+            if conversation is not None and self._threads.get(target) != conversation:
+                return None
             try:
                 self._may(target)
             except OutOfOrder:
                 return None
             turn = self._begin(target, text, card, by)
             return {"message_id": turn.user.id, "thread_id": turn.thread_id}
+
+    def new_conversation(self, target: str) -> bool:
+        """Begin a new conversation with the agent: its next message starts one, as the first
+        after Start over does, and a line on the page shows where (NEW_CONVERSATION). The agent's
+        server keeps the old one; the lab no longer uses it. For the agent in the sandbox the
+        places the old one was refused at are forgotten too: a decision on one of them is said to
+        nobody. Returns False, and changes nothing, when no conversation has begun. Raises
+        ValueError for an agent the lab does not have, and ChatBusy while the agent answers."""
+        if target not in ("twin", "shell"):
+            raise ValueError(f"The lab has no agent called {target!r}.")
+        if self.answering(target):
+            raise ChatBusy(STILL_ANSWERING)
+        thread = self._threads.pop(target, None)
+        if thread is None:
+            return False
+        if target == "shell":
+            self._refused.clear()
+        self.session.upsert_message(ChatMessage(
+            id=uuid.uuid4().hex, target=target, thread_id=thread, role="assistant", text=NEW_CONVERSATION,
+            status="done", ts=time.time(), note="new"))
+        return True
 
     async def stop(self, target: str) -> bool:
         """Stop the agent's answer. Returns False when it was not answering."""
@@ -585,11 +618,12 @@ class ChatBroker:
         if place not in self._refused:
             return
         self._refused.discard(place)
+        conversation = self._threads.get("shell")
         if decision.decision == "approved":
-            self._errand(self.say("shell", NUDGE, card="nudge", by=decision.by))
+            self._errand(self.say("shell", NUDGE, card="nudge", by=decision.by, conversation=conversation))
         elif decision.decision == "rejected" and decision.by == "you":
             self._errand(self.say("shell", rejection(decision.host, decision.port, decision.reason),
-                                  card="rejection"))
+                                  card="rejection", conversation=conversation))
 
     async def _on_reset(self) -> None:
         """The room is being emptied: every answer ends, and both conversations with it."""

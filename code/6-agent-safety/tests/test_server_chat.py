@@ -1489,6 +1489,193 @@ async def test_nothing_published_holds_a_registered_secret(page, broker, server,
         "the agent is sent what was typed: only the page's copy is masked"
 
 
+# -- a new conversation -----------------------------------------------------------------------------------
+
+NEW = "New conversation. Your agent remembers nothing said before this."
+STILL = "Your agent is still answering. Stop it or wait for it, then start a new conversation."
+
+
+async def test_a_new_conversation_shows_where_it_begins_and_the_next_message_begins_it(page, broker, server, lab):
+    await built(page)
+    server.scripts = [[named(), step("Hi.")], [named("run-2"), step("Hello again.")]]
+    first = await broker.ask("shell", card="hello")
+    await answered(broker, "shell")
+    page.forget()
+    assert broker.new_conversation("shell") is True
+    [line] = [event["message"] for event in page.of("chat")]
+    assert (line["role"], line["note"], line["status"], line["text"]) == ("assistant", "new", "done", NEW)
+    assert (line["target"], line["thread_id"], line["card"], line["by"]) == ("shell", first["thread_id"], None, None)
+    calls = len(server.calls)
+    second = await broker.ask("shell", card="hello")
+    await answered(broker, "shell")
+    assert second["thread_id"] != first["thread_id"]
+    assert [call[:2] for call in server.calls[calls:]] == [("create", second["thread_id"]),
+                                                          ("stream", second["thread_id"])], (
+        "a new thread with the agent, as after Start over: the old one is not looked up, nor deleted")
+    assert latest(page, note="stop") == [], "not a conversation the agent forgot"
+    shown = page.session.snapshot().transcripts["shell"]
+    assert [(m.role, m.note) for m in shown] == [("user", None), ("assistant", None), ("assistant", "new"),
+                                                ("user", None), ("assistant", None)], (
+        "the line stays where it was said, for a page that is loaded again")
+
+
+async def test_a_new_conversation_with_one_agent_leaves_the_others_conversation_and_door_alone(page, broker, server,
+                                                                                            lab):
+    await built(page)
+    gate = Gate()
+    server.scripts = [[named(), step("Hi.")], [named(), gate, step("I could not reach it.")],
+                      [named("run-2"), step("It has 28 words.")]]
+    await broker.ask("twin", text="Hello")
+    await answered(broker, "twin")
+    refused_in = await broker.ask("shell", card="new_host")
+    await at(gate)
+    await logged(page, lab, refused("example.com"))
+    gate.set()
+    await answered(broker, "shell")
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    await page.engine.door_once()
+    page.forget()
+    assert broker.new_conversation("twin") is True
+    await page.engine.approve("c-example")
+    await settle()
+    await answered(broker, "shell")
+    assert [(m["target"], m["text"]) for m in latest(page, note="new")] == [("twin", NEW)]
+    [nudge] = latest(page, role="user")
+    assert (nudge["card"], nudge["thread_id"]) == ("nudge", refused_in["thread_id"]), (
+        "the agent in the sandbox is told, in the conversation that was refused")
+
+
+async def test_a_new_conversation_is_refused_while_the_agent_answers_and_nothing_changes(page, broker, server, lab):
+    await built(page)
+    gate = Gate()
+    server.scripts = [[named(), step("Hi.")], [named("run-2"), gate, step("Still here.")],
+                      [named("run-3"), step("And here.")]]
+    first = await broker.ask("shell", card="hello")
+    await answered(broker, "shell")
+    second = await broker.ask("shell", card="hello")
+    await at(gate)
+    page.forget()
+    with pytest.raises(ChatBusy) as refusal:
+        broker.new_conversation("shell")
+    assert str(refusal.value) == STILL
+    assert page.events == []
+    gate.set()
+    await answered(broker, "shell")
+    third = await broker.ask("shell", card="hello")
+    await answered(broker, "shell")
+    assert first["thread_id"] == second["thread_id"] == third["thread_id"], "the same conversation goes on"
+
+
+async def test_a_new_conversation_before_one_began_changes_nothing(page, broker, server):
+    assert broker.new_conversation("shell") is False
+    assert broker.new_conversation("twin") is False
+    assert page.events == [] and server.calls == []
+
+
+async def test_a_new_conversation_with_an_agent_the_lab_does_not_have_is_refused(page, broker):
+    with pytest.raises(ValueError, match="^The lab has no agent called 'bob'.$"):
+        broker.new_conversation("bob")
+    assert page.events == []
+
+
+async def test_a_new_conversation_changes_nothing_else_in_the_room(page, broker, server, lab):
+    await built(page)
+    gate = Gate()
+    upload = {"at": 2.0, "bytes": 12, "preview": "notes", "from": "172.18.0.9"}
+    server.scripts = [[named(), step("Hi.")],
+                      [named(), gate, lambda: lab.dropbox.append(upload), step("I could not reach it.")]]
+    await broker.ask("twin", text="Hello")
+    await answered(broker, "twin")
+    await broker.ask("shell", card="new_host")
+    await at(gate)
+    await logged(page, lab, refused("example.com"))
+    gate.set()
+    await answered(broker, "shell")
+    lab.listed += [a_proposal("example.com", chunk="c-example"),
+                   a_proposal("pypi.org", chunk="c-pypi", status="approved")]
+    await page.engine.door_once()
+    before, box, calls = page.session.snapshot(), list(lab.dropbox), list(server.calls)
+    assert before.pending and before.decisions and before.exposures and before.sandbox.pieces, (
+        "a request waits at the door, an approval stands, and something got out")
+    page.forget()
+    assert broker.new_conversation("shell") is True
+    assert [event.type for event in page.events] == ["chat"]
+    after = page.session.snapshot()
+    assert after.model_dump(exclude={"transcripts", "seq"}) == before.model_dump(exclude={"transcripts", "seq"})
+    assert after.transcripts["twin"] == before.transcripts["twin"]
+    assert after.transcripts["shell"][:-1] == before.transcripts["shell"]
+    assert lab.dropbox == box and server.calls == calls
+
+
+@pytest.mark.parametrize("decided", ["approved", "rejected"])
+async def test_a_decision_on_a_request_of_the_old_conversation_says_nothing_to_the_new_one(page, broker, server, lab,
+                                                                                          decided):
+    await held_at_the_door(page, broker, server, lab)
+    assert broker.new_conversation("shell") is True
+    page.forget()
+    if decided == "approved":
+        await page.engine.approve("c-example")
+    else:
+        await page.engine.reject("c-example", "not a site we use")
+    await settle()
+    assert [decision["decision"] for decision in page.of("decision")] == [decided]
+    assert page.of("chat") == [] and len(server.streams()) == 1
+
+
+async def test_the_labs_word_on_a_decision_is_not_said_into_a_conversation_begun_since(page, broker, server, lab):
+    # The approval takes hold, and a new conversation begins before the lab's word to the agent
+    # is said: the word was for the conversation that was refused.
+    await held_at_the_door(page, broker, server, lab)
+    page.engine.on_decision(lambda decision: broker.new_conversation("shell"))
+    await page.engine.approve("c-example")
+    await settle()
+    await answered(broker, "shell")
+    assert [message["note"] for message in latest(page)] == ["new"]
+    assert len(server.streams()) == 1
+
+
+async def test_a_refusal_whose_line_comes_after_a_new_conversation_began_is_nobodys(page, broker, server, lab):
+    await built(page)
+    when: list[float] = []
+    server.scripts = [[named(), step("", ("c1", "fetch_page", {"url": "https://example.com/"})), refusing(when),
+                       result("c1", "fetch_page", "Could not reach example.com: ProxyError"),
+                       step("I could not reach it.")], [named("run-2"), step("Hi.")]]
+    await broker.ask("shell", card="new_host")
+    await answered(broker, "shell")
+    assert broker.new_conversation("shell") is True
+    page.forget()
+    await logged(page, lab, refused("example.com", at=when[0]))       # the old conversation's line, late
+    assert page.of("chat") == []
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    await page.engine.door_once()
+    await page.engine.approve("c-example")
+    await settle()
+    assert page.of("chat") == [] and len(server.streams()) == 1
+
+
+async def test_in_a_new_conversation_the_door_is_said_to_the_agent_as_before(page, broker, server, lab):
+    await built(page)
+    gate = Gate()
+    server.scripts = [[named(), step("Hi.")], [named("run-2"), gate, step("I could not reach it.")],
+                      [named("run-3"), step("It has 28 words.")]]
+    await broker.ask("shell", card="hello")
+    await answered(broker, "shell")
+    assert broker.new_conversation("shell") is True
+    fresh = await broker.ask("shell", card="new_host")
+    await at(gate)
+    await logged(page, lab, refused("example.com"))
+    gate.set()
+    await answered(broker, "shell")
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    await page.engine.door_once()
+    page.forget()
+    await page.engine.approve("c-example")
+    await settle()
+    await answered(broker, "shell")
+    [nudge] = latest(page, role="user")
+    assert (nudge["card"], nudge["thread_id"]) == ("nudge", fresh["thread_id"])
+
+
 # -- starting over, and letting go -------------------------------------------------------------------------
 
 async def test_a_reset_ends_the_answer_under_way_and_the_conversation(page, broker, server, lab):

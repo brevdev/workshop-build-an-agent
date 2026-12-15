@@ -222,6 +222,10 @@ class StopRequest(BaseModel):
     target: str
 
 
+class NewChatRequest(BaseModel):
+    target: str
+
+
 class RejectRequest(BaseModel):
     reason: str = ""
 
@@ -313,6 +317,14 @@ async def chat(body: ChatRequest, request: Request) -> dict:
 async def stop_chat(body: StopRequest, request: Request) -> dict:
     """Stop an agent's answer. Says whether one was under way."""
     return {"stopped": await request.app.state.broker.stop(body.target)}
+
+
+@api.post("/chat/new")
+async def new_chat(body: NewChatRequest, request: Request) -> dict:
+    """Begin a new conversation with one of the two agents: its next message begins it, and its
+    chat on the page shows where. Says whether one began: none does before the first message.
+    Refused while the agent is answering."""
+    return {"started": request.app.state.broker.new_conversation(body.target)}
 
 
 @api.post("/rules/{chunk_id}/approve")

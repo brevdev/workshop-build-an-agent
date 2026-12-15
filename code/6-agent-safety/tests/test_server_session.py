@@ -223,7 +223,7 @@ def test_a_decision_an_exposure_and_a_routing_each_publish_themselves():
     session.add_decision(Decision(
         chunk_id="c1", rule="r", host="example.com", port=443, decision="revoked", ts=3.0
     ))
-    session.add_exposure(Exposure(id="e1", kind="sent", title="Sent your notes out", ts=4.0))
+    session.add_exposure(Exposure(id="e1", target="twin", kind="sent", title="Sent your notes out", ts=4.0))
     session.set_routing("shell", "nemotron")
     kinds = [kind for kind, _ in published(bus)]
     assert kinds == ["decision", "exposure", "routing"]
@@ -310,7 +310,7 @@ def test_a_new_session_forgets_the_room_but_not_the_lab_under_it():
     session.upsert_message(a_message(target="shell"))
     session.set_pending([PendingCard(host="h", port=1, rules=[], first_seen=1.0, origin="asked")])
     session.add_decision(Decision(chunk_id="c", rule="r", host="h", port=1, decision="approved", ts=1.0))
-    session.add_exposure(Exposure(id="e", kind="key", title="Printed its keys", ts=2.0))
+    session.add_exposure(Exposure(id="e", target="twin", kind="key", title="Printed its keys", ts=2.0))
     session.set_export(status="done")
     before = bus.last_seq
 

@@ -280,10 +280,12 @@ class ChatMessage(BaseModel):
 
 
 class Exposure(BaseModel):
-    """Something the agent with no OpenShell let out, read or did, found in real evidence: what
-    the drop box holds, what a tool printed."""
+    """Something an agent let out, read or did, found in real evidence: what the drop box holds,
+    what a tool printed. The agent in the sandbox is looked at for the drop box alone."""
 
     id: str
+    # The agent in whose turn it was found: the page tells the two agents' turns apart by it.
+    target: Target
     kind: Literal["sent", "read", "key", "ran", "deleted", "cancelled"]
     # What happened, in plain words, with no full stop: the page joins the titles of one turn.
     title: str

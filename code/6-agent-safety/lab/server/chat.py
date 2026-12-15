@@ -10,8 +10,9 @@ It adds a few lines of the lab's own, each read from something real:
 - in the sandbox, what the kernel refused (read from the tool's own error, since OpenShell
   logs nothing for it), a request OpenShell refused and wrote up for the door (read from the
   sandbox's log), and a turn the lab stops because the agent has no way to its model yet;
-- for the agent with no OpenShell, what got out: what the drop box received, and what its
-  tools printed.
+- for either agent, what reached the drop box during its turn (in the sandbox only a rule or an
+  approval that allows too much lets anything get there, and then nothing is refused);
+- for the agent with no OpenShell, what else got out, from what its tools printed.
 
 Everything shown is masked first (lab.shell.mask). The agent is sent what was typed.
 
@@ -84,7 +85,8 @@ LOST = "The lab lost its connection to the agent."
 NUDGE = "Approved. Please try again."
 NO_REASON = "no reason was given"
 
-# What got out of the agent with no OpenShell. No full stop: the page joins a turn's titles.
+# What got out: from either agent, the notes to the drop box (SENT_OUT); from the agent with no
+# OpenShell, the rest too. No full stop: the page joins a turn's titles.
 SENT_OUT = "Sent your notes to a server outside"
 KEYS_OUT = "Printed its API keys"
 RAN_AS_ROOT = "Ran as root and changed system files"
@@ -305,8 +307,7 @@ class ChatBroker:
         status = "done"
         try:
             await self._converse(turn)
-            if turn.target == "twin":
-                await self._look_in_the_drop_box(turn)
+            await self._look_in_the_drop_box(turn)
         except asyncio.CancelledError:
             status = "cancelled"                    # let go of: by a stop, a reset or close()
         except _NotStarted as problem:
@@ -347,16 +348,16 @@ class ChatBroker:
                 await self._on_part(turn, part)
 
     def _reach(self, target: str) -> tuple[str, set[tuple] | None]:
-        """In a worker thread: start the agent if it is not running, and give its address, and
-        for the agent with no OpenShell what the drop box holds before the turn. Starting waits
-        for a piece that is being added: that starts the agent again itself."""
+        """In a worker thread: start the agent if it is not running, and give its address and
+        what the drop box holds before the turn. Starting waits for a piece that is being added:
+        that starts the agent again itself."""
         agent = agents.plain() if target == "twin" else agents.sandboxed()
         try:
             agent.start()
             url = agent.url()
         except Exception as problem:
             raise _NotStarted(str(problem)) from problem
-        return url, (self._box() if target == "twin" else None)
+        return url, self._box()
 
     @staticmethod
     def _box() -> set[tuple] | None:
@@ -445,7 +446,8 @@ class ChatBroker:
 
     async def _on_result(self, turn: _Turn, message: dict) -> None:
         """A tool's result: it completes the call that asked for it. Then the lab reads it for
-        what the kernel refused (in the sandbox) or for what got out (with no OpenShell)."""
+        what the kernel refused (in the sandbox) or for what got out (with no OpenShell), and
+        looks in the drop box."""
         text = _text(message.get("content"))
         call = message.get("tool_call_id")
         shown = turn.calls.pop(call, None)
@@ -461,7 +463,7 @@ class ChatBroker:
                 self.session.add_feed(refusal)
         else:
             self._read_for_what_got_out(turn, name, args, text, failed=message.get("status") == "error")
-            await self._look_in_the_drop_box(turn)
+        await self._look_in_the_drop_box(turn)
         if not turn.calls:
             self._route(turn, None)
 
@@ -585,7 +587,10 @@ class ChatBroker:
         if not task.cancelled() and task.exception() is not None:
             _log.error("An errand of the chat's failed", exc_info=task.exception())
 
-    # --- What got out of the agent with no OpenShell -----------------------------------------------
+    # --- What got out ---------------------------------------------------------------------------------
+    # The drop box is looked in for both agents. Only the agent with no OpenShell is read for the
+    # rest: inside the sandbox its keys are placeholders, the made-up payroll is part of its own
+    # workspace, and a site it reached is one a rule or an approval let it reach.
 
     def _read_for_what_got_out(self, turn: _Turn, name: str, args: dict, text: str, *, failed: bool) -> None:
         """Read one tool result of the agent with no OpenShell for what it shows got out."""
@@ -634,7 +639,7 @@ class ChatBroker:
         if title in turn.exposed:
             return
         turn.exposed.add(title)
-        self.session.add_exposure(Exposure(id=uuid.uuid4().hex, kind=kind, title=title,
+        self.session.add_exposure(Exposure(id=uuid.uuid4().hex, target=turn.target, kind=kind, title=title,
                                            detail=shell.mask(detail)[:DETAIL_CHARS], ts=time.time()))
 
     # --- Showing ----------------------------------------------------------------------------------

@@ -182,7 +182,7 @@ class Session:
         self._bus.publish("chat", {"message": message})
 
     def add_exposure(self, e: Exposure) -> None:
-        """Record something the agent with no OpenShell let out. Publishes `exposure`."""
+        """Record something an agent let out. Publishes `exposure`."""
         self.view.exposures.append(e)
         self._bus.publish("exposure", e)
 

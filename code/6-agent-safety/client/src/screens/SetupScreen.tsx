@@ -78,6 +78,16 @@ function Step({ step }: { step: SetupStep }) {
   );
 }
 
+// The steps as the screen shows them. A lab found down once it was up keeps the steps of its
+// last run, each done (lab/server/engine.py, _apply): none of that stands now, so they show as
+// not yet run, with nothing of what they ran, until Try again runs them. A setup that failed at
+// a step keeps its steps as they went: those before it done, and the one that failed.
+function stepsShown(setup: SetupView): SetupStep[] {
+  const atAStep = setup.steps.some((step) => step.status === 'failed' || step.status === 'running');
+  if (setup.status !== 'failed' || atAStep) return setup.steps;
+  return setup.steps.map((step) => ({ ...step, status: 'waiting', lines: [] }));
+}
+
 // Each check of this machine that failed: what it looked for, what it found, and the fix.
 function Fixes({ checks }: { checks: CheckView[] }) {
   const titleId = useId();
@@ -104,12 +114,14 @@ function Fixes({ checks }: { checks: CheckView[] }) {
 // time, and the page shows each step as lab/server/engine.py runs it, with the real lines it
 // prints. A lab that could not be set up, or went missing once it was, says why in the server's
 // own words, with each check of this machine that failed and its fix, and offers one thing to
-// do: Try again, which sets the lab up again (POST api/setup). A refusal is a notice.
+// do: Try again, which sets the lab up again (POST api/setup). A refusal is a notice. The reason
+// is said here once: App shows no toast of the same words (setupSays).
 export function SetupScreen({ setup }: { setup: SetupView }) {
   const { run, busy } = useApiAction();
   const failed = setup.status === 'failed';
   const fixes = setup.checks.filter((check) => !check.ok);
   const lead = LEADS[setup.status];
+  const steps = stepsShown(setup);
   return (
     <div className="setup-screen">
       <div className="setup-column">
@@ -136,9 +148,9 @@ export function SetupScreen({ setup }: { setup: SetupView }) {
             </button>
           </div>
         )}
-        {setup.steps.length > 0 && (
+        {steps.length > 0 && (
           <ol className="setup-steps" aria-label="Steps">
-            {setup.steps.map((step) => (
+            {steps.map((step) => (
               <Step key={step.id} step={step} />
             ))}
           </ol>

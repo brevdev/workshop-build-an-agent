@@ -170,15 +170,50 @@ describe('SetupScreen', () => {
   });
 
   test('a lab that went missing after it was up says what is gone, and offers to set it up again', () => {
+    // The lab keeps the steps of its last run, each done, with what each ran (engine.py, _apply).
     const gone: SetupView = {
       ...labReady,
       status: 'failed',
+      steps: labReady.steps.map((step) => ({ ...step, lines: [`$ the command of ${step.id}`] })),
       error: "The lab's OpenShell gateway is not running. Set the lab up again to bring it back.",
     };
     render(<SetupScreen setup={gone} />);
     expect(screen.getByRole('alert')).toHaveTextContent(gone.error!);
     expect(screen.queryByRole('list', { name: 'What to fix' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+    // Those steps are not what stands now: each shows as not yet run, with nothing of what it
+    // ran, until Try again runs them.
+    const steps = within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem');
+    expect(steps.map((step) => step.dataset.status)).toEqual(gone.steps.map(() => 'waiting'));
+    expect(screen.queryByText('Done')).not.toBeInTheDocument();
+    expect(screen.queryByText('What it ran')).not.toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent('$ the command of');
+  });
+
+  test('a setup that failed at a step keeps what the steps before it did, and the failed one', () => {
+    const atAStep: SetupView = {
+      ...labReady,
+      status: 'failed',
+      steps: labReady.steps.map((step, i) => ({
+        ...step,
+        status: i < 3 ? 'done' : i === 3 ? 'failed' : 'waiting',
+        lines: i <= 3 ? [`$ the command of ${step.id}`] : [],
+      })),
+      error: 'The gateway did not start.',
+    };
+    render(<SetupScreen setup={atAStep} />);
+    const steps = within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem');
+    expect(steps.map((step) => step.dataset.status)).toEqual([
+      'done',
+      'done',
+      'done',
+      'failed',
+      'waiting',
+      'waiting',
+      'waiting',
+    ]);
+    expect(within(stepNamed('Check this machine')).getByText('What it ran')).toBeInTheDocument();
+    expect(stepNamed('Start the gateway')).toHaveTextContent('$ the command of gateway');
   });
 
   test('while the server still reads the lab, it says so, and offers nothing to press', () => {

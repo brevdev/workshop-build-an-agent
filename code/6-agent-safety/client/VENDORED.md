@@ -712,6 +712,10 @@ paths are under `src/`.
 - `components/Room3D/BoothWords.tsx`, `components/Room3D/BoothWords.css`: the 3D room's drop box,
   full of the notes, says "Your notes" on its hover card and with its name, as the flat room's
   tag does.
+- `screens/SetupScreen.tsx`: a lab found down once it was up shows its steps as not yet run,
+  with nothing of what they ran: the lab keeps the last run's steps, each done.
+- `screens/index.ts` (`setupSays`), `App.tsx`: the reason the lab is not set up is said once, on
+  its screen: a notice in the same words is not shown as a toast beside it.
 
 ### Tests
 
@@ -722,6 +726,8 @@ paths are under `src/`.
   piece, as the lab sends it; a hi that failed otherwise keeps "Test it in the chat.".
 - `components/chat/chatEntries.test.ts`, `components/chat/LiveChat.test.tsx`: the divider.
 - `components/Room3D/BoothWords.test.tsx`: the drop box's label.
+- `screens/SetupScreen.test.tsx`, `App.test.tsx`: the steps of a lab found down; the reason
+  said once.
 
 `site/` is built again from this source, in the same commit.
 

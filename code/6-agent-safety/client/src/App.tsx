@@ -13,7 +13,7 @@ import { useConfig } from './hooks/useConfig';
 import { useContent } from './hooks/useContent';
 import { keepOnly } from './hooks/useKeptSwitch';
 import { NoticesContext } from './hooks/useNotices';
-import { type ScreenId, screenOf, stageOf } from './screens';
+import { type ScreenId, screenOf, setupSays, stageOf } from './screens';
 import { Screen } from './screens/Screen';
 import './App.css';
 
@@ -78,7 +78,14 @@ function App() {
   const refusal = refusalOf(loadError);
   // The screen on display: the one before the session's own for as long as it slides out.
   const [displayed, setDisplayed] = useState<ScreenId | null>(null);
-  const shown = useMemo(() => ({ notices, dismiss }), [notices, dismiss]);
+  // The notices to show: all but one in the words the setup screen says already, as the lab
+  // sends both when it finds itself down (setupSays). The reason is said once, on that screen.
+  const told = view === null ? null : setupSays(view);
+  const toShow = useMemo(
+    () => (told === null ? notices : notices.filter((notice) => notice.text !== told)),
+    [notices, told],
+  );
+  const shown = useMemo(() => ({ notices: toShow, dismiss }), [toShow, dismiss]);
   // The session on show, by its id, and whether nobody has started it yet: undefined until the
   // stream has brought a session.
   const sessionId = view?.id;
@@ -169,7 +176,7 @@ function App() {
                 </AnimatePresence>
               )}
             </main>
-            {displayed !== 'stage' && <NoticeToasts notices={notices} onDismiss={dismiss} />}
+            {displayed !== 'stage' && <NoticeToasts notices={toShow} onDismiss={dismiss} />}
             {!connected && <ConnectionLost closed={closed} />}
           </div>
         </NoticesContext>

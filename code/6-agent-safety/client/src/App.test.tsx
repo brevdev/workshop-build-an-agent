@@ -504,6 +504,30 @@ describe('App', () => {
     expect(screen.queryByRole('heading', { name: 'Setting up the lab' })).not.toBeInTheDocument();
   });
 
+  test('a lab found down says why once: on the setup screen, and not again as a toast', async () => {
+    // The lab finds its gateway gone: it says so on the setup and in a notice, in the same
+    // words (lab/server/engine.py, _apply).
+    const why = "The lab's OpenShell gateway is not running. Set the lab up again to bring it back.";
+    render(<App />);
+    act(() => {
+      stream().open();
+      stream().send('snapshot', idleView, '0');
+    });
+    expect(await screen.findByRole('heading', { name: 'Meet your agent' })).toBeInTheDocument();
+    act(() => {
+      stream().send('setup', { ...idleView.setup, status: 'failed', error: why }, '1');
+      stream().send('notice', { text: why, level: 'warn' }, '2');
+      stream().send('notice', { text: 'Something else the lab says.', level: 'warn' }, '3');
+    });
+    expect(await screen.findByRole('heading', { name: 'The lab is not set up' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(why);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Something else the lab says.' })).toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('button', { name: why })).not.toBeInTheDocument();
+    expect(screen.getAllByText(why)).toHaveLength(1);
+  });
+
   test('has no banner on the real backend', async () => {
     vi.mocked(api.config).mockResolvedValue({ ...config, fake: false });
     render(<App />);

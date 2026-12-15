@@ -33,6 +33,13 @@ export function screenOf(view: SessionView): ScreenId {
   return view.setup.status === 'ready' ? screenFor(view.phase) : 'setup';
 }
 
+// What the setup screen says of why the lab is not up, or null when it says no reason: the lab's
+// own words, while its setup failed. The lab sends the same words as a notice when it finds
+// itself down (lab/server/engine.py, _apply), and App shows no toast of them beside the screen.
+export function setupSays(view: SessionView): string | null {
+  return view.setup.status === 'failed' ? view.setup.error : null;
+}
+
 // The stage a screen shows on, which keys the slide from one screen to the next: each screen has
 // its own. Every phase of the pass shows the one stage screen, and so does the session before it
 // is started, under this one key, so that it is mounted once and never slides out between two of

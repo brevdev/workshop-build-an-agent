@@ -592,6 +592,7 @@ html.dx-mod6 .markdown-section pre > code.lang-html {
 .dx-bento .dx-cell:hover { border-color: var(--dx-green); transform: translateY(-2px); }
 .dx-bento .dx-cell.is-wide { grid-column: span 2; }
 .dx-bento .dx-cell.is-tall { grid-row: span 2; }
+.dx-bento .dx-cell.is-full { grid-column: 1 / -1; }   /* opt-in: the tile takes the whole row */
 .dx-bento .dx-cell h4 {
   font-family: var(--dx-mono);
   font-size: 0.64rem;
@@ -609,8 +610,14 @@ html.dx-mod6 .markdown-section pre > code.lang-html {
   display: block;
   margin-bottom: 0.2rem;
 }
-@media (max-width: 720px) {
-  .dx-bento { grid-template-columns: repeat(2, 1fr); }
+/* Narrow lesson frame (JupyterLab in a window about 1100px wide with the file browser open
+   leaves a 440px column). Four tracks cannot hold the tiles there, and a 1fr track widens to
+   its longest word until the last tile runs off the frame, which cuts it. So: two even tracks
+   that do not grow, and a word longer than its tile breaks. Wide frames keep 1fr on purpose:
+   even tracks would break words such as "Customization" in the middle at 1440. */
+@media (max-width: 1000px) {
+  .dx-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dx-bento .dx-cell { min-width: 0; overflow-wrap: anywhere; }
 }
 
 /* ==========================================================================
@@ -1485,7 +1492,7 @@ html.dx-dark .markdown-section .mermaid .edgeLabel { background-color: var(--dx-
 /* ---- 12c. dx-defs — glossary term/definition grid ------------------------- */
 .markdown-section .dx-defs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);   /* fixed 4-col bento (matches .dx-bento) */
+  grid-template-columns: repeat(4, minmax(0, 1fr));   /* fixed 4-col bento (matches .dx-bento) */
   gap: 10px;
   align-items: start;               /* expanding one tile won't stretch its row */
   margin: 1.3rem 0;
@@ -1493,8 +1500,8 @@ html.dx-dark .markdown-section .mermaid .edgeLabel { background-color: var(--dx-
 /* span modifiers — smart packing fills each row, no dead space */
 .markdown-section .dx-defs > .dx-def.is-wide { grid-column: span 2; }
 .markdown-section .dx-defs > .dx-def.is-full { grid-column: 1 / -1; }
-@media (max-width: 720px) {
-  .markdown-section .dx-defs { grid-template-columns: repeat(2, 1fr); }
+@media (max-width: 1000px) {          /* the narrow frame: two columns, as .dx-bento */
+  .markdown-section .dx-defs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .markdown-section .dx-defs > .dx-def.is-wide,
   .markdown-section .dx-defs > .dx-def.is-full { grid-column: 1 / -1; }
 }
@@ -1574,7 +1581,8 @@ html.dx-dark .markdown-section .mermaid .edgeLabel { background-color: var(--dx-
 .markdown-section details.dx-def blockquote,
 .markdown-section details.dx-def blockquote p { font-size: 0.85rem; }
 .markdown-section details.dx-def > blockquote { margin-left: 0.9rem; margin-right: 0.9rem; }
-.markdown-section .dx-defs > details.dx-def { min-width: 0; }
+/* a term or value longer than its tile breaks, rather than being cut by the tile's overflow:hidden */
+.markdown-section .dx-defs > details.dx-def { min-width: 0; overflow-wrap: anywhere; }
 .markdown-section details.dx-def > pre {
   margin-left: 0.9rem;
   margin-right: 0.9rem;

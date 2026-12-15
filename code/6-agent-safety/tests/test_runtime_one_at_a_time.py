@@ -3,16 +3,18 @@ and thread, and whoever finds it held says so once, then waits its turn.
 
 The lock is the real one (flock, on a file in a state folder of the test's own), and the other
 terminal is a real process of its own. Docker, OpenShell and the work of each step are stood in for.
+The real lab may be up on this machine while these run, so no call of `up` or `down` that a test
+starts may outlive the test: see Guard.
 """
 
 import asyncio
+import contextlib
 import os
 import select
 import subprocess
 import sys
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -89,18 +91,96 @@ def _look(state: Path) -> str:
     return looked.stdout.strip()
 
 
+class Over(Exception):
+    """The test is over."""
+
+
+class Call:
+    """A call of `up` or `down` (or of something that makes them) in a thread of its own. What it
+    raised is kept, not lost."""
+
+    def __init__(self, name: str, work, kwargs: dict) -> None:
+        self.ended: dict = {}
+        self.thread = threading.Thread(target=self._run, args=(work, kwargs), name=name, daemon=True)
+
+    def _run(self, work, kwargs: dict) -> None:
+        try:
+            work(**kwargs)
+            self.ended["finished"] = True
+        except BaseException as problem:            # the test says what it was
+            self.ended["raised"] = problem
+
+    def join(self, seconds: float = 10.0) -> dict:
+        self.thread.join(seconds)
+        return self.ended
+
+
+class Guard:
+    """Keeps every call a test starts in a thread inside that test.
+
+    When a test ends, its stand-ins for Docker, OpenShell and the state folder are put back, and
+    behind them is the real lab on this machine. A call that went on into `up` or `down` after that
+    would set up, or take down, the real lab. So before then, whoever still waits for the lock stops
+    waiting (its next pause raises Over, and it never goes on into `up` or `down`), a part that is
+    held up gives way, and every thread is joined. The guard is also the clock the lock's wait reads.
+    """
+
+    def __init__(self) -> None:
+        self.over = threading.Event()
+        self.calls: list[Call] = []
+
+    def monotonic(self) -> float:
+        return time.monotonic()
+
+    def sleep(self, seconds: float) -> None:
+        if self.over.wait(seconds):
+            raise Over()
+
+    def start(self, name: str, work, **kwargs) -> Call:
+        call = Call(name, work, kwargs)
+        self.calls.append(call)
+        call.thread.start()
+        return call
+
+    def until(self, event: threading.Event, seconds: float = 10.0) -> None:
+        """Hold a part up until `event`; it gives way when the test is over."""
+        deadline = time.monotonic() + seconds
+        while not event.wait(0.01):
+            if self.over.is_set():
+                raise Over()
+            assert time.monotonic() < deadline, f"not within {seconds} seconds"
+
+    def end(self) -> None:
+        self.over.set()
+        for call in self.calls:
+            call.thread.join(10)
+        alive = [call.thread.name for call in self.calls if call.thread.is_alive()]
+        if alive:
+            # It could still go on into `up` or `down` once the real lab is behind the stand-ins.
+            # Nothing else stops it in time; stop this whole test run instead.
+            sys.stderr.write(f"\n{__name__}: a call outlived its test ({', '.join(alive)}); stopping the "
+                             "tests now, before it could reach the real lab.\n")
+            sys.stderr.flush()
+            os._exit(70)
+
+
+@pytest.fixture(autouse=True)
+def guard(monkeypatch):
+    """Set up before, and ended after, every other fixture of the test except monkeypatch: so every
+    thread is joined while the stand-ins are still in place."""
+    keeper = Guard()
+    monkeypatch.setattr(runtime, "time", keeper)
+    monkeypatch.setattr(runtime, "LOOK_AGAIN_EVERY", 0.01)     # a test waits only as long as it must
+    yield keeper
+    keeper.end()
+
+
 @pytest.fixture
 def state(tmp_path, monkeypatch):
     """A state folder of the test's own, not made yet: as on a machine the lab has never run on."""
     monkeypatch.setattr(settings, "STATE_DIR", tmp_path / "state")
     monkeypatch.setenv("PATH", "/usr/bin:/bin")       # no openshell command of the real lab's
     return tmp_path / "state"
-
-
-@pytest.fixture(autouse=True)
-def _look_often(monkeypatch):
-    """Whoever waits looks again every hundredth of a second, so a test waits only as long as it must."""
-    monkeypatch.setattr(runtime, "LOOK_AGAIN_EVERY", 0.01)
 
 
 @pytest.fixture
@@ -155,22 +235,6 @@ def _docker(monkeypatch) -> list[list[str]]:
     return ran
 
 
-def _in_background(name: str, work, **kwargs) -> tuple[threading.Thread, dict]:
-    """Run `work` in a thread named `name`. What it raised is kept, not lost."""
-    outcome: dict = {}
-
-    def run() -> None:
-        try:
-            work(**kwargs)
-            outcome["finished"] = True
-        except BaseException as problem:            # the test says what it was
-            outcome["raised"] = problem
-
-    thread = threading.Thread(target=run, name=name, daemon=True)
-    thread.start()
-    return thread, outcome
-
-
 def _until(happened, seconds: float = 10.0) -> None:
     deadline = time.monotonic() + seconds
     while not happened():
@@ -180,58 +244,55 @@ def _until(happened, seconds: float = 10.0) -> None:
 
 # -- two at once: the second waits its turn, says so once, then runs as usual -----------------
 
-def test_a_second_setup_waits_for_the_first_and_says_so_once(state, monkeypatch):
+def test_a_second_setup_waits_for_the_first_and_says_so_once(state, monkeypatch, guard):
     did: list[str] = []
     at_work, done = threading.Event(), threading.Event()
 
     def during(part):
         if threading.current_thread().name == "first" and part == "_ensure_images":
             at_work.set()
-            assert done.wait(10)
+            guard.until(done)
 
     _parts_of_up(monkeypatch, did, during)
     said: dict[str, list[str]] = {"first": [], "second": []}
-    first, first_ended = _in_background("first", runtime.up, log=said["first"].append, checks=[])
+    first = guard.start("first", runtime.up, log=said["first"].append, checks=[])
     assert at_work.wait(10)
-    second, second_ended = _in_background("second", runtime.up, log=said["second"].append, checks=[])
+    second = guard.start("second", runtime.up, log=said["second"].append, checks=[])
     _until(lambda: said["second"])
     time.sleep(0.3)                                 # it goes on waiting, and says nothing more
     assert said["second"] == [WAITING]
     assert did == _by("first")[:2], "the second does nothing while the first is at work"
     done.set()
-    first.join(10)
-    second.join(10)
-    assert first_ended == {"finished": True} and second_ended == {"finished": True}
+    assert first.join() == {"finished": True} and second.join() == {"finished": True}
     assert WAITING not in said["first"] and said["second"].count(WAITING) == 1
     assert did == _by("first") + _by("second"), "one after the other, never in between"
 
 
-def test_a_page_waits_for_a_terminal_that_is_setting_the_lab_up_then_goes_on(state, monkeypatch, terminal):
+def test_a_page_waits_for_a_terminal_that_is_setting_the_lab_up_then_goes_on(state, monkeypatch, terminal,
+                                                                             guard):
     did: list[str] = []
     said: list[str] = []
     _parts_of_up(monkeypatch, did)
     other = terminal()
-    page, ended = _in_background("page", runtime.up, log=said.append, checks=[])
+    page = guard.start("page", runtime.up, log=said.append, checks=[])
     _until(lambda: said)
     time.sleep(0.3)
     assert said == [WAITING] and did == []
     other.finish()
-    page.join(10)
-    assert ended == {"finished": True}
+    assert page.join() == {"finished": True}
     assert said.count(WAITING) == 1 and did == _by("page")
 
 
-def test_taking_the_lab_down_waits_its_turn_too(state, monkeypatch, terminal):
+def test_taking_the_lab_down_waits_its_turn_too(state, monkeypatch, terminal, guard):
     ran = _docker(monkeypatch)
     said: list[str] = []
     other = terminal()
-    page, ended = _in_background("page", runtime.down, log=said.append)
+    page = guard.start("page", runtime.down, log=said.append)
     _until(lambda: said)
     time.sleep(0.3)
     assert said == [WAITING] and ran == [], "not one command while the other is at work"
     other.finish()
-    page.join(10)
-    assert ended == {"finished": True}
+    assert page.join() == {"finished": True}
     assert ran and said.count(WAITING) == 1 and said[-1] == GONE
 
 
@@ -250,35 +311,45 @@ def test_a_setup_that_fails_lets_go_of_the_lock(state, monkeypatch):
 
 
 @pytest.mark.parametrize("first_time", ["finished", "failed"])
-def test_the_thread_that_held_the_lock_waits_its_turn_next_time(state, monkeypatch, terminal, first_time):
-    """The page sets the lab up from a worker thread that it uses again for the next setup."""
+def test_the_thread_that_held_the_lock_waits_its_turn_next_time(state, monkeypatch, terminal, guard,
+                                                                first_time):
+    """The page sets the lab up from a worker thread, and uses the same thread for the next setup."""
     _parts_of_up(monkeypatch, [])
     if first_time == "failed":
         monkeypatch.setattr(runtime, "ensure_cli", _no_cli)
-    worker = ThreadPoolExecutor(max_workers=1)
-    try:
-        before = worker.submit(runtime.up, log=lambda line: None, checks=[]).exception(10)
-        assert (before is None) == (first_time == "finished")
-        terminal()
-        monkeypatch.setattr(runtime, "WAITING_AT_MOST", 0)
-        said: list[str] = []
-        with pytest.raises(runtime.SetupFailed) as caught:
-            worker.submit(runtime.up, log=said.append, checks=[]).result(10)
-        assert said == [WAITING] and str(caught.value) == TOO_LONG
-    finally:
-        worker.shutdown(wait=False)
+    before: list[str] = []
+    said: list[str] = []
+    between, again = threading.Event(), threading.Event()
+
+    def worker():
+        try:
+            runtime.up(log=lambda line: None, checks=[])
+            before.append("finished")
+        except runtime.SetupFailed:
+            before.append("failed")
+        between.set()
+        guard.until(again)
+        runtime.up(log=said.append, checks=[])
+
+    page = guard.start("page", worker)
+    assert between.wait(10) and before == [first_time]
+    terminal()
+    monkeypatch.setattr(runtime, "WAITING_AT_MOST", 0)
+    again.set()
+    ended = page.join()
+    assert isinstance(ended.get("raised"), runtime.SetupFailed), ended
+    assert str(ended["raised"]) == TOO_LONG and said == [WAITING]
 
 
-def test_a_terminal_that_died_while_setting_the_lab_up_holds_no_one_up(state, monkeypatch, terminal):
+def test_a_terminal_that_died_while_setting_the_lab_up_holds_no_one_up(state, monkeypatch, terminal, guard):
     did: list[str] = []
     said: list[str] = []
     _parts_of_up(monkeypatch, did)
     other = terminal()
-    page, ended = _in_background("page", runtime.up, log=said.append, checks=[])
+    page = guard.start("page", runtime.up, log=said.append, checks=[])
     _until(lambda: said)
     other.die()
-    page.join(10)
-    assert ended == {"finished": True}
+    assert page.join() == {"finished": True}
     assert said.count(WAITING) == 1 and did == _by("page")
     said.clear()                                    # what it left behind makes no one wait
     runtime.up(log=said.append, checks=[])
@@ -288,7 +359,8 @@ def test_a_terminal_that_died_while_setting_the_lab_up_holds_no_one_up(state, mo
 class _Clock:
     """The time the wait reads: each pause between looks moves it on, at once."""
 
-    def __init__(self) -> None:
+    def __init__(self, guard: Guard) -> None:
+        self.guard = guard
         self.started = self.now = 5000.0
 
     def monotonic(self) -> float:
@@ -296,6 +368,8 @@ class _Clock:
 
     def sleep(self, seconds: float) -> None:
         assert seconds > 0, "a pause between looks"
+        if self.guard.over.is_set():
+            raise Over()
         self.now += seconds
         assert self.waited < 16 * 60, "still waiting after 16 minutes"
 
@@ -304,15 +378,14 @@ class _Clock:
         return self.now - self.started
 
 
-def test_a_wait_of_more_than_15_minutes_ends_and_says_why(state, monkeypatch, terminal):
+def test_a_wait_of_more_than_15_minutes_ends_and_says_why(state, monkeypatch, terminal, guard):
     did: list[str] = []
     said: list[str] = []
     _parts_of_up(monkeypatch, did)
-    clock = _Clock()
+    clock = _Clock(guard)
     monkeypatch.setattr(runtime, "time", clock)
     terminal()                                      # at work, and it never finishes
-    page, ended = _in_background("page", runtime.up, log=said.append, checks=[])
-    page.join(10)
+    ended = guard.start("page", runtime.up, log=said.append, checks=[]).join()
     assert isinstance(ended.get("raised"), runtime.SetupFailed), ended
     assert str(ended["raised"]) == TOO_LONG
     assert 15 * 60 <= clock.waited < 15 * 60 + 1
@@ -382,7 +455,7 @@ async def _until_on_the_page(happened, seconds: float = 10.0) -> None:
 
 
 @pytest.mark.anyio
-async def test_the_page_shows_the_wait_under_the_step_it_is_on(state, monkeypatch, terminal):
+async def test_the_page_shows_the_wait_under_the_step_it_is_on(state, monkeypatch, terminal, guard):
     from standin import Page, StandIn
 
     real_up = runtime.up
@@ -396,14 +469,18 @@ async def test_the_page_shows_the_wait_under_the_step_it_is_on(state, monkeypatc
     _parts_of_up(monkeypatch, [], made)
     other = terminal()
     page = Page()
+    setting_up = asyncio.ensure_future(page.engine.setup())
     try:
-        setting_up = asyncio.ensure_future(page.engine.setup())
         await _until_on_the_page(lambda: WAITING in getattr(_step(page, "preflight"), "lines", []))
         assert _step(page, "preflight").status == "running"
         other.finish()
-        await asyncio.wait_for(setting_up, 10)
+        await asyncio.wait_for(asyncio.shield(setting_up), 10)
         assert page.view.setup.status == "ready", page.view.setup.error
         assert _step(page, "preflight").lines.count(WAITING) == 1
     finally:
+        # The page's own worker thread runs `up`: it must be done before this test is.
+        guard.over.set()
+        with contextlib.suppress(Exception):
+            await asyncio.wait_for(setting_up, 10)
         other.close()
         await page.engine.stop()

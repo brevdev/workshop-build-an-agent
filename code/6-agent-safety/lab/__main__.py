@@ -10,7 +10,7 @@ import argparse
 import json
 import sys
 
-from . import pieces, preflight, runtime, settings, shell
+from . import agents, pieces, preflight, runtime, settings, shell
 
 
 def _show(ran: shell.Ran) -> None:
@@ -76,6 +76,27 @@ def cmd_add(args) -> int:
         return 1
 
 
+def _print_event(event: dict) -> None:
+    if event["kind"] == "tool_call":
+        print(f"  [tool] {event['name']}({json.dumps(event['args'])[:200]})", flush=True)
+    elif event["kind"] == "tool_result":
+        first = (event["result"] or "").strip().splitlines()[:1]
+        print(f"         -> {(first[0] if first else '')[:200]}", flush=True)
+
+
+def cmd_chat(args) -> int:
+    agent = agents.sandboxed()
+    try:
+        turn = agent.chat(args.text, thread=args.thread, on_event=_print_event)
+    finally:
+        agent.close()
+    if turn.error:
+        print(f"\n{turn.error}", file=sys.stderr)
+        return 1
+    print(f"\n{turn.text}\n\n(thread {turn.thread})")
+    return 0
+
+
 def cmd_pieces(args) -> int:
     present = pieces.pieces_in()
     for piece in settings.PIECES:
@@ -101,6 +122,10 @@ def main(argv: list[str] | None = None) -> int:
     add = commands.add_parser("add", help="add one piece of the room from room.py")
     add.add_argument("piece", choices=settings.PIECES)
     add.set_defaults(run=cmd_add)
+    chat = commands.add_parser("chat", help="say something to the agent")
+    chat.add_argument("text")
+    chat.add_argument("--thread", help="continue an earlier conversation")
+    chat.set_defaults(run=cmd_chat)
     commands.add_parser("pieces", help="which pieces are in").set_defaults(run=cmd_pieces)
     commands.add_parser("reset", help="take every piece out again").set_defaults(run=cmd_reset)
     args = parser.parse_args(argv)

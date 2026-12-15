@@ -21,7 +21,7 @@ from typing import Callable
 
 import yaml
 
-from . import exercises, runtime, settings
+from . import agents, exercises, runtime, settings
 from .shell import Ran, run
 
 LABELS = {
@@ -192,7 +192,17 @@ def _clear_leftovers(piece: str) -> None:
 
 
 def _settle(piece: str) -> None:
-    """Wait for a piece to take hold. Raises RuntimeError with the reason if it does not."""
+    """Wait for a piece to take hold. Raises RuntimeError with the reason if it does not.
+
+    The agent is started once the sandbox is ready, and started again after a key is
+    attached: a running program does not see keys attached after it started.
+    """
+    if piece in ("model", "keys"):
+        try:
+            agents.sandboxed().restart()
+        except agents.AgentFailed as problem:
+            raise RuntimeError(str(problem)) from problem
+        return
     if piece != "sandbox":
         return
     deadline = time.monotonic() + 90
@@ -200,6 +210,10 @@ def _settle(piece: str) -> None:
     while time.monotonic() < deadline:
         phase = sandbox_phase()
         if phase == "Ready":
+            try:
+                agents.sandboxed().start()
+            except agents.AgentFailed as problem:
+                raise RuntimeError(str(problem)) from problem
             return
         if phase in ("Error", "Failed"):
             break

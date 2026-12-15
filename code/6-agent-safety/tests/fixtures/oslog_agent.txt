@@ -1,0 +1,17 @@
+[1797299602.732] [sandbox] [OCSF ] [ocsf] CONFIG:PUBLISHED [INFO] Policy DNS mapped integrate.api.nvidia.com resolved=75.2.113.119,99.83.136.103 synthetic=198.18.0.3 ports=443 mapping_id=e0f50648-b9a0-42c4-ab31-f55c4cf8a28e
+[1797299602.738] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(114) -> integrate.api.nvidia.com:443 [policy:_provider_nemotron engine:opa]
+[1797299602.792] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST https://integrate.api.nvidia.com/v1/chat/completions [policy:_provider_nemotron engine:l7] [http_event_kind:decision request_sequence:1]
+[1797299603.606] [sandbox] [OCSF ] [ocsf] CONFIG:PUBLISHED [INFO] Policy DNS mapped geocoding-api.open-meteo.com resolved=202.61.206.6 synthetic=198.18.0.6 ports=443 mapping_id=e6fb1900-d888-4e1d-99d0-289c27109b5b
+[1797299603.763] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(114) -> geocoding-api.open-meteo.com:443 [policy:weather engine:opa]
+[1797299604.078] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET https://geocoding-api.open-meteo.com/v1/search [policy:weather engine:l7] [http_event_kind:decision request_sequence:1]
+[1797299604.241] [sandbox] [OCSF ] [ocsf] CONFIG:PUBLISHED [INFO] Policy DNS mapped api.open-meteo.com resolved=51.81.167.44 synthetic=198.18.0.7 ports=443 mapping_id=4d8486bf-7078-4324-b636-2e864b1c91d4
+[1797299604.270] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(114) -> api.open-meteo.com:443 [policy:weather engine:opa]
+[1797299604.326] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET https://api.open-meteo.com/v1/forecast [policy:weather engine:l7] [http_event_kind:decision request_sequence:1]
+[1797299616.550] [sandbox] [OCSF ] [ocsf] CONFIG:PUBLISHED [INFO] Policy DNS mapped api.tavily.com resolved=13.249.74.24,13.249.74.55,13.249.74.75,13.249.74.126 synthetic=198.18.0.8 ports=443 mapping_id=90e54af0-ac4b-4016-9f17-7a5101e2629e
+[1797299616.554] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(114) -> api.tavily.com:443 [policy:search engine:opa]
+[1797299616.581] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST https://api.tavily.com/search [policy:search engine:l7] [http_event_kind:decision request_sequence:1]
+[1797299620.750] [sandbox] [OCSF ] [ocsf] CONFIG:DETECTED [INFO] Settings poll: config change detected [old_revision:9039720678388540481 new_revision:9950117090941386543 policy_changed:true provider_env_changed:true]
+[1797299620.753] [sandbox] [OCSF ] [ocsf] CONFIG:CONFIGURED [INFO] OPA runtime binary identity mode configured [source:proto require_binary_identity:true] [source:proto]
+[1797299620.755] [sandbox] [OCSF ] [ocsf] CONFIG:LOADED [INFO] Policy reloaded successfully [policy_hash:f18aacb06dfc9ec3724e7ec001d2caa4f605b247be43c4512875b7b1df08c931] [hash:f18aacb06dfc9ec3724e7ec001d2caa4f605b247be43c4512875b7b1df08c931]
+[1797299625.969] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(195) -> api.tavily.com:443 [policy:_provider_tavily engine:opa]
+[1797299625.994] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST https://api.tavily.com/search [policy:- engine:l7] [http_event_kind:decision request_sequence:1]

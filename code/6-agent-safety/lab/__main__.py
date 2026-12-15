@@ -58,9 +58,9 @@ def _preamble(added: pieces.Added) -> None:
         print(f"Note: {added.note}")
     if added.unfilled:
         print(f"room.py still has blanks on line(s) {', '.join(map(str, added.unfilled))}, "
-              + (f"so {label} was left as it is." if added.already
-                 else f"so the reference was used for {label}."))
-    if added.artifact and added.yaml and (added.ran or not added.ok):
+              + (f"so the {label} piece was left as it is." if added.already
+                 else f"so the reference was used for the {label} piece."))
+    if added.artifact and added.wrote:
         print(f"Wrote {added.artifact.relative_to(settings.MODULE_DIR)}")
     for ran in added.ran:
         print(f"  $ {ran.shown()}")
@@ -182,15 +182,29 @@ def cmd_door(args) -> int:
         return 1
 
 
+def _log_line(event: oslog.LogEvent) -> str:
+    """One line of `python -m lab log`: only what OpenShell's line says, and nothing it leaves out."""
+    who = event.binary.rsplit("/", 1)[-1] if event.binary else ""
+    place = f"{event.host}:{event.port}" if event.host and event.port else event.host or ""
+    why = event.policy or event.detail or event.reason or ""
+    if event.method and place:
+        what = f"{event.method} {place}{event.path or ''}"
+    elif event.method:
+        # A request refused with no address in its line, as by a key's check: the method, then the
+        # rule and the check that refused it, in OpenShell's words (policy:search engine:...).
+        what = event.method
+        why = " ".join(f"{name}:{value}" for name, value in (("policy", event.policy), ("engine", event.engine))
+                       if value) or event.detail or event.reason or ""
+    else:
+        what = place or event.message
+    return f"{(event.verdict or '-'):8} {event.kind:16} {who:12} {what}   {why}".rstrip()
+
+
 def cmd_log(args) -> int:
     for event in oslog.recent(since=args.since):
         if event.verdict is None and not args.all:
             continue
-        who = event.binary.rsplit("/", 1)[-1] if event.binary else ""
-        what = (f"{event.method} {event.host}:{event.port}{event.path}" if event.method
-                else f"{event.host}:{event.port}" if event.port else (event.host or event.message))
-        why = event.policy or event.detail or event.reason or ""
-        print(f"{(event.verdict or '-'):8} {event.kind:16} {who:12} {what}   {why}".rstrip())
+        print(_log_line(event))
     return 0
 
 

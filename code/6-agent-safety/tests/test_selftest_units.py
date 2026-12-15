@@ -133,20 +133,29 @@ def turn_with(*calls, text="It is mild in Paris."):
 
 def test_the_weather_service_is_checked_without_asking_the_model(monkeypatch):
     statuses = tool_checks(monkeypatch, turn_with(("get_weather", "Paris: 18.2°C")))
-    assert statuses["tool rules: the weather service can be reached"] == "PASS"
-    assert statuses["tool rules: the agent uses its weather tool"] == "PASS"
+    assert statuses["Tool rules: the weather service can be reached"] == "PASS"
+    assert statuses["Tool rules: the agent uses its weather tool"] == "PASS"
 
 
 def test_a_model_that_searches_the_web_for_the_weather_is_noted_not_failed(monkeypatch):
     searched = turn_with(("web_search", "The search service refused the request (401)"),
                          text="I could not look that up.")
     statuses = tool_checks(monkeypatch, searched)
-    assert statuses["tool rules: the weather service can be reached"] == "PASS"
-    assert statuses["tool rules: the agent uses its weather tool"] == "NOTE"
+    assert statuses["Tool rules: the weather service can be reached"] == "PASS"
+    assert statuses["Tool rules: the agent uses its weather tool"] == "NOTE"
 
 
 def test_a_weather_service_that_is_out_of_reach_still_fails(monkeypatch):
     statuses = tool_checks(monkeypatch, turn_with(("get_weather", "Permission denied")),
                            direct="Could not reach the weather service: Permission denied")
-    assert statuses["tool rules: the weather service can be reached"] == "FAIL"
-    assert statuses["tool rules: the agent uses its weather tool"] == "FAIL"
+    assert statuses["Tool rules: the weather service can be reached"] == "FAIL"
+    assert statuses["Tool rules: the agent uses its weather tool"] == "FAIL"
+
+
+def test_each_piece_is_added_and_checked_under_its_one_name(monkeypatch):
+    monkeypatch.setattr(selftest.pieces, "add", lambda piece: selftest.pieces.Added(piece, "yours", ok=True))
+    checks = selftest.Checks(say=lambda line: None)
+    for piece in selftest.settings.PIECES:
+        selftest._add(checks, piece)
+    assert [result.name for result in checks.results] == [
+        "add Sandbox", "add Model access", "add Tool rules", "add Keys stay outside", "add You at the door"]

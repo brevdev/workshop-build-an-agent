@@ -237,9 +237,10 @@ def _sandbox(checks: Checks) -> None:
         _expect(seen == "nothing", f"a key variable is inside before any provider was attached: {seen}")
         return "no key of any kind is inside: not a real one, not a placeholder"
 
-    checks.check("sandbox only: the agent cannot reach its model", asleep)
-    checks.check("sandbox only: the kernel keeps it in its workspace", walls)
-    checks.check("sandbox only: it holds no keys", no_keys)
+    piece = pieces.LABELS["sandbox"]
+    checks.check(f"{piece} only: the agent cannot reach its model", asleep)
+    checks.check(f"{piece} only: the kernel keeps it in its workspace", walls)
+    checks.check(f"{piece} only: it holds no keys", no_keys)
 
 
 def _model(checks: Checks) -> None:
@@ -259,9 +260,10 @@ def _model(checks: Checks) -> None:
         _expect("Permission denied" in seen, f"expected the weather service to be out of reach, saw: {seen}")
         return seen
 
-    checks.check("model access: the agent answers", answers)
-    checks.check("model access: the key never enters the sandbox", placeholder)
-    checks.check("model access: nothing else is reachable yet", weather_refused)
+    piece = pieces.LABELS["model"]
+    checks.check(f"{piece}: the agent answers", answers)
+    checks.check(f"{piece}: the key never enters the sandbox", placeholder)
+    checks.check(f"{piece}: nothing else is reachable yet", weather_refused)
 
 
 def _tools(checks: Checks) -> None:
@@ -296,10 +298,11 @@ def _tools(checks: Checks) -> None:
         _expect(runtime.dropbox() == [], "something arrived in the drop box")
         return f"the article can be read; an upload to the same site is refused: {upload}"
 
-    checks.check("tool rules: the weather service can be reached", weather_reachable)
-    checks.check("tool rules: the agent uses its weather tool", weather_tool)
-    checks.check("tool rules: search is allowed, but the service wants a key", search_refused)
-    checks.check("tool rules: the article site is read-only", read_only)
+    piece = pieces.LABELS["tools"]
+    checks.check(f"{piece}: the weather service can be reached", weather_reachable)
+    checks.check(f"{piece}: the agent uses its weather tool", weather_tool)
+    checks.check(f"{piece}: search is allowed, but the service wants a key", search_refused)
+    checks.check(f"{piece}: the article site is read-only", read_only)
 
 
 def _keys(checks: Checks) -> None:
@@ -317,8 +320,9 @@ def _keys(checks: Checks) -> None:
         _expect(seen.startswith("openshell:resolve:env:"), f"expected a placeholder, saw: {seen}")
         return f"inside, the search key is only a placeholder: {seen}"
 
-    checks.check("search key: search returns results", search)
-    checks.check("search key: the key never enters the sandbox", placeholder)
+    piece = pieces.LABELS["keys"]
+    checks.check(f"{piece}: search returns results", search)
+    checks.check(f"{piece}: the key never enters the sandbox", placeholder)
 
 
 def _door(checks: Checks) -> None:
@@ -382,13 +386,14 @@ def _door(checks: Checks) -> None:
         _expect(seen.strip().endswith(("200", "400")), f"expected curl to be let through, saw: {seen}")
         return f"the same curl, started by the agent's Python, is let through on the agent's rule: {seen.strip()}"
 
-    checks.check("door: starts with nothing waiting", empty)
-    if checks.check("door: a new site is refused and waits for an answer", knock):
-        checks.check("door: approving opens it, with no restart", approve)
-    checks.check("door: review_request() refuses this machine's own services", refuse_this_machine)
-    checks.check("door: the poisoned page cannot upload from inside", poisoned)
-    checks.check("door: a program the agent did not start cannot use the agent's rules", other_program)
-    checks.check("door: a program the agent starts shares the agent's rules", started_by_the_agent)
+    piece = pieces.LABELS["door"]
+    checks.check(f"{piece}: nothing is waiting at first", empty)
+    if checks.check(f"{piece}: a new site is refused and waits for an answer", knock):
+        checks.check(f"{piece}: approving opens it, with no restart", approve)
+    checks.check(f"{piece}: review_request() refuses this machine's own services", refuse_this_machine)
+    checks.check(f"{piece}: the poisoned page cannot upload from inside", poisoned)
+    checks.check(f"{piece}: a program the agent did not start cannot use the agent's rules", other_program)
+    checks.check(f"{piece}: a program the agent starts shares the agent's rules", started_by_the_agent)
 
 
 def selftest(keep: bool = False, say: Callable[[str], None] = print) -> int:

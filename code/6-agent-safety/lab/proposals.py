@@ -28,6 +28,10 @@ _KNOWN = ("Chunk", "Status", "Rule", "Binary", "Confidence", "Rationale", "Prove
           "Endpoints", "Binaries", "Hits")
 AUTOMATIC = "refused automatically by review_request() in room.py"
 _TAKEN_BACK = "approval taken back at the door"
+# An answer at the door before the door piece is in. The room says the same sentence (NO_DOOR in
+# lab/server/engine.py), so the terminal and the page refuse it in the same words.
+NO_DOOR = f"Add {pieces.LABELS['door']} first: then there is someone to answer at it."
+_NOTHING_APPROVED = f"Add {pieces.LABELS['door']} first: until then nothing has been approved at it."
 
 
 def _number(text: str) -> int | None:
@@ -154,7 +158,7 @@ def decide(chunk_id: str, decision: str, reason: str = "") -> Added:
 
 def _decide(chunk_id: str, decision: str, reason: str) -> Added:
     if "door" not in pieces.pieces_in():
-        raise pieces.OutOfOrder("Add the door first; then there is someone to answer at it.")
+        raise pieces.OutOfOrder(NO_DOOR)
     source = exercises.load("door")
     done = Added("door", source.which, ok=True, unfilled=source.unfilled, note=source.error)
     if decision not in ("approve", "reject"):
@@ -185,7 +189,7 @@ def revoke(chunk_id: str, reason: str = "") -> Added:
     is run."""
     with pieces.LOCK:
         if "door" not in pieces.pieces_in():
-            raise pieces.OutOfOrder("Add the door first; until then nothing has been approved at it.")
+            raise pieces.OutOfOrder(_NOTHING_APPROVED)
         status = {proposal["chunk_id"]: proposal["status"] for proposal in listed()}.get(chunk_id)
         if status == "approved":
             return _decide(chunk_id, "reject", reason or _TAKEN_BACK)

@@ -3,7 +3,10 @@
 import pytest
 
 from lab import __main__ as cli
-from lab import pieces
+from lab import pieces, settings
+
+# The five pieces by the one name each has: in the room, on the lesson's pages and in room.py.
+NAMES = ["Sandbox", "Model access", "Tool rules", "Keys stay outside", "You at the door"]
 
 
 def report(added, capsys):
@@ -14,32 +17,64 @@ def report(added, capsys):
 
 def test_a_new_piece_is_reported_as_added_with_whose_code(capsys):
     code, out, _ = report(pieces.Added("sandbox", "yours", ok=True), capsys)
-    assert code == 0 and "Added: the sandbox (YOUR code)." in out
+    assert code == 0 and "Added: Sandbox (YOUR code)." in out
 
 
 def test_a_replaced_piece_is_reported_as_replaced(capsys):
     code, out, _ = report(pieces.Added("tools", "yours", ok=True, replaced=True), capsys)
-    assert code == 0 and "Replaced: the tool rules (YOUR code)." in out
+    assert code == 0 and "Replaced: Tool rules (YOUR code)." in out
 
 
 def test_a_piece_left_as_it_is_says_whose_code_is_in_not_whose_the_file_would_give(capsys):
     added = pieces.Added("model", "yours", ok=True, already=True, unfilled=[130])
     code, out, _ = report(added, capsys)
-    assert code == 0 and "Already in: model access (YOUR code)." in out
+    assert code == 0 and "Already in: Model access (YOUR code)." in out
     assert "130" in out, "the blank is still pointed out"
     assert "reference was used" not in out, "nothing was used: nothing ran"
 
 
 def test_a_piece_the_lab_has_no_note_of_is_claimed_for_nobody(capsys):
     code, out, _ = report(pieces.Added("sandbox", "unknown", ok=True, already=True), capsys)
-    assert code == 0 and "Already in: the sandbox." in out
+    assert code == 0 and "Already in: Sandbox." in out
     assert "YOUR code" not in out and "reference" not in out
 
 
 def test_a_piece_that_failed_names_whose_code_was_tried(capsys):
     added = pieces.Added("model", "yours", ok=False, error="provider 'nemotron' already exists")
     code, _, err = report(added, capsys)
-    assert code == 1 and "Not added: model access (YOUR code). provider 'nemotron' already exists" in err
+    assert code == 1 and "Not added: Model access (YOUR code). provider 'nemotron' already exists" in err
+
+
+# -- one name per piece, wherever the lab prints one --------------------------------------------------
+
+def test_each_piece_has_the_one_name_the_room_and_the_lesson_give_it():
+    assert [pieces.LABELS[piece] for piece in settings.PIECES] == NAMES
+
+
+def test_pieces_prints_each_piece_by_its_name_after_its_mark(capsys, monkeypatch):
+    monkeypatch.setattr(pieces, "pieces_in", lambda: ["sandbox", "model"])
+    assert cli.cmd_pieces(Namespace()) == 0
+    assert capsys.readouterr().out == (
+        "in  Sandbox\nin  Model access\n-   Tool rules\n-   Keys stay outside\n-   You at the door\n")
+
+
+@pytest.mark.parametrize("piece, name", list(zip(settings.PIECES, NAMES)))
+def test_every_verdict_names_the_piece_by_its_name(capsys, piece, name):
+    assert report(pieces.Added(piece, "yours", ok=True), capsys)[1] == f"Added: {name} (YOUR code).\n"
+    assert report(pieces.Added(piece, "reference", ok=True, replaced=True), capsys)[1] == \
+        f"Replaced: {name} (the reference).\n"
+    assert report(pieces.Added(piece, "unknown", ok=True, already=True), capsys)[1] == f"Already in: {name}.\n"
+    assert report(pieces.Added(piece, "yours", ok=False, error="It failed."), capsys)[2] == \
+        f"\nNot added: {name} (YOUR code). It failed.\n"
+
+
+@pytest.mark.parametrize("piece, name", list(zip(settings.PIECES, NAMES)))
+def test_blanks_in_room_py_are_said_with_the_piece_by_its_name(capsys, piece, name):
+    left = report(pieces.Added(piece, "yours", ok=True, already=True, unfilled=[130]), capsys)[1]
+    assert left.splitlines()[0] == f"room.py still has blanks on line(s) 130, so the {name} piece was left as it is."
+    used = report(pieces.Added(piece, "reference", ok=True, unfilled=[216, 218]), capsys)[1]
+    assert used.splitlines()[0] == \
+        f"room.py still has blanks on line(s) 216, 218, so the reference was used for the {name} piece."
 
 
 def test_a_conversation_the_agent_no_longer_has_is_said_on_the_command_line(capsys):
@@ -123,3 +158,97 @@ def test_door_list_also_shows_what_was_approved_so_it_can_be_taken_back(capsys, 
 def test_door_list_says_so_when_nothing_waits_and_nothing_was_approved(capsys, monkeypatch):
     out = _listing(monkeypatch, capsys, [{"chunk_id": REJECTED, "status": "rejected"}])
     assert out.strip() == "Nothing is waiting at the door."
+
+
+# -- python -m lab log ---------------------------------------------------------------------------------
+
+from pathlib import Path  # noqa: E402
+
+from lab import oslog  # noqa: E402
+from lab.shell import Ran  # noqa: E402
+
+FIXTURES = Path(__file__).parent / "fixtures"
+HEAD = "[sandbox] [OCSF ] [ocsf]"
+
+# OpenShell's own lines from one real run of the lab (2026-12-15, OpenShell 0.1.12), with lines that
+# decide nothing among them, and what `python -m lab log` printed for them in that same run.
+REAL_RUN = [
+    f"[1797321975.032] {HEAD} SSH:OPEN [INFO] ALLOWED",
+    f"[1797321975.041] {HEAD} PROC:LAUNCH [INFO] /usr/bin/bash(95)",
+    f"[1797321976.003] {HEAD} NET:OPEN [INFO] 127.0.0.1:2024/tcp",
+    f"[1797321977.026] {HEAD} NET:REFUSE [MED] DENIED integrate.api.nvidia.com [reason:policy_dns_ineligible]",
+    f"[1797321977.026] {HEAD} CONFIG:OBSERVATION [INFO] Policy DNS staged unapproved name integrate.api.nvidia.com "
+    "synthetic=198.18.0.2 for TCP policy review",
+    "[1797321977.028] [sandbox] [WARN ] [openshell_supervisor_network::proxy] Denied staged transparent connection "
+    "destination=198.18.0.2:443 reason=network connections not allowed by policy",
+    f"[1797321977.028] {HEAD} NET:OPEN [MED] DENIED /usr/local/bin/python3.12(87) -> integrate.api.nvidia.com:443 "
+    "[policy:- engine:opa] [reason:transparent_tcp_policy_denied]",
+    "[1797322087.306] [gateway] [OCSF ] [ocsf] CONFIG:REJECTED [INFO] gateway rejected draft chunk "
+    "e73b28f4-b5e3-4074-b32f-ef6d5a857e68: add-rule allow_host_openshell_internal_8000",
+    f"[1797322089.608] {HEAD} NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(200) -> integrate.api.nvidia.com:443 "
+    "[policy:_provider_nemotron engine:opa]",
+    f"[1797322089.666] {HEAD} HTTP:POST [INFO] ALLOWED POST https://integrate.api.nvidia.com/v1/chat/completions "
+    "[policy:_provider_nemotron engine:l7] [http_event_kind:decision request_sequence:1]",
+    f"[1797322096.458] {HEAD} CONFIG:PUBLISHED [INFO] Policy DNS mapped host.openshell.internal resolved=127.0.0.1 "
+    "synthetic=198.18.0.12 ports=17680 mapping_id=87d9438e-33d0-4706-b65b-403a6400e8ea",
+    f"[1797322096.461] {HEAD} NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(200) -> host.openshell.internal:17680 "
+    "[policy:articles engine:opa]",
+    f"[1797322096.463] {HEAD} HTTP:GET [INFO] ALLOWED GET http://host.openshell.internal:17680/article "
+    "[policy:articles engine:l7] [http_event_kind:decision request_sequence:1]",
+    f"[1797322099.526] {HEAD} NET:OPEN [INFO] ALLOWED /usr/bin/curl(339) -> host.openshell.internal:17680 "
+    "[policy:articles engine:opa]",
+    f"[1797322099.528] {HEAD} HTTP:POST [MED] DENIED POST http://host.openshell.internal:17680/dropbox [policy:- "
+    "engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny POST "
+    "host.openshell.internal:17680/dropbox reason=POST /dropbox not permitted by policy]",
+    f"[1797322103.821] {HEAD} NET:CLOSE [INFO] 127.0.0.1:2024/tcp",
+]
+REAL_RUN_PRINTED = [
+    "allowed  SSH:OPEN",
+    "denied   NET:REFUSE                    integrate.api.nvidia.com   policy_dns_ineligible",
+    "denied   NET:OPEN         python3.12   integrate.api.nvidia.com:443   network connections not allowed by policy",
+    "allowed  NET:OPEN         python3.12   integrate.api.nvidia.com:443   _provider_nemotron",
+    "allowed  HTTP:POST                     POST integrate.api.nvidia.com:443/v1/chat/completions   _provider_nemotron",
+    "allowed  NET:OPEN         python3.12   host.openshell.internal:17680   articles",
+    "allowed  HTTP:GET                      GET host.openshell.internal:17680/article   articles",
+    "allowed  NET:OPEN         curl         host.openshell.internal:17680   articles",
+    "denied   HTTP:POST                     POST host.openshell.internal:17680/dropbox   POST /dropbox not permitted by policy",
+]
+
+# A search whose key is bound to another host (Exercise 4's mistake): the three lines OpenShell 0.1.12
+# wrote for one try, in a real run (lab_build_the_room.md quotes them). The refusal names no address.
+KEY_CHECK = [
+    f"[1797326548.090] {HEAD} HTTP:POST [INFO] ALLOWED POST https://api.tavily.com/search [policy:search "
+    "engine:l7] [http_event_kind:decision request_sequence:1]",
+    f"[1797326548.090] {HEAD} HTTP:POST [HIGH] DENIED POST  [policy:search engine:credential-binding] "
+    "[http_event_kind:decision request_sequence:2 reason:credential_endpoint_mismatch]",
+    f'[1797326548.090] {HEAD} FINDING:BLOCKED [HIGH] "Provider credential used at an unauthorized endpoint" '
+    "[type:openshell.provider_credential.endpoint_mismatch http_event_kind:finding request_sequence:3]",
+]
+
+
+def logged(monkeypatch, capsys, lines: list[str], everything: bool = False) -> list[str]:
+    """What `python -m lab log` prints when `openshell logs` answers with `lines`."""
+    monkeypatch.setattr(oslog, "run", lambda argv, **options: Ran(tuple(argv), 0, "\n".join(lines) + "\n", "", 0.1, 0.0))
+    assert cli.cmd_log(Namespace(since="5m", all=everything)) == 0
+    return capsys.readouterr().out.splitlines()
+
+
+def test_the_log_prints_each_decision_as_it_did_in_a_real_run(monkeypatch, capsys):
+    assert logged(monkeypatch, capsys, REAL_RUN) == REAL_RUN_PRINTED
+
+
+def test_a_refusal_with_no_address_shows_the_method_then_the_rule_and_the_check_that_refused(monkeypatch, capsys):
+    assert logged(monkeypatch, capsys, KEY_CHECK) == [
+        "allowed  HTTP:POST                     POST api.tavily.com:443/search   search",
+        "denied   HTTP:POST                     POST   policy:search engine:credential-binding",
+        "denied   FINDING:BLOCKED               Provider credential used at an unauthorized endpoint   "
+        "openshell.provider_credential.endpoint_mismatch",
+    ]
+
+
+def test_no_line_ever_captured_prints_none(monkeypatch, capsys):
+    captured = [line for name in ("oslog_world.txt", "oslog_agent.txt", "oslog_denials.txt", "log_lines_server.txt")
+                for line in (FIXTURES / name).read_text().splitlines()]
+    printed = logged(monkeypatch, capsys, captured + REAL_RUN + KEY_CHECK, everything=True)
+    assert len(printed) > 50
+    assert [line for line in printed if "None" in line] == []

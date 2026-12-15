@@ -81,12 +81,25 @@ def test_commands_run_in_order_and_stop_at_the_first_failure(lab):
 
 
 def test_a_piece_cannot_be_added_before_the_one_it_builds_on(lab):
-    with pytest.raises(pieces.OutOfOrder, match="sandbox"):
+    with pytest.raises(pieces.OutOfOrder, match="Sandbox"):
         pieces.add("model")
     lab.present = ["sandbox"]
-    with pytest.raises(pieces.OutOfOrder, match="model access"):
+    with pytest.raises(pieces.OutOfOrder, match="Model access"):
         pieces.add("tools")
     assert lab.calls == []
+
+
+@pytest.mark.parametrize("present, piece, said", [
+    ([], "model", "Add Sandbox first, then Model access."),
+    (["sandbox"], "tools", "Add Model access first, then Tool rules."),
+    (["sandbox", "model"], "keys", "Add Tool rules first, then Keys stay outside."),
+    (["sandbox", "model", "tools"], "door", "Add Keys stay outside first, then You at the door."),
+])
+def test_a_piece_out_of_order_names_both_pieces_by_their_names(lab, present, piece, said):
+    lab.present = present
+    with pytest.raises(pieces.OutOfOrder) as refused:
+        pieces.add(piece)
+    assert str(refused.value) == said
 
 
 def test_adding_a_piece_that_is_already_in_runs_nothing(lab):

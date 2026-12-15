@@ -187,7 +187,7 @@ async def test_a_piece_goes_in_with_what_it_opened(page, lab):
 
 async def test_a_piece_out_of_order_is_refused_and_names_the_one_that_comes_first(page, lab):
     await built(page)
-    with pytest.raises(OutOfOrder, match="Add model access first, then the tool rules."):
+    with pytest.raises(OutOfOrder, match="Add Model access first, then Tool rules."):
         await page.engine.add_piece("tools")
     assert ("add", "tools") not in lab.calls
     assert page.events == []

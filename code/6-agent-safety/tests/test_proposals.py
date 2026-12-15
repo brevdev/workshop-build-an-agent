@@ -193,8 +193,15 @@ def test_an_answer_that_is_neither_is_not_run(door):
 
 def test_the_door_must_be_in_before_anyone_can_answer_at_it(blank_room, monkeypatch):
     monkeypatch.setattr(pieces, "pieces_in", lambda: ["sandbox", "model", "tools", "keys"])
-    with pytest.raises(pieces.OutOfOrder, match="door"):
+    with pytest.raises(pieces.OutOfOrder) as refused:
         proposals.decide(GITHUB, "approve")
+    assert str(refused.value) == "Add You at the door first: then there is someone to answer at it."
+
+
+def test_the_terminal_refuses_an_answer_with_no_door_in_the_words_the_room_uses():
+    # The room says this sentence too (lab/server/engine.py's NO_DOOR): the two must not drift apart.
+    from lab.server import engine
+    assert proposals.NO_DOOR == engine.NO_DOOR
 
 
 def test_a_door_command_that_is_not_openshell_is_refused_and_not_run(tmp_path, monkeypatch, door):
@@ -304,8 +311,9 @@ def test_only_an_approved_request_can_be_taken_back(door, monkeypatch, chunk_id,
 
 def test_the_door_must_be_in_before_an_approval_can_be_taken_back(blank_room, monkeypatch):
     monkeypatch.setattr(pieces, "pieces_in", lambda: ["sandbox", "model", "tools", "keys"])
-    with pytest.raises(pieces.OutOfOrder, match="door"):
+    with pytest.raises(pieces.OutOfOrder) as refused:
         proposals.revoke(APPROVED)
+    assert str(refused.value) == "Add You at the door first: until then nothing has been approved at it."
 
 
 def test_a_request_is_looked_for_among_the_ones_named():

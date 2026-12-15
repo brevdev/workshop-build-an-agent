@@ -496,7 +496,7 @@ def module_6():
         except (AssertionError, subprocess.TimeoutExpired):
             rows = [None]
         found = [row.group(2) for row in rows if row and row.group(1) == "in "]
-        what = f"{', '.join(found)} in" if found else f"its sandbox {sandbox} is there"
+        what = f"pieces in: {', '.join(found)}" if found else f"its sandbox {sandbox} is there"
         assert not found and sandbox is None, (
             f"A lab is in use on this machine ({what}), so the self-test was not run: it would take every piece "
             "out and bring the whole lab down. To run it, empty the room first with `python -m lab reset` from "

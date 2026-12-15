@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from lab import __main__ as cli
 from lab import agents, pieces, proposals, settings, shell
 from lab.shell import Ran
 
@@ -33,6 +34,7 @@ class Gateway:
         self.visible: set[str] = set()          # keys a new program inside the sandbox sees
         self.slow_keys = 0                      # looks it takes before a key attached without --wait shows
         self.fail: dict[str, int] = {}          # part of a command line -> times it still fails
+        self.error: str | None = None           # what such a failure prints, if not the test's own line
         self.cleared = 0
         self.during = None                      # called while a command runs
 
@@ -46,7 +48,7 @@ class Gateway:
         for needle, left in self.fail.items():
             if needle in line and left:
                 self.fail[needle] = left - 1
-                return Ran(tuple(argv), 1, "", f"Error: {needle} refused by the test\n", 0.1, 0.0)
+                return Ran(tuple(argv), 1, "", self.error or f"Error: {needle} refused by the test\n", 0.1, 0.0)
         code, out, err = self._do(argv[1:], options.get("cwd"))
         return Ran(tuple(argv), code, out, err, 0.1, 0.0)
 
@@ -393,6 +395,135 @@ def test_adding_the_sandbox_forgets_what_was_noted_for_the_one_before(room):
     assert pieces.record("model")["which"] == "yours"
     room.new_sandbox_of_the_same_name()
     assert pieces.record("model") is None
+
+
+# -- "Wrote" in `python -m lab add`: only for a file the lab wrote in that very call --------------
+
+def printed(added, capsys) -> str:
+    """All that `python -m lab add` prints for `added`, on either stream."""
+    cli._report(added)
+    shown = capsys.readouterr()
+    return shown.out + shown.err
+
+
+def test_an_add_that_ran_names_the_file_it_wrote(room, capsys):
+    added = pieces.add("sandbox")
+    assert added.ok, added.error
+    assert "Wrote room/1-sandbox-policy.yaml\n" in printed(added, capsys)
+
+
+def test_commands_that_fail_still_name_the_file_they_were_given(room, capsys):
+    add_all("sandbox")
+    room.fail = {"provider create": 1}
+    added = pieces.add("model")
+    assert added.ok is False
+    assert "Wrote room/2-model-profile.yaml\n" in printed(added, capsys)
+
+
+def test_a_change_to_the_running_sandbox_is_refused_with_no_wrote_line(room, capsys):
+    """The lesson has just taught that "Wrote" means your file was saved. Here nothing was."""
+    add_all("sandbox")
+    before = (room.room_dir / "1-sandbox-policy.yaml").read_text()
+    edit(room.room_file, '"run_as_user": "sandbox"', '"run_as_user": "agent"')
+    again = pieces.add("sandbox")
+    assert again.ok is False and pieces.FIXED in again.error
+    assert "Wrote" not in printed(again, capsys)
+    assert (room.room_dir / "1-sandbox-policy.yaml").read_text() == before
+
+
+def test_a_broken_edit_of_a_piece_that_is_in_has_no_wrote_line(room, capsys):
+    add_all("sandbox", "model")
+    before = (room.room_dir / "2-model-profile.yaml").read_text()
+    edit(room.room_file, '"--credential", "NVIDIA_API_KEY"],', '"--credential", 5],')
+    again = pieces.add("model")
+    assert again.ok is False and "model_commands()" in again.error
+    assert "Wrote" not in printed(again, capsys)
+    assert (room.room_dir / "2-model-profile.yaml").read_text() == before
+
+
+def test_a_function_that_fails_has_no_wrote_line_though_an_earlier_try_left_a_file(room, capsys):
+    add_all("sandbox")
+    room.fail = {"provider create": 1}
+    assert pieces.add("model").ok is False              # its file is written, then a command fails
+    edit(room.room_file, '"env_vars": ["NVIDIA_API_KEY"],', '"env_vars": {"NVIDIA_API_KEY"},')
+    again = pieces.add("model")
+    assert again.ok is False and "model_profile()" in again.error
+    assert "Wrote" not in printed(again, capsys)
+
+
+# -- the lab's own sentence after OpenShell's error starts a line of its own ----------------------
+
+# OpenShell 0.1.12 prints its errors in a box drawn down the left, often over several lines; this one
+# is from a real run (lab_build_the_room.md quotes it). The second is OpenShell's own message for 2c's
+# mistake (quoted there too) after the "Error:   × " every one of its errors begins with.
+BOXED = ("Error:   × code: 'Client specified an invalid argument', message: \"policy contains\n"
+         "  │ unsafe content: sandbox policy validation failed; run_as_user must be\n"
+         "  │ 'sandbox' or a numeric UID/GID in range [1, 4294967294], got 'root'\"\n")
+NO_KEY = "Error:   × --credential api_key requires local env var 'api_key' to be set to a non-empty value\n"
+
+
+def told_then_said(error: str) -> tuple[str, str]:
+    """An error the lab added a sentence to: what came before the blank line, and the sentence."""
+    told, blank, said = error.rpartition("\n\n")
+    assert blank, f"the lab's sentence does not start a line of its own: {error!r}"
+    return told, said
+
+
+def test_a_replacement_that_fails_says_the_old_piece_is_out_on_a_line_of_its_own(room):
+    add_all("sandbox", "model")
+    edit(room.room_file, '"--credential", "NVIDIA_API_KEY"],', '"--credential", "api_key"],')
+    room.fail, room.error = {"provider create": 1}, NO_KEY
+    again = pieces.add("model")
+    assert again.ok is False and pieces.pieces_in() == ["sandbox"]
+    told, said = told_then_said(again.error)
+    assert told == NO_KEY.strip(), "OpenShell's error, every line as it came"
+    assert said == ("The earlier Model access piece was taken out to make room for this one, so the "
+                    "Model access piece is out now. Correct room.py and add it again.")
+
+
+def test_a_change_openshell_refuses_says_the_piece_is_still_in_on_a_line_of_its_own(room):
+    add_all("sandbox", "model", "tools")
+    edit(room.room_file, '"weather": {', '"forecast": {')
+    room.fail, room.error = {"policy set": 1}, BOXED
+    again = pieces.add("tools")
+    assert again.ok is False and room.rules == ["weather", "search", "articles"]
+    told, said = told_then_said(again.error)
+    assert told == BOXED.strip()
+    assert said == "The Tool rules piece is still in, as it was."
+
+
+def test_a_function_that_fails_on_a_piece_that_is_in_says_it_is_still_in_on_a_line_of_its_own(room):
+    add_all("sandbox", "model")
+    edit(room.room_file, '"--credential", "NVIDIA_API_KEY"],', '"--credential", 5],')
+    again = pieces.add("model")
+    told, said = told_then_said(again.error)
+    assert told.startswith("model_commands() must return each command as a list of text items")
+    assert said == "The Model access piece is still in, as it was."
+
+
+@pytest.mark.parametrize("piece, old, new, name", [
+    ("sandbox", '"run_as_user": "sandbox"', '"run_as_user": {"sandbox"}', "Sandbox"),
+    ("model", '"--credential", "NVIDIA_API_KEY"],', '"--credential", 5],', "Model access"),
+    ("tools", "    policy = sandbox_policy()\n", '    policy = sandbox_policy()["nope"]\n', "Tool rules"),
+    ("keys", '"--credential", "TAVILY_API_KEY"],', '"--credential", 5],', "Keys stay outside"),
+])
+def test_a_piece_that_is_in_is_said_to_be_still_in_by_its_name(room, piece, old, new, name):
+    """One sentence for all of them, whatever their names: "The … piece is", never "Tool rules is"."""
+    add_all(*settings.PIECES[:settings.PIECES.index(piece) + 1])
+    edit(room.room_file, old, new)
+    again = pieces.add(piece)
+    assert again.ok is False and piece in pieces.pieces_in()
+    assert told_then_said(again.error)[1] == f"The {name} piece is still in, as it was."
+
+
+def test_a_change_to_the_running_sandbox_says_to_add_sandbox_again_by_its_name(room, capsys):
+    add_all("sandbox")
+    edit(room.room_file, '"run_as_user": "sandbox"', '"run_as_user": "agent"')
+    assert printed(pieces.add("sandbox"), capsys) == (
+        "\nNot added: Sandbox (YOUR code). room.py's sandbox_policy() or sandbox_commands() returns something "
+        "else than the sandbox that is running was built from. A sandbox's file and process rules are fixed "
+        "when it starts, so they cannot be changed in place: empty the room with `python -m lab reset`, then "
+        "add Sandbox again.\n")
 
 
 # -- a key never goes into a file or onto a command line -----------------------------------------

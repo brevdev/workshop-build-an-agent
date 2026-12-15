@@ -34,12 +34,15 @@ from .shell import Ran, run
 LOCK = threading.RLock()
 KEY_WAIT = 45.0                 # seconds to wait for an attached key to show inside the sandbox
 
+# Each piece's one name, as the room, the lesson's pages and room.py's exercises name it. A name is
+# used as a name ("Add Sandbox first, then Model access."); a sentence that needs a verb after one
+# says "the … piece" ("The Tool rules piece is still in"), so it reads right for all five.
 LABELS = {
-    "sandbox": "the sandbox",
-    "model": "model access",
-    "tools": "the tool rules",
-    "keys": "the search key",
-    "door": "the door",
+    "sandbox": "Sandbox",
+    "model": "Model access",
+    "tools": "Tool rules",
+    "keys": "Keys stay outside",
+    "door": "You at the door",
 }
 
 # piece -> (file written in room/, function that returns its data, function that returns its commands)
@@ -68,6 +71,7 @@ class Added:
     ok: bool
     artifact: Path | None = None            # the YAML file in room/
     yaml: str | None = None                 # its text
+    wrote: bool = False                     # the lab wrote that file in this call
     ran: list[Ran] = field(default_factory=list)    # the learner's commands, as run
     error: str | None = None                # why it failed, in OpenShell's words when it has any
     unfilled: list[int] = field(default_factory=list)   # blank lines in room.py (reference used)
@@ -402,8 +406,15 @@ def _log(ran: Ran) -> None:
 # --- Adding a piece ------------------------------------------------------------------
 
 FIXED = ("A sandbox's file and process rules are fixed when it starts, so they cannot be changed "
-         "in place: empty the room with `python -m lab reset`, then add the sandbox again.")
+         "in place: empty the room with `python -m lab reset`, then add Sandbox again.")
 _FIXED = FIXED
+
+
+def _then(error: str, sentence: str) -> str:
+    """An error, in OpenShell's words or room.py's, then the lab's own sentence about it, if any.
+    OpenShell's errors run over several lines, so the sentence starts a line of its own after a
+    blank one, where it cannot be read as the end of theirs."""
+    return f"{error}\n\n{sentence}" if sentence else error
 
 
 def add(piece: str, on_command: Callable[[Ran], None] | None = None,
@@ -465,13 +476,13 @@ def _add(piece: str, on_command: Callable[[Ran], None] | None,
 
     relative = f"{settings.ROOM_DIR.name}/{file_name}"
     whose = "your code in room.py" if source.which == "yours" else "the reference (room.answers.py)"
-    still_in = f" {label[0].upper()}{label[1:]} is still in, as it was." if is_in else ""
+    still_in = f"The {label} piece is still in, as it was." if is_in else ""
 
     def failed(function: str, problem: Exception) -> Added:
         added.ok = False
-        added.error = shell.mask(
+        added.error = _then(shell.mask(
             str(problem) if isinstance(problem, TypeError)
-            else f"{function}() stopped with {type(problem).__name__}: {problem}") + still_in
+            else f"{function}() stopped with {type(problem).__name__}: {problem}"), still_in)
         return added
 
     try:
@@ -486,6 +497,7 @@ def _add(piece: str, on_command: Callable[[Ran], None] | None,
         added.yaml = text
         settings.ROOM_DIR.mkdir(parents=True, exist_ok=True)
         added.artifact.write_text(text)
+        added.wrote = True
 
     if not is_in:
         write()                             # shown even if the commands turn out to be wrong
@@ -524,13 +536,13 @@ def _add(piece: str, on_command: Callable[[Ran], None] | None,
             if is_in and standing is not None:
                 added.yaml = standing
                 added.artifact.write_text(standing)     # the file stays the one that is in
-            added.error = error + still_in
+            added.error = _then(error, still_in)
             return added
         _take_out(piece, profile)
         forget(piece)
-        added.error = error + (
-            f" The earlier {label} was taken out to make room for this one, so {label} is out "
-            f"now. Correct room.py and add it again." if is_in else "")
+        added.error = _then(error, (
+            f"The earlier {label} piece was taken out to make room for this one, so the {label} piece "
+            f"is out now. Correct room.py and add it again." if is_in else ""))
         return added
 
     if on_step:

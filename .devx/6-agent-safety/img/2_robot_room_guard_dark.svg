@@ -1,8 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 526" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 566" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
   <!-- Hand-authored dark diagram for the DevX dark theme (Module 6, page 2): the module's picture.
        The agent (robot) works inside the sandbox (room); the supervisor (guard) sits in the room's
-       wall and every connection out meets it; the operator (you) stays outside and decides what the
-       guard allows. Allowed path green; refused path amber with a "refused" pill. -->
+       wall and every connection out meets it; the operator (you) stays outside and gives the orders to
+       the gateway (the operator's office), which keeps the rules and keys and hands them to the
+       guard. Allowed path green; refused path amber with a "refused" pill. -->
   <defs>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L9,4 L0,8 Z" fill="#8a8a8a"/>
@@ -30,10 +31,15 @@
   <rect x="646" y="244" width="68" height="20" rx="4" fill="#0c0c0c"/>
   <text x="680" y="254" fill="#e8a33d" font-size="13" text-anchor="middle" dominant-baseline="central">refused</text>
 
-  <!-- edge: the operator sets what the guard allows, from outside the room -->
+  <!-- edge: the gateway hands the guard its rules and keys, from outside the room -->
   <line x1="600" y1="420" x2="600" y2="268" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <rect x="515.5" y="374" width="169" height="20" rx="4" fill="#0c0c0c"/>
-  <text x="600" y="384" fill="#c6c6c6" font-size="13" text-anchor="middle" dominant-baseline="central">rules, keys, answers</text>
+  <rect x="551" y="374" width="98" height="20" rx="4" fill="#0c0c0c"/>
+  <text x="600" y="384" fill="#c6c6c6" font-size="13" text-anchor="middle" dominant-baseline="central">rules, keys</text>
+
+  <!-- edge: the operator gives the orders to the gateway, never to the guard directly -->
+  <line x1="303" y1="466" x2="478" y2="466" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="341.5" y="456" width="98" height="20" rx="4" fill="#0c0c0c"/>
+  <text x="390.5" y="466" fill="#c6c6c6" font-size="13" text-anchor="middle" dominant-baseline="central">your orders</text>
 
   <!-- node: the agent, the robot -->
   <rect x="40" y="120" width="263" height="146" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
@@ -62,14 +68,18 @@
   <text x="840" y="262" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">a new host,</text>
   <text x="840" y="280" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">an upload</text>
 
-  <!-- node: you, the operator, outside the room -->
+  <!-- node: the gateway, the operator's office, between the operator and the guard -->
   <rect x="480" y="420" width="320" height="92" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="640" y="445" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">You, the operator</text>
-  <text x="640" y="471" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">decide what the guard allows</text>
-  <text x="640" y="493" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">hold the keys, answer at the door</text>
+  <text x="640" y="445" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">Gateway</text>
+  <text x="640" y="471" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">the operator's office</text>
+  <text x="640" y="493" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">keeps your rules and keys</text>
+
+  <!-- node: you, the operator, outside the room -->
+  <rect x="40" y="420" width="263" height="92" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="171.5" y="445" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">You, the operator</text>
+  <text x="171.5" y="471" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">decide what the guard allows</text>
+  <text x="171.5" y="493" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">answer at the door</text>
 
   <!-- caption -->
-  <text x="250" y="446" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">Every connection out meets the guard.</text>
-  <text x="250" y="468" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">The guard follows your rules,</text>
-  <text x="250" y="490" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">not the robot's reasons.</text>
+  <text x="470" y="542" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">Every connection out meets the guard. The guard follows your rules, not the robot's reasons.</text>
 </svg>

@@ -172,7 +172,7 @@ It can help, as one more layer. But a model that reads text can be fooled by tex
 
 ### The Robot, the Room and the Guard
 
-Here's that picture in full. The agent is a robot: capable, quick and ready to act on whatever it reads. The sandbox is its room: instead of running as you, the robot works with what's inside, as an ordinary user of its own, and the walls keep it from everything else. The guard at the door stands outside the robot: every connection out of the room passes it, and it lets through only what its orders allow, whatever the robot's reasons. OpenShell calls the guard the supervisor; the next page shows what it is.
+Here's that picture in full. The agent is a robot: capable, quick and ready to act on whatever it reads. The sandbox is its room: instead of running as you, the robot works with what's inside, as an ordinary user of its own, and the walls keep it from everything else. The guard at the door stands outside the robot: every connection out of the room passes it, and it lets through only what its orders allow, whatever the robot's reasons. OpenShell calls the guard the supervisor. Its orders reach it through an office outside the room, which keeps the rules and the keys and hands the guard what it needs; OpenShell calls that office the gateway. The next page shows what both of them are.
 
 ![Robot, Room and Guard](img/2_robot_room_guard_dark.svg)
 
@@ -184,7 +184,7 @@ The robot holds neither the rules nor the keys; it can only ask. That's what mak
 
 <img src="_static/robots/operator.png" alt="Operator Robot" style="float:right;max-width:160px;margin:0 0 10px 15px;" />
 
-Someone has to give the guard its orders, and in this module that someone is you.
+Someone has to give the guard its orders, and in this module that someone is you. You don't hand them to the guard yourself: you give them to the gateway, and the gateway passes them on.
 
 <div style="clear:both"></div>
 

@@ -1,9 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 642" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 678" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
   <!-- Hand-authored dark diagram for the DevX dark theme (Module 6, page 2): Module 5's container
        beside the room this module builds. Top: the agent, its model calls, web tools and keys live in
        the application; only file and shell commands go to a container; nothing checks the agent's own
        requests. Bottom: the whole agent is inside the room, holding stand-ins; every connection meets
-       the guard; the operator stays outside. Allowed green; refused amber with a "refused" pill. -->
+       the guard; the operator stays outside and gives the orders to the gateway (the operator's
+       office), which hands the guard its rules and keys. Allowed green; refused amber with a
+       "refused" pill. -->
   <defs>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L9,4 L0,8 Z" fill="#8a8a8a"/>
@@ -72,10 +74,15 @@
   <rect x="625" y="432" width="68" height="20" rx="4" fill="#0c0c0c"/>
   <text x="659" y="442" fill="#e8a33d" font-size="13" text-anchor="middle" dominant-baseline="central">refused</text>
 
-  <!-- edge: the operator, from outside the room -->
+  <!-- edge: the gateway hands the guard its rules and keys, from outside the room -->
   <line x1="597" y1="562" x2="597" y2="458" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
   <rect x="548" y="528" width="98" height="20" rx="4" fill="#0c0c0c"/>
   <text x="597" y="538" fill="#c6c6c6" font-size="13" text-anchor="middle" dominant-baseline="central">rules, keys</text>
+
+  <!-- edge: the operator gives the orders to the gateway, never to the guard directly -->
+  <line x1="296" y1="595" x2="435" y2="595" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="316.5" y="585" width="98" height="20" rx="4" fill="#0c0c0c"/>
+  <text x="365.5" y="595" fill="#c6c6c6" font-size="13" text-anchor="middle" dominant-baseline="central">your orders</text>
 
   <!-- node: the agent, all of it, inside -->
   <rect x="36" y="354" width="280" height="68" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
@@ -103,13 +110,16 @@
   <text x="822" y="432" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">Anything else</text>
   <text x="822" y="455" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">a new host, an upload</text>
 
-  <!-- node: you, the operator, outside the room -->
+  <!-- node: the gateway, the operator's office, between the operator and the guard -->
   <rect x="437" y="562" width="320" height="66" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="597" y="585" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">You, the operator</text>
-  <text x="597" y="609" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">hold the keys, decide what's allowed</text>
+  <text x="597" y="585" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">Gateway</text>
+  <text x="597" y="609" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">the operator's office</text>
+
+  <!-- node: you, the operator, outside the room -->
+  <rect x="36" y="562" width="260" height="66" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="166" y="585" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">You, the operator</text>
+  <text x="166" y="609" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">decide what the guard allows</text>
 
   <!-- caption -->
-  <text x="210" y="550" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">Module 5 boxed in the commands.</text>
-  <text x="210" y="572" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">Module 6 boxes in the whole agent</text>
-  <text x="210" y="594" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">and puts a guard on its door.</text>
+  <text x="470" y="656" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">Module 5 boxed in the commands. Module 6 boxes in the whole agent and puts a guard on its door.</text>
 </svg>

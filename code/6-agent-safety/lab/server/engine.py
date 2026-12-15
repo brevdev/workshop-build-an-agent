@@ -62,10 +62,8 @@ BUSY_RESET = "The room is being emptied"
 NOT_UP = "The lab is not set up yet. Wait for its setup to finish, or set it up again."
 AGAIN = " Set the lab up again to bring it back."
 # lab/agents.py will not run the agent with no OpenShell where its network is not kept apart from
-# this container, and its words for that (NoShellAgent._start) hold these. They end by saying the
-# rest of the lab goes on, which is true at a terminal. On the page setup stops there, so the page
-# says this instead.
-FENCE_MARK = "could reach this container"
+# this container: it raises agents.FenceOpen. Its words end by saying the rest of the lab goes on,
+# which is true at a terminal. On the page setup stops there, so the page says this instead.
 FENCE_OPEN = ("Setup stops here: the lab will not run the agent with no OpenShell on this machine. "
               "From its own network that agent could reach this container, where JupyterLab and "
               "your keys are. The lab needs Docker 28 or newer, with an internal network that is "
@@ -413,7 +411,7 @@ class Engine:
             try:
                 await self._call(agents.plain().start)
             except Exception as problem:
-                fenced = isinstance(problem, agents.AgentFailed) and FENCE_MARK in str(problem)
+                fenced = isinstance(problem, agents.FenceOpen)
                 self.session.set_twin(status="failed",
                                       detail=shell.mask(FENCE_OPEN if fenced else str(problem)))
                 if fenced:

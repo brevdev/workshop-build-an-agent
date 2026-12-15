@@ -231,10 +231,29 @@ def test_a_fence_that_does_not_hold_stops_the_plain_agent(plain, probe, code):
     """Anything but a clear "blocked" is treated as a leak: the lab would rather not run the
     unprotected agent than run it next to your JupyterLab."""
     docker = _Docker(probe=probe, probe_code=code)
-    with pytest.raises(agents.AgentFailed) as failed:
+    with pytest.raises(agents.FenceOpen) as failed:
         plain(docker).start()
-    assert "will not run" in str(failed.value)
+    assert str(failed.value) == (
+        "The lab will not run the agent with no OpenShell here: from its own network it could "
+        "reach this container, where JupyterLab and your keys are. This Docker does not keep an "
+        "internal network apart (the lab needs Docker 28 or newer). The sandboxed agent and the "
+        "rest of the lab are not affected.")
     assert ["m6lab-noshell"] in docker.removed() and ["m6lab-gate"] in docker.removed()
+
+
+def test_an_open_fence_is_caught_wherever_a_failed_agent_is():
+    """The room's page tells an open fence by its kind; the terminal and pieces.add() catch it as
+    any other agent that failed."""
+    assert issubclass(agents.FenceOpen, agents.AgentFailed)
+
+
+def test_an_agent_that_does_not_answer_is_not_an_open_fence(plain, monkeypatch):
+    agent = plain(_Docker())
+    monkeypatch.setattr(agents, "_answers", lambda url, seconds: False)
+    with pytest.raises(agents.AgentFailed) as failed:
+        agent.start()
+    assert not isinstance(failed.value, agents.FenceOpen)
+    assert str(failed.value).startswith("The agent did not start in its plain container.")
 
 
 # -- reaching the agent in the sandbox, and conversations it no longer has ---------------------

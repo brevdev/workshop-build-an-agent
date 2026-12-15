@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from standin import Page, StandIn, a_proposal, settle
 
-from lab import oslog, preflight, shell
+from lab import agents, oslog, preflight, shell
 from lab.shell import Ran
 
 pytestmark = pytest.mark.anyio
@@ -134,7 +134,7 @@ FENCE_OPEN_ON_THE_PAGE = (
 
 
 async def test_an_agent_the_lab_will_not_run_here_stops_setup_and_says_what_still_works(page, lab):
-    lab.twin_fails = FENCE_OPEN_IN_AGENTS
+    lab.twin_fails = agents.FenceOpen(FENCE_OPEN_IN_AGENTS)
     await page.engine.setup()
     setup = page.view.setup
     assert setup.status == "failed"
@@ -148,14 +148,13 @@ async def test_an_agent_the_lab_will_not_run_here_stops_setup_and_says_what_stil
     assert "rest of the lab" not in published
 
 
-def test_the_page_knows_the_agents_words_for_a_network_that_is_not_kept_apart():
-    """The engine tells that failure by a few of its words: they are still in lab/agents.py."""
-    import inspect
-
-    from lab import agents
-    from lab.server import engine
-    assert engine.FENCE_MARK in inspect.getsource(agents.NoShellAgent)
-    assert engine.FENCE_MARK in FENCE_OPEN_IN_AGENTS
+async def test_the_page_tells_that_failure_by_its_kind_not_by_its_words(page, lab):
+    """Only agents.FenceOpen stops setup with the page's own words: any other failure of the agent
+    is said as it is, even in the same words."""
+    lab.twin_fails = agents.AgentFailed(FENCE_OPEN_IN_AGENTS)
+    await page.engine.setup()
+    assert page.view.setup.status == "failed"
+    assert page.view.setup.error == FENCE_OPEN_IN_AGENTS
 
 
 async def test_two_setups_at_once_set_the_lab_up_once(page, lab):

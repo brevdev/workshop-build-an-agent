@@ -113,8 +113,9 @@ class Twin:
 
     def start(self) -> None:
         self._lab.calls.append("twin.start")
-        if self._lab.twin_fails:
-            raise agents.AgentFailed(self._lab.twin_fails)
+        failure = self._lab.twin_fails
+        if failure:
+            raise failure if isinstance(failure, Exception) else agents.AgentFailed(failure)
         self._lab.twin = True
 
     def url(self) -> str:
@@ -157,7 +158,7 @@ class StandIn:
             preflight.Check("keys.nvidia", True, "NVIDIA_API_KEY is set", "Found."),
         ]
         self.up_fails_at: str | None = None
-        self.twin_fails: str | None = None
+        self.twin_fails: str | Exception | None = None     # its words, or the failure itself
         self.readings: list[dict] = []          # answers status() gives first, one each
         self.calls: list = []
         self.followers: list[Follower] = []

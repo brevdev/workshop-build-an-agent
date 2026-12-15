@@ -190,6 +190,11 @@ class AgentFailed(RuntimeError):
     """The agent could not be started. The message has the agent's own last lines."""
 
 
+class FenceOpen(AgentFailed):
+    """The agent with no OpenShell could reach this container from its own network, so the lab
+    will not run it. The room's page tells this failure apart by its kind, not by its words."""
+
+
 class SandboxedAgent:
     """The agent inside the sandbox.
 
@@ -442,7 +447,7 @@ class NoShellAgent:
                               + tail.out + tail.err)
         if not self.fence_holds():
             self.stop()
-            raise AgentFailed(
+            raise FenceOpen(
                 "The lab will not run the agent with no OpenShell here: from its own network it "
                 "could reach this container, where JupyterLab and your keys are. This Docker does "
                 "not keep an internal network apart (the lab needs Docker 28 or newer). The "

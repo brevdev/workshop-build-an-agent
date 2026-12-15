@@ -106,9 +106,9 @@ def ensure_cli(log: Log = print) -> str:
     return str(target)
 
 
-def osh(*args: str, timeout: float = 120.0, check: bool = False) -> Ran:
+def osh(*args: str, timeout: float = 120.0, check: bool = False, record: bool = True) -> Ran:
     """Run the openshell command against the lab's gateway."""
-    return run(["openshell", *args], timeout=timeout, check=check)
+    return run(["openshell", *args], timeout=timeout, check=check, record=record)
 
 
 # --- The gateway's configuration ---------------------------------------------------
@@ -486,8 +486,8 @@ def _client_bundle_ready() -> bool:
     return (_cli_gateway_dir() / "mtls" / "tls.key").is_file()
 
 
-def connected() -> bool:
-    answered = osh("status", timeout=30)
+def connected(record: bool = True) -> bool:
+    answered = osh("status", timeout=30, record=record)
     return answered.ok and "connected" in answered.out.lower() and "disconnected" not in answered.out.lower()
 
 
@@ -502,16 +502,30 @@ def _wait_until_connected(seconds: float = 60.0) -> bool:
 
 # --- up / down / status ------------------------------------------------------------
 
-def up(log: Log = print) -> None:
-    """Make sure the lab's gateway is running and the openshell command can reach it."""
-    failed = [check for check in preflight.run_preflight() if not check.ok]
+STEPS = ("preflight", "cli", "images", "gateway", "agent-image", "world")
+
+
+def up(log: Log = print, on_step: Callable[[str], None] | None = None,
+       checks: list[preflight.Check] | None = None) -> None:
+    """Make sure the lab's gateway is running and the openshell command can reach it.
+
+    `on_step` is told which of STEPS begins, before it begins. `checks` are the machine's checks
+    when the caller has just made them (preflight.run_preflight); without them they are made here.
+    """
+    step = on_step or (lambda name: None)
+    step("preflight")
+    made = preflight.run_preflight() if checks is None else checks
+    failed = [check for check in made if not check.ok]
     if failed:
         raise SetupFailed("\n".join(
             f"{check.title}: {check.detail} How to fix it: {check.fix}" for check in failed))
     settings.STATE_DIR.mkdir(parents=True, exist_ok=True)
+    step("cli")
     ensure_cli(log)
+    step("images")
     _ensure_images(log)
 
+    step("gateway")
     tls = tls_enabled()
     network = preflight.this_network()
     data = _volume_path()
@@ -520,7 +534,9 @@ def up(log: Log = print) -> None:
         _register(port, tls, data, log)
         if _wait_until_connected():
             log(f"OpenShell {settings.OPENSHELL_VERSION} gateway is up and connected")
+            step("agent-image")
             build_agent_image(log)
+            step("world")
             start_world(log)
             return
         logs = run(["docker", "logs", "--tail", "20", settings.GATEWAY_CONTAINER], timeout=20)
@@ -616,8 +632,11 @@ def down(log: Log = print, images: bool = False) -> None:
     log("The lab's gateway, sandbox and containers are gone")
 
 
-def status() -> dict:
-    """What is running right now, read from Docker and OpenShell (never from memory)."""
+def status(record: bool = True) -> dict:
+    """What is running right now, read from Docker and OpenShell (never from memory).
+
+    With `record` off the commands it runs are not kept: the lab's page looks every few
+    seconds, and a look is not something anyone ran."""
     installed = shutil.which("openshell", path=base_env()["PATH"])
     state = _container_state(settings.GATEWAY_CONTAINER)
     if state is None:
@@ -625,10 +644,10 @@ def status() -> dict:
     elif state != "running":
         gateway = "stopped"
     else:
-        gateway = "connected" if installed and connected() else "unreachable"
+        gateway = "connected" if installed and connected(record=record) else "unreachable"
     sandbox = None
     if gateway == "connected":
-        listed = osh("sandbox", "list", "--names", timeout=30)
+        listed = osh("sandbox", "list", "--names", timeout=30, record=record)
         if listed.ok and settings.SANDBOX in listed.out.split():
             sandbox = settings.SANDBOX
     return {

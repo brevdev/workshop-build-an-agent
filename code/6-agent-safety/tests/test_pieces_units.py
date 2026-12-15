@@ -156,3 +156,30 @@ def test_adding_the_door_again_leaves_waiting_requests_alone(lab):
     lab.present = ["sandbox", "model", "tools", "keys", "door"]
     pieces.add("door")
     assert lab.calls == []
+
+
+# -- reading back what a piece wrote, for the lab's page ------------------------------------
+
+def test_the_file_a_piece_wrote_is_read_back_and_a_piece_with_no_file_has_none(lab, tmp_path):
+    (tmp_path / "room").mkdir()
+    (tmp_path / "room" / "2-model-profile.yaml").write_text("id: nemotron\n")
+    assert pieces.written("model") == "id: nemotron\n"
+    assert pieces.written("tools") is None, "not written yet"
+    assert pieces.written("door") is None, "the door writes no file"
+
+
+@pytest.mark.parametrize("out, code, version", [
+    ("Version:      8\nHash:         d03afeca\nStatus:       Effective\n", 0, 8),
+    ("Hash:         d03afeca\n", 0, None),
+    ("", 1, None),
+])
+def test_the_policys_version_is_read_from_what_openshell_prints(monkeypatch, out, code, version):
+    asked = []
+
+    def fake_run(argv, **options):
+        asked.append((list(argv), options.get("record", True)))
+        return Ran(tuple(argv), code, out, "", 0.0, 0.0)
+
+    monkeypatch.setattr(pieces, "run", fake_run)
+    assert pieces.policy_version() == version
+    assert asked == [(["openshell", "policy", "get", "my-agent"], False)]

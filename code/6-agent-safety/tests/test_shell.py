@@ -114,3 +114,13 @@ def test_a_quiet_stream_has_no_pipe_that_could_fill_up():
     proc = shell.stream(["sh", "-c", "yes | head -c 300000"], quiet=True)
     assert proc.stdout is None
     assert proc.wait(timeout=10) == 0       # into a pipe nobody reads, this would never finish
+
+
+def test_a_listener_that_stops_listening_hears_no_more():
+    heard = []
+    shell.on_run(heard.append)
+    shell.run(["true"])
+    shell.off_run(heard.append)
+    shell.off_run(heard.append)             # twice is not an error
+    shell.run(["true"])
+    assert [ran.argv for ran in heard] == [("true",)]

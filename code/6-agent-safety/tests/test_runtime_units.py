@@ -435,3 +435,60 @@ def test_the_tests_never_point_at_this_machines_own_openshell_settings():
 
     real = Path.home() / ".config"
     assert real not in runtime._cli_gateway_dir().parents
+
+
+# -- what the lab's page needs from setup: where it has got to, and a look that leaves no trace --
+
+def _nothing_real(monkeypatch, did: list[str]) -> None:
+    """Replace each part of `up` with a note that it was reached."""
+    for name in ("ensure_cli", "_ensure_images", "build_agent_image", "start_world"):
+        monkeypatch.setattr(runtime, name, lambda log=None, _name=name: did.append(f"did {_name}"))
+    monkeypatch.setattr(runtime, "_volume_path", lambda: "/data")
+    monkeypatch.setattr(preflight, "this_network", lambda record=False: "workbench")
+    monkeypatch.setattr(runtime, "_ensure_gateway_container", lambda data, network, tls, log: 17670)
+    monkeypatch.setattr(runtime, "_register", lambda port, tls, data, log: None)
+    monkeypatch.setattr(runtime, "_wait_until_connected", lambda seconds=60.0: True)
+
+
+def test_up_says_which_step_it_is_on_before_it_starts_the_step(state, monkeypatch):
+    did: list[str] = []
+    monkeypatch.setattr(preflight, "run_preflight", lambda record=True: [])
+    _nothing_real(monkeypatch, did)
+    runtime.up(log=lambda line: None, on_step=did.append)
+    assert did == ["preflight", "cli", "did ensure_cli", "images", "did _ensure_images", "gateway",
+                   "agent-image", "did build_agent_image", "world", "did start_world"]
+
+
+def test_up_uses_checks_that_were_just_made_and_does_not_make_them_again(state, monkeypatch):
+    monkeypatch.setattr(preflight, "run_preflight", lambda record=True: pytest.fail("checked twice"))
+    failing = preflight.Check("docker", False, "Docker Engine 28 or newer", "Docker Engine 27.5.1.",
+                              "Update Docker on the host.")
+    with pytest.raises(runtime.SetupFailed, match="Update Docker on the host."):
+        runtime.up(log=lambda line: None, checks=[failing])
+    did: list[str] = []
+    _nothing_real(monkeypatch, did)
+    runtime.up(log=lambda line: None, checks=[])
+    assert "did start_world" in did
+
+
+def test_looking_at_what_is_running_can_leave_no_command_behind(state, monkeypatch):
+    from lab.shell import Ran
+
+    asked: list[tuple[list[str], bool]] = []
+
+    def fake_run(argv, **options):
+        argv = [str(part) for part in argv]
+        asked.append((argv, options.get("record", True)))
+        out = ("running" if argv[:2] == ["docker", "inspect"]
+               else "Status: Connected\n" if argv[:2] == ["openshell", "status"] else "my-agent\n")
+        return Ran(tuple(argv), 0, out, "", 0.0, 0.0)
+
+    monkeypatch.setattr(runtime, "run", fake_run)
+    monkeypatch.setattr(runtime.shutil, "which", lambda name, path=None: "/lab/bin/openshell")
+    monkeypatch.setattr(runtime, "_cli_version", lambda binary: "0.1.12")
+    found = runtime.status(record=False)
+    assert (found["gateway"], found["sandbox"], found["world"]) == ("connected", "my-agent", True)
+    assert asked and all(record is False for _, record in asked), "the page looks every few seconds"
+    asked.clear()
+    runtime.status()
+    assert any(record for _, record in asked), "a look a person asked for is shown, as before"

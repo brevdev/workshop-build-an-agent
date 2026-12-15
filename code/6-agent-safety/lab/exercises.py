@@ -115,5 +115,6 @@ def load(piece: str) -> Source:
         return reference(unfilled=unfilled)
     try:
         return Source(_run(path, text), "yours")
-    except Exception as problem:            # the learner's file ran and failed
+    except (Exception, SystemExit) as problem:      # the learner's file ran and failed, or
+        # called exit(): that would end whatever loaded it, which may be the lab's server
         return reference(error=f"{path.name} stopped with {type(problem).__name__}: {problem}")

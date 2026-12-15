@@ -172,3 +172,10 @@ def on_run(callback: Callable[[Ran], None]) -> None:
     """Call `callback` with each command as it is recorded."""
     with _lock:
         _listeners.append(callback)
+
+
+def off_run(callback: Callable[[Ran], None]) -> None:
+    """Stop calling `callback`. One that is not listening is left alone."""
+    with _lock:
+        if callback in _listeners:
+            _listeners.remove(callback)

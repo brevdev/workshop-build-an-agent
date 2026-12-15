@@ -49,6 +49,7 @@ _PARTS = {
     "tools": ("3-policy-with-tools.yaml", "tools_policy", "tools_commands"),
     "keys": ("4-search-profile.yaml", "search_key_profile", "keys_commands"),
 }
+FILES = {piece: part[0] for piece, part in _PARTS.items()}    # piece -> the file it writes in room/
 _PLAIN = (str, int, float, bool, type(None))
 _KEYS = {"model": "NVIDIA_API_KEY", "keys": "TAVILY_API_KEY"}      # piece -> the key it brings
 _PLACEHOLDER = "openshell:resolve:env:"     # what a program in the sandbox sees in place of a key
@@ -126,6 +127,27 @@ def network_rules() -> list[str]:
     except yaml.YAMLError:
         return []
     return list((policy.get("network_policies") or {}).keys())
+
+
+def policy_version() -> int | None:
+    """The version of the policy the sandbox runs under now. Each change that loads, such as an
+    approval at the door, makes a new one."""
+    shown = run(["openshell", "policy", "get", settings.SANDBOX], timeout=30, record=False)
+    for line in shown.out.splitlines() if shown.ok else []:
+        name, _, value = line.partition(":")
+        if name.strip() == "Version" and value.strip().isdigit():
+            return int(value.strip())
+    return None
+
+
+def written(piece: str) -> str | None:
+    """The text of the file `piece` wrote in room/, or None when it wrote none."""
+    part = _PARTS.get(piece)
+    path = settings.ROOM_DIR / part[0] if part else None
+    try:
+        return path.read_text() if path else None
+    except OSError:
+        return None
 
 
 # --- The lab's note of how each piece went in --------------------------------------------

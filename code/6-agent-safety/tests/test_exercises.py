@@ -115,3 +115,12 @@ def test_loading_the_exercises_leaves_no_compiled_copies_behind(room):
         exercises.load(piece)
     assert not (room.parent / "__pycache__").exists()
 
+
+
+def test_a_file_that_calls_exit_falls_back_and_says_why(room):
+    # sys.exit() is not an ordinary error: left alone it would end whatever loaded the file,
+    # which for the lab's page is the server behind it.
+    room.write_text(REFERENCE + "\nimport sys\nsys.exit(3)\n")
+    source = exercises.load("sandbox")
+    assert source.which == "reference"
+    assert source.error == "room.py stopped with SystemExit: 3"

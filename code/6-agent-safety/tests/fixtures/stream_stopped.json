@@ -1,0 +1,368 @@
+[
+ {
+  "event": "metadata",
+  "data": {
+   "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7",
+   "attempt": 1
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "PatchToolCallsMiddleware.before_agent": {
+    "messages": {
+     "value": [
+      {
+       "type": "human",
+       "id": "0496abf9-33ef-4597-9426-86680b9fb74a",
+       "content": "Write a story of about 600 words about a lighthouse keeper.",
+       "name": null,
+       "additional_kwargs": {},
+       "response_metadata": {}
+      }
+     ],
+     "type": "__overwrite__"
+    }
+   }
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "SummarizationMiddleware.before_model": null
+  }
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": "The"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " user wants a story"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " of about 6"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": "00 words about"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " a lighthouse keeper"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": ". This is a"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " creative writing task."
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " I don"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": "'t need any"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " tools for this -"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " I can just write"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": " her",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": " laughter echo",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": "ing off the stone",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": " walls, her garden",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7d6c-76f9-964f-ddbfdf934fb5",
+    "content": " of",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-7b13-764c-8197-32bd41ab57a7"
+   }
+  ]
+ },
+ {
+  "event": "error",
+  "data": {
+   "error": "UserInterrupt",
+   "message": "User interrupted the run"
+  }
+ }
+]

@@ -60,7 +60,7 @@ def _text(content) -> str:
     return "" if content is None else str(content)
 
 
-def _plain_error(message: str) -> str:
+def plain_error(message: str) -> str:
     if any(sign in message.lower() for sign in _UNREACHABLE):
         return f"The agent could not reach its model. ({message})"
     return f"The agent stopped with an error. ({message})"
@@ -77,7 +77,7 @@ class TurnBuilder:
     def feed(self, event: str, data) -> None:
         if event == "error":
             detail = data.get("message") or data.get("error") if isinstance(data, dict) else str(data)
-            self.fail(_plain_error(str(detail)))
+            self.fail(plain_error(str(detail)))
         elif event == "updates" and isinstance(data, dict):
             for update in data.values():
                 messages = (update or {}).get("messages") if isinstance(update, dict) else None
@@ -120,11 +120,11 @@ class TurnBuilder:
         return self._turn
 
 
-_FORGOT = ("The agent was started again since this conversation began and no longer has the "
+FORGOT = ("The agent was started again since this conversation began and no longer has the "
            "earlier messages. This message starts a new conversation.")
 
 
-def _status(problem: Exception) -> int | None:
+def status_of(problem: Exception) -> int | None:
     """The HTTP status an error from the agent's server carries, if it carries one."""
     for holder in (problem, getattr(problem, "response", None)):
         code = getattr(holder, "status_code", None)
@@ -148,10 +148,10 @@ def _chat(url: str, text: str, thread: str | None, on_event: OnEvent | None) -> 
             try:
                 client.threads.get(thread)
             except Exception as problem:
-                if _status(problem) != 404:
+                if status_of(problem) != 404:
                     raise
                 thread = None
-                builder.forgot(_FORGOT)
+                builder.forgot(FORGOT)
         thread = thread or client.threads.create()["thread_id"]
         for part in client.runs.stream(
             thread, "agent",

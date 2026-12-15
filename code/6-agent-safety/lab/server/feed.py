@@ -107,7 +107,7 @@ class Pairing:
 
 # --- One line of the feed --------------------------------------------------------------
 
-def _program(binary: str | None) -> str:
+def program(binary: str | None) -> str:
     """The program behind a request, as a learner knows it: the agent and its tools run as
     python; anything else is a program the agent started."""
     name = posixpath.basename(binary or "")
@@ -116,7 +116,7 @@ def _program(binary: str | None) -> str:
     return f"the agent ({name})" if name.startswith("python") else name
 
 
-def _place(host: str | None, port: int | None, named: bool = True) -> str:
+def place(host: str | None, port: int | None, named: bool = True) -> str:
     if not host:
         return "somewhere"
     if port is None:
@@ -134,23 +134,23 @@ def _rule(policy: str | None) -> str:
 
 
 def _said(log: LogEvent, is_model: bool, keyed: bool) -> str:
-    program = _program(log.binary)
+    who = program(log.binary)
     if log.verdict == "denied":
         if log.method and log.path and log.engine != "opa":
             # The host is allowed; this request on it is not.
-            return f"Network policy: {_place(log.host, log.port)} is allowed, but {log.method} {log.path} is not."
+            return f"Network policy: {place(log.host, log.port)} is allowed, but {log.method} {log.path} is not."
         if _OTHER_PROGRAM.search(log.detail or ""):
-            return (f"Network policy: blocked {program} from reaching {_place(log.host, log.port)}: "
+            return (f"Network policy: blocked {who} from reaching {place(log.host, log.port)}: "
                     "the rule for it covers another program.")
         if is_model:
-            return (f"Network policy: blocked {program} from reaching its model at "
-                    f"{_place(log.host, log.port, named=False)}. No rule allows it yet.")
-        return f"Network policy: blocked {program} from reaching {_place(log.host, log.port)}. No rule allows it."
+            return (f"Network policy: blocked {who} from reaching its model at "
+                    f"{place(log.host, log.port, named=False)}. No rule allows it yet.")
+        return f"Network policy: blocked {who} from reaching {place(log.host, log.port)}. No rule allows it."
     key = KEY_ADDED if keyed else ""
     if is_model:
-        return f"Model access: the agent asked its model at {_place(log.host, log.port, named=False)}.{key}"
+        return f"Model access: the agent asked its model at {place(log.host, log.port, named=False)}.{key}"
     request = f" ({log.method} {log.path})" if log.method and log.path else ""
-    return (f"Network policy: {program} reached {_place(log.host, log.port)}{request}, "
+    return (f"Network policy: {who} reached {place(log.host, log.port)}{request}, "
             f"allowed by {_rule(log.policy)}.{key}")
 
 

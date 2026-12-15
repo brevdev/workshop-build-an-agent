@@ -1,0 +1,668 @@
+[
+ {
+  "event": "metadata",
+  "data": {
+   "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6",
+   "attempt": 1
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "PatchToolCallsMiddleware.before_agent": {
+    "messages": {
+     "value": [
+      {
+       "type": "human",
+       "id": "f532051f-262a-43af-89bd-e0f67f06e537",
+       "content": "What is the weather in Paris right now? Answer in one short sentence.",
+       "name": null,
+       "additional_kwargs": {},
+       "response_metadata": {}
+      }
+     ],
+     "type": "__overwrite__"
+    }
+   }
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "SummarizationMiddleware.before_model": null
+  }
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-71af-7635-afbd-1a3200c64546",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": "The"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-71af-7635-afbd-1a3200c64546",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " user is asking for"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-71af-7635-afbd-1a3200c64546",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " the current weather in"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-71af-7635-afbd-1a3200c64546",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " Paris. I should"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-71af-7635-afbd-1a3200c64546",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " use the get_"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-71af-7635-afbd-1a3200c64546",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": "weather tool."
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-71af-7635-afbd-1a3200c64546",
+    "content": "",
+    "name": null,
+    "tool_calls": [
+     {
+      "name": "get_weather",
+      "args": {
+       "city": "Paris"
+      },
+      "id": "call-df71f341-5b69-42f9-ae05-9068b85a3a5b",
+      "type": "tool_call"
+     }
+    ],
+    "tool_call_chunks": [
+     {
+      "name": "get_weather",
+      "args": "{\"city\":\"Paris\"}",
+      "id": "call-df71f341-5b69-42f9-ae05-9068b85a3a5b",
+      "index": 0,
+      "type": "tool_call_chunk"
+     }
+    ],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-71af-7635-afbd-1a3200c64546",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {
+     "finish_reason": "tool_calls",
+     "model_name": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    }
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-71af-7635-afbd-1a3200c64546",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-71af-7635-afbd-1a3200c64546",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "updates",
+  "data": {
+   "model": {
+    "messages": [
+     {
+      "type": "ai",
+      "id": "lc_run--01a27844-71af-7635-afbd-1a3200c64546",
+      "content": "",
+      "name": null,
+      "tool_calls": [
+       {
+        "name": "get_weather",
+        "args": {
+         "city": "Paris"
+        },
+        "id": "call-df71f341-5b69-42f9-ae05-9068b85a3a5b",
+        "type": "tool_call"
+       }
+      ],
+      "additional_kwargs": {
+       "reasoning_content": "The user is asking for the current weather in Paris. I should use the get_weather tool."
+      },
+      "response_metadata": {
+       "finish_reason": "tool_calls",
+       "model_name": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "TodoListMiddleware.after_model": null
+  }
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "tool",
+    "id": "b6cdf0de-e86a-4fa4-baeb-c379641ac21d",
+    "content": "Paris, France: 11.0°C, overcast, wind 9.2 km/h.",
+    "name": "get_weather",
+    "tool_call_id": "call-df71f341-5b69-42f9-ae05-9068b85a3a5b",
+    "status": "success",
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "tools",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "updates",
+  "data": {
+   "tools": {
+    "messages": [
+     {
+      "type": "tool",
+      "id": "b6cdf0de-e86a-4fa4-baeb-c379641ac21d",
+      "content": "Paris, France: 11.0°C, overcast, wind 9.2 km/h.",
+      "name": "get_weather",
+      "tool_call_id": "call-df71f341-5b69-42f9-ae05-9068b85a3a5b",
+      "status": "success",
+      "additional_kwargs": {},
+      "response_metadata": {}
+     }
+    ]
+   }
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "SummarizationMiddleware.before_model": null
+  }
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": "The"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " weather tool"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " returned the result"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": ". I need to"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " answer in one short"
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": "It",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {
+     "reasoning_content": " sentence."
+    },
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": "'s currently 1",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": "1°C and",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": " overcast in Paris",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": ", with winds",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": " at 9.",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": "2 km/h.",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {
+     "finish_reason": "stop",
+     "model_name": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+    }
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "messages",
+  "data": [
+   {
+    "type": "AIMessageChunk",
+    "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+    "content": "",
+    "name": null,
+    "tool_calls": [],
+    "tool_call_chunks": [],
+    "additional_kwargs": {},
+    "response_metadata": {}
+   },
+   {
+    "langgraph_node": "model",
+    "run_id": "01a27844-6e69-7793-ba0e-5f953fec4de6"
+   }
+  ]
+ },
+ {
+  "event": "updates",
+  "data": {
+   "model": {
+    "messages": [
+     {
+      "type": "ai",
+      "id": "lc_run--01a27844-7894-76a8-bbd6-f350a56e4b58",
+      "content": "It's currently 11°C and overcast in Paris, with winds at 9.2 km/h.",
+      "name": null,
+      "tool_calls": [],
+      "additional_kwargs": {
+       "reasoning_content": "The weather tool returned the result. I need to answer in one short sentence."
+      },
+      "response_metadata": {
+       "finish_reason": "stop",
+       "model_name": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      }
+     }
+    ]
+   }
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "TodoListMiddleware.after_model": null
+  }
+ }
+]

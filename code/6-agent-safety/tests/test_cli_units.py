@@ -189,6 +189,24 @@ def test_the_same_tool_called_twice_at_once_is_told_apart_by_what_it_was_given(c
     ]
 
 
+def test_a_tool_called_again_after_its_earlier_call_was_answered_is_named_alone(capsys, monkeypatch):
+    """Only calls of one tool that wait at the same time need what they were given to tell them
+    apart: the earlier read_file was answered on the line under it."""
+    notes = ("call-5", "read_file", {"file_path": "/sandbox/workspace/notes.md"})
+    todo = ("call-6", "read_file", {"file_path": "/sandbox/workspace/todo.md"})
+    out = chatted([calls(notes), results(("call-5", "read_file", "# Notes")),
+                   calls(todo, LS), results(("call-6", "read_file", "# To do"), ("call-2", "ls", IN_WORKSPACE)),
+                   said("Done.")], capsys, monkeypatch)
+    assert out.split("\n\n")[0].splitlines() == [
+        '  [tool] read_file({"file_path": "/sandbox/workspace/notes.md"})',
+        "         -> # Notes",
+        '  [tool] read_file({"file_path": "/sandbox/workspace/todo.md"})',
+        '  [tool] ls({"path": "/sandbox/workspace"})',
+        "         -> read_file: # To do",
+        f"         -> ls: {IN_WORKSPACE}",
+    ]
+
+
 def test_calls_made_one_after_another_print_their_results_as_they_always_have(capsys, monkeypatch):
     out = chatted([calls(LS), results(("call-2", "ls", IN_WORKSPACE)),
                    calls(GLOB), results(("call-3", "glob", NOTES_FOUND)), said("Done.")], capsys, monkeypatch)

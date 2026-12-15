@@ -92,13 +92,14 @@ class _Steps:
     A result printed just under its own call is shown as it always was: `-> <its first line>`.
     When the agent makes several calls at once, their results come after all of them, so each
     of those results names the call it answers (`-> ls: ...`), found by the call's id, never by
-    the order the results came in. A tool called more than once at a time is named with what it
-    was given, as on its [tool] line.
+    the order the results came in. A tool called again before its earlier call has a result is
+    named with what each of those calls was given, as on its [tool] line.
     """
 
     def __init__(self) -> None:
         self._calls: dict[str, dict] = {}       # every call printed in this turn, by id
         self._waiting: set[str] = set()         # calls with no result yet
+        self._twice: set[str] = set()           # calls of one tool that waited at the same time
         self._above: str | None = None          # the call printed on the line just above, if any
 
     @staticmethod
@@ -108,6 +109,9 @@ class _Steps:
     def __call__(self, event: dict) -> None:
         if event["kind"] == "tool_call":
             print(f"  [tool] {self._call(event)}", flush=True)
+            same = {other for other in self._waiting if self._calls[other]["name"] == event["name"]}
+            if same:
+                self._twice |= same | {event["id"]}
             self._calls[event["id"]] = event
             self._waiting.add(event["id"])
             self._above = event["id"]
@@ -116,8 +120,7 @@ class _Steps:
             said = (first[0] if first else "")[:200]
             if len(self._waiting) > 1 or self._above != event["id"]:
                 call = self._calls.get(event["id"], event)
-                twice = sum(other["name"] == call["name"] for other in self._calls.values()) > 1
-                said = f"{self._call(call) if twice else call['name']}: {said}"
+                said = f"{self._call(call) if event['id'] in self._twice else call['name']}: {said}"
             print(f"         -> {said}", flush=True)
             self._waiting.discard(event["id"])
             self._above = None

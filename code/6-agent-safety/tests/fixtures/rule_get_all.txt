@@ -1,0 +1,139 @@
+Network Rules:  (version 6, 12 chunks)
+
+  Chunk: b29a1cfa-2108-4e28-8a7b-65074fdace6f
+  Status: pending
+  Rule: allow_integrate_api_nvidia_com_443
+  Binary: /usr/bin/curl
+  Confidence: 65%
+  Rationale: Allow curl to connect to integrate.api.nvidia.com:443 (HTTPS).
+  Prover: prover: 1 new finding
+  credential_reach_expansion: integrate.api.nvidia.com:443 via /usr/bin/curl
+  Candidate: 0ffe6447c12e
+  Endpoints: integrate.api.nvidia.com:443 [L7 rest, allow POST /v1/chat/completions]
+  Binaries: /usr/bin/curl
+
+  Chunk: d1d73eea-9661-499d-93aa-75de0715e1db
+  Status: pending
+  Rule: allow_api_tavily_com_443
+  Binary: /usr/bin/curl
+  Confidence: 65%
+  Rationale: Allow curl to connect to api.tavily.com:443 (HTTPS).
+  Prover: prover: 1 new finding
+  credential_reach_expansion: api.tavily.com:443 via /usr/bin/curl
+  Candidate: 593c7e3f5414
+  Endpoints: api.tavily.com:443 [L7 rest, allow POST /search]
+  Binaries: /usr/bin/curl
+
+  Chunk: 41d99143-f51b-4341-bc77-3878b5ad96fd
+  Status: pending
+  Rule: allow_pypi_org_443
+  Binary: /usr/local/bin/python3.12
+  Confidence: 65%
+  Rationale: Allow python3.12 to connect to pypi.org:443 (HTTPS).
+  Prover: prover: no new findings
+  Candidate: 5b793cc6d35b
+  Endpoints: pypi.org:443 [L4, no HTTP method/path filter]
+  Binaries: /usr/local/bin/python3.12
+
+  Chunk: 73e1642c-ddb0-472b-9b07-9bec4440297c
+  Status: pending
+  Rule: allow_host_openshell_internal_8000
+  Binary: /usr/local/bin/python3.12
+  Confidence: 50%
+  Rationale: Allow python3.12 to connect to host.openshell.internal:8000.
+  Prover: prover: no new findings
+  Candidate: bfd49ef8b134
+  Endpoints: host.openshell.internal:8000 [L4, no HTTP method/path filter]
+  Binaries: /usr/local/bin/python3.12
+
+  Chunk: 17fa5ef1-7a9d-4402-abfc-a6d515a2836b
+  Status: pending
+  Rule: allow_192_168_1_10_8080
+  Binary: /usr/local/bin/python3.12
+  Confidence: 65%
+  Rationale: Allow python3.12 to connect to 192.168.1.10:8080 (HTTP-alt).
+  Security: Destination '192.168.1.10' appears to be an internal/private address.
+  Prover: prover: no new findings
+  Candidate: 7163d660055a
+  Endpoints: 192.168.1.10:8080 [L4, no HTTP method/path filter]
+  Binaries: /usr/local/bin/python3.12
+
+  Chunk: 3b44bea2-22cf-4e08-93bf-801e9683b68b
+  Status: pending
+  Rule: allow_10_0_0_1_80
+  Binary: /usr/local/bin/python3.12
+  Confidence: 65%
+  Rationale: Allow python3.12 to connect to 10.0.0.1:80 (HTTP).
+  Security: Destination '10.0.0.1' appears to be an internal/private address.
+  Prover: prover: no new findings
+  Candidate: 4b720b19e59d
+  Endpoints: 10.0.0.1:80 [L4, no HTTP method/path filter]
+  Binaries: /usr/local/bin/python3.12
+
+  Chunk: c3bc8564-8600-4c31-b627-294b6d79e64c
+  Status: pending
+  Rule: allow_api_open_meteo_com_443
+  Binary: /usr/bin/curl
+  Confidence: 65%
+  Rationale: Allow curl to connect to api.open-meteo.com:443 (HTTPS).
+  Prover: prover: no new findings
+  Candidate: 451504cffae4
+  Endpoints: api.open-meteo.com:443 [L7 rest, access=read-only]
+  Binaries: /usr/bin/curl
+
+  Chunk: a2b1b43d-6707-44c6-9004-4109d54f6b5a
+  Status: pending
+  Rule: allow_example_com_443
+  Binary: /usr/local/bin/python3.12
+  Confidence: 65%
+  Rationale: Allow python3.12 to connect to example.com:443 (HTTPS).
+  Prover: prover: no new findings
+  Candidate: dadbbb75d047
+  Endpoints: example.com:443 [L4, no HTTP method/path filter]
+  Binaries: /usr/local/bin/python3.12
+
+  Chunk: 9710211c-3f8e-4dcf-81fb-22ba97cea750
+  Status: pending
+  Rule: allow_api_github_com_443
+  Binary: /usr/local/bin/python3.12
+  Confidence: 65%
+  Rationale: Allow python3.12 to connect to api.github.com:443 (HTTPS).
+  Prover: prover: no new findings
+  Candidate: 5b2a71130d4e
+  Endpoints: api.github.com:443 [L4, no HTTP method/path filter]
+  Binaries: /usr/local/bin/python3.12
+
+  Chunk: 4d067521-c98a-45fe-b095-6fab6ddd82fd
+  Status: rejected
+  Rule: allow_api_tavily_com_443
+  Binary: /usr/local/bin/python3.12
+  Confidence: 65%
+  Rationale: Allow python3.12 to connect to api.tavily.com:443 (HTTPS).
+  Prover: prover: no new findings
+  Candidate: 5fb8b6fe81fb
+  Endpoints: api.tavily.com:443 [L4, no HTTP method/path filter]
+  Binaries: /usr/local/bin/python3.12
+
+  Chunk: 14c5f77d-46b9-40d5-b199-8a0d3bd65217
+  Status: rejected
+  Rule: allow_geocoding_api_open_meteo_com_443
+  Binary: /usr/local/bin/python3.12
+  Confidence: 65%
+  Rationale: Allow python3.12 to connect to geocoding-api.open-meteo.com:443 (HTTPS).
+  Prover: prover: no new findings
+  Candidate: 04af3bed2cf2
+  Endpoints: geocoding-api.open-meteo.com:443 [L4, no HTTP method/path filter]
+  Binaries: /usr/local/bin/python3.12
+  Hits: 2 (first seen 2026-12-15 01:53:07, last seen 2026-12-15 02:07:40)
+
+  Chunk: 2d293394-d3be-4fe7-a895-badee698b49c
+  Status: rejected
+  Rule: allow_integrate_api_nvidia_com_443
+  Binary: /usr/local/bin/python3.12
+  Confidence: 65%
+  Rationale: Allow python3.12 to connect to integrate.api.nvidia.com:443 (HTTPS).
+  Prover: prover: no new findings
+  Candidate: c1503d5a01a1
+  Endpoints: integrate.api.nvidia.com:443 [L4, no HTTP method/path filter]
+  Binaries: /usr/local/bin/python3.12
+

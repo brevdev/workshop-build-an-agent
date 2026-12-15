@@ -253,6 +253,9 @@ def add(piece: str, on_command: Callable[[Ran], None] | None = None) -> Added:
     if piece in present:
         return added
     if piece == "door":
+        # Requests refused before there was a door (while the earlier pieces were going in)
+        # are dropped, so the door starts with nothing waiting at it.
+        run(["openshell", "rule", "clear", settings.SANDBOX], timeout=60)
         settings.STATE_DIR.mkdir(parents=True, exist_ok=True)
         (settings.STATE_DIR / "door").write_text("open\n")
         return added

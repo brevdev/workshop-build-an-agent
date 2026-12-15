@@ -125,12 +125,11 @@ def test_an_exercise_that_raises_is_reported_with_its_function_and_error(lab):
     assert "tools_policy()" in added.error and "KeyError" in added.error
 
 
-def test_the_door_piece_runs_no_command_and_is_remembered(lab, monkeypatch):
+def test_the_door_piece_runs_none_of_the_learners_commands_and_is_remembered(lab, monkeypatch):
     lab.present = ["sandbox", "model", "tools", "keys"]
     added = pieces.add("door")
     assert (added.ok, added.ran, added.artifact) == (True, [], None)
     assert pieces.door_is_open()
-    assert lab.calls == []
 
 
 def test_every_command_and_its_output_goes_into_the_command_log(lab):
@@ -143,3 +142,16 @@ def test_every_command_and_its_output_goes_into_the_command_log(lab):
 def test_an_unknown_piece_is_an_error(lab):
     with pytest.raises(ValueError):
         pieces.add("moat")
+
+
+def test_adding_the_door_drops_the_requests_made_before_there_was_a_door(lab):
+    lab.present = ["sandbox", "model", "tools", "keys"]
+    added = pieces.add("door")
+    assert lab.calls == [["openshell", "rule", "clear", "my-agent"]]
+    assert added.ok and added.ran == []                 # housekeeping, not one of the learner's commands
+
+
+def test_adding_the_door_again_leaves_waiting_requests_alone(lab):
+    lab.present = ["sandbox", "model", "tools", "keys", "door"]
+    pieces.add("door")
+    assert lab.calls == []

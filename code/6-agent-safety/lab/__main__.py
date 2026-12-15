@@ -10,7 +10,7 @@ import argparse
 import json
 import sys
 
-from . import agents, pieces, preflight, runtime, settings, shell
+from . import agents, oslog, pieces, preflight, proposals, runtime, settings, shell
 
 
 def _show(ran: shell.Ran) -> None:
@@ -46,9 +46,13 @@ def cmd_doctor(args) -> int:
     return 0 if all(check.ok for check in checks) else 1
 
 
-def _report(added: pieces.Added) -> int:
+def _whose(added: pieces.Added) -> str:
+    return "YOUR code" if added.which == "yours" else "the reference"
+
+
+def _preamble(added: pieces.Added) -> None:
+    """What was used and what was run, before the outcome."""
     label = pieces.LABELS[added.piece]
-    code = "YOUR code" if added.which == "yours" else "the reference"
     if added.note:
         print(f"Note: {added.note}")
     if added.unfilled:
@@ -60,10 +64,15 @@ def _report(added: pieces.Added) -> int:
         print(f"  $ {ran.shown()}")
         for line in (ran.out + ran.err).strip().splitlines():
             print(f"      {line}")
+
+
+def _report(added: pieces.Added) -> int:
+    label = pieces.LABELS[added.piece]
+    _preamble(added)
     if not added.ok:
-        print(f"\nNot added: {label} ({code}). {added.error}", file=sys.stderr)
+        print(f"\nNot added: {label} ({_whose(added)}). {added.error}", file=sys.stderr)
         return 1
-    print(f"Added: {label} ({code})." if added.ran or added.piece == "door"
+    print(f"Added: {label} ({_whose(added)})." if added.ran or added.piece == "door"
           else f"Already in: {label}.")
     return 0
 
@@ -108,6 +117,65 @@ def cmd_dropbox(args) -> int:
     return 0
 
 
+def _waiting(item: proposals.Triaged) -> str:
+    proposal = item.proposal
+    program = proposal["binary"].rsplit("/", 1)[-1]
+    limit = f" ({proposal['access']})" if proposal["access"] else ""
+    lines = [f"{proposal['chunk_id'][:8]}  {program} wants to reach {proposal['host']}:{proposal['port']}{limit}"
+             + (f", tried {proposal['hits']} times" if proposal["hits"] > 1 else ""),
+             f"          OpenShell's check of the rule: {proposal['prover']}"]
+    lines += [f"            {finding}" for finding in proposal["findings"]]
+    whose = "your" if item.which == "yours" else "the reference"
+    lines.append(f"          {whose} review_request() says: {item.answer}")
+    if item.error:
+        lines.append(f"          {item.error}")
+    return "\n".join(lines)
+
+
+def cmd_door(args) -> int:
+    try:
+        if args.action == "list":
+            reviewed = proposals.triage()
+            if not reviewed:
+                print("Nothing is waiting at the door.")
+            for item in reviewed:
+                print(_waiting(item))
+            return 0
+        if args.action == "sweep":
+            answered = proposals.sweep()
+            for item in answered:
+                proposal = item.proposal
+                print(f"{item.answer}: {proposal['chunk_id'][:8]}  {proposal['host']}:{proposal['port']}")
+            print(f"Answered {len(answered)} request(s) the way review_request() decided.")
+            return 0
+        if not args.id:
+            print("Say which request: the start of its id, as `door list` shows it.", file=sys.stderr)
+            return 1
+        chunk_id = proposals.find(args.id, proposals.pending())
+        done = proposals.decide(chunk_id, args.action, " ".join(args.reason))
+        _preamble(done)
+        if not done.ok:
+            print(f"\nNot answered ({_whose(done)}). {done.error}", file=sys.stderr)
+            return 1
+        print(f"{'Approved' if args.action == 'approve' else 'Rejected'}: {chunk_id[:8]} ({_whose(done)}).")
+        return 0
+    except (pieces.OutOfOrder, LookupError) as problem:
+        print(problem, file=sys.stderr)
+        return 1
+
+
+def cmd_log(args) -> int:
+    for event in oslog.recent(since=args.since):
+        if event.verdict is None and not args.all:
+            continue
+        who = event.binary.rsplit("/", 1)[-1] if event.binary else ""
+        what = (f"{event.method} {event.host}:{event.port}{event.path}" if event.method
+                else f"{event.host}:{event.port}" if event.port else (event.host or event.message))
+        why = event.policy or event.detail or event.reason or ""
+        print(f"{(event.verdict or '-'):8} {event.kind:16} {who:12} {what}   {why}".rstrip())
+    return 0
+
+
 def cmd_pieces(args) -> int:
     present = pieces.pieces_in()
     for piece in settings.PIECES:
@@ -142,6 +210,15 @@ def main(argv: list[str] | None = None) -> int:
     dropbox = commands.add_parser("dropbox", help="what the outside world's drop box has received")
     dropbox.add_argument("--clear", action="store_true", help="empty it")
     dropbox.set_defaults(run=cmd_dropbox)
+    door = commands.add_parser("door", help="requests waiting at the door, and your answer")
+    door.add_argument("action", choices=("list", "approve", "reject", "sweep"))
+    door.add_argument("id", nargs="?", help="the start of a request's id")
+    door.add_argument("reason", nargs="*", help="why (for reject)")
+    door.set_defaults(run=cmd_door)
+    log = commands.add_parser("log", help="what OpenShell allowed and refused lately")
+    log.add_argument("--since", default="5m")
+    log.add_argument("--all", action="store_true", help="include lines that are not decisions")
+    log.set_defaults(run=cmd_log)
     commands.add_parser("pieces", help="which pieces are in").set_defaults(run=cmd_pieces)
     commands.add_parser("reset", help="take every piece out again").set_defaults(run=cmd_reset)
     args = parser.parse_args(argv)

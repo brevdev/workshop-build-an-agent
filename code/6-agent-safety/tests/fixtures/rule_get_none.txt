@@ -1,0 +1,1 @@
+No network rules for sandbox 'my-agent'

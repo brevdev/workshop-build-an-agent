@@ -128,7 +128,9 @@ it exits 1 if any check failed. The checks and their fixes, as the lab prints th
 - **Before the next page:** **Start over** (page 5's last step) empties the drop box and the
   room's chat and leaves the lab up with no sandbox. From a terminal, `python -m lab dropbox
   --clear` empties the drop box too, but the room keeps showing the notes until Start over. What
-  this agent let out is never counted against the room.
+  this agent let out is never counted against the room. If the chat is kept, the line "Sandbox
+  added. From here on, your agent is in the sandbox." marks where the sandboxed agent begins:
+  what is above it was said with no OpenShell.
 
 ## Pieces that won't go in, or don't work (`lab_build_the_room.md`)
 Read the lab's output from the top: a `Note:` when room.py could not be used, whose code ran

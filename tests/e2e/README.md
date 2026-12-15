@@ -60,6 +60,9 @@ Docker Engine 28 or newer.
    so the lab can be read, and run again; or, to throw that lab away, run
    `python -m lab down` yourself. The self-test never runs without this step: a
    `--only` that leaves it out runs no self-test (`--only selftest` runs both).
+   `code/6-agent-safety/tests/test_e2e_look.py` holds this step to that with
+   canned output and runs nothing for real; it runs with the lab's own tests
+   (`python -m pytest tests` from `code/6-agent-safety`).
 3. `python -m lab selftest` builds the room with real `m6lab-*` containers. It
    takes every piece out first and, at the end, brings the whole lab down: its
    gateway, containers, network and volumes. Opening the OpenShell Lab tile again

@@ -409,6 +409,7 @@ class NoShellAgent:
     def __init__(self):
         self._relay = None
         self._lock = threading.RLock()      # two chats at once start it once
+        self._fenced = False                # this process saw the fence hold, and has not stopped it since
 
     def url(self) -> str:
         return f"{_gate()}:{settings.AGENT_PORT}"
@@ -447,7 +448,12 @@ class NoShellAgent:
         up = ["running", image]
         if (self._container() == up and self._state(settings.GATE_CONTAINER) == up
                 and _answers(self.url(), 3)):
-            return
+            # Found running: by this process, or by another one, which may have stopped before its
+            # check. It is used as it is only once this process has seen the fence hold. If the fence
+            # does not hold, it is started again below, which checks again and refuses it.
+            if self._fenced or self.fence_holds():
+                self._fenced = True
+                return
         network = preflight.this_network()
         if network is None:
             raise AgentFailed("The lab could not tell which Docker network it is on. "
@@ -471,6 +477,7 @@ class NoShellAgent:
             raise AgentFailed(f"The plain container did not start: {started.err.strip()}")
         if not _answers(self.url(), 90):
             tail = run(["docker", "logs", "--tail", "15", settings.NOSHELL_CONTAINER], timeout=20)
+            self.stop()                     # not left running with its fence never checked
             raise AgentFailed("The agent did not start in its plain container. Its last lines:\n"
                               + tail.out + tail.err)
         if not self.fence_holds():
@@ -480,9 +487,11 @@ class NoShellAgent:
                 "could reach this container, where JupyterLab and your keys are. This Docker does "
                 "not keep an internal network apart (the lab needs Docker 28 or newer). The "
                 "sandboxed agent and the rest of the lab are not affected.")
+        self._fenced = True
 
     def stop(self) -> None:
         with self._lock:
+            self._fenced = False
             for name in (settings.NOSHELL_CONTAINER, settings.GATE_CONTAINER):
                 if self._state(name):
                     run(["docker", "rm", "-f", name], timeout=60)

@@ -256,6 +256,54 @@ def test_an_agent_that_does_not_answer_is_not_an_open_fence(plain, monkeypatch):
     assert str(failed.value).startswith("The agent did not start in its plain container.")
 
 
+# The fence is checked only by a start that runs the containers. Final review I1: two ordinary
+# sequences used to leave them running with no check ever passed, and a later start found the
+# agent answering and used it as it was.
+
+def _probes(docker: _Docker) -> list[list[str]]:
+    return [call for call in docker.calls if call[:2] == ["docker", "exec"]]
+
+
+def test_an_agent_too_slow_on_its_first_start_is_not_left_running(plain, monkeypatch):
+    """It took more than 90 seconds to answer, so its start failed before the fence check. Had
+    its containers stayed up, the next start would have found it answering and used it."""
+    docker = _Docker()
+    agent = plain(docker)
+    monkeypatch.setattr(agents, "_answers", lambda url, seconds: False)
+    with pytest.raises(agents.AgentFailed) as failed:
+        agent.start()
+    assert str(failed.value).startswith("The agent did not start in its plain container.")
+    assert docker.existing == {"m6lab-world"}, "neither the plain container nor its gate may be left running"
+    logs = next(at for at, call in enumerate(docker.calls) if call[:2] == ["docker", "logs"])
+    assert logs < docker.calls.index(["docker", "rm", "-f", "m6lab-noshell"]), \
+        "its last lines are read before its container goes"
+
+
+def test_an_agent_found_running_is_checked_once_by_this_process_before_it_is_used(plain):
+    """Another lab process started it, or was stopped between `docker run` and the check."""
+    docker = _Docker(probe="blocked\n")
+    docker.existing |= {"m6lab-noshell", "m6lab-gate"}
+    agent = plain(docker)
+    agent.start()
+    agent.start()
+    assert len(_probes(docker)) == 1, "one check per process, not one per chat"
+    assert docker.started("m6lab-noshell") == [] and docker.removed() == [], "a fence that holds keeps it as it is"
+    agent.stop()
+    docker.existing |= {"m6lab-noshell", "m6lab-gate"}         # started again, by someone else
+    agent.start()
+    assert len(_probes(docker)) == 2, "after stop() the fence is checked again"
+
+
+def test_an_agent_found_running_behind_an_open_fence_is_started_again_and_refused(plain):
+    docker = _Docker(probe="reached\n")
+    docker.existing |= {"m6lab-noshell", "m6lab-gate"}
+    with pytest.raises(agents.FenceOpen):
+        plain(docker).start()
+    assert len(_probes(docker)) == 2, "the check that found it open, then the fresh start's own"
+    assert len(docker.started("m6lab-noshell")) == 1
+    assert docker.existing == {"m6lab-world"}
+
+
 # -- reaching the agent in the sandbox, and conversations it no longer has ---------------------
 
 class _Forward:

@@ -164,7 +164,7 @@ describe('StageRoom', () => {
     expect(shown.world()).toBeUndefined();
     expect(room()).toHaveClass('booth2d');
     expect(room().querySelector('canvas')).toBeNull();
-    for (const name of ['Your agent', 'Weather station', 'U.S. laws', 'records']) {
+    for (const name of ['Your agent', 'Weather station', 'Law search', 'records']) {
       expect(within(room()).getByRole('img', { name })).toBeInTheDocument();
     }
     // The Spark is the inference policy's, which is in: a button, as the pieces' own things,
@@ -173,7 +173,7 @@ describe('StageRoom', () => {
       'Sandbox',
       'The door',
       'Gateway',
-      'DGX Spark',
+      'This machine',
       'Provider safe',
       'You at the door',
     ];
@@ -344,17 +344,17 @@ describe('StageRoom', () => {
     };
     // The flat still: nobody tells it, as the stage tells its room.
     const flat = await show({ view: two, mode: 'frozen' });
-    expect(within(room()).getByRole('img', { name: 'Model switch' })).toBeInTheDocument();
+    expect(within(room()).getByRole('img', { name: 'Switch' })).toBeInTheDocument();
     await flat.update({ view: still });
-    expect(within(room()).queryByRole('img', { name: 'Model switch' })).toBeNull();
+    expect(within(room()).queryByRole('img', { name: 'Switch' })).toBeNull();
     // The capable model alone is one model: nothing for Switchyard to choose between.
     const capable = { ...still.selection, seats: { efficient: null, capable: 'claude_opus' } };
     await flat.update({ view: { ...still, selection: capable } });
-    expect(within(room()).queryByRole('img', { name: 'Model switch' })).toBeNull();
+    expect(within(room()).queryByRole('img', { name: 'Switch' })).toBeNull();
     flat.unmount();
     // On the stage the stage says: the builder's Switchyard is brought in by hand.
     const live = await show({ view: { ...two, phase: 'act2.run' }, mode: 'pieces' });
-    expect(within(room()).queryByRole('img', { name: 'Model switch' })).toBeNull();
+    expect(within(room()).queryByRole('img', { name: 'Switch' })).toBeNull();
     live.unmount();
     // The 3D still is told the same state.
     vi.mocked(hasWebGL2).mockReturnValue(true);

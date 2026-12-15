@@ -26,10 +26,11 @@ const AT_THE_DOOR = 'A request is waiting at the door: approve or reject it.';
 const LOADING_THE_CHANGE = 'Waiting for the sandbox to load the change…';
 
 // The line under the title while the learner meets the agent with no OpenShell and tries what
-// can go wrong: what keeps this machine safe from it meanwhile. Both fences are the lab's own
-// (lab/agents.py: decoy keys, and a network of its own with one gate), not OpenShell's.
-const NO_OPENSHELL_YET =
-  'No OpenShell yet: its keys are decoys, and the lab fences it off from this machine.';
+// can go wrong: what keeps this machine safe from it meanwhile. Its fences are the lab's own
+// (lab/agents.py: decoy keys, and a network of its own with one gate), not OpenShell's, and the
+// lesson calls them so. The line never wraps, so it is short enough for a JupyterLab tab
+// (StageHeader.css).
+const NO_OPENSHELL_YET = "No OpenShell yet: decoy keys, and the lab's own fences.";
 
 // The stage's words for a session. `routerIn` says whether the visitor has brought Switchyard into
 // the room, which the stage holds and no view does: with Switchyard in and one model the build

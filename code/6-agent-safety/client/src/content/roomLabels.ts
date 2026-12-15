@@ -30,7 +30,9 @@ export type RoomLabel = { title: string; line: string; inside: boolean };
 
 // What each thing in the room is called, whatever holds of it: the title of its label over the
 // 3D room, and its name in the flat room (components/BoothRoom2D), which says no more of it. The
-// bookshelf has a name and nothing to say (roomLabel).
+// bookshelf has a name and nothing to say (roomLabel). Three things the lab's room never stands
+// in keep a plain name, since every thing has one: the demo's switch between two models, a
+// model's home on this machine (the lab's model is served by NVIDIA), and the law search.
 export const ROOM_NAMES: Record<RoomObjectId | ToolId, string> = {
   robot: 'Your agent',
   desk: 'Desk computer',
@@ -39,9 +41,9 @@ export const ROOM_NAMES: Record<RoomObjectId | ToolId, string> = {
   records: 'records',
   gateway: 'Gateway',
   cloud: 'Cloud',
-  spark: 'DGX Spark',
+  spark: 'This machine',
   safe: 'Provider safe',
-  switchyard: 'Model switch',
+  switchyard: 'Switch',
   camera: 'Audit log',
   glass: 'Sandbox',
   guard: 'Supervisor',
@@ -52,7 +54,7 @@ export const ROOM_NAMES: Record<RoomObjectId | ToolId, string> = {
   weather: 'Weather station',
   // The law search's lectern goes by what it searches: the flat room says the name and no more,
   // and "Lectern" would not say what it is for. The lab's agent has no such tool.
-  govinfo: 'U.S. laws',
+  govinfo: 'Law search',
   web_search: 'Magnifying glass',
   // The five tools the Berlin demo had go by their cards' names too, as GovInfo does: "Globe",
   // "Library cart", "Plinth", "Ticker board" and "Whiteboard" would not say what each is for.
@@ -92,7 +94,7 @@ const FIXED: Partial<Record<RoomObjectId | ToolId, string>> = {
   lane: 'from the door to its model',
   gateway: 'keeps the sandboxes, their policies and keys',
   safe: 'the real keys, outside the glass',
-  switchyard: 'beside the agent; each model has a rule of its own',
+  switchyard: 'beside the agent',
   lamp: 'new hosts wait here for your answer',
   dropbox: DROP_BOX_WORDS.tooltip,
 };
@@ -163,8 +165,8 @@ function lineOf(
         : 'made-up company records it can read';
     case 'govinfo':
       return has(view, 'provider')
-        ? 'Tool: U.S. bills and laws, its key added at the door'
-        : 'Tool: U.S. bills and laws, needs a key';
+        ? 'Tool: bills and laws, its key added at the door'
+        : 'Tool: bills and laws, needs a key';
     case 'web_search':
       return has(view, 'provider')
         ? 'web_search tool: its key put in on the way out'

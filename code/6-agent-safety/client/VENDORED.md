@@ -518,6 +518,21 @@ The review of the rewritten words found these. One line each. All paths are unde
   row does, with no quotes.
 - `content/notices.ts`, `components/chat/chatState.ts`, `content/stageCopy.ts`: the piece is
   Sandbox: "the Sandbox piece comes first", "Add Sandbox first", "Try it, then add Sandbox.".
+- `content/stageCopy.ts`: the line under the title while the learner meets the agent with no
+  OpenShell is short enough not to be cut in a JupyterLab tab: "No OpenShell yet: decoy keys, and
+  the lab's own fences."
+- `content/tools.ts`: the chat's chips say "Web search" and "Web fetch", as the lab names its
+  tools.
+- `components/ApprovalCard.tsx`: comment only. The note on a card is the lab's, not the gateway's.
+- Words the lab's page never reaches, deleted or made plain:
+  - `content/pieces.ts`, `components/pieces/pieceState.ts`: model access's point for two models
+    is gone, and so is `twoModels`, which only it read.
+  - `scene/booth/switchyard.ts`: the switch's board says nothing ("MODEL SWITCH").
+  - `content/tools.ts`: the law search's key is no key the lab names. The law search is "Law
+    search", and its bubble "Searching laws for …".
+  - `content/roomLabels.ts`: three things the lab's room never stands in have plain names: "This
+    machine" (was "DGX Spark"), "Switch" (was "Model switch", whose line said each model has a
+    rule of its own) and "Law search" (was "U.S. laws", whose line said "U.S. bills and laws").
 
 ### Tests
 
@@ -533,6 +548,14 @@ The review of the rewritten words found these. One line each. All paths are unde
 - `content/notices.test.ts`, `components/chat/LiveChat.test.tsx`,
   `components/stage/StageLayout.test.tsx`, `content/stageCopy.test.ts`,
   `screens/StageScreen.test.tsx`: Sandbox by its name.
+- `content/stageCopy.test.ts`: the shorter line, and that every line under the title fits.
+- `content/tools.test.ts`, `components/ToolChip.test.tsx`, `components/chat/LiveChat.test.tsx`:
+  "Web search" and "Web fetch".
+- `content/pieces.test.ts`, `components/pieces/PiecesPanel.test.tsx`,
+  `components/pieces/pieceState.test.ts`: model access reads the same for every build.
+- `content/tools.test.ts`, `content/roomLabels.test.ts`, `components/stage/StageRoom.test.tsx`,
+  `components/BoothRoom2D/BoothRoom2D.test.tsx`, `components/Room3D/BoothWords.test.tsx`: the
+  plain names of the things the lab's room never stands in.
 
 ## Left as the demo had them, on purpose
 

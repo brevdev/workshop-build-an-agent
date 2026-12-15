@@ -22,8 +22,7 @@ function at(phase: Phase, fields: Partial<SessionView> = {}): SessionView {
 
 // The line under the title while the learner meets the agent with no OpenShell, and tries what
 // can go wrong: what keeps this machine safe from it is the lab's, not OpenShell's.
-const NO_OPENSHELL_YET =
-  'No OpenShell yet: its keys are decoys, and the lab fences it off from this machine.';
+const NO_OPENSHELL_YET = "No OpenShell yet: decoy keys, and the lab's own fences.";
 
 const LIGHTNING = { seats: { efficient: 'lightning', capable: null }, tools: ['weather'] };
 const TWO = { seats: { efficient: 'lightning', capable: 'claude_opus' }, tools: ['weather'] };
@@ -133,6 +132,10 @@ describe('stageCopy', () => {
     // NO_OPENSHELL_YET is said where the learner meets the agent with no OpenShell, and nowhere
     // else.
     expect(stageCopy(view)).toMatchObject({ title, sub });
+    // The line under the title is one line that never wraps, and ends in an ellipsis where it
+    // does not fit (StageHeader.css): at 20px, beside the Technical and Start over pills, in a
+    // JupyterLab tab about 1000px wide, that is some 56 characters.
+    expect(stageCopy(view).sub.length).toBeLessThanOrEqual(56);
   });
 
   // A session back at the build with the sandbox it sealed before, as a presenter's skip leaves

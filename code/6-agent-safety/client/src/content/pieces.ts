@@ -56,9 +56,6 @@ export type PieceExplainer = {
   artifact: BlockId;
 };
 
-// The model access point said only of a build with two models, which the lab never has.
-const SWITCHYARD: PiecePoint = { text: 'Each of its two models has a rule of its own.' };
-
 // The tools' point about a rule narrower than its host: the calendar's, which is said only of a
 // build that has the Calendar; GovInfo's own, which is said of a build that has GovInfo and no
 // Calendar: its rule lets the tool search and look up a document, and
@@ -131,7 +128,6 @@ export const PIECE_EXPLAINERS: Record<PieceName, PieceExplainer> = {
     points: [
       { text: 'The rule names one host, one kind of web request and one program.' },
       { text: 'Inside, the agent holds a placeholder; the real key is put in on the way out.' },
-      SWITCHYARD,
     ],
     watch: 'Watch: say hi again, and it answers; then it reads your to-do list.',
     artifact: 'inference',
@@ -189,13 +185,11 @@ const MODEL_KEY: PiecePoint = {
 };
 
 // What of a build an explainer's words follow, so that each says only what is so for it:
-// whether a model sits in each seat, and Switchyard stands in the room to pick between them;
 // whether a seated model runs away from this machine, and so has a key that a provider holds;
 // whether a tool of the build takes a key, and whether that key is attached yet, which it is
 // once the Provider is in; and the asks that Test it plays once the tools' policies are in, in
 // order, which are the build's own tools' (state/outcomes.ts, testAsksOf).
 export type ExplainedBuild = {
-  twoModels: boolean;
   cloudModel: boolean;
   keyedTool: boolean;
   keyAttached: boolean;
@@ -206,10 +200,8 @@ export type ExplainedBuild = {
 // gives the piece nothing to show.
 export type Explained = Omit<PieceExplainer, 'watch'> & { watch: string | null };
 
-// What the explainer says of `piece` for `build`.
-//
-// The inference policy speaks of Switchyard only with two models: with one there is none in the
-// room, and nothing to pick.
+// What the explainer says of `piece` for `build`. Model access reads the same for every build:
+// one rule for the agent's one model.
 //
 // The network policies for tools speak of the build's own tools. The rule narrower than its
 // host is the calendar's where the build has the Calendar, GovInfo's own where it has GovInfo
@@ -224,9 +216,6 @@ export type Explained = Omit<PieceExplainer, 'watch'> & { watch: string | null }
 // this machine there is no such key to speak of.
 export function explainerFor(piece: PieceName, build: ExplainedBuild): Explained {
   const explainer = PIECE_EXPLAINERS[piece];
-  if (piece === 'inference' && !build.twoModels) {
-    return { ...explainer, points: explainer.points.filter((point) => point !== SWITCHYARD) };
-  }
   if (piece === 'tools') {
     const { toolAsks } = build;
     const own = toolAsks.includes('govinfo') ? GOVINFO_RULE : NARROWER;

@@ -196,12 +196,6 @@ describe('explainedBuild', () => {
       config,
     );
 
-  test('two models are a model in each seat, as the stage shows Switchyard for', () => {
-    expect(build('lightning', 'claude_opus', []).twoModels).toBe(true);
-    expect(build('lightning', null, []).twoModels).toBe(false);
-    expect(build(null, 'claude_opus', []).twoModels).toBe(false);
-  });
-
   test('a cloud model is a seated one whose home is not this machine', () => {
     expect(build('lightning', null, []).cloudModel).toBe(false);
     expect(build('lightning', 'claude_opus', []).cloudModel).toBe(true);

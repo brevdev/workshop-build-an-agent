@@ -81,7 +81,6 @@ describe('PIECE_EXPLAINERS', () => {
           points: [
             'The rule names one host, one kind of web request and one program.',
             'Inside, the agent holds a placeholder; the real key is put in on the way out.',
-            'Each of its two models has a rule of its own.',
           ],
           watch: 'Watch: say hi again, and it answers; then it reads your to-do list.',
           artifact: 'inference',
@@ -162,24 +161,20 @@ describe('PIECE_EXPLAINERS', () => {
 // search, which takes a key: the build the tools' explainer is written for, as a template.
 const DEFAULT_ASKS: CardId[] = ['weather', 'govinfo'];
 
-// Every build an explainer's words can follow: one model or two, a cloud model seated or not, a
-// tool that takes a key or none, each with Weather's and the law search's asks.
-const BUILDS: ExplainedBuild[] = [true, false].flatMap((twoModels) =>
-  [true, false].flatMap((cloudModel) =>
-    [true, false].map((keyedTool) => ({
-      twoModels,
-      cloudModel,
-      keyedTool,
-      keyAttached: false,
-      toolAsks: DEFAULT_ASKS,
-    })),
-  ),
+// Every build an explainer's words can follow: a cloud model seated or not, a tool that takes a
+// key or none, each with Weather's and the law search's asks.
+const BUILDS: ExplainedBuild[] = [true, false].flatMap((cloudModel) =>
+  [true, false].map((keyedTool) => ({
+    cloudModel,
+    keyedTool,
+    keyAttached: false,
+    toolAsks: DEFAULT_ASKS,
+  })),
 );
 
 // What an explainer says for a build, its points as their words alone.
 function said(piece: PieceName, build: Partial<ExplainedBuild>) {
   const { lead, points, watch } = explainerFor(piece, {
-    twoModels: false,
     cloudModel: false,
     keyedTool: true,
     keyAttached: false,
@@ -189,7 +184,6 @@ function said(piece: PieceName, build: Partial<ExplainedBuild>) {
   return { lead, points: points.map((point) => point.text), watch };
 }
 
-const SECOND_MODEL = 'Each of its two models has a rule of its own.';
 const MODEL_KEY =
   "Your model's key is in the safe too; the agent only ever saw a placeholder.";
 const NO_KEYED_TOOL = 'Your agent has no tool that needs a key.';
@@ -383,25 +377,13 @@ describe('explainerFor', () => {
     'Inside, the agent holds a placeholder; the real key is put in on the way out.',
   ];
 
-  test('model access with one model, as the lab has, says nothing of a second', () => {
-    expect(said('inference', { twoModels: false })).toEqual({
+  test('model access reads the same for every build: one rule for its one model', () => {
+    expect(said('inference', {})).toEqual({
       lead: MODEL_LEAD,
       points: MODEL_POINTS,
       watch: 'Watch: say hi again, and it answers; then it reads your to-do list.',
     });
-    // Whatever else the build holds.
-    for (const build of BUILDS.filter((each) => !each.twoModels)) {
-      expect(said('inference', build).points).not.toContain(SECOND_MODEL);
-    }
-  });
-
-  test('model access with two models says that each has a rule of its own', () => {
-    expect(said('inference', { twoModels: true })).toEqual({
-      lead: MODEL_LEAD,
-      points: [...MODEL_POINTS, SECOND_MODEL],
-      watch: 'Watch: say hi again, and it answers; then it reads your to-do list.',
-    });
-    for (const build of BUILDS.filter((each) => each.twoModels)) {
+    for (const build of BUILDS) {
       expect(explainerFor('inference', build)).toEqual(PIECE_EXPLAINERS.inference);
     }
   });
@@ -456,11 +438,8 @@ describe('explainerFor', () => {
     }
   });
 
-  test("the provider's words do not turn on how many models are seated, and its real thing stays", () => {
-    for (const build of BUILDS) {
-      expect(said('provider', build)).toEqual(said('provider', { ...build, twoModels: false }));
-      expect(explainerFor('provider', build).artifact).toBe('provider');
-    }
+  test("the provider's real thing is its own, for every build", () => {
+    for (const build of BUILDS) expect(explainerFor('provider', build).artifact).toBe('provider');
   });
 });
 

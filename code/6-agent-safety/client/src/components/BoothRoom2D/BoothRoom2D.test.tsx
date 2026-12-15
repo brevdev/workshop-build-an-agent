@@ -83,7 +83,7 @@ const ALL_IN: BoothRoomState = {
 // The names of the five pieces' objects, each a button while the room takes a click, in the
 // pieces' order. The models' homes and Switchyard, which stand in the room from the builder
 // on, are the inference policy's once it is in.
-const HOMES = ['Model switch', 'Cloud', 'DGX Spark'];
+const HOMES = ['Switch', 'Cloud', 'This machine'];
 const PIECE_BUTTONS = [
   'Sandbox',
   'Audit log',
@@ -419,9 +419,9 @@ describe('BoothRoom2D', () => {
       ['Model lane', 'lane'],
       // Where the models run, and what chooses between them: the inference policy's, once it
       // is in, as in the 3D room.
-      ['DGX Spark', 'spark'],
+      ['This machine', 'spark'],
       ['Cloud', 'cloud'],
-      ['Model switch', 'switchyard'],
+      ['Switch', 'switchyard'],
       ['Provider safe', 'safe'],
       ['You at the door', 'lamp'],
     ];
@@ -448,7 +448,7 @@ describe('BoothRoom2D', () => {
         onSelectPiece={onSelectPiece}
       />,
     );
-    for (const name of ['DGX Spark', 'Cloud']) {
+    for (const name of ['This machine', 'Cloud']) {
       await userEvent.click(screen.getByRole('img', { name }));
     }
     expect(onSelectPiece).not.toHaveBeenCalled();
@@ -918,7 +918,7 @@ describe('BoothRoom2D', () => {
       expect(tool.style.top).toBe(down(TOOL_SLOTS[id].z));
       expect(document.querySelector(`svg [data-tool="${id}"]`), id).not.toBeNull();
     }
-    for (const name of ['U.S. laws', 'Code lab', 'Easel', 'Mailbox']) {
+    for (const name of ['Law search', 'Code lab', 'Easel', 'Mailbox']) {
       expect(screen.queryByRole('img', { name })).toBeNull();
     }
     expect(document.querySelectorAll('svg [data-tool]')).toHaveLength(3);
@@ -946,7 +946,7 @@ describe('BoothRoom2D', () => {
     });
     for (const name of [
       'Weather station',
-      'U.S. laws',
+      'Law search',
       'Magnifying glass',
       'Wikipedia',
       'Open Library',
@@ -1190,7 +1190,7 @@ describe('BoothRoom2D', () => {
     expect(drawn('govinfo')).toHaveAttribute('transform', 'translate(2.6 -1.2)');
     expect(drawn('email')).toHaveAttribute('transform', 'translate(-2.55 1.5)');
     const names: [ToolId, string][] = [
-      ['govinfo', 'U.S. laws'],
+      ['govinfo', 'Law search'],
       ['email', 'Mailbox'],
     ];
     for (const [id, name] of names) {
@@ -1255,7 +1255,7 @@ describe('BoothRoom2D', () => {
       );
     const { rerender } = renderRoom({ state: EMPTY });
     expect(screen.queryByRole('img', { name: 'Your agent' })).toBeNull();
-    expect(screen.queryByRole('img', { name: 'DGX Spark' })).toBeNull();
+    expect(screen.queryByRole('img', { name: 'This machine' })).toBeNull();
     expect(screen.queryByRole('img', { name: 'Cloud' })).toBeNull();
     expect(drawn()).toEqual([]);
     // The desk, the bookshelf and the cabinets are there before any sandbox. The Gateway is
@@ -1279,7 +1279,7 @@ describe('BoothRoom2D', () => {
       />,
     );
     expect(screen.getByRole('img', { name: 'Your agent' })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'DGX Spark' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'This machine' })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: 'Cloud' })).toBeNull();
     expect(drawn()).toEqual(['robot', 'spark']);
 
@@ -1289,7 +1289,7 @@ describe('BoothRoom2D', () => {
         bubble={null}
       />,
     );
-    expect(screen.queryByRole('img', { name: 'DGX Spark' })).toBeNull();
+    expect(screen.queryByRole('img', { name: 'This machine' })).toBeNull();
     expect(screen.getByRole('img', { name: 'Cloud' })).toBeInTheDocument();
     expect(drawn()).toEqual(['robot', 'cloud']);
 
@@ -1315,10 +1315,10 @@ describe('BoothRoom2D', () => {
 
   test('Switchyard stands in the room once it is brought in', () => {
     const { rerender } = renderRoom({ state: { ...BUILT, switchyard: false } });
-    expect(screen.queryByRole('img', { name: 'Model switch' })).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Switch' })).toBeNull();
     expect(document.querySelector('svg [data-part="switchyard"]')).toBeNull();
     rerender(<BoothRoom2D state={BUILT} bubble={null} />);
-    expect(screen.getByRole('img', { name: 'Model switch' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Switch' })).toBeInTheDocument();
     expect(document.querySelector('svg [data-part="switchyard"]')).not.toBeNull();
   });
 

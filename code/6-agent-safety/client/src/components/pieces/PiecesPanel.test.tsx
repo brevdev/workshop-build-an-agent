@@ -1584,12 +1584,9 @@ describe('PiecesPanel', () => {
     expect(inference).not.toHaveTextContent('two models');
   });
 
-  test('the model access explainer says that each model has a rule of its own, with two models seated', () => {
+  test('the model access explainer says nothing of a second model, even with two models seated', () => {
     render(panel(shell(2, {}, { selection: KEYED_TWO }), 'inference'));
-    expect(points(explainer(BOTH))).toEqual([
-      ...MODEL_POINTS,
-      'Each of its two models has a rule of its own.',
-    ]);
+    expect(points(explainer(BOTH))).toEqual(MODEL_POINTS);
   });
 
   // The tools' explainer says only what is so of the build, by the cards its session offers:

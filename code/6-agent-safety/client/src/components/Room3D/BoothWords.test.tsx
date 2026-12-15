@@ -350,9 +350,9 @@ describe('BoothWords', () => {
       ['Audit log', 'sandbox'],
       ['Supervisor', 'sandbox'],
       ['Model lane', 'inference'],
-      ['DGX Spark', 'inference'],
+      ['This machine', 'inference'],
       ['Cloud', 'inference'],
-      ['Model switch', 'inference'],
+      ['Switch', 'inference'],
       // The door is the sandbox's, which brings it, as in the flat room; and so is the
       // Gateway, which comes with OpenShell.
       ['Network policy', 'sandbox'],
@@ -376,7 +376,7 @@ describe('BoothWords', () => {
         onSelectPiece={vi.fn()}
       />,
     );
-    for (const name of ['DGX Spark', 'Cloud', 'Model switch']) {
+    for (const name of ['This machine', 'Cloud', 'Switch']) {
       expect(screen.queryByRole('button', { name }), name).toBeNull();
     }
     expect(screen.getByRole('button', { name: 'Sandbox' })).toBeInTheDocument();
@@ -494,28 +494,28 @@ describe('BoothWords', () => {
       anchors,
     });
     const { rerender } = render(<Words {...room([])} />);
-    const lectern = () => screen.getByRole('img', { name: 'U.S. laws' });
+    const lectern = () => screen.getByRole('img', { name: 'Law search' });
     // At its own point of the scene, found as a tool, and no button: it is no piece's thing.
     expect(lectern()).toHaveAttribute('data-tool', 'govinfo');
     expect(lectern()).not.toHaveAttribute('data-object');
     expect(lectern().style.left).toBe('1010px');
     expect(lectern().style.top).toBe('380px');
-    expect(lectern()).toHaveAccessibleDescription('Tool: U.S. bills and laws, needs a key');
+    expect(lectern()).toHaveAccessibleDescription('Tool: bills and laws, needs a key');
     // Until the Provider is in; after it, its key is added at the door.
     rerender(<Words {...room(['sandbox', 'inference', 'tools'])} />);
-    expect(lectern()).toHaveAccessibleDescription('Tool: U.S. bills and laws, needs a key');
+    expect(lectern()).toHaveAccessibleDescription('Tool: bills and laws, needs a key');
     rerender(<Words {...room(['sandbox', 'inference', 'tools', 'provider'])} />);
     expect(lectern()).toHaveAccessibleDescription(
-      'Tool: U.S. bills and laws, its key added at the door',
+      'Tool: bills and laws, its key added at the door',
     );
     // Its label shows over it for the keyboard's focus, as any thing's.
     act(() => lectern().focus());
     const label = document.querySelector('.booth-label');
-    expect(label).toHaveTextContent('U.S. laws');
-    expect(label).toHaveTextContent('Tool: U.S. bills and laws, its key added at the door');
+    expect(label).toHaveTextContent('Law search');
+    expect(label).toHaveTextContent('Tool: bills and laws, its key added at the door');
     // A build without it has no lectern to name.
     rerender(<Words />);
-    expect(screen.queryByRole('img', { name: 'U.S. laws' })).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Law search' })).toBeNull();
   });
 
   test("each of the Berlin demo's five is named where it stands, and says the host it calls, or that it calls none", () => {
@@ -593,7 +593,7 @@ describe('BoothWords', () => {
       expect(document.querySelector(`[data-object="${id}"]`), name).toBeNull();
     }
     // The Spark stands there, named, and is no piece's yet: the inference policy is not in.
-    expect(screen.getByRole('img', { name: 'DGX Spark' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'This machine' })).toBeInTheDocument();
     // The sandbox alone brings its glass, its camera, its guard, the door, the Gateway and
     // the safe, each a button that opens it; the door has no lane yet.
     rerender(
@@ -623,7 +623,7 @@ describe('BoothWords', () => {
         onSelectPiece={() => {}}
       />,
     );
-    for (const name of [...pieces, 'DGX Spark']) {
+    for (const name of [...pieces, 'This machine']) {
       expect(screen.getByRole('button', { name }), name).toBeInTheDocument();
     }
     // A thing out of sight, off the canvas or behind the camera, is not named either.

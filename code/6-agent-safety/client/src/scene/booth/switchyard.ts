@@ -19,7 +19,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { at, blob, cyl, led, lerp, rbox, rgeo, sph } from '../helpers';
 import { M } from '../materials';
 import { C } from '../palette';
-import { decal, labelTex, SANS } from '../room/decals';
+import { decal, labelTex } from '../room/decals';
 import { SWITCHYARD_AT } from './layout';
 
 // Where Switchyard's name stands, over it: in its own frame.
@@ -155,7 +155,8 @@ export function buildSwitchyard(calm: () => boolean): Switchyard {
   lamp.userData.noShadow = true;
   arm.add(at(lamp, 0.25, 0, 0));
 
-  // The name board at the back.
+  // The board at the back: white, with a green bar along its foot. The demo wrote the switch's
+  // name on it; the lab's room never stands the switch in, and the board says nothing.
   const name = labelTex(640, 112, (g, w, h) => {
     g.fillStyle = '#ffffff';
     g.beginPath();
@@ -163,10 +164,6 @@ export function buildSwitchyard(calm: () => boolean): Switchyard {
     g.fill();
     g.fillStyle = C.green;
     g.fillRect(0, h - 14, w, 14);
-    g.fillStyle = '#111111';
-    g.font = `800 64px ${SANS}`;
-    g.textAlign = 'center';
-    g.fillText('MODEL SWITCH', w / 2, 70);
   });
   const board = at(new Group(), -0.06, 0.09, -0.21);
   body.add(board);

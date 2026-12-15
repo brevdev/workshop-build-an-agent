@@ -9,12 +9,11 @@ describe('missingKeyLine', () => {
     expect(missingKeyLine('web_search')).toBe('Needs the Tavily key');
   });
 
-  test('names the key the law search needs', () => {
-    expect(missingKeyLine('govinfo')).toBe('Needs the U.S. laws key');
-  });
-
   test('says a key is missing for a tool whose key it does not know', () => {
-    expect(missingKeyLine('calendar')).toBe('Needs a key the lab does not have');
+    // The law search is the demo's, and its key no key the lab names.
+    for (const id of ['calendar', 'govinfo']) {
+      expect(missingKeyLine(id), id).toBe('Needs a key the lab does not have');
+    }
   });
 });
 
@@ -37,8 +36,8 @@ function call(name: string | null, args: unknown = {}, status: ChatMessage['stat
 const FUNCTIONS: [string, string][] = [
   // The lab's agent's own three (agent/tools.py).
   ['get_weather', 'Weather'],
-  ['web_search', 'Web Search'],
-  ['fetch_page', 'Web Fetch'],
+  ['web_search', 'Web search'],
+  ['fetch_page', 'Web fetch'],
   ['ls', 'Files'],
   ['read_file', 'Files'],
   ['write_file', 'Files'],
@@ -49,11 +48,11 @@ const FUNCTIONS: [string, string][] = [
   ['execute', 'Shell'],
   ['write_todos', 'its to-do list'],
   ['task', 'a helper agent'],
-  ['fetch_url', 'Web Fetch'],
-  ['post_url', 'Web Fetch'],
-  ['tavily_search', 'Web Search'],
-  ['govinfo_search', 'U.S. laws'],
-  ['govinfo_document', 'U.S. laws'],
+  ['fetch_url', 'Web fetch'],
+  ['post_url', 'Web fetch'],
+  ['tavily_search', 'Web search'],
+  ['govinfo_search', 'Law search'],
+  ['govinfo_document', 'Law search'],
   ['search_wikipedia', 'Wikipedia'],
   ['read_wikipedia', 'Wikipedia'],
   ['search_books', 'Open Library'],
@@ -210,22 +209,22 @@ describe('the one table of the tools\' functions', () => {
     }
   });
 
-  test("the law search's two functions: the chat says Used U.S. laws, and the bubble what is looked for", () => {
+  test("the law search's two functions: the chat says Used Law search, and the bubble what is looked for", () => {
     const said = (name: string, args: unknown = ARGS[name]) =>
       callWords(call(name, args), config.destinations);
-    expect(chipWords(call('govinfo_search'))).toBe('Used U.S. laws');
-    expect(chipWords(call('govinfo_document'))).toBe('Used U.S. laws');
-    expect(chipWords(call('govinfo_search', {}, 'streaming'))).toBe('Using U.S. laws…');
-    expect(said('govinfo_search')).toBe('Searching U.S. laws for artificial intelligence');
+    expect(chipWords(call('govinfo_search'))).toBe('Used Law search');
+    expect(chipWords(call('govinfo_document'))).toBe('Used Law search');
+    expect(chipWords(call('govinfo_search', {}, 'streaming'))).toBe('Using Law search…');
+    expect(said('govinfo_search')).toBe('Searching laws for artificial intelligence');
     expect(said('govinfo_document')).toBe('Looking up Public Law 117-207');
     // A kind is whatever the model sent, or nothing: the words name the phrase alone.
     for (const kind of ['law', 'Bills', 'federal_register', '', 7, null, ['bills']]) {
       expect(said('govinfo_search', { query: 'data centers', kind }), String(kind)).toBe(
-        'Searching U.S. laws for data centers',
+        'Searching laws for data centers',
       );
     }
     expect(said('govinfo_search', { query: 'data centers' })).toBe(
-      'Searching U.S. laws for data centers',
+      'Searching laws for data centers',
     );
     // After a search the real agent looks each result up by its GovInfo id, one call after
     // another: the bubble says each as a reader knows it, never as the raw id. A bill by its

@@ -288,10 +288,13 @@ function Request({
       )}
     </p>
   );
-  // The gateway's note on the destination, or, on a card with none, the Policy Prover's finding.
-  // While the attendee says why, the draft's details give way to the reasons, so that the card
-  // keeps to its place; the note stays. A prover that found nothing has no line: there is nothing
-  // in it for a visitor to weigh.
+  // The lab's own note on the request (lab/server/door.py, _security): that it was refused before
+  // and the agent asked again, what OpenShell's check of the rule found, and that the place is on
+  // this machine or its own network. OpenShell itself puts no such note on a request for
+  // host.openshell.internal. On a card with no note, the Policy Prover's finding. While the
+  // attendee says why, the draft's details give way to the reasons, so that the card keeps to
+  // its place; the note stays. A prover that found nothing has no line: there is nothing in it
+  // for a visitor to weigh.
   const note = rule.security ? (
     <p className="approval-card-security" role="note">
       <ShieldIcon />

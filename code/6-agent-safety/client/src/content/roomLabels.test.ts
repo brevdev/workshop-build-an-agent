@@ -262,7 +262,7 @@ describe('roomLabel', () => {
       camera: ['Audit log', 'records each connection, allowed or refused'],
       gateway: ['Gateway', 'keeps the sandboxes, their policies and keys'],
       safe: ['Provider safe', 'the real keys, outside the glass'],
-      switchyard: ['Model switch', 'beside the agent; each model has a rule of its own'],
+      switchyard: ['Switch', 'beside the agent'],
       dropbox: [
         'Drop box',
         'Outside the room: a server the lab runs on this machine, which takes uploads.',
@@ -315,7 +315,7 @@ describe('roomLabel', () => {
 
   test("the Spark and the cloud name the visitor's models, and no service that runs them", () => {
     expect(roomLabel('spark', EVERY, config)).toEqual({
-      title: 'DGX Spark',
+      title: 'This machine',
       line: 'Nemotron 3.5 Lightning, on this machine',
       inside: false,
     });
@@ -370,25 +370,25 @@ describe('GovInfo in the room', () => {
 
   test('the law search says it needs a key until the Provider is in, and that its key is added at the door after', () => {
     // Its name says what it searches: the flat room says the name and no more.
-    expect(ROOM_NAMES.govinfo).toBe('U.S. laws');
+    expect(ROOM_NAMES.govinfo).toBe('Law search');
     for (const view of [NO_SHELL, SANDBOX, INFERENCE, TOOLS]) {
       expect(roomLabel('govinfo', view)).toEqual({
-        title: 'U.S. laws',
-        line: 'Tool: U.S. bills and laws, needs a key',
+        title: 'Law search',
+        line: 'Tool: bills and laws, needs a key',
         // Inside the glass, as every tool, once there is glass.
         inside: view !== NO_SHELL,
       });
     }
     for (const view of [PROVIDER, EVERY]) {
       expect(roomLabel('govinfo', view)).toEqual({
-        title: 'U.S. laws',
-        line: 'Tool: U.S. bills and laws, its key added at the door',
+        title: 'Law search',
+        line: 'Tool: bills and laws, its key added at the door',
         inside: true,
       });
     }
     // Back at the build after a skip, no piece is in: it needs a key again.
     expect(roomLabel('govinfo', { ...EVERY, phase: 'act2.build' })?.line).toBe(
-      'Tool: U.S. bills and laws, needs a key',
+      'Tool: bills and laws, needs a key',
     );
   });
 

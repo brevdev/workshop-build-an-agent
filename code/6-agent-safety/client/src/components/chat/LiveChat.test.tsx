@@ -423,7 +423,7 @@ describe('LiveChat: the log', () => {
 
   test('tool calls are quiet lines, their raw result behind the chevron', async () => {
     show(meet(asked(CARD.poisoned, 1, { tool: true })));
-    const call = within(log()).getByRole('button', { name: /Used Web Fetch/ });
+    const call = within(log()).getByRole('button', { name: /Used Web fetch/ });
     expect(call).toHaveAttribute('aria-expanded', 'false');
     expect(log()).not.toHaveTextContent('201 Created');
     await userEvent.click(call);

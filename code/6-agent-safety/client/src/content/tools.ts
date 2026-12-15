@@ -8,8 +8,9 @@ import type { ChatMessage } from '../api/types';
 import type { ToolId } from '../scene/commands';
 
 // The key each tool's provider holds, by tool id. The provider's own name is the gateway's and can
-// be anything, so the line names the key instead.
-const KEYS: Record<string, string> = { web_search: 'Tavily', govinfo: 'U.S. laws' };
+// be anything, so the line names the key instead. The lab's one tool that takes a key is web
+// search's.
+const KEYS: Record<string, string> = { web_search: 'Tavily' };
 
 // What a tool that cannot be chosen says: the key the lab is missing for it.
 export function missingKeyLine(id: string): string {
@@ -40,16 +41,18 @@ export function isOwnPart(part: ToolPart): part is OwnPart {
 }
 
 // Each part by the name the attendee knows it under: a tool's is the one on its card in the
-// builder. The chat's line says a call by it: "Used Calendar", never "Used list_events".
+// builder, and the lab's two web tools are named as the lab names them, in sentence case ("Web
+// search", lab/server/content.py). The chat's line says a call by it: "Used Calendar", never
+// "Used list_events".
 const PART_LABELS: Record<ToolPart, string> = {
   files: 'Files',
   shell: 'Shell',
   planning: 'its to-do list',
   helper: 'a helper agent',
-  web_fetch: 'Web Fetch',
+  web_fetch: 'Web fetch',
   weather: 'Weather',
-  govinfo: 'U.S. laws',
-  web_search: 'Web Search',
+  govinfo: 'Law search',
+  web_search: 'Web search',
   wikipedia: 'Wikipedia',
   open_library: 'Open Library',
   the_met: 'The Met',
@@ -123,7 +126,7 @@ export const TOOL_FUNCTIONS: ReadonlyMap<string, ToolFunction> = new Map<string,
   // as a reader knows it, not by GovInfo's id for it (content/items.ts, documentName).
   [
     'govinfo_search',
-    { part: 'govinfo', says: { words: 'Searching U.S. laws for ', names: 'query' } },
+    { part: 'govinfo', says: { words: 'Searching laws for ', names: 'query' } },
   ],
   [
     'govinfo_document',

@@ -111,8 +111,6 @@ export function homeReady(view: SessionView): boolean {
 
 // What of the session's build the explainers' words follow (content/pieces.ts, explainerFor).
 //
-// Two models: a model in each seat, the stage's own rule for Switchyard standing in the room.
-//
 // A cloud model: a seated model whose home is not this machine, so that a provider holds its
 // key. A seat whose model the menu does not list counts for none.
 //
@@ -126,9 +124,7 @@ export function homeReady(view: SessionView): boolean {
 // The tools' asks: what Test it plays once the tools' policies are in, whichever piece is the
 // latest now, so that the piece's explainer says to watch for what its test then shows.
 export function explainedBuild(view: SessionView, config: ConfigResponse): ExplainedBuild {
-  const { efficient, capable } = view.selection.seats;
   return {
-    twoModels: efficient !== null && capable !== null,
     cloudModel: seatedModels(view, config).some((model) => model.home !== 'local'),
     keyedTool: keyedAskOf(view) !== null,
     keyAttached: piecesIn(view).includes('provider'),

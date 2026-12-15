@@ -397,7 +397,7 @@ REAL_RUN_PRINTED = [
 ]
 
 # A search whose key is bound to another host (Exercise 4's mistake): the three lines OpenShell 0.1.12
-# wrote for one try, in a real run (lab_build_the_room.md quotes them). The refusal names no address.
+# wrote for one try, in a real run (lab_build_the_room.md says what they mean). The refusal names no address.
 KEY_CHECK = [
     f"[1797326548.090] {HEAD} HTTP:POST [INFO] ALLOWED POST https://api.tavily.com/search [policy:search "
     "engine:l7] [http_event_kind:decision request_sequence:1]",

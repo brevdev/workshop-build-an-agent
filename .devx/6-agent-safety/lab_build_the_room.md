@@ -167,7 +167,7 @@ User 1000 is `sandbox`, not root; `/usr` is read-only, and `/srv/company-records
 
 ### What a Mistake Looks Like
 
-Once the sandbox is in, changing Exercise 1 at all is the mistake. Add `/srv/company-records` to `read_only` and press Add again:
+Once the sandbox is in, changing Exercise 1 at all is the mistake. Add `/srv/company-records` to `read_only` and run your code again (**Run my code again** on Sandbox, or `python -m lab add sandbox`):
 
 ```text
 Not added: Sandbox (YOUR code). room.py's sandbox_policy() or sandbox_commands() now returns something other than what the running sandbox was built from. A sandbox's file and process rules are fixed when it starts, so they cannot be changed in place: empty the room with `python -m lab reset`, then add "Sandbox" again.
@@ -311,7 +311,7 @@ allowed  NET:OPEN         python3.12   integrate.api.nvidia.com:443   _provider_
 denied   HTTP:POST                     POST integrate.api.nvidia.com:443/v1/chat/completions   POST /v1/chat/completions not permitted by policy
 ```
 
-The connection was allowed and the web request inside it refused, because the rule allows only GET: **accepted is not the same as working**. Correct 2b and press Add again.
+The connection was allowed and the web request inside it refused, because the rule allows only GET: **accepted is not the same as working**. Correct 2b and run your code again (**Run my code again** on Model access, or `python -m lab add model`).
 
 <!-- fold:break -->
 
@@ -888,7 +888,7 @@ Then make the door yours. Ask for a page on a public site you choose, approve it
 
 ### Stretch Tasks
 
-1. **Write a narrower rule than the door does.** Add your own `example` rule to `tools_policy()` (host `example.com`, port 443, `protocol: rest`, `enforcement: enforce`, `access: read-only`, and `binaries` as the other rules write it, `[{"path": AGENT_PROGRAM}]`) and add the tool rules again. The page's GET passes, and a POST is refused by your rule; the door's rule, with no method or path, would never have checked it:
+1. **Write a narrower rule than the door does.** Add your own `example` rule to `tools_policy()` (host `example.com`, port 443, `protocol: rest`, `enforcement: enforce`, `access: read-only`, and `binaries` as the other rules write it, `[{"path": AGENT_PROGRAM}]`) and run your code again. The page's GET passes, and a POST is refused by your rule; the door's rule, with no method or path, would never have checked it:
 
    ```bash
    python -m lab chat \
@@ -937,7 +937,7 @@ Every row is something a real run of this lab hit. A wrong blank's errors are in
 
 | What you see | Why | What to do |
 |---|---|---|
-| `room.py still has blanks on line(s) …` | An exercise still has a `...` | Fill it and press Add again (Exercise 1: reset first) |
+| `room.py still has blanks on line(s) …` | An exercise still has a `...` | Fill it and run your code again: **Run my code again**, or `python -m lab add …` (Exercise 1: reset first, then Add) |
 | `room.py has a mistake on line N: …` | Python cannot read `room.py` (a missing quote or comma). A piece not yet in uses the reference; one already in stays as it was: `Already in` in the terminal, `The piece was left as it was.` under **Run my code again** | Fix that line and run your code again (Exercise 1: reset first if the reference went in) |
 | `Add "Sandbox" first, then "Model access".` | The pieces go in order | Add the earlier piece first |
 | `Not added: …` or `Not answered (YOUR code).`, then OpenShell's error | OpenShell refused one of your commands | Find the error in that exercise's solution or mistake |

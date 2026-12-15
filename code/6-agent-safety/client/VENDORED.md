@@ -730,6 +730,27 @@ laying out wrong. All paths are under `src/`.
 - `components/stage/StageLayout.css`: the chat in its place starts under the header's buttons
   (70 px down, not 142): the header has nothing else over its column. Read large, it still starts
   under the title, which it would cut.
+- `components/stage/stageInsets.ts`, `components/stage/StageLayout.tsx`,
+  `components/stage/StageLayout.css`, `components/stage/StageHeader.css`,
+  `components/stage/StageRoom.css`: side by side, the room keeps at least 38% of the window's
+  width: the left panel gives up width down to 280 px (from 1077 px wide), and under 1013 px the
+  stage re-flows: the room is a band across the top, 38% of the stage tall and never under 220 px,
+  the header a column at its left, and the left panel and the chat side by side under it, each
+  scrolling inside itself. With technical on, the dock stands beside the chat there, or takes the
+  whole width where both do not fit, and the chat stands aside until technical mode goes. Read
+  large, the chat covers that stage. The hint stays inside the room's width and takes a second
+  line where it must; the room keeps that line free where the door's hint needs it, and the
+  notices stand over it. While a card is out on a narrow stage, it has the band's whole height,
+  and the hint is away.
+- `components/chat/LiveChat.css`: in a chat wide enough under a narrow stage's band, the asks
+  stand in a column beside the conversation, which has the panel's height.
+- `components/Room3D/BoothWords.tsx`, `components/Room3D/placeCard.ts`: the door's card is never
+  hung taller than the room; in a band lower than the card it comes down to 8 px over the room's
+  foot, its buttons in sight.
+- `components/BoothRoom2D/BoothRoom2D.tsx`, `components/BoothRoom2D/BoothRoom2D.css`: the flat
+  room's band of allowed hosts reaches across the room's width beside the plan; the dock starts
+  at the room's top over the plan, and in a room under 300 px tall takes the room's height and
+  the width beside the plan, so the card shows its buttons.
 - `components/pieces/PieceRow.tsx`, `components/pieces/PiecesPanel.tsx`,
   `components/pieces/PiecesPanel.css`: on a stage under 1000 px tall, while a piece's explainer
   is open, every other row is one line (its drawing, its name and its tick, arrow or padlock,
@@ -769,6 +790,14 @@ laying out wrong. All paths are under `src/`.
 - `components/chat/LiveChat.test.tsx`: the fold on a tall stage and read large; the tests that
   held the old rule (four or six chips once something is said) hold the new one.
 - `components/stage/StageLayout.test.tsx`: where the chat starts, in its place and read large.
+- `components/stage/stageInsets.test.ts`, `components/stage/StageLayout.test.tsx`: the widths,
+  the re-flow and its rules, the hint's second line, the notices over it, the hint away while a
+  card is out.
+- `components/chat/LiveChat.test.tsx`: the asks beside the conversation under a narrow band.
+- `components/Room3D/placeCard.test.ts`, `components/Room3D/BoothWords.test.tsx`: the card's box
+  in a low band.
+- `components/BoothRoom2D/BoothRoom2D.test.tsx`: the dock's place in a low room and over the plan,
+  the band across.
 - `components/pieces/PiecesPanel.test.tsx`: which rows are one line, and when; the explainer's
   foot and where the real thing stands in it; the keyboard's order; what is brought into view,
   clear of the foot; Escape with the real thing read large.

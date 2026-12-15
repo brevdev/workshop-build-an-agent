@@ -277,6 +277,12 @@ export function BoothRoom2D({
     paddingRight: insets?.right,
     paddingBottom: insets?.bottom,
     paddingLeft: insets?.left,
+    // And for the dock of a room lower than the card, which reaches into them (BoothRoom2D.css).
+    ...(insets !== undefined && {
+      '--inset-top': `${insets.top}px`,
+      '--inset-bottom': `${insets.bottom}px`,
+      '--inset-left': `${insets.left}px`,
+    }),
   } as CSSProperties;
 
   return (
@@ -296,7 +302,7 @@ export function BoothRoom2D({
           {docked && (
             <div
               className="booth2d-dock"
-              style={{ bottom: above(DOCK.z), '--dock-at': across(DOCK.x) } as CSSProperties}
+              style={{ '--dock-foot': above(DOCK.z), '--dock-at': across(DOCK.x) } as CSSProperties}
             >
               {approvalCard}
             </div>

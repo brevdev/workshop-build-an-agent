@@ -279,9 +279,10 @@
   padding-left: clamp(24px, 4vw, 64px);
 }
 
-/* The hint: one line in a pill at the stage's foot, in the middle of what the panels leave free.
-   It takes no pointer. With nothing to say it is no pill, and it goes while technical mode is on
-   or the chat is read large (HintBar's `hidden`), fading as it comes and goes. */
+/* The hint: a line in a pill at the stage's foot, in the middle of what the panels leave free, and
+   never wider than that: a line too long for it takes a second one, and covers no panel. It takes
+   no pointer. With nothing to say it is no pill, and it goes while technical mode is on or the
+   chat is read large (HintBar's `hidden`), fading as it comes and goes. */
 .stage-hint-band {
   position: absolute;
   z-index: var(--stage-layer-panel);
@@ -295,14 +296,17 @@
 
 .stage-hint {
   flex: none;
+  max-width: 100%;
   padding: 10px 18px;
   background: rgba(13, 13, 13, 0.7);
   border: 1px solid #2a2a2a;
-  border-radius: 999px;
+  border-radius: 22px;
   color: #b3b3b3;
   font-size: 18px;
   line-height: 22px;
-  white-space: nowrap;
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
   transition: opacity 0.3s;
 }
 
@@ -346,7 +350,7 @@
   position: absolute;
   z-index: var(--stage-layer-panel);
   right: calc(var(--chat-w) + 2 * var(--stage-gutter));
-  bottom: 80px;
+  bottom: calc(var(--room-foot, 72px) + 8px);
   left: calc(var(--left-w) + 2 * var(--stage-gutter));
   align-items: center;
   max-width: none;
@@ -406,6 +410,127 @@
   font-size: 13px;
   line-height: 16px;
   pointer-events: none;
+}
+
+/* A narrow stage, in a window under 1013 px wide (data-narrow, from stageShape in stageInsets.ts),
+   where the panels at their least would leave the room less than 38% of the window between them:
+   the stage re-flows. The room is a band across its top, 38% of the stage tall and never under
+   220 px (--room-h), and the left panel and the chat stand side by side under it, each scrolling
+   inside itself. The header is a column at the band's left (--head-w), as wide as the left panel
+   under it, and the room is framed in the band beside it (stageInsets), over the hint at the
+   band's foot. Everything that floats over the room keeps to that part of the band: the hint, the
+   notices, the empty room's card (StageRoom.css) and the fake backend's tag; the room keeps its
+   own words and its door's card inside its box (Room3D.css), and so does the flat room. What
+   starts under the header on a wide stage, the notices' head while a card is out and the empty
+   room's card, starts at the band's top here (--stage-panels-top). */
+.stage-layout[data-narrow] {
+  --stage-gutter: 16px;
+  --room-h: max(220px, 38%);
+  --stage-panels-top: var(--stage-gutter);
+  --stage-chat-top: calc(var(--room-h) + 8px);
+  --stage-panels-bottom: var(--stage-gutter);
+}
+
+.stage-layout[data-narrow] .stage-room {
+  bottom: auto;
+  height: var(--room-h);
+}
+
+.stage-layout[data-narrow] .stage-header {
+  right: auto;
+  left: var(--stage-gutter);
+  width: var(--head-w);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0 0;
+}
+
+.stage-layout[data-narrow] .stage-head {
+  max-width: 100%;
+  margin-top: 0;
+}
+
+.stage-layout[data-narrow] .stage-title {
+  margin: 6px 0 4px;
+  font-size: 26px;
+}
+
+.stage-layout[data-narrow] .stage-sub {
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.stage-layout[data-narrow] .stage-buttons {
+  margin-top: 0;
+}
+
+/* The left panel, as tall as what it holds down to a gutter from the foot, and the chat, to that
+   foot, from a little under the band. The technical dock in the left panel's place is as tall as
+   the chat beside it. */
+.stage-layout[data-narrow] .stage-left {
+  top: calc(var(--room-h) + 8px);
+  max-height: calc(100% - var(--room-h) - 8px - var(--stage-gutter));
+}
+
+.stage-layout[data-narrow][data-technical] .stage-left {
+  max-height: none;
+}
+
+/* The chat is the box its asks are laid out by (LiveChat.css): one wide enough has them in a
+   column beside the conversation, which then has all the height between its head and its input. */
+.stage-layout[data-narrow] .stage-chat {
+  container: stage-chat / inline-size;
+}
+
+/* Read large, the chat covers the stage, header and band too, from a gutter off every edge: on a
+   narrow stage, only so is it larger than in its place. */
+.stage-layout[data-narrow][data-wide-chat] .stage-chat {
+  top: var(--stage-gutter);
+  left: var(--stage-gutter);
+  width: auto;
+}
+
+/* Set aside, as while the technical dock takes the whole width, the chat is not seen, nor reached
+   by the keys, until technical mode goes; read large, it is. */
+.stage-layout[data-chat-aside]:not([data-wide-chat]) .stage-chat {
+  visibility: hidden;
+}
+
+.stage-layout[data-narrow] .stage-hint-band {
+  right: var(--stage-gutter);
+  bottom: calc(100% - var(--room-h) + 8px);
+  left: calc(var(--head-w) + 2 * var(--stage-gutter));
+}
+
+/* While a request waits with its card out, the band, lower than the card, is the card's to its
+   foot but 8 px (Room3D/BoothWords.tsx; the flat room's dock, BoothRoom2D.css; the empty room's
+   box, StageRoom.css): the hint, which says only that a request waits, gives it its place. */
+.stage-layout[data-narrow]:has(.room3d-card:not(:empty), .booth2d-dock:not(:empty), .stage-room-off-card:not(:empty)) .stage-hint-band {
+  visibility: hidden;
+}
+
+/* The notices, in the hint's part of the band: stacked up from over the hint, on one line or two
+   (--room-foot, from stageInsets), or, while a card is out, down from the band's head (the rule
+   for that above, by --stage-panels-top). With the chat read large over the whole stage, down
+   from under its head, over it and clear of its Close. */
+.stage-layout[data-narrow] .notice-toasts {
+  right: var(--stage-gutter);
+  left: calc(var(--head-w) + 2 * var(--stage-gutter));
+}
+
+.stage-layout[data-narrow]:not([data-wide-chat]) .notice-toasts {
+  bottom: calc(100% - var(--room-h) + var(--room-foot, 52px) + 8px);
+}
+
+.stage-layout[data-narrow][data-wide-chat] .notice-toasts {
+  top: calc(var(--stage-gutter) + 64px);
+}
+
+/* The fake backend's tag, at the band's top right: the panels go down to the stage's foot. */
+.stage-layout[data-narrow] .stage-tag {
+  top: 8px;
+  bottom: auto;
 }
 
 /* Calm motion (useCalmMotion, which StageLayout tells the stage): everything is simply where it

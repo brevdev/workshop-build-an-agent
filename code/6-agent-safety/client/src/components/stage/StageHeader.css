@@ -15,3 +15,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* On a narrow stage the header is a column at the room band's left, its buttons under its words
+   (StageLayout.css, data-narrow), and the band has room under them for a second line of each: the
+   title and the line under it wrap there, and the lab's name keeps to its one. */
+.stage-layout[data-narrow] .stage-title,
+.stage-layout[data-narrow] .stage-sub {
+  white-space: normal;
+}

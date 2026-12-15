@@ -1259,6 +1259,33 @@
   font-size: 16.5px;
 }
 
+/* On a narrow stage the chat in its place is under the room's band, wide and short, and is the
+   container its parts are laid out by (StageLayout.css, data-narrow). In one wide enough, the asks
+   stand in a column at the conversation's right, against the input, 240 px at least: two risky
+   chips side by side, and More asks beside the heading over the chips. They scroll inside it where
+   they are taller. The conversation has all the height between the head and the input, which go
+   across both. Read large, the chat covers that stage and has the height for the asks under it,
+   as anywhere. A wide stage names no such container, and none of this holds there. */
+@container stage-chat (min-width: 500px) {
+  .stage-chat .live-chat:not([data-wide]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(240px, 40%, 300px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 16px;
+  }
+
+  .stage-chat .live-chat:not([data-wide]) > .live-chat-head,
+  .stage-chat .live-chat:not([data-wide]) > .live-chat-form {
+    grid-column: 1 / -1;
+  }
+
+  .stage-chat .live-chat:not([data-wide]) > .live-chat-asks {
+    align-self: end;
+    max-height: 100%;
+    margin-bottom: 8px;
+  }
+}
+
 /* A short stage, under 1000 px tall, as a window of 1600 x 900, 1366 x 768 or 1280 x 720 gives
    it, with the chat in its place: the log is what a visitor came for, and everything round it
    gives it room. Read large, the panel has the room, and none of this holds.

@@ -269,18 +269,67 @@ describe('BoothRoom2D', () => {
     // Its foot stands where the band starts, a little over it, clear of the band's own padding,
     // and it rises from there: as tall as the card, and no taller than the plan over the band.
     expect(DOCK.z).toBe(PLATES_FROM);
-    expect(dock.style.bottom).toBe(above(DOCK.z));
+    expect(dock.style.getPropertyValue('--dock-foot')).toBe(above(DOCK.z));
     const rules = rulesOf('./BoothRoom2D.css');
     const rule = rules.find(({ selector }) => selector === '.booth2d-dock');
     const band = rules.find(({ selector }) => selector === '.booth2d-plates');
     expect(declared(band!.body, 'padding')).toBe('5px');
     expect(declared(rule!.body, 'margin-bottom')).toBe('8px');
-    expect(declared(rule!.body, 'top')).toBe('0');
+    expect(declared(rule!.body, 'bottom')).toBe('var(--dock-foot)');
+    // Its top is the fit's, over the plan's own where the fit leaves room over the plan, as
+    // beside a narrow column at 1036 × 671: the card with its line under the buttons, 260 px
+    // there, is taller than the plan over the band.
+    expect(declared(rule!.body, '--plan-h')).toBe('min(100cqw / var(--frame), 100cqh)');
+    expect(declared(rule!.body, 'top')).toBe('calc((var(--plan-h) - 100cqh) / 2)');
     expect(declared(rule!.body, 'justify-content')).toBe('flex-end');
     expect(declared(rule!.body, 'right')).toBe('calc(100% - var(--dock-at))');
     expect(declared(rule!.body, 'width')).toBe('min(360px, var(--dock-at))');
     // The plates' band starts under where the dock's place ends.
     expect(screen.getByRole('list').style.top).toBe(down(PLATES_FROM));
+  });
+
+  test('in a room lower than the card, the dock takes the room’s height and the width the plan leaves beside it', () => {
+    // A narrow stage's room is a band across its top (components/stage/stageInsets.ts), 169 px
+    // of it free at 950 × 623: the plan is that low, and the dock over the plates' band less
+    // than that, where the card, 226 px at 360 wide, would show its heading and no button. In a
+    // room under 300 px, the dock stands from 8 px under the room's top to 8 px over its foot,
+    // the stage's own padding there and the plates' band in it (the stage puts the hint away
+    // while a card is out), and reaches left past the plan into what the fit leaves beside it,
+    // and 16 px into the gutter beyond, as the 3D room's card does. Its right side stays against
+    // the door's inner side.
+    const css = read(SHEETS[0]);
+    const query = '@container (max-height: 300px) {';
+    const at = css.indexOf(query);
+    expect(at).toBeGreaterThan(-1);
+    const block = css.slice(at + query.length, css.indexOf('\n}', at));
+    const low = [...block.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((each) => ({
+      selector: each[1].trim(),
+      body: each[2],
+    }));
+    expect(low.map(({ selector }) => selector)).toEqual(['.booth2d-dock']);
+    const { body } = low[0];
+    expect(declared(body, '--plan-h')).toBe('min(100cqw / var(--frame), 100cqh)');
+    expect(declared(body, 'top')).toBe(
+      'calc(8px - var(--inset-top, 0px) - (100cqh - var(--plan-h)) / 2)',
+    );
+    expect(declared(body, 'bottom')).toBe(
+      'calc(8px - var(--inset-bottom, 0px) - (100cqh - var(--plan-h)) / 2)',
+    );
+    expect(declared(body, 'width')).toBe(
+      'min(360px, calc(var(--dock-at) + (100cqw - 100%) / 2 + min(16px, var(--inset-left, 0px))))',
+    );
+    expect(declared(body, 'margin-bottom')).toBe('0');
+    expect(declared(body, 'right')).toBeUndefined();
+    // The room says its insets to its stylesheet as well as keeping clear of them.
+    renderRoom({
+      state: ALL_IN,
+      insets: { left: 355, right: 16, top: 16, bottom: 52 },
+      approvalCard: <p>Let it through?</p>,
+    });
+    const room = screen.getByRole('group', { name: 'The room' });
+    expect(room.style.getPropertyValue('--inset-top')).toBe('16px');
+    expect(room.style.getPropertyValue('--inset-bottom')).toBe('52px');
+    expect(room.style.getPropertyValue('--inset-left')).toBe('355px');
   });
 
   test('the approval card is the keyboard’s first stop, before the room’s buttons', async () => {
@@ -750,6 +799,11 @@ describe('BoothRoom2D', () => {
     // Each row is a plate's height exactly.
     expect(declared(body('.booth2d-plates > li'), 'height')).toBe('var(--plate-row)');
     expect(declared(body('.booth2d-plate'), 'height')).toBe('var(--plate-row)');
+    // Across, the plan's width and what the fit leaves beside it, as on a narrow stage, whose
+    // room is wide and low: a host is not cut at the plan's edge where the room has width past
+    // it. A plan as wide as the fit has none, and the band is its own width.
+    expect(declared(band, 'left')).toBe('calc(-5px - (100cqw - 100%) / 2)');
+    expect(declared(band, 'right')).toBe('calc(-5px - (100cqw - 100%) / 2)');
   });
 
   test('a plate too wide for the band can be read from its start', () => {

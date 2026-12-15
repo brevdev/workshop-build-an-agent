@@ -193,7 +193,7 @@ export type Hanging = {
   // some seconds on. Its box is that tall from the start, where the room is.
   least: number;
   // The room's top and its height: the box stays under the one, and is no taller than the
-  // other unless the card is.
+  // other, as the card is not (its max-height): a card with more to say scrolls in it.
   top: number;
   height: number;
   // The place of a box that size, when one must be chosen (placeCard): its top left. `hangs`
@@ -206,10 +206,12 @@ export type Hanging = {
 // it is for as long as the box stands by the same door: the box is not chosen again for
 // anything that comes to stand under it, the robot on its way past least of all. A card that
 // outgrows its box takes the room over it, its foot where it was. A place is chosen as the card
-// comes out, when the door has moved, and for a box that would pass the room's top.
+// comes out, when the door has moved, and for a box that would pass the room's top. The box is
+// never taller than the room: one taller, as a card was in a taller room before the window made
+// it lower, would hang the card by a foot past the room's, its buttons out of sight.
 export function hangCard({ was, by, card, least, top, height, choose }: Hanging): Hung {
   const tallest = Math.max(card.h, was?.h ?? 0);
-  const h = Math.max(tallest, Math.min(least, height));
+  const h = Math.min(height, Math.max(tallest, Math.min(least, height)));
   if (was !== null && was.by === by && was.foot - h >= top) return was.h === h ? was : { ...was, h };
   const at = choose({ w: card.w, h }, card.h);
   return { by, x: at.x, foot: at.y + h, h };

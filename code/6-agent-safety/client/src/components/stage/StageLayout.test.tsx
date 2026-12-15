@@ -180,6 +180,40 @@ describe('StageLayout', () => {
     expect(stage(container).style.getPropertyValue('--chat-w')).toBe('301px');
   });
 
+  test('under 1013 px wide the stage re-flows, and tells its stylesheet so, with how wide each column is', () => {
+    const { container, rerender } = render(layout());
+    expect(stage(container)).not.toHaveAttribute('data-narrow');
+    expect(stage(container).style.getPropertyValue('--head-w')).toBe('');
+    resize(950);
+    expect(stage(container)).toHaveAttribute('data-narrow');
+    // The header's column at the room's left, the left panel under it as wide, the chat the rest.
+    expect(stage(container).style.getPropertyValue('--head-w')).toBe('323px');
+    expect(stage(container).style.getPropertyValue('--left-w')).toBe('323px');
+    expect(stage(container).style.getPropertyValue('--chat-w')).toBe('579px');
+    // The room is framed in its band, beside the column and over the hint; and the stylesheet
+    // reads how much the hint's place is, for what stands over it (the notices).
+    expect(screen.getByRole('group', { name: 'The room' })).toHaveTextContent(/^355 16 16 52$/);
+    expect(stage(container).style.getPropertyValue('--room-foot')).toBe('52px');
+    expect(stage(container)).not.toHaveAttribute('data-chat-aside');
+    // At 770 px the technical dock takes the width under the room, and the chat stands aside.
+    resize(770);
+    rerender(layout({ technical: true }));
+    expect(stage(container).style.getPropertyValue('--left-w')).toBe('738px');
+    expect(stage(container).style.getPropertyValue('--chat-w')).toBe('0px');
+    expect(stage(container)).toHaveAttribute('data-chat-aside');
+    // From 1013 px the three stand side by side again, the room keeping its share between them.
+    rerender(layout());
+    resize(1036);
+    expect(stage(container)).not.toHaveAttribute('data-narrow');
+    expect(stage(container)).not.toHaveAttribute('data-chat-aside');
+    expect(stage(container).style.getPropertyValue('--head-w')).toBe('');
+    expect(stage(container).style.getPropertyValue('--left-w')).toBe('294px');
+    expect(stage(container).style.getPropertyValue('--chat-w')).toBe('300px');
+    // The room between them is too narrow for the door's hint on one line: it keeps two free.
+    expect(screen.getByRole('group', { name: 'The room' })).toHaveTextContent(/^342 348 132 94$/);
+    expect(stage(container).style.getPropertyValue('--room-foot')).toBe('94px');
+  });
+
   test('the room reads how much of it the panels, the header and the hint cover', () => {
     const { rerender } = render(layout());
     const room = screen.getByRole('group', { name: 'The room' });
@@ -652,9 +686,13 @@ describe('StageLayout.css', () => {
     const band = rule('.stage-hint-band');
     expect(declared(notices, 'left')).toBe(declared(band, 'left'));
     expect(declared(notices, 'right')).toBe(declared(band, 'right'));
-    // Clear of the hint: it stands 24 px from the foot, 44 px tall.
+    // Clear of the hint: it stands 24 px from the foot, 44 px tall on one line and 66 on two, in
+    // the room's foot the stage keeps for it (--room-foot, stageInsets.ts: 72 px, or 94), and
+    // they stand 8 px over that.
     expect(declared(band, 'bottom')).toBe('24px');
-    expect(Number.parseInt(declared(notices, 'bottom')!, 10)).toBeGreaterThanOrEqual(24 + 44 + 8);
+    expect(declared(notices, 'bottom')).toBe('calc(var(--room-foot, 72px) + 8px)');
+    expect(72).toBeGreaterThanOrEqual(24 + 44);
+    expect(94).toBeGreaterThanOrEqual(24 + 66);
     expect(declared(notices, 'align-items')).toBe('center');
     // On the panels' layer. The door's card is drawn over that layer: while one is out the
     // notices stand elsewhere (the next test).
@@ -711,10 +749,11 @@ describe('StageLayout.css', () => {
   test('whichever of the notices’ rules hold at once, the one that counts is the right one: by specificity, then by order', () => {
     // The stage in each state, as the page builds it: a card out in a room's box, the chat
     // read large, the terminal read large behind its veil.
-    const stageWith = ({ card = false, wideChat = false, terminal = false }) => {
+    const stageWith = ({ card = false, wideChat = false, terminal = false, narrow = false }) => {
       const made = document.createElement('div');
       made.className = 'stage-layout';
       if (wideChat) made.setAttribute('data-wide-chat', 'true');
+      if (narrow) made.setAttribute('data-narrow', 'true');
       made.innerHTML =
         `<div class="stage-room"><div class="room3d-card">${card ? '<section>card</section>' : ''}</div></div>` +
         (terminal ? '<div class="stage-portal tech-tui-large"><div class="ost-veil"></div></div>' : '') +
@@ -738,9 +777,10 @@ describe('StageLayout.css', () => {
     };
     const OVER_THE_CARD = 'calc(var(--stage-layer-door) + 1)';
     const OVER_THE_LARGE_VIEW = 'calc(var(--stage-layer-wide) + 1)';
-    // No card: on the panels' layer, over the hint.
+    // No card: on the panels' layer, over the hint, as high as the room keeps free for it on one
+    // line or on two (stageInsets.ts, the stage's --room-foot).
     expect(resolved({}, 'z-index')).toBe('var(--stage-layer-panel)');
-    expect(resolved({}, 'bottom')).toBe('80px');
+    expect(resolved({}, 'bottom')).toBe('calc(var(--room-foot, 72px) + 8px)');
     // A card out: over it, at the band's head.
     expect(resolved({ card: true }, 'z-index')).toBe(OVER_THE_CARD);
     expect(resolved({ card: true }, 'bottom')).toBe('auto');
@@ -749,11 +789,37 @@ describe('StageLayout.css', () => {
     // a notice would be under it, unseen and out of reach until the view is closed.
     expect(resolved({ terminal: true }, 'z-index')).toBe(OVER_THE_LARGE_VIEW);
     expect(resolved({ card: true, terminal: true }, 'z-index')).toBe(OVER_THE_LARGE_VIEW);
-    expect(resolved({ card: true, terminal: true }, 'bottom')).toBe('80px');
+    expect(resolved({ card: true, terminal: true }, 'bottom')).toBe(
+      'calc(var(--room-foot, 72px) + 8px)',
+    );
     // A card out and the chat read large: over the chat, at its head.
     expect(resolved({ card: true, wideChat: true }, 'z-index')).toBe(OVER_THE_LARGE_VIEW);
     expect(resolved({ card: true, wideChat: true }, 'bottom')).toBe('auto');
     expect(resolved({ card: true, wideChat: true, terminal: true }, 'z-index')).toBe(
+      OVER_THE_LARGE_VIEW,
+    );
+    // On a narrow stage they keep to the room's band, beside the header's column: stacked up
+    // from over the hint at its foot, or from its head while a card is out, each on the layer it
+    // has on a wide stage.
+    const BESIDE = 'calc(var(--head-w) + 2 * var(--stage-gutter))';
+    expect(resolved({ narrow: true }, 'left')).toBe(BESIDE);
+    expect(resolved({ narrow: true }, 'right')).toBe('var(--stage-gutter)');
+    expect(resolved({ narrow: true }, 'bottom')).toBe(
+      'calc(100% - var(--room-h) + var(--room-foot, 52px) + 8px)',
+    );
+    expect(resolved({ narrow: true }, 'z-index')).toBe('var(--stage-layer-panel)');
+    expect(resolved({ narrow: true, card: true }, 'bottom')).toBe('auto');
+    expect(resolved({ narrow: true, card: true }, 'top')).toBe('calc(var(--stage-panels-top) + 10px)');
+    expect(resolved({ narrow: true, card: true }, 'left')).toBe(BESIDE);
+    expect(resolved({ narrow: true, card: true }, 'z-index')).toBe(OVER_THE_CARD);
+    expect(resolved({ narrow: true, card: true, terminal: true }, 'z-index')).toBe(
+      OVER_THE_LARGE_VIEW,
+    );
+    // Read large, the chat covers the stage on a narrow one: they stand under its head, clear of
+    // its Close, over it.
+    expect(resolved({ narrow: true, wideChat: true }, 'top')).toBe('calc(var(--stage-gutter) + 64px)');
+    expect(resolved({ narrow: true, wideChat: true }, 'bottom')).toBe('auto');
+    expect(resolved({ narrow: true, wideChat: true, card: true }, 'z-index')).toBe(
       OVER_THE_LARGE_VIEW,
     );
 
@@ -870,5 +936,112 @@ describe('StageLayout.css', () => {
     expect(declared(hint, 'left')).toBe('calc(var(--left-w) + 2 * var(--stage-gutter))');
     expect(declared(hint, 'right')).toBe('calc(var(--chat-w) + 2 * var(--stage-gutter))');
     expect(declared(hint, 'justify-content')).toBe('center');
+    // Never wider than that: a long hint takes a second line, and covers no panel.
+    const pill = rule('.stage-hint');
+    expect(declared(pill, 'max-width')).toBe('100%');
+    expect(declared(pill, 'white-space')).toBe('normal');
+  });
+});
+
+describe('StageLayout.css on a narrow stage', () => {
+  test('the room is a band across the top, 38% of the stage tall and never under 220 px, and the panels stand under it', () => {
+    const narrow = rule('.stage-layout[data-narrow]');
+    expect(declared(narrow, '--room-h')).toBe('max(220px, 38%)');
+    expect(declared(narrow, '--stage-gutter')).toBe('16px');
+    const room = rule('.stage-layout[data-narrow] .stage-room');
+    expect(declared(room, 'bottom')).toBe('auto');
+    expect(declared(room, 'height')).toBe('var(--room-h)');
+    // The left panel and the chat side by side under it, each scrolling inside itself, from a
+    // little under the band to a gutter from the stage's foot.
+    const left = rule('.stage-layout[data-narrow] .stage-left');
+    expect(declared(left, 'top')).toBe('calc(var(--room-h) + 8px)');
+    expect(declared(left, 'max-height')).toBe(
+      'calc(100% - var(--room-h) - 8px - var(--stage-gutter))',
+    );
+    expect(declared(narrow, '--stage-chat-top')).toBe('calc(var(--room-h) + 8px)');
+    expect(declared(narrow, '--stage-panels-bottom')).toBe('var(--stage-gutter)');
+    // The technical dock in the left panel's place, as tall as the chat beside it.
+    const dock = rule('.stage-layout[data-narrow][data-technical] .stage-left');
+    expect(declared(dock, 'max-height')).toBe('none');
+  });
+
+  test("the header is a column at the band's left, as wide as the left panel under it, its words over its buttons", () => {
+    const header = rule('.stage-layout[data-narrow] .stage-header');
+    expect(declared(header, 'right')).toBe('auto');
+    expect(declared(header, 'left')).toBe('var(--stage-gutter)');
+    expect(declared(header, 'width')).toBe('var(--head-w)');
+    expect(declared(header, 'flex-direction')).toBe('column');
+    expect(declared(header, 'align-items')).toBe('flex-start');
+    // What starts under the header on a wide stage, the notices' head and the empty room's card,
+    // starts at the band's top here, beside the column.
+    expect(declared(rule('.stage-layout[data-narrow]'), '--stage-panels-top')).toBe(
+      'var(--stage-gutter)',
+    );
+  });
+
+  test("what floats over the room keeps to the band beside the header's column, and covers no panel", () => {
+    const BESIDE = 'calc(var(--head-w) + 2 * var(--stage-gutter))';
+    // The hint, at the band's foot.
+    const hint = rule('.stage-layout[data-narrow] .stage-hint-band');
+    expect(declared(hint, 'left')).toBe(BESIDE);
+    expect(declared(hint, 'right')).toBe('var(--stage-gutter)');
+    expect(declared(hint, 'bottom')).toBe('calc(100% - var(--room-h) + 8px)');
+    // The notices: the same band (the test of their rules above says which holds when).
+    const notices = rule('.stage-layout[data-narrow] .notice-toasts');
+    expect(declared(notices, 'left')).toBe(BESIDE);
+    expect(declared(notices, 'right')).toBe('var(--stage-gutter)');
+    // The empty room's card, in the band's box (StageRoom.css): from its top down to 8 px over
+    // its foot, the hint's place too, as a room's card has it there (the next test).
+    const off = stylesheetRules('./StageRoom.css', import.meta.url).find(
+      (each) => each.selector === '.stage-layout[data-narrow] .stage-room-off',
+    )!.body;
+    expect(declared(off, 'left')).toBe(BESIDE);
+    expect(declared(off, 'right')).toBe('var(--stage-gutter)');
+    expect(declared(off, 'bottom')).toBe('8px');
+    // The fake backend's tag, at the band's top right: the panels reach the stage's foot.
+    const tag = rule('.stage-layout[data-narrow] .stage-tag');
+    expect(declared(tag, 'top')).toBe('8px');
+    expect(declared(tag, 'bottom')).toBe('auto');
+  });
+
+  test("while a request waits with its card out, the card has the band's whole height, and the hint is away", () => {
+    // The band is lower than the card (in a room's words, BoothWords.tsx and the flat room's
+    // dock; the empty room's box above): the card comes down over the hint's place, to 8 px over
+    // the band's foot, and the hint, which says only that a request waits, gives it the place.
+    const away = rule(
+      '.stage-layout[data-narrow]:has(.room3d-card:not(:empty), .booth2d-dock:not(:empty), .stage-room-off-card:not(:empty)) .stage-hint-band',
+    );
+    expect(declared(away, 'visibility')).toBe('hidden');
+    // It is the same card the notices make way for (the test of their rules above).
+    const made = document.createElement('div');
+    made.className = 'stage-layout';
+    made.setAttribute('data-narrow', 'true');
+    made.innerHTML =
+      '<div class="stage-room"><div class="booth2d-dock"><section>card</section></div></div>' +
+      '<div class="stage-hint-band"></div>';
+    document.body.append(made);
+    const band = made.querySelector('.stage-hint-band')!;
+    const selector =
+      '.stage-layout[data-narrow]:has(.room3d-card:not(:empty), .booth2d-dock:not(:empty), .stage-room-off-card:not(:empty)) .stage-hint-band';
+    expect(band.matches(selector)).toBe(true);
+    made.querySelector('.booth2d-dock')!.replaceChildren();
+    expect(band.matches(selector)).toBe(false);
+    made.remove();
+  });
+
+  test('read large, the chat covers the stage; set aside, it is not seen', () => {
+    const wide = rule('.stage-layout[data-narrow][data-wide-chat] .stage-chat');
+    expect(declared(wide, 'top')).toBe('var(--stage-gutter)');
+    expect(declared(wide, 'left')).toBe('var(--stage-gutter)');
+    expect(declared(wide, 'width')).toBe('auto');
+    // The chat in its place, and read large, is the container its asks are laid out by: one wide
+    // enough has them beside the conversation (LiveChat.css).
+    expect(declared(rule('.stage-layout[data-narrow] .stage-chat'), 'container')).toBe(
+      'stage-chat / inline-size',
+    );
+    // Set aside, as for the technical dock at the whole width: not seen, nor reached, until
+    // technical mode is off; read large, it is.
+    const aside = rule('.stage-layout[data-chat-aside]:not([data-wide-chat]) .stage-chat');
+    expect(declared(aside, 'visibility')).toBe('hidden');
   });
 });

@@ -479,10 +479,20 @@ describe('hangCard', () => {
     expect(fits.hung).toBe(low);
   });
 
-  test('in a room lower than the card may grow, the box is as tall as the room, or as the card', () => {
+  test('in a room lower than the card may grow, the box is as tall as the room, and never taller', () => {
+    // The card is no taller than the room either (its max-height, BoothWords.tsx), and its body
+    // scrolls: a box taller than the room would hang it by a foot past the room's, its buttons
+    // out of sight, as a narrow stage's band had it.
     expect(hang({ height: 250 }).hung.h).toBe(250);
-    expect(hang({ height: 250, card: { w: 360, h: 280 } }).hung.h).toBe(280);
-    expect(hang({ height: 200 }).hung.h).toBe(226);
+    expect(hang({ height: 250, card: { w: 360, h: 280 } }).hung.h).toBe(250);
+    expect(hang({ height: 200 }).hung.h).toBe(200);
+    // Nor as tall as the card was in a taller room: the window that made the room lower moved
+    // the door, and the box is chosen again, in the room as it is now.
+    const { hung } = hang();
+    const grown = hang({ was: hung, card: { w: 360, h: 353 } }).hung;
+    const lower = hang({ was: grown, by: 'the door, in a lower room', top: 16, height: 169 });
+    expect(lower.choose).toHaveBeenCalledExactlyOnceWith({ w: 360, h: 169 }, 226);
+    expect(lower.hung.h).toBe(169);
   });
 });
 

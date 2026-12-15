@@ -1223,6 +1223,39 @@ describe('BoothWords', () => {
     expect(overlaps(next, headAt(x, y))).toBe(false);
   });
 
+  test('in a band lower than the card, it comes down to 8 px over the room’s foot, and never past it', () => {
+    laysOut(DOOR_CARD);
+    // A narrow stage at 950 × 623 (components/stage/stageInsets.ts): the room is a band 237 px
+    // tall across the stage's top, framed beside the header's column and over the hint, which
+    // leave it 169 px: lower than the card, 226 px, and the note that may come to it. The card
+    // takes the hint's place too (the stage puts the hint away while it is out), and hangs no
+    // lower than 8 px over the band's foot, where the panels start under it.
+    const room = { w: 950, h: 237 };
+    const insets = { left: 355, right: 16, top: 16, bottom: 52 };
+    const low: Anchors = {
+      ...ANCHORS,
+      door: at(800, 120),
+      robotHead: at(690, 96),
+      objects: { ...ANCHORS.objects, robot: at(690, 96) },
+      outlines: {
+        door: { l: 786, t: 72, r: 814, b: 168 },
+        guard: { l: 790, t: 100, r: 812, b: 150 },
+      },
+    };
+    const { container } = render(
+      <Words room={room} insets={insets} anchors={low} card={<p>A request is waiting</p>} />,
+    );
+    const slot = one(container, '.room3d-card')!;
+    expect(slot.style.maxHeight).toBe(`${237 - 8 - 16}px`);
+    const card = cardBox(slot, DOOR_CARD.w, Math.min(DOOR_CARD.h, px(slot.style.maxHeight)), room);
+    expect(card.b).toBeLessThanOrEqual(room.h - 8);
+    expect(card.t).toBeGreaterThanOrEqual(insets.top);
+    expect(overlaps(card, low.outlines!.door!)).toBe(false);
+    // In a band as tall as the card may grow, it keeps to the band: the hint stays in sight.
+    const { container: tall } = render(<Words card={<p>A request is waiting</p>} />);
+    expect(one(tall, '.room3d-card')!.style.maxHeight).toBe(`${BAND.b - BAND.t}px`);
+  });
+
   test('in a narrow band the card takes the gutter beside the panel, where that keeps it off the door', () => {
     laysOut(DOOR_CARD);
     // The stage at 1280 × 720: the band is 564 px wide, and the door 16 px too near its left

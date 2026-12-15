@@ -193,6 +193,12 @@ export const CARD_INTO_GUTTER = 16;
 // which stay where the visitor's hand is (placeCard.ts, hangCard).
 const CARD_NOTED = 304;
 
+// How near the room's foot the approval card may hang in a band lower than CARD_NOTED, as a
+// narrow stage's band across its top is (components/stage/stageInsets.ts): there the card comes
+// down over the hint's place, to 8 px over the room's foot, where the panels start under it, and
+// the stage puts the hint away while it is out (StageLayout.css).
+const CARD_LOW_FOOT = 8;
+
 const classes = (...names: (string | false | null | undefined)[]) =>
   names.filter(Boolean).join(' ');
 
@@ -518,7 +524,8 @@ export function BoothWords({
   };
 
   // The approval card, at the door: in the band, and the gutters beside the panels where it
-  // needs them. Its slot is on the page whenever the stage hands one; there is a card only
+  // needs them; in a band lower than the card, down over the hint's place too (CARD_LOW_FOOT).
+  // Its slot is on the page whenever the stage hands one; there is a card only
   // while the browser lays one out in it, which its size says: an empty slot has none, is in
   // nothing's way, and has nothing placed for it.
   //
@@ -537,11 +544,12 @@ export function BoothWords({
   const slot = card !== undefined && card !== null && card !== false;
   const cardSize: Size | undefined = slot ? sizes.card : undefined;
   const into = (inset: number | undefined) => Math.min(CARD_INTO_GUTTER, inset ?? 0);
+  const low = band.b - band.t < CARD_NOTED;
   const cardBand = {
     l: band.l - into(insets?.left),
     r: band.r + into(insets?.right),
     t: band.t,
-    b: band.b,
+    b: low ? Math.max(band.b, room.h - CARD_LOW_FOOT) : band.b,
   };
   const outlines = anchors?.outlines ?? {};
   const doorAt = doorOf(anchors);

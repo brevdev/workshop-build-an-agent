@@ -197,15 +197,17 @@ button.booth2d-thing {
    stage's hint, and the room scrolls it to its end as a plate is put up (BoothRoom2D.tsx), where
    whole rows show too, so that no plate is ever cut at the band's edge. A plate wider than the
    band starts at the band's left, so that its start can be read (safe). The list's own padding,
-   which its place takes back, keeps a plate's rim and its focus ring clear of that edge. */
+   which its place takes back, keeps a plate's rim and its focus ring clear of that edge. Across,
+   the band is the plan's width and what the fit leaves beside it, in a room wider than the plan
+   (a narrow stage's band across its top): a host is not cut at the plan's edge there. */
 .booth2d-plates {
   --plate-row: 24px;
   --plate-gap: 4px;
   --plan-h: min(100cqw / var(--frame), 100cqh);
   --band-room: calc(var(--plan-h) * (1 - var(--shown)) + (100cqh - var(--plan-h)) / 2 + 5px);
   position: absolute;
-  right: -5px;
-  left: -5px;
+  right: calc(-5px - (100cqw - 100%) / 2);
+  left: calc(-5px - (100cqw - 100%) / 2);
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
@@ -364,16 +366,19 @@ button.booth2d-plate:focus-visible {
 }
 
 /* The approval card's dock: inside the room, against the door's inner side, which is --dock-at
-   across the picture; from the plan's top down to where the band of the plates' words starts,
-   which is its inline bottom, less a margin that clears the band's own padding. The card stands
-   at the dock's foot and rises from there, as tall as it is: so it covers neither the door nor
-   what the plates say. It is as wide as it likes up to 360 px, and no wider than the picture is
-   from its left edge to the door; where it would be taller than the dock, its own body scrolls.
-   Only the card takes the pointer. */
+   across the picture; from the fit's top, which is the plan's or over it, down to where the band
+   of the plates' words starts, which is its --dock-foot, less a margin that clears the band's own
+   padding. The card stands at the dock's foot and rises from there, as tall as it is: so it
+   covers neither the door nor what the plates say, and takes the room over the plan only where
+   it is taller than the plan over the band. It is as wide as it likes up to 360 px, and no wider
+   than the picture is from its left edge to the door; where it would be taller than the dock,
+   its own body scrolls. Only the card takes the pointer. */
 .booth2d-dock {
+  --plan-h: min(100cqw / var(--frame), 100cqh);
   position: absolute;
-  top: 0;
+  top: calc((var(--plan-h) - 100cqh) / 2);
   right: calc(100% - var(--dock-at));
+  bottom: var(--dock-foot);
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -381,6 +386,24 @@ button.booth2d-plate:focus-visible {
   width: min(360px, var(--dock-at));
   margin-bottom: 8px;
   pointer-events: none;
+}
+
+/* A room under 300 px tall, as a narrow stage's band across its top is (components/stage/
+   stageInsets.ts): the plan is that low, and the dock over the plates' band lower still, where
+   the card would show its heading and no button. The dock takes the room's whole height there,
+   from 8 px under its top to 8 px over its foot, over the plates' band and the stage's padding
+   round the plan (--inset-top and --inset-bottom; the stage puts its hint away while a card is
+   out), and reaches left past the plan into what the fit leaves beside it, and 16 px into the
+   gutter beyond, as the 3D room's card does (Room3D/BoothWords.tsx, CARD_INTO_GUTTER). Its right
+   side stays against the door's inner side. */
+@container (max-height: 300px) {
+  .booth2d-dock {
+    --plan-h: min(100cqw / var(--frame), 100cqh);
+    top: calc(8px - var(--inset-top, 0px) - (100cqh - var(--plan-h)) / 2);
+    bottom: calc(8px - var(--inset-bottom, 0px) - (100cqh - var(--plan-h)) / 2);
+    width: min(360px, calc(var(--dock-at) + (100cqw - 100%) / 2 + min(16px, var(--inset-left, 0px))));
+    margin-bottom: 0;
+  }
 }
 
 .booth2d-dock > * {

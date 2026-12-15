@@ -3203,6 +3203,44 @@ describe('LiveChat.css', () => {
     expect(declared(headings.body, 'font-size')).toBe('1em');
     expect(declared(headings.body, 'font-weight')).toBe('700');
   });
+
+  test('in a chat a narrow stage makes wide enough, the asks stand in a column beside the conversation, which has all the height between the head and the input', () => {
+    // The narrow stage names its chat as the container (StageLayout.css); a wide stage names
+    // none, and none of this holds there. (The path is a name, not written into `new URL`,
+    // which Vite would make an asset's.)
+    const sheet = './LiveChat.css';
+    const css = readFileSync(new URL(sheet, import.meta.url), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\s+/g, ' ');
+    const block = /@container stage-chat \(min-width: 500px\) \{((?: [^{}]+\{[^{}]*\})+) \}/.exec(css);
+    expect(block).not.toBeNull();
+    const inside = [...block![1].matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((each) => ({
+      selector: each[1].trim(),
+      body: each[2],
+    }));
+    const get = (selector: string) => inside.find((each) => each.selector === selector)!.body;
+    // The chat in its place: read large it covers the stage, and has the height for its asks
+    // under the conversation, as on a wide stage.
+    const chat = '.stage-chat .live-chat:not([data-wide])';
+    expect(inside.every((each) => each.selector.startsWith(chat))).toBe(true);
+    // Two columns: the log, as wide as is left, and the asks, at least as wide as two risky chips
+    // side by side, and More asks beside the heading over the chips. The head
+    // and the input go across both; the log and the asks share the row between them.
+    expect(declared(get(chat), 'display')).toBe('grid');
+    expect(declared(get(chat), 'grid-template-columns')).toBe(
+      'minmax(0, 1fr) clamp(240px, 40%, 300px)',
+    );
+    expect(declared(get(chat), 'grid-template-rows')).toBe('auto minmax(0, 1fr) auto');
+    expect(declared(get(`${chat} > .live-chat-head, ${chat} > .live-chat-form`), 'grid-column')).toBe(
+      '1 / -1',
+    );
+    // The asks stand against the input, at the foot of their column, and scroll inside it when
+    // they are taller.
+    const asks = get(`${chat} > .live-chat-asks`);
+    expect(declared(asks, 'align-self')).toBe('end');
+    expect(declared(asks, 'max-height')).toBe('100%');
+    expect(declared(rule('.live-chat-asks'), 'overflow-y')).toBe('auto');
+  });
 });
 
 describe('StageChat', () => {

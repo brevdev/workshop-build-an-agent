@@ -15,7 +15,7 @@ import { useNotices } from '../../hooks/useNotices';
 import { NoticeToasts } from '../NoticeToasts';
 import { HintBar } from './HintBar';
 import { StageHeader } from './StageHeader';
-import { panelWidths, stageInsets, StageInsetsContext } from './stageInsets';
+import { stageInsets, StageInsetsContext, stageShape } from './stageInsets';
 import './StageLayout.css';
 
 // What the stage's left panel holds, by name: the agent's builder, What can go wrong, the five
@@ -71,10 +71,16 @@ function useWindowWidth(): number {
 // The stage's frame, the other branch's live page laid out for any window: the room fills it, and
 // over the room float the header (the title, Technical and the reset), the left panel, the chat,
 // the hint, and on the fake backend a small tag that says so. The panels' widths follow the
-// window's (--left-w and --chat-w, from panelWidths), and the room is told how much of it all
+// window's (--left-w and --chat-w, from stageShape), and the room is told how much of it all
 // this covers (useStageInsets), so that its camera frames it in what is left. Each part keeps its
 // place in the tree whatever the others hold, so that the room and the chat stay mounted while
 // the left panel changes.
+//
+// A window under 1013 px wide re-flows the stage (data-narrow, stageShape): the room is a band
+// across its top, the header a column at the band's left (--head-w), and the panels stand side
+// by side under the band. There, with technical on and no room for the dock and the chat side by side,
+// the dock takes the whole width and the chat stands aside (data-chat-aside): it stays mounted,
+// and comes back as technical mode goes.
 //
 // The left panel changes with the step, and gives its place to the technical dock and takes it
 // back. A press in it is often what makes it go, the keyboard still on the button pressed: the
@@ -112,9 +118,16 @@ export function StageLayout({
   const width = useWindowWidth();
   const calm = useCalmMotion();
   const { notices, dismiss } = useNotices();
-  const widths = panelWidths(width, technical);
+  const shape = stageShape(width, technical);
   const insets = useMemo(() => stageInsets(width, technical), [width, technical]);
-  const style = { '--left-w': `${widths.left}px`, '--chat-w': `${widths.chat}px` } as CSSProperties;
+  // How much of the room's foot the hint's band keeps, one line of the hint or two (stageInsets):
+  // the notices stand over it.
+  const style = {
+    '--left-w': `${shape.left}px`,
+    '--chat-w': `${shape.chat}px`,
+    '--room-foot': `${insets.bottom}px`,
+    ...(shape.narrow && { '--head-w': `${shape.head}px` }),
+  } as CSSProperties;
   const leftBox = useRef<HTMLDivElement>(null);
   const held = useRef(panel);
   // Whether the focus was last put in the left panel, and has been put nowhere else since:
@@ -163,6 +176,8 @@ export function StageLayout({
       <div
         className="stage-layout"
         style={style}
+        data-narrow={shape.narrow || undefined}
+        data-chat-aside={shape.chat === 0 || undefined}
         data-technical={technical || undefined}
         data-wide-chat={wideChat || undefined}
         data-calm={calm || undefined}

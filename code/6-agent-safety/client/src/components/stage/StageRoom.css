@@ -15,6 +15,16 @@
   pointer-events: none;
 }
 
+/* On a narrow stage the room is a band across the top (StageLayout.css, data-narrow), and this box
+   is in that band: beside the header's column, a gutter from the band's right, and down to 8 px
+   over its foot. The band is lower than the card, which takes the hint's place too there, as a
+   room's card does; the stage puts the hint away while a card is out. */
+.stage-layout[data-narrow] .stage-room-off {
+  right: var(--stage-gutter);
+  bottom: 8px;
+  left: calc(var(--head-w) + 2 * var(--stage-gutter));
+}
+
 /* The card, by its foot at the band's foot, as a room hangs it: as wide as the band lets it
    be, up to the card's own width, on the door's layer as in a room (Room3D.css, .room3d-card),
    and no taller than the band, past which its body scrolls (ApprovalCard.css). Only the card

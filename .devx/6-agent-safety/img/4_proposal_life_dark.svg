@@ -65,7 +65,7 @@
   <!-- node: approved and loaded -->
   <rect x="490" y="230" width="175" height="90" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
   <text x="577.5" y="254" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Approved, loaded</text>
-  <text x="577.5" y="280" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">5-10 s later, no restart</text>
+  <text x="577.5" y="280" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">within about 10 seconds;</text>
   <text x="577.5" y="298" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">next try goes through</text>
 
   <!-- node: rejected -->

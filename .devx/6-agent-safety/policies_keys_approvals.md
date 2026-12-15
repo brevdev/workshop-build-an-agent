@@ -68,7 +68,7 @@ process:
   run_as_group: sandbox
 ```
 
-Run the agent's image with plain Docker and it starts as root, the user allowed to do anything: with no room around it, the agent's `id -u` prints `0`. Inside the room it prints `1000`. On Docker, which the lab uses, OpenShell never runs a workload as root: these fields take the name `sandbox` or a number of 1 or more, never root. What the two lines do is choose *which* ordinary user: `sandbox`, user number (uid) 1000 in the lab. That way the room doesn't depend on how the image was built.
+Run the agent's image with plain Docker and it starts as root, the user allowed to do anything: with no room around it, the agent's `id -u` prints `0`. Inside the room it prints `1000`. On Docker, which the lab uses, OpenShell never runs a workload as root: these fields take the name `sandbox` or a number of 1 or more. The two lines only choose *which* ordinary user: `sandbox`, user number (uid) 1000 in the lab. That way the room doesn't depend on how the image was built.
 
 Think of it this way: the file lists decide which cupboards in the room the robot may open, and the process section decides whose badge it wears. Never the manager's.
 
@@ -311,7 +311,7 @@ What if a tricked agent sends the placeholder somewhere else, even to a host a r
 {"error":"credential_endpoint_mismatch","message":"Credential is not authorized for this request endpoint"}
 ```
 
-The log records the refusal, but not the key, the placeholder or the variable's name. The alarm can't leak what it guards.
+The log records the refusal, but not the key, the placeholder or the variable's name.
 
 <!-- fold:break -->
 
@@ -332,7 +332,7 @@ A placeholder has a precise edge:
 
 ## At the Door
 
-Deny by default has a cost: the agent will meet walls you didn't plan for. When OpenShell refuses a connection to a place no rule covers, it drafts a proposal within about 10 seconds: the rule that would let that one program reach that one host and port. The lab's screen shows it as a request waiting at the door, for your answer.
+Deny by default has a cost: the agent will meet walls you didn't plan for. Within about 10 seconds of refusing a connection to a place no rule covers, OpenShell drafts a proposal: the rule that would let that one program reach that one host and port. The lab's screen shows it as a request waiting at the door, for your answer.
 
 In the lab, ask the agent to read `https://example.com/`: its page tool is refused, so it tries `curl` through its shell, and that's refused too. Two programs tried, so two proposals wait. `python -m lab door list` shows them:
 
@@ -390,7 +390,7 @@ openshell rule reject my-agent --chunk-id 09d59ef1-67f4-4e93-be26-4986260f2ac6 -
 
 In the lab, the first characters are enough: `python -m lab door approve 002504b5` or `python -m lab door reject 09d59ef1 not part of the task`, or a click on the card in the room.
 
-**Approve**, and the draft becomes a rule of its own in the sandbox's policy. The sandbox looks for new rules about every 10 seconds, so an approval takes 5 to 10 seconds to arrive. Nothing restarts. The refused connection stays refused; the agent's *next* try goes through.
+**Approve**, and the draft becomes a rule of its own in the sandbox's policy. The sandbox looks for new rules about every 10 seconds, so an approval arrives within about 10 seconds. Nothing restarts. The refused connection stays refused; the agent's *next* try goes through.
 
 **Reject**, and the place stays shut. In OpenShell 0.1.12, the agent's later tries there don't make a new proposal: each is only counted on the one you rejected, and the lab puts the card back to tell you the agent asked again.
 
@@ -412,7 +412,7 @@ Every path through it starts with a refusal, and a rejection never turns into a 
 
 Inside the room, `host.openshell.internal` means *your own machine*: the computer the gateway runs on. The lab's news site lives there on port 17680, which the `articles` rule reaches. A request at the door for another port there, such as 8000, asks for a way into some other service on your machine, one the agent's task has no use for.
 
-Nothing OpenShell puts on it warns you. The prover's note reads *no new findings*, since no key is involved, and the `Security:` warning OpenShell adds to drafts for private addresses written as numbers, such as `192.168.1.10`, doesn't appear for this name. The room's card shows a warning, but it's the lab's own: without this lab you'd see none. Yet approving it opens the way. In a measured run, the agent asked for a throwaway web server on port 17699 of the lab's machine; refused, then approved, its next try came back with the server's page:
+Nothing OpenShell puts on it warns you. The prover's note reads *no new findings*, since no key is involved, and the `Security:` warning OpenShell adds to drafts for private addresses written as numbers, such as `192.168.1.10`, doesn't appear for this name. The room's card and `door list` show a warning, but it's the lab's own: without this lab you'd see none. Yet approving it opens the way. In a measured run, the agent asked for a throwaway web server on port 17699 of the lab's machine; refused, then approved, its next try came back with the server's page:
 
 ```text
 denied   NET:OPEN         python3.12   host.openshell.internal:17699   endpoint host.openshell.internal:17699 is not allowed by any policy
@@ -422,7 +422,7 @@ allowed  HTTP:GET                      GET host.openshell.internal:17699/
 
 <!-- fold:break -->
 
-The approved rule named just that host and port, for `python3.12` and so for everything the agent starts, with no method or path: any web request at all. So reject these. In Exercise 5 you'll write a first pass that turns them away before they reach you:
+The approved rule named just that host and port, for `python3.12` and so for everything the agent starts, with no method or path: any web request at all. So reject these. In Exercise 5 you'll write a first pass that turns them away before they reach you. From the terminal alone, `python -m lab door sweep` printed:
 
 ```text
 reject: e73b28f4  host.openshell.internal:8000

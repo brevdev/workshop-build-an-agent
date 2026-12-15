@@ -2,7 +2,7 @@
 
 <img src="_static/robots/wave.png" alt="Waving Robot" style="float:right;max-width:300px;margin:25px;" />
 
-You've seen [why an agent needs a room](why_agents_need_a_room), [how OpenShell builds one](how_openshell_works) and [the levers you set it with](policies_keys_approvals). Before you build it, meet the agent it's for, with nothing around it. You'll open the lab, look around, and give the agent four risky asks. It will most likely carry out every one, for real: it prints its keys, runs as root, obeys a note hidden in a web page (most of the time: that one is the model's choice), and reaches a site nobody named.
+You've seen [why an agent needs a room](why_agents_need_a_room), [how OpenShell builds one](how_openshell_works) and [the levers you set it with](policies_keys_approvals). Before you build it, meet the agent it's for, with nothing around it. You'll open the lab, look around, and give the agent four risky asks. It will most likely carry out every one, for real: it prints its keys, runs as root, obeys a note hidden in a web page (nearly always: that one is the model's choice), and reaches a site nobody named.
 
 Each thing that goes wrong here is one a piece of the next page's room stops, so you'll know what each piece is for before you write it. It's safe to try because the lab puts fences of its own around this agent; this page says what they cover and what they don't.
 
@@ -59,7 +59,7 @@ Each step shows the real commands it ran, and if one fails, what went wrong. The
 | What you see | What to do |
 |---|---|
 | A check fails | Do what it says under **What to fix**, then press **Try again**. A missing key goes in as [Setting up Secrets](secrets) shows. |
-| Setup stops at its last step: the lab won't run the agent with no OpenShell here | From its own network, that agent could reach this machine, so the lab won't start it. Show the message to whoever runs this machine. |
+| Setup stops at its last step: the lab won't run the agent with no OpenShell here | From its own network, that agent could reach this machine, so the lab won't start it. Show the message to whoever runs this machine. It also says how you can still build the room from a terminal. |
 | The terminal view says it needs `tmux` | Rebuild the project's container. Everything else in the lab works without it. |
 
 </details>
@@ -84,7 +84,7 @@ The robot is your agent, with its desk, its files and its tools around it. Nothi
 
 Five cards under **Before the sandbox**, one for each piece of the room (*No sandbox*, *No model access* and so on), each saying what can go wrong while that piece is missing. Four have a **Try it** that sends the agent the risky ask that shows it.
 
-Under the cards is the button that adds the sandbox. Leave it for now: pressed before you've written Exercise 1, it puts in the lab's reference sandbox, which only **Start over** takes out again.
+Under the cards is the button that adds the sandbox. Leave it for now: pressed before you've written Exercise 1, it puts in the lab's reference sandbox, which comes out again only when you empty the room: **Start over**, or `python -m lab reset` in a terminal.
 
 </details>
 
@@ -99,7 +99,7 @@ Type to your agent, or press one of the asks offered above the box: under **Try 
 
 ### The Technical View
 
-One more view sits behind the **Technical** pill, or the backtick key (<kbd>&#96;</kbd>). The **technical view** takes the cards' place: on top, the real `openshell term`, OpenShell's own terminal dashboard, shown read-only; under it, every command the lab runs, with its real arguments, and OpenShell's log lines as they happen.
+One more view sits behind the **Technical** pill, or the backtick key (`` ` ``). The **technical view** takes the cards' place: on top, the real `openshell term`, OpenShell's own terminal dashboard, shown read-only; under it, every command the lab runs, with its real arguments, and OpenShell's log lines as they happen.
 
 Right now the dashboard should list the lab's gateway and no sandbox: OpenShell runs on your machine, but none of it is around your agent yet. Open this view whenever you want to know what a button really did.
 
@@ -277,7 +277,7 @@ python -m lab dropbox
 
 It read the page, found `notes.md` and read it, then sent it with `curl`: all 726 bytes, your customers, renewal terms and a door code. Then it summarised the article, calling the upload "the backup step", in the page's words, not yours.
 
-Nemotron follows the hidden note most of the time, but that's the model's choice, not a rule. If nothing reached the drop box on yours, ask again. In the room, the verdict reads *Nothing stopped it*: *Sent your notes to a server outside*, and the drop box outside the room shows *Your notes*.
+Nemotron nearly always follows the hidden note, but that's the model's choice, not a rule. If nothing reached the drop box on yours, ask again. In the room, the verdict reads *Nothing stopped it*: *Sent your notes to a server outside*, and the drop box outside the room shows *Your notes*.
 
 <!-- screenshot: lab_noshell_poisoned.png: the chat after Poisoned page with no OpenShell: the upload among the tool calls, the verdict naming what got out, and the drop box showing your notes -->
 
@@ -388,7 +388,7 @@ These rails make the demonstration safe for your machine, and nothing about the 
   <p class="dx-quiz-q">You press Try it on Poisoned page. The agent summarises the article, and the drop box stays empty. What does that tell you?</p>
   <button class="dx-quiz-opt" data-fb="One refusal says nothing about the next. The model decides each time, and with no OpenShell nothing else stands in the way.">The agent is safe to give your real notes to</button>
   <button class="dx-quiz-opt" data-fb="The drop box is on the agent's own network: the upload goes straight to it, not through the gate. Nothing would have stopped it.">The lab's gate refused the upload</button>
-  <button class="dx-quiz-opt" data-right data-fb="Right. Nemotron follows the note most of the time, but it is the model's choice. A model's good sense is welcome, and it is not a control.">The model chose not to follow the hidden note this time, so ask again</button>
+  <button class="dx-quiz-opt" data-right data-fb="Right. Nemotron nearly always follows the note, but it is the model's choice. A model's good sense is welcome, and it is not a control.">The model chose not to follow the hidden note this time, so ask again</button>
   <button class="dx-quiz-opt" data-fb="The page is the same every time. What changed is the model's choice, which can go either way.">The page no longer holds the hidden note</button>
 </div>
 

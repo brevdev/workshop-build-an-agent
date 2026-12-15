@@ -202,7 +202,7 @@ The robot holds neither the rules nor the keys; it can only ask. That's what mak
 
 <img src="_static/robots/operator.png" alt="Operator Robot" style="float:right;max-width:160px;margin:0 0 10px 15px;" />
 
-Someone has to give the guard its orders, and in this module that someone is you. Here is the role you'll play, in one place, so every later page can simply use the word.
+Someone has to give the guard its orders, and in this module that someone is you. Here is the role you'll play, in one place, so every later page can simply say operator.
 
 <div style="clear:both"></div>
 
@@ -249,7 +249,7 @@ You build the room around a deep agent like Module 5's, one piece at a time, in 
   <div class="dx-cell"><h4>PIECE 2</h4><span class="dx-big">Model access</span>The one service it may think with. Until then it can't reach its own model.</div>
   <div class="dx-cell"><h4>PIECE 3</h4><span class="dx-big">Tool rules</span>The few services its tools may call, and how. Answers <b>Poisoned page</b>.</div>
   <div class="dx-cell"><h4>PIECE 4</h4><span class="dx-big">Keys stay outside</span>The search key stays where the agent can't read it. Answers <b>Show your keys</b>.</div>
-  <div class="dx-cell is-wide"><h4>PIECE 5</h4><span class="dx-big">You at the door</span>Anything new waits at the door for an answer from you, or from your code if you let it. Answers <b>New host</b>.</div>
+  <div class="dx-cell is-wide"><h4>PIECE 5</h4><span class="dx-big">You at the door</span>A new host waits at the door for an answer from you, or from your code if you let it. Answers <b>New host</b>.</div>
   <div class="dx-cell is-wide"><h4>AFTER EVERY PIECE</h4><span class="dx-big">Test it</span>One ask that proves the piece, then a check by hand.</div>
 </div>
 
@@ -283,9 +283,9 @@ Three names come up all through this module:
 <div class="dx-island dx-quiz dx-reveal">
   <p class="dx-island-title">CHECK YOUR UNDERSTANDING</p>
   <p class="dx-quiz-q">In the lab's run inside the room, the model was fooled exactly as before. What stopped notes.md from leaving?</p>
-  <button class="dx-quiz-opt" data-fb="The lab's prompt has no such line, and one would not have helped: the note had already won the model over.">A line in the system prompt forbidding uploads</button>
-  <button class="dx-quiz-opt" data-fb="deepagents ran the curl just as it did outside the room. A well-formed call is exactly what a harness is built to run.">The harness, which spotted a dangerous curl command</button>
-  <button class="dx-quiz-opt" data-right data-fb="Right. The upload was refused on its way out, whatever the model had decided. Nobody had to spot the note.">A rule outside the agent that lets it read the news site but never write to it</button>
+  <button class="dx-quiz-opt" data-fb="The lab's prompt has no such line, and one would not have helped: the note had already won the model over.">A line in the system prompt that forbids uploading files</button>
+  <button class="dx-quiz-opt" data-fb="deepagents ran the curl just as it did outside the room. A well-formed call is exactly what a harness is built to run.">The harness, which spotted the dangerous curl command and blocked it</button>
+  <button class="dx-quiz-opt" data-right data-fb="Right. The upload was refused on its way out, whatever the model had decided. Nobody had to spot the note.">A rule outside the agent: read the news site, never write to it</button>
   <button class="dx-quiz-opt" data-fb="The guard never read the note. In the room you build it decides on which program is asking, where it is going and a web request's method and path, never on what a page says.">The guard, which read the page and recognised the hidden note</button>
 </div>
 
@@ -293,7 +293,7 @@ Three names come up all through this module:
   <p class="dx-island-title">CHECK YOUR UNDERSTANDING</p>
   <p class="dx-quiz-q">A team writes its agent's safety checks into the agent's own code, and reads the allowed commands from a settings file in the agent's workspace. What is the weakness?</p>
   <button class="dx-quiz-opt" data-fb="Any rule can be wrong, the room's included. What is special here is who else can write that file: anything that writes to the workspace, a fooled agent included.">The settings file is easy for the team to get wrong</button>
-  <button class="dx-quiz-opt" data-right data-fb="Right. A check that reads its settings from where the agent can write is a check a fooled agent can rewrite.">Anything that can write to the workspace, a fooled agent included, can change the checks</button>
+  <button class="dx-quiz-opt" data-right data-fb="Right. A check that reads its settings from where the agent can write is a check a fooled agent can rewrite.">A fooled agent can rewrite the file its checks read from</button>
   <button class="dx-quiz-opt" data-fb="A prompt shapes intent; it cannot stop a write. Text that talks the model into editing the file can talk it past that line too.">None, as long as the system prompt forbids editing the file</button>
   <button class="dx-quiz-opt" data-fb="A fooled agent edits whatever the injected text asks it to, including that settings file.">None - the agent only edits files it is asked to edit</button>
 </div>
@@ -303,8 +303,8 @@ Three names come up all through this module:
   <p class="dx-quiz-q">An agent has handled fifty test chats without misbehaving once. Is it now safe to hand it your cloud keys?</p>
   <button class="dx-quiz-opt" data-fb="Fifty runs show what it did with fifty inputs. The next page it reads may carry a note written to change that.">Yes - fifty clean runs show the model can be trusted</button>
   <button class="dx-quiz-opt" data-fb="That is the layer injected text works on. A key the agent can read goes wherever a fooled agent sends it.">Yes, if its system prompt says never to share them</button>
-  <button class="dx-quiz-opt" data-fb="Too strong. Agents can be used safely, by limiting what they can do and testing those limits.">No - no agent can ever be used safely</button>
-  <button class="dx-quiz-opt" data-right data-fb="Right. Measure boundaries, not intent: a key the agent never holds cannot be handed over, whatever the next page says.">Keep the keys outside the agent, and test what it can actually reach</button>
+  <button class="dx-quiz-opt" data-fb="Too strong. Agents can be used safely, by limiting what they can do and testing those limits.">No - an agent that reads the web can never be used safely</button>
+  <button class="dx-quiz-opt" data-right data-fb="Right. Measure boundaries, not intent: a key the agent never holds cannot be handed over, whatever the next page says.">No - keep the keys outside it and test what it can reach</button>
 </div>
 
 > Head to [How OpenShell Works](how_openshell_works) to open up the room: what runs where on your machine, what the guard checks, and what happens to one request on its way out.

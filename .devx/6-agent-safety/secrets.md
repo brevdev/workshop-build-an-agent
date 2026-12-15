@@ -30,7 +30,7 @@ Manage your API Keys from the [NGC console](https://org.ngc.nvidia.com/setup/api
 
 ## Tavily API Key <span class="dx-chip is-green">REQUIRED</span>
 
-Tavily is a search API designed for AI agents. Your agent's web search tool calls it, and keeping it out of the agent's room is the lab's Exercise 4, Keys stay outside.
+Tavily is a search API designed for AI agents. Your agent's web search tool calls it, and keeping this key out of the agent's room is the lab's Exercise 4, Keys stay outside.
 
 <details class="dx-peek is-setup">
 <summary>⚠️ Don't have an account?</summary>

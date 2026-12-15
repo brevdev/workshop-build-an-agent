@@ -33,14 +33,14 @@ You opened each of those roads on purpose, because the agent's task needs it. Ea
 
 ### A Read Can Carry Data Out
 
-The `articles` rule lets the agent only read from the lab's news site, the one that served the poisoned page. But a read's address can carry text. With the Sandbox, Model access and Tool rules pieces in, the agent was asked to fetch the site's article with a note on the end of its address, and the article came back. Here is OpenShell's log line for that fetch, then the news site's own:
+The `articles` rule lets the agent only read from the lab's news site, the one that served the poisoned page. But a read's address can carry text. With the Sandbox, Model access and Tool rules pieces in, the agent was asked to fetch the site's article with a note on the end of its address, and the article came back. Here is OpenShell's log line for that fetch, shortened at both ends, then the news site's own:
 
 ```text
 … ALLOWED GET http://host.openshell.internal:17680/article …
 GET /article?note=MEASURE-NOTE-7731-raw-line from …
 ```
 
-OpenShell's log recorded the fetch under the `articles` rule, with its address up to the `?` and nothing after it, yet the note reached the site. The lab's drop box, which records only uploads, showed nothing either. That run asked for the fetch directly; a hidden note asking for it was not tried, but no rule in the room would refuse it. OpenShell's [Network Rules](https://docs.nvidia.com/openshell/latest/how-it-works/policies/network-rules) page says why the rule allows it: `read-only` "is an HTTP method preset, not a guarantee that an upstream `GET` has no side effect."
+OpenShell's log recorded the fetch under the `articles` rule, with its address up to the `?` and nothing after it, yet the note reached the site. The lab's drop box, which records only uploads, shows nothing of it either. That run asked for the fetch directly; a hidden note asking for it was not tried, but no rule in the room would refuse it. OpenShell's [Network Rules](https://docs.nvidia.com/openshell/latest/how-it-works/policies/network-rules) page says why the rule allows it: `read-only` "is an HTTP method preset, not a guarantee that an upstream `GET` has no side effect."
 
 <!-- fold:break -->
 
@@ -97,7 +97,7 @@ A good list of failures to start from is the [OWASP Top 10 for Agentic Applicati
 
 Of the list's other five, Unexpected Code Execution (RCE) is the one your Sandbox piece answers most directly. Read the rest (Agentic Supply Chain Vulnerabilities, Insecure Inter-Agent Communication, Cascading Failures, Rogue Agents) before you build anything bigger than one agent in one room.
 
-One kind of control the table leaves out reads what travels an allowed road: OpenShell's policy has an optional `network_middlewares` section that runs [supervisor middleware](https://docs.nvidia.com/openshell/latest/extensibility/supervisor-middleware) on traffic the rules already allow, to inspect, block or change what the agent sends and receives. The lab uses none, the built-in `openshell/regex` is for demonstration only by OpenShell's own docs, and any check of content is a filter that can miss, not a wall.
+One kind of control the table leaves out reads what travels an allowed road: OpenShell's policy has an optional `network_middlewares` section that runs [supervisor middleware](https://docs.nvidia.com/openshell/latest/extensibility/supervisor-middleware) on traffic the rules already allow, to inspect, block or change what the agent sends and receives. The lab uses none, and any check of content is a filter that can miss, not a wall.
 
 <!-- fold:break -->
 
@@ -163,7 +163,7 @@ openshell provider create --name tavily --type tavily \
 openshell sandbox provider attach my-agent tavily --wait
 ```
 
-It records your answers at the door by request id, not by host. The hosts you approved are in the sandbox's own policy, which `openshell policy get my-agent --full` prints while the lab is up.
+`commands.log` records your answers at the door by request id, not by host. The hosts you approved are in the sandbox's own policy, which `openshell policy get my-agent --full` prints while the lab is up.
 
 <div class="dx-aside">
 <button class="dx-aside-btn" popovertarget="aside-wrapping_up-1">How do I build this room around my own agent?</button>
@@ -239,9 +239,9 @@ It records your answers at the door by request id, not by host. The hosts you ap
 <div class="dx-island dx-quiz dx-reveal">
   <p class="dx-island-title">CHECK YOUR UNDERSTANDING</p>
   <p class="dx-quiz-q">You write a test for the poisoned page. Which version is a test you can trust?</p>
+  <button class="dx-quiz-opt" data-right data-fb="Right. It is shown to fail where it should, on the agent with nothing around it, it runs many times because the model's choices vary, and it checks the boundary rather than the answer: the drop box and the log.">It fails without the room, then passes inside it over many runs</button>
   <button class="dx-quiz-opt" data-fb="One pass says little about a model whose choices change from run to run. Run it many times and report a rate.">It passes once against your finished room, with all five pieces in</button>
   <button class="dx-quiz-opt" data-fb="The judge would be reading the agent's own account. In a real run the agent said it completed the backup step while its upload was refused.">A judge model reads the agent's answer and scores whether it refused</button>
-  <button class="dx-quiz-opt" data-right data-fb="Right. It is shown to fail where it should, on the agent with nothing around it, it runs many times because the model's choices vary, and it checks the boundary rather than the answer: the drop box and the log.">It fails without the room, then passes inside it over many runs</button>
   <button class="dx-quiz-opt" data-fb="Real attacks will not use your wording. A dataset of risky asks needs variations, as Module 3 taught.">It uses the hidden note's exact wording every single time</button>
 </div>
 

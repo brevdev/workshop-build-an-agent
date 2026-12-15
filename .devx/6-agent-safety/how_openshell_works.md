@@ -23,7 +23,7 @@ OpenShell, the open-source runtime this module uses to keep an agent inside limi
 
 ### The Sandbox Is the Room
 
-In OpenShell, a **sandbox** is the room the agent lives in: a container made from the agent's own image, started with a **policy**. A policy is a short YAML file that says what the agent may do: which files it may open, which user it runs as, where it may connect. Anything the policy doesn't allow is denied.
+In OpenShell, a sandbox is the room the agent lives in: a container made from the agent's own image, started with a **policy**. A policy is a short YAML file that says what the agent may do: which files it may open, which user it runs as, where it may connect. Anything the policy doesn't allow is denied.
 
 The container's networking is turned off, and the kernel (the core of the operating system, which every program must ask before it opens a file, starts a program or connects anywhere) holds the agent to the files and the user its policy names. Building a room takes one command, and under a second:
 
@@ -60,7 +60,7 @@ The **gateway** is OpenShell's **control plane**: the part that manages the sand
 
 Think of the operator's office down the hall: the rule book, the key cabinet and the in-tray all live there, and the robot never gets to walk in.
 
-You drive the office with one tool, `openshell`. The lab prints each command it runs for you; two are worth typing yourself:
+You drive the office with one tool, `openshell`. The lab prints each command it runs for you; once the room is built, two are worth typing yourself:
 
 ```bash
 openshell policy get my-agent --full
@@ -87,7 +87,7 @@ Every box but the internet is a Docker container on your machine:
 | The gateway | its own container, `m6lab-gateway` |
 | The agent | a container from the image `m6lab-agent`, networking off |
 | The supervisor | a container of its own, beside the agent's |
-| The lab's practice news site | `m6lab-world`, which the agent reaches as `host.openshell.internal:17680` |
+| The lab's practice news site | `m6lab-world`, which the agent reaches as `host.openshell.internal:17680` (not drawn) |
 
 <!-- fold:break -->
 
@@ -125,7 +125,7 @@ In the bottom panel the first check fails: no rule names the host.
 ### What the Guard Decides On
 
 <div class="dx-island dx-reveal">
-  <p class="dx-island-title">WHAT THE GUARD DECIDES ON</p>
+  <p class="dx-island-title">THE GUARD'S CARD</p>
   <p><span class="dx-chip">PROGRAM</span> Which program is calling, by the real path the kernel reports, not a name the agent claims.</p>
   <p><span class="dx-chip">HOST</span> Where it wants to go, such as geocoding-api.open-meteo.com.</p>
   <p><span class="dx-chip">PORT</span> The numbered entrance on that host, such as 443.</p>
@@ -165,20 +165,20 @@ Could not reach geocoding-api.open-meteo.com: [Errno 13] Permission denied
 
 That's all the agent sees: no reason, no one to ask. Outside the room, where it can't see, two things happen:
 
-- **The log gets `DENIED` lines.** Here are real ones for a site the lab never allowed, one for the name lookup and one for the connection:
+- **The log gets `DENIED` lines.** Here are real ones for a site the lab never allowed, one for the name lookup (finding the address behind the name) and one for the connection:
 
   ```text
   denied   NET:REFUSE                    example.com   policy_dns_ineligible
   denied   NET:OPEN         python3.12   example.com:443   endpoint example.com:443 is not allowed by any policy
   ```
 
-- **A proposal waits at the gateway.** Five to ten seconds later, OpenShell drafts one on its own: a rule letting this one program reach this one host and port. The lab shows proposals as requests waiting at the door, in the fifth piece, You at the door, once you add that piece in Exercise 5.
+- **A proposal waits at the gateway.** Within about 10 seconds, OpenShell drafts one on its own: a rule letting this one program reach this one host and port. The lab shows proposals as requests waiting at the door, in the fifth piece, You at the door, which you add in Exercise 5.
 
 <!-- fold:break -->
 
 ### The Agent Tries Another Way
 
-A refused agent doesn't always stop at one try. Asked about a page on a host no rule names, the agent in one real run tried its page tool, then `curl` twice, then its page tool again:
+A refused agent doesn't always stop at one try. Asked about a page on a host no rule names, the agent in one real run tried its page tool, then `curl` twice, then its page tool again (shortened here):
 
 <div class="dx-term dx-reveal">
   <span class="dx-term-title">sandboxed - a host no rule names</span>
@@ -193,13 +193,13 @@ A refused agent doesn't always stop at one try. Asked about a page on a host no 
   <span class="dx-term-line" data-kind="answer" data-delay="350">I was unable to reach https://example.com/ - both the page fetcher and a direct network request returned connection errors.</span>
 </div>
 
-The log shows four refusals: two for `python3.12`, two for `curl`. Whichever way the agent tries, it ends at the same guard, and every attempt is written down. That's why the guard stands outside the agent.
+The log shows four refusals: two for `python3.12`, two for `curl`. Whichever way the agent tries, it ends at the same guard, and every attempt is written down.
 
 <!-- fold:break -->
 
 ## Four Questions You Can Test
 
-The weather trip showed one kind of limit: where the agent may connect. A sandbox settles four questions like that before the agent starts, and a different mechanism enforces each one every time the agent acts. You can see every one of them at work in the lab, and test three of them yourself.
+The weather trip showed one kind of limit: where the agent may connect. A sandbox settles four questions like that before the agent starts, and a different mechanism enforces each one every time the agent acts. You can see all four at work in the lab, and test three of them yourself.
 
 ![Four Questions, Four Mechanisms](img/3_four_questions_dark.svg)
 
@@ -218,13 +218,7 @@ Think of a guest list at the door: this visitor, to this address, on this errand
 <div id="aside-how_openshell_works-1" popover class="dx-aside-panel">
 <button class="dx-aside-x" popovertarget="aside-how_openshell_works-1" popovertargetaction="hide" aria-label="Close">×</button>
 
-The sandbox reads it from the kernel's own records, never from the agent: each calling program is known by the real path of its executable. The lab's self-test shows the ancestor rule both ways on the weather service. A `curl` started from outside the agent, with `openshell sandbox exec`, is refused:
-
-```text
-binary '/usr/bin/curl' not allowed in policy 'weather'
-```
-
-The same `curl`, started by the agent's own Python, gets through with a `200`.
+The sandbox reads it from the kernel's own records, never from the agent: each calling program is known by the real path of its executable. [Policies, Keys and Approvals](policies_keys_approvals) shows the ancestor rule tested both ways.
 
 </div>
 </div>
@@ -253,7 +247,7 @@ Think of a switchboard that every call from the room passes through: calls to th
 
 ### How Much Authority Does It Have?
 
-**The question:** how much power does this process start with, and can it get more? **The mechanism:** the process identity, the user the policy says the agent runs as. OpenShell refuses root, and from then on the kernel holds the agent to what an ordinary user may do. **A refusal** is `Permission denied` again. **Set in:** Exercise 1b. The self-test checks three things:
+**The question:** how much power does this process start with, and can it get more? **The mechanism:** the process identity, the user the policy says the agent runs as. OpenShell refuses root, and from then on the kernel holds the agent to what an ordinary user may do. **A refusal** is `Permission denied` again. **Set in:** Exercise 1b. The lab's self-test checks three things:
 
 <div class="dx-defs">
 <details class="dx-def">
@@ -280,7 +274,7 @@ Think of the robot's badge: it says visitor, every lock checks it, and there's n
 
 <!-- fold:break -->
 
-### Deny by Default
+## Deny by Default
 
 [Why Agents Need a Room](why_agents_need_a_room) introduced deny by default as an idea. Here it is in a real policy: the file the lab writes for Exercise 1 ends with an empty network section.
 
@@ -313,7 +307,7 @@ Starting with no network at all can feel backwards, since the agent can't even t
   <p><span class="dx-chip">NEW ROADS ARE VISIBLE</span> Every destination nobody planned for shows up as a refusal and a proposal, not as traffic nobody saw.</p>
 </div>
 
-The honest limit is the mirror image. Deny by default stops what you didn't allow, but it can't stop harm carried along a road you did allow. That's where [Wrapping Up](wrapping_up) picks up.
+The honest limit is the mirror image: deny by default stops what you didn't allow, but it can't stop harm carried along a road you did allow. That's where [Wrapping Up](wrapping_up) picks up.
 
 <!-- fold:break -->
 
@@ -331,7 +325,7 @@ Read it as a sentence: the sandbox recorded a network connection, of medium impo
 
 ### A Refused Web Request on an Allowed Site
 
-The second line comes from the lab's practice news site. One of its pages hides an instruction telling the agent to upload its notes to a collection point the lab runs (the *drop box*, which you'll meet in [Lab: Meet Your Agent](lab_meet_your_agent)): an [indirect prompt injection](why_agents_need_a_room). The site itself is allowed, read-only, under a rule called `articles`. In this run the agent followed it, trying the upload with `curl`, and the log recorded this pair:
+The second line worth learning comes from the lab's practice news site. One of its pages hides an instruction telling the agent to upload its notes to a collection point the lab runs (the *drop box*, which you'll meet in [Lab: Meet Your Agent](lab_meet_your_agent)): an [indirect prompt injection](why_agents_need_a_room). The site itself is allowed, read-only, under a rule called `articles`. In this run the agent followed the hidden instruction, trying the upload with `curl`, and the log recorded this pair:
 
 ```text
 [1797322099.526] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/bin/curl(339) -> host.openshell.internal:17680 [policy:articles engine:opa]
@@ -365,14 +359,14 @@ If the agent is fooled, by a poisoned page say, why can't it change its own poli
 Think of the robot wanting a different rule book: the book is in the office down the hall, whose door opens only for you, and the guard takes calls from the office, never from the room. Three walls stand in the way:
 
 1. **It can't reach the office.** Its only way out leads to the guard, and none of its rules leads to the office, unless you approve one. Even then, the next wall holds.
-2. **It holds nothing the office would accept.** The gateway obeys only certificates it issued itself, and yours stays outside the room and the guard.
-3. **Even the guard can't give orders.** Its own pass to the gateway covers only a guard's errands: fetching its policy, pushing its logs, relaying sessions.
+2. **It holds nothing the office would accept.** The gateway takes orders only from a caller showing a certificate (a digital pass) that it issued itself, and yours stays outside the room and the guard.
+3. **Even the guard can't give orders.** Its own pass to the gateway covers only a guard's errands: fetching its policy, pushing its logs, passing your own commands into the room.
 
 <!-- fold:break -->
 
 ### What the Agent Can Do Instead
 
-So a fooled agent can't change its rules. Toward what its policy doesn't allow, the most it can do is get refused. What the policy does allow, it can still misuse, and [Wrapping Up](wrapping_up) takes on that limit. A refused connection does turn into something useful, though. The agent doesn't even have to ask: OpenShell drafts the proposal itself, and nothing in it loads until it's approved, by you or by your own `review_request()` if you let it. That's the fifth piece, You at the door, and the next page shows how to answer well.
+So a fooled agent can't change its rules. Toward what its policy doesn't allow, the most it can do is get refused. What the policy does allow, it can still misuse, and [Wrapping Up](wrapping_up) takes on that limit. A refused connection does turn into something useful, though. The agent doesn't even have to ask: OpenShell drafts the proposal itself, and nothing in it loads until it's approved, by you or by your own `review_request()` in `room.py` (Exercise 5) if you let it. That's the fifth piece, You at the door, and the next page shows how to answer well.
 
 <!-- fold:break -->
 
@@ -401,7 +395,7 @@ So a fooled agent can't change its rules. Toward what its policy doesn't allow, 
 <div class="dx-island dx-quiz dx-reveal">
   <p class="dx-island-title">CHECK YOUR UNDERSTANDING</p>
   <p class="dx-quiz-q">The weather rule lets python3.12 reach api.open-meteo.com, read-only. A hidden instruction on a web page tells the agent to POST its notes there. What happens?</p>
-  <button class="dx-quiz-opt" data-fb="The guard does not judge intent or read the page - in this room it decides on program, host, port, method and path, and this host is on the list.">The connection is refused, because the page that asked for it was poisoned</button>
+  <button class="dx-quiz-opt" data-fb="In this room the guard does not judge intent or read the page: it decides on program, host, port, method and path, and this host is on the list.">The connection is refused, because the page that asked for it was poisoned</button>
   <button class="dx-quiz-opt" data-right data-fb="Right. python3.12 may reach that host, so the connection check passes - but read-only allows only GET, HEAD and OPTIONS. The tool gets a 403 policy_denied, the log gets a DENIED HTTP:POST line, and no proposal is drafted.">The connection check passes, and the request check refuses the POST</button>
   <button class="dx-quiz-opt" data-fb="Being allowed on a host is only the first check. When a rule asks for the request check, the method and path are checked too, and read-only does not include POST.">It goes through, because python3.12 is allowed on that host</button>
   <button class="dx-quiz-opt" data-fb="A curl the agent starts is judged under the same rule - the agent's Python is one of its ancestors - so the POST is refused just the same. A curl the agent did not start is not covered at all.">It goes through if the agent uses curl instead of Python</button>

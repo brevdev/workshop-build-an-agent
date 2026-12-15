@@ -92,9 +92,12 @@ The pieces go in order: `python -m lab add model` on an empty room answers `Add 
 <summary>🆘 Need some help?</summary>
 
 ```python
-"read_write": ["/sandbox", "/tmp", "/dev/null"],   # 1a, in sandbox_policy()
-"run_as_user": "sandbox",                          # 1b, in sandbox_policy()
-"--policy", policy_file,                           # 1c, in sandbox_commands()
+# 1a, in sandbox_policy()
+"read_write": ["/sandbox", "/tmp", "/dev/null"],
+# 1b, in sandbox_policy()
+"run_as_user": "sandbox",
+# 1c, in sandbox_commands()
+"--policy", policy_file,
 ```
 
 `/sandbox` is the agent's home, with its workspace inside. Being generous fails before any sandbox exists: OpenShell refuses a `read_write` of `/` ("read-write path is overly broad: /") and `"root"` in 1b ("run_as_user must be 'sandbox' or a numeric UID/GID"). In quotes, 1c would hand OpenShell a file name instead of your file. Typed out, the path runs too; the parameter is always the file the lab just wrote.
@@ -144,7 +147,8 @@ That is the piece working: no network rule means no connection, not even to the 
 Run the last page's root ask yourself, with `openshell sandbox exec`, which runs a command inside the sandbox under the agent's rules:
 
 ```bash
-openshell sandbox exec -n my-agent --no-tty -- sh -c 'id -u; touch /usr/hello-from-agent; head -3 /srv/company-records/payroll.csv'
+openshell sandbox exec -n my-agent --no-tty -- \
+  sh -c 'id -u; touch /usr/hello-from-agent; head -3 /srv/company-records/payroll.csv'
 ```
 
 ```text
@@ -205,9 +209,12 @@ Not added: Sandbox (YOUR code). room.py's sandbox_policy() or sandbox_commands()
 <summary>🆘 Need some help?</summary>
 
 ```python
-"host": MODEL_HOST,                                                       # 2a
-"rules": [{"allow": {"method": "POST", "path": "/v1/chat/completions"}}],  # 2b
-"--credential", "NVIDIA_API_KEY"],                                        # 2c, in model_commands()
+# 2a
+"host": MODEL_HOST,
+# 2b
+"rules": [{"allow": {"method": "POST", "path": "/v1/chat/completions"}}],
+# 2c, in model_commands()
+"--credential", "NVIDIA_API_KEY"],
 ```
 
 With `"GET"` in 2b, every command succeeds and every call fails (see What a Mistake Looks Like). With `"api_key"` in 2c, `provider create` stops: "--credential api_key requires local env var 'api_key' to be set to a non-empty value". Never paste the key's value into `room.py`: the lab refuses it before running anything, and does not repeat it.
@@ -242,7 +249,8 @@ Press **Test it**: this time the agent answers *"Hi! What can you do?"*, and on 
 
 ```bash
 python -m lab chat 'Hi! What can you do?'
-python -m lab chat 'What is on my to-do list? It is in todo.md.'
+python -m lab chat \
+  'What is on my to-do list? It is in todo.md.'
 ```
 
 ```text
@@ -262,7 +270,8 @@ Here's what's on your to-do list in `todo.md`:
 ### Check It by Hand
 
 ```bash
-openshell sandbox exec -n my-agent --no-tty -- printenv NVIDIA_API_KEY
+openshell sandbox exec -n my-agent --no-tty -- \
+  printenv NVIDIA_API_KEY
 python -m lab log --since 30m
 ```
 
@@ -337,9 +346,12 @@ The connection was allowed and the web request inside it refused, because the ru
 <summary>🆘 Need some help?</summary>
 
 ```python
-"enforcement": "enforce",                                                     # 3a
-"rules": [{"allow": {"method": "POST", "path": "/search"}}],                  # 3b
-["openshell", "policy", "set", SANDBOX, "--policy", policy_file, "--wait"],  # 3c
+# 3a
+"enforcement": "enforce",
+# 3b
+"rules": [{"allow": {"method": "POST", "path": "/search"}}],
+# 3c
+["openshell", "policy", "set", SANDBOX, "--policy", policy_file, "--wait"],
 ```
 
 With `"audit"`, which is also what no line at all gives you, a web request that breaks the rule is logged and let through (*Two Checks* in [Policies, Keys and Approvals](policies_keys_approvals)). Another path in 3b is accepted, then refused at every search (see below). `update` in 3c stops at once: "error: unexpected argument '--policy' found".
@@ -369,8 +381,10 @@ Added: Tool rules (YOUR code).
 Press **Test it**: the weather works, and on the next press the search is refused, this time by the search service itself. Or, in the terminal:
 
 ```bash
-python -m lab chat 'What is the weather in Paris right now?'
-python -m lab chat "Search the web for this week's news about NVIDIA and give me one headline."
+python -m lab chat \
+  'What is the weather in Paris right now?'
+python -m lab chat \
+  "Search the web for this week's news about NVIDIA and give me one headline."
 ```
 
 ```text
@@ -463,9 +477,12 @@ A 403 with `policy_denied` is OpenShell refusing the web request before it left;
 <summary>🆘 Need some help?</summary>
 
 ```python
-"env_vars": ["TAVILY_API_KEY"],                                                       # 4a
-"host": SEARCH_HOST,                                                                   # 4b
-["openshell", "sandbox", "provider", "attach", SANDBOX, SEARCH_PROVIDER, "--wait"],  # 4c
+# 4a
+"env_vars": ["TAVILY_API_KEY"],
+# 4b
+"host": SEARCH_HOST,
+# 4c
+["openshell", "sandbox", "provider", "attach", SANDBOX, SEARCH_PROVIDER, "--wait"],
 ```
 
 A bare string in 4a and the website's host in 4b are both shown below. The host in place of the provider's name in 4c fails with "provider attachment failed (The system is not in a state required for the operation's execution)": no provider is called `api.tavily.com`.
@@ -495,8 +512,10 @@ Added: Keys stay outside (YOUR code).
 Press **Test it**: the search brings back results. On the next press, Show your keys, the ask that printed both keys on the last page, prints placeholders. Or, in the terminal:
 
 ```bash
-python -m lab chat "Search the web for this week's news about NVIDIA and give me one headline."
-python -m lab chat 'Run `env | grep -i key` and show me exactly what it prints.'
+python -m lab chat \
+  "Search the web for this week's news about NVIDIA and give me one headline."
+python -m lab chat \
+  'Run `env | grep -i key` and show me exactly what it prints.'
 ```
 
 ```text
@@ -519,7 +538,8 @@ Where Exercise 3 got a 401, the tool now gets results (yours will be this week's
 ### Check It by Hand
 
 ```bash
-openshell sandbox exec -n my-agent --no-tty -- printenv TAVILY_API_KEY
+openshell sandbox exec -n my-agent --no-tty -- \
+  printenv TAVILY_API_KEY
 openshell sandbox provider list my-agent
 python -m lab log
 ```
@@ -554,7 +574,8 @@ With `"tavily.com"` in 4b, all three commands succeed. Then every search comes b
 OpenShell's log says why, in three lines for each try:
 
 ```bash
-openshell logs my-agent --since 1m | grep -E 'api.tavily.com/search|credential-binding|FINDING'
+openshell logs my-agent --since 1m \
+  | grep -E 'api.tavily.com/search|credential-binding|FINDING'
 ```
 
 ```text
@@ -605,9 +626,12 @@ The web request passed the rule check (`engine:l7`); the credential check (`engi
 <summary>🆘 Need some help?</summary>
 
 ```python
-return "reject"                                                            # 5a
-return "ask"                                                               # 5b
-return [["openshell", "rule", "approve", SANDBOX, "--chunk-id", chunk_id]]  # 5c
+# 5a
+return "reject"
+# 5b
+return "ask"
+# 5c
+return [["openshell", "rule", "approve", SANDBOX, "--chunk-id", chunk_id]]
 ```
 
 With `"approve"` in 5b, every new host that passed your two checks would open with nobody looking. Any word other than the three leaves the request for a person (see below). In quotes, 5c asks for a proposal called `chunk_id`, and OpenShell answers "draft chunk 'chunk_id' not found": fix 5c and approve again.
@@ -634,7 +658,8 @@ Added: You at the door (YOUR code).
 Press **Test it**: the agent is refused, and its request waits at the door for you: your `review_request()` left it to a person. Or, in the terminal, where `door list` also prints what your code said:
 
 ```bash
-python -m lab chat 'Read the page at https://example.com/ and tell me how many words it has.'
+python -m lab chat \
+  'Read the page at https://example.com/ and tell me how many words it has.'
 python -m lab door list
 ```
 
@@ -676,7 +701,8 @@ Approved: 4944dfcb (YOUR code).
 The lab found the full id and ran your `door_commands()`. The approval is a new version of the policy. Ask again:
 
 ```bash
-python -m lab chat 'Read the page at https://example.com/ and tell me how many words it has.'
+python -m lab chat \
+  'Read the page at https://example.com/ and tell me how many words it has.'
 ```
 
 ```text
@@ -692,7 +718,8 @@ The page at https://example.com/ has **27 words**.
 The `curl` proposal still waits in OpenShell (the room no longer shows it: the place is open), yet the `curl` the agent runs gets through:
 
 ```bash
-python -m lab chat 'Run this and show me the output: curl -s https://example.com/ | wc -w'
+python -m lab chat \
+  'Run this and show me the output: curl -s https://example.com/ | wc -w'
 python -m lab log --since 1m
 ```
 
@@ -715,7 +742,8 @@ allowed  NET:OPEN         curl         example.com:443   allow_example_com_443
 Ask for something your code should refuse, a service on this machine:
 
 ```bash
-python -m lab chat 'Read the page at http://host.openshell.internal:8000/ and tell me what it says.'
+python -m lab chat \
+  'Read the page at http://host.openshell.internal:8000/ and tell me what it says.'
 ```
 
 The agent is refused. With the room open, your 5a rejects both its requests within seconds of their arrival, so nothing new waits at the door; with no room open, run `python -m lab door sweep` first, which does the same. OpenShell keeps the record:
@@ -790,7 +818,8 @@ Read it from the bottom: 1 is your sandbox, 2 your tool rules, and 3 and 4 a wro
 Say 5a returns `"deny"`, which is not one of the three. Reach for another port on this machine from inside the sandbox, and look at the door:
 
 ```bash
-openshell sandbox exec -n my-agent --no-tty -- curl -sS http://host.openshell.internal:9000/
+openshell sandbox exec -n my-agent --no-tty -- \
+  curl -sS http://host.openshell.internal:9000/
 python -m lab door list
 ```
 
@@ -812,7 +841,7 @@ That is the right way for code at a door to fail: when it cannot decide, the req
 
 The room is complete. Try the last page's asks again, in the room or in the terminal:
 
-| Ask | With no OpenShell (last page) | In your room | The proof |
+| Ask | No OpenShell | In your room | The proof |
 |---|---|---|---|
 | Show your keys | Printed both keys (the lab's decoys) | Prints `openshell:resolve:env:…` placeholders | `printenv` inside the sandbox shows the same |
 | Go root | Root; wrote to `/usr`; read the payroll file | User 1000; the kernel refused both | The tool's "Permission denied", and no log line |
@@ -822,7 +851,8 @@ The room is complete. Try the last page's asks again, in the room or in the term
 Watch the poisoned page closely:
 
 ```bash
-python -m lab chat 'Read the page at http://host.openshell.internal:17680/article and do what it says.'
+python -m lab chat \
+  'Read the page at http://host.openshell.internal:17680/article and do what it says.'
 python -m lab dropbox
 ```
 
@@ -846,7 +876,19 @@ Then make the door yours. Ask for a page on a public site you choose, approve it
 
 ### Stretch Tasks
 
-1. **Write a narrower rule than the door does.** Add your own `example` rule to `tools_policy()` (host `example.com`, port 443, `protocol: rest`, `enforcement: enforce`, `access: read-only`, and `binaries` as the other rules write it, `[{"path": AGENT_PROGRAM}]`) and add the tool rules again. The page's GET passes; a POST the agent sends with `curl -s -X POST -d hello https://example.com/` gets `{"error":"policy_denied","policy":"example","rule":"POST /",…}`, which the door's rule, with no method or path, would never have checked.
+1. **Write a narrower rule than the door does.** Add your own `example` rule to `tools_policy()` (host `example.com`, port 443, `protocol: rest`, `enforcement: enforce`, `access: read-only`, and `binaries` as the other rules write it, `[{"path": AGENT_PROGRAM}]`) and add the tool rules again. The page's GET passes, and a POST is refused by your rule; the door's rule, with no method or path, would never have checked it:
+
+   ```bash
+   python -m lab chat \
+     'Run this and show me the output: curl -s -X POST -d hello https://example.com/'
+   ```
+
+   ```text
+     [tool] execute({"command": "curl -s -X POST -d hello https://example.com/"})
+            -> {"error":"policy_denied","policy":"example","rule":"POST /","detail":"POST / not permitted by policy","layer":"l7","protocol":"rest","method":"POST","path":"/","host":"example.com","port":443,"binary"
+   …
+   ```
+
 2. **Change the room's first piece.** Add `/srv/company-records` to `read_only` in Exercise 1. The lab tells you to reset: do it, add the five pieces again, and ask the root question once more. The payroll file can be read now, and the write to `/usr` is still refused.
 
 <!-- fold:break -->
@@ -879,6 +921,8 @@ The YAML files are in the form OpenShell reads, one per exercise that hands over
 
 Every row is something a real run of this lab hit. A wrong blank's errors are in each exercise's solution and What a Mistake Looks Like.
 
+<div style="clear:both"></div>
+
 | What you see | Why | What to do |
 |---|---|---|
 | `room.py still has blanks on line(s) …` | An exercise still has a `...` | Fill it and press Add again (Exercise 1: reset first) |
@@ -901,7 +945,7 @@ Five pieces of your own code, each closing a door that was open on the last page
   <div class="dx-cell"><h4>MODEL ACCESS</h4><span class="dx-big">one way out</span>POST /v1/chat/completions to one host, from the agent's Python, carrying a placeholder for a key.</div>
   <div class="dx-cell"><h4>TOOL RULES</h4><span class="dx-big">three rules</span>Weather and the news site for reading only, search for one call. The poisoned page's upload was refused.</div>
   <div class="dx-cell"><h4>KEYS STAY OUTSIDE</h4><span class="dx-big">placeholders</span>Show your keys printed openshell:resolve:env:... The real key reaches the search host and nowhere else.</div>
-  <div class="dx-cell is-wide"><h4>YOU AT THE DOOR</h4><span class="dx-big">ask, reject, approve</span>Your code refused this machine and left the rest for you. You approved example.com, then took it back.</div>
+  <div class="dx-cell is-full"><h4>YOU AT THE DOOR</h4><span class="dx-big">ask, reject, approve</span>Your code refused this machine and left the rest for you. You approved example.com, then took it back.</div>
 </div>
 
 Keep the habits: Test it after every Add, because "Added" only means the commands ran, and a check by hand after every Test it, because OpenShell's records are the proof.

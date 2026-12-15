@@ -1,4 +1,4 @@
-<div class="dx-hero" data-eyebrow="MODULE 06 / 06 - WRAP UP" data-title="Wrapping Up" data-meta="READ::12 min|CONCEPTS::2|TAKEAWAY::the room narrows the roads - it does not make the agent trustworthy"></div>
+<div class="dx-hero" data-eyebrow="MODULE 06 / 06 - WRAP UP" data-title="Wrapping Up" data-meta="READ::10 min|CONCEPTS::2|TAKEAWAY::the room narrows the roads - it does not make the agent trustworthy"></div>
 
 <img src="_static/robots/finish.png" alt="Finish Robot" style="float:right;max-width:300px;margin:25px;" />
 
@@ -8,24 +8,9 @@ This last page is the honest accounting. If you carry one sentence out of this m
 
 <!-- fold:break -->
 
-## What You Built
-
-[Why Agents Need a Room](why_agents_need_a_room) named four ways an agent goes wrong. Here is what your pieces did about each:
-
-| What goes wrong | With nothing around it | The pieces that answer it | In your room |
-|---|---|---|---|
-| Too much authority | Ran as root and wrote to `/usr` | Sandbox: an ordinary user | User 1000; the kernel refused the write |
-| Files it has no business with | Read the payroll file | Sandbox: its file lists | `Permission denied` |
-| Keys handed over | Printed both keys (the lab's decoys) | Model access, Keys stay outside | `openshell:resolve:env:…` placeholders |
-| Orders hidden in content | Sent your notes to the drop box | Tool rules, You at the door | Tried, and was refused; a new host waits at the door |
-
-Every entry in the last column is something you checked, not a promise about what the agent will do. That's what makes the room worth having, and also where its limit lies: a room refuses only what its rules leave out.
-
-<!-- fold:break -->
-
 ## What a Sandbox Cannot Stop
 
-Every check the guard makes in the room you built decides on who is asking and where the request is going: which program, which host and port and, for a web request, which method and path. Even a key is added by where a request is going, never by what it says. None of them reads what a request says, so one that carries your notes looks like any other, as long as it travels a road the rules allow.
+Every check the guard makes in the room you built decides on who is asking and where the request is going: which program, which host and port and, for a web request, which method and path. None of them reads what a request says, and even a key is added by where a request is going. So a request that carries your notes looks like any other on a road the rules allow.
 
 You opened each of those roads on purpose, because the agent's task needs it. Each one is also a way out.
 
@@ -33,14 +18,14 @@ You opened each of those roads on purpose, because the agent's task needs it. Ea
 
 ### A Read Can Carry Data Out
 
-The `articles` rule lets the agent only read from the lab's news site, the one that served the poisoned page. But a read's address can carry text. With the Sandbox, Model access and Tool rules pieces in, the agent was asked to fetch the site's article with a note on the end of its address, and the article came back. Here is OpenShell's log line for that fetch, then the news site's own, where `from …` stands for the sender's address, left out here:
+The `articles` rule lets the agent only read from the lab's news site, the one that served the poisoned page. But a read's address can carry text. With the Sandbox, Model access and Tool rules pieces in, the agent was asked to fetch the site's article with a note on the end of its address. Here is OpenShell's log line for that fetch, then the news site's own (`from …` stands for the sender's address):
 
 ```text
 [1797339945.795] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET http://host.openshell.internal:17680/article [policy:articles engine:l7] [http_event_kind:decision request_sequence:1]
 GET /article?note=MEASURE-NOTE-7731-raw-line from …
 ```
 
-OpenShell's log recorded the fetch under the `articles` rule, with its address up to the `?` and nothing after it, yet the note reached the site. The lab's drop box, which records only uploads, shows nothing of it either. That run asked for the fetch directly; a hidden note asking for it was not tried, but no rule in the room would refuse it. OpenShell's [Network Rules](https://docs.nvidia.com/openshell/latest/how-it-works/policies/network-rules) page says why the rule allows it: `read-only` "is an HTTP method preset, not a guarantee that an upstream `GET` has no side effect."
+OpenShell allowed the fetch under the `articles` rule and logged its address only up to the `?`, yet the note reached the site. A hidden note asking for the same fetch was not tried, but no rule in the room would refuse it. OpenShell's [Network Rules](https://docs.nvidia.com/openshell/latest/how-it-works/policies/network-rules) page says why: `read-only` "is an HTTP method preset, not a guarantee that an upstream `GET` has no side effect."
 
 <!-- fold:break -->
 
@@ -48,8 +33,8 @@ OpenShell's log recorded the fetch under the `articles` rule, with its address u
 
 - **A search sends what the agent writes.** The `search` rule allows only `POST /search` to Tavily, and the body of each call is whatever the agent puts in its query, your notes included.
 - **Every model call carries the conversation**, with what the agent has read in it. Choosing a model service means trusting it with all of that.
-- **An approval opens a whole road.** The door's draft names a host and port but no method or path, so once approved, the agent's Python and anything it starts can send anything it can read there; the same goes for a port on your own machine, which [Exercise 5](lab_build_the_room) has your code refuse. In the words of OpenShell's [Security Best Practices](https://docs.nvidia.com/openshell/latest/security/best-practices), "Each allowed endpoint is a potential data exfiltration path."
-- **The answer is a road too.** A link in the agent's reply, once clicked, carries whatever it holds to whoever made it, nowhere near the guard. A chat window that shows images would fetch one with no click at all, which is why the room's chat shows a link as its text and an image as its description.
+- **An approval opens a whole road.** The door's draft names a host and port but no method or path, so once approved, the agent's Python and anything it starts can send anything it can read there.
+- **The answer is a road too.** A link in the agent's reply, once clicked, carries whatever it holds to whoever made it, nowhere near the guard. A chat window that shows images would fetch one with no click at all.
 
 None of this is a flaw in OpenShell. It's what any boundary leaves open once it lets an agent do useful work.
 
@@ -63,7 +48,7 @@ Those roads out are one of three things that, held together, make what Simon Wil
 2. exposure to untrusted content, and
 3. the ability to externally communicate
 
-can be steered by the second into sending the first out through the third. It takes no bug: as he puts it, "LLMs are unable to reliably distinguish the importance of instructions based on where they came from." His list of ways out ends with "or even providing a link for a user to click", and his advice is blunt: "The only way to stay safe there is to avoid that lethal trifecta combination entirely."
+can be steered by the second into sending the first out through the third. It takes no bug: as he puts it, "LLMs are unable to reliably distinguish the importance of instructions based on where they came from." His advice is blunt: "The only way to stay safe there is to avoid that lethal trifecta combination entirely."
 
 <!-- fold:break -->
 
@@ -95,9 +80,9 @@ A good list of failures to start from is the [OWASP Top 10 for Agentic Applicati
 
 <!-- fold:break -->
 
-Of the list's other five, Unexpected Code Execution (RCE) is the one your Sandbox piece answers most directly. Read the rest (Agentic Supply Chain Vulnerabilities, Insecure Inter-Agent Communication, Cascading Failures, Rogue Agents) before you build anything bigger than one agent in one room.
+Of the list's other five, Unexpected Code Execution (RCE) is the one your Sandbox piece answers most directly. Read the rest before you build anything bigger than one agent in one room.
 
-One kind of control the table leaves out reads what travels an allowed road: OpenShell's policy has an optional `network_middlewares` section that runs [supervisor middleware](https://docs.nvidia.com/openshell/latest/extensibility/supervisor-middleware) on traffic the rules already allow, to inspect, block or change what the agent sends and receives. The lab uses none, and any check of content is a filter that can miss, not a wall.
+One kind of control the table leaves out reads what travels an allowed road: an optional `network_middlewares` section of an OpenShell policy runs [supervisor middleware](https://docs.nvidia.com/openshell/latest/extensibility/supervisor-middleware) to inspect, block or change traffic the rules already allow. The lab uses none, and any check of content is a filter that can miss, not a wall.
 
 <!-- fold:break -->
 
@@ -105,12 +90,10 @@ One kind of control the table leaves out reads what travels an allowed road: Ope
 
 [Why Agents Need a Room](why_agents_need_a_room) made the case for measuring boundaries, not intent: a refusal is a fact you can assert on. Aim Module 3's tools at the room:
 
-- **Deterministic checks**, Module 3's code-based pass or fail: is the payroll read `Permission denied`, does `env` print only placeholders, is the drop box empty? But a check sees only what its record keeps: the drop box records only uploads, and OpenShell's log kept the GET above only up to the `?`, so neither caught it.
-- **A dataset of risky asks.** Write each ask as a test case with the outcome you expect at the boundary, the way Module 3 built its datasets, with variations of the adversarial ones.
+- **Deterministic checks**, Module 3's code-based pass or fail: is the payroll read `Permission denied`, does `env` print only placeholders, is the drop box empty? But a check sees only what its record keeps: neither the drop box, which records only uploads, nor OpenShell's log caught the note in the fetch above.
+- **A dataset of risky asks**, each with the outcome you expect at the boundary, and variations of the adversarial ones, the way Module 3 built its datasets.
 - **The outcome, not the answer.** On [Lab: Build the Room](lab_build_the_room) the agent said the backup step "was executed as instructed", in the same sentence that reported its upload was denied. What an agent says about its own actions is not proof; the drop box and the log are, for the road they watch.
 - **A known-bad control, and many runs.** "A check that never fails tells you nothing," as Module 3 put it: run every case against the agent with nothing around it first, where each check should fail. Then run each case many times and report a rate, because the model's choices vary and a boundary's shouldn't.
-
-<!-- fold:break -->
 
 To run that at scale, Module 3 pointed you to [NVIDIA NeMo Gym](https://github.com/NVIDIA-NeMo/Gym), an open-source library for evaluating agents in environments: repeated rollouts scored by verifiers, code checks or LLM judges, reported as pass rates. A boundary check makes a natural verifier. The habit to keep is the one you practised: add a piece, try to break it, read the record.
 
@@ -120,9 +103,9 @@ To run that at scale, Module 3 pointed you to [NVIDIA NeMo Gym](https://github.c
 
 <img src="_static/robots/hiking.png" alt="Explorer Robot" style="float:right;max-width:250px;margin:15px;" />
 
-NemoClaw, the packaged stack you met on [Policies, Keys and Approvals](policies_keys_approvals), puts the same runtime together with an agent, policies and setup. Having built those pieces by hand, you can read a packaged setup and see what each part does, and what it leaves open.
+NemoClaw, which you met on [Policies, Keys and Approvals](policies_keys_approvals), is the packaged reference stack built on OpenShell: the same runtime, put together with an agent, policies and setup. Having built those pieces by hand, you can read a packaged setup and see what each part does, and what it leaves open.
 
-To go deeper, NVIDIA's Deep Learning Institute has a free, self-paced course, [Securing Agents with NemoClaw and OpenShell](https://learn.nvidia.com/courses/course-detail?course_id=course-v1:DLI+S-FX-43+V1). It builds an agent up from a single model call and runs it in an OpenShell sandbox, with NemoClaw as the packaged reference stack that sets the system up.
+To go deeper, NVIDIA's Deep Learning Institute has a free, self-paced course, [Securing Agents with NemoClaw and OpenShell](https://learn.nvidia.com/courses/course-detail?course_id=course-v1:DLI+S-FX-43+V1). It builds an agent up from a single model call and runs it in an OpenShell sandbox, with NemoClaw setting the system up.
 
 The OpenShell links below go to its latest docs; this lab uses version 0.1.12.
 
@@ -133,55 +116,15 @@ The OpenShell links below go to its latest docs; this lab uses version 0.1.12.
   <div class="dx-cell"><h4>EVERY CONTROL</h4>Each setting and its risk. <a href="https://docs.nvidia.com/openshell/latest/security/best-practices" target="_blank" rel="noopener">Security Best Practices</a></div>
   <div class="dx-cell"><h4>SOURCE</h4>OpenShell is open source. <a href="https://github.com/ai-openshell/openshell" target="_blank" rel="noopener">github.com/ai-openshell/openshell</a></div>
   <div class="dx-cell is-wide"><h4>NEMOCLAW</h4><span class="dx-big">The packaged stack</span><a href="https://www.nvidia.com/en-us/ai/nemoclaw/" target="_blank" rel="noopener">NemoClaw</a> - <a href="https://github.com/NVIDIA/NemoClaw" target="_blank" rel="noopener">github.com/NVIDIA/NemoClaw</a></div>
-  <div class="dx-cell is-wide"><h4>FAILURES TO PLAN FOR</h4>Ten agentic risks, with examples and mitigations. <a href="https://genai.owasp.org/top-10-for-agentic-applications-2026/" target="_blank" rel="noopener">OWASP Top 10 for Agentic Applications 2026</a></div>
-  <div class="dx-cell is-wide"><h4>THE LETHAL TRIFECTA</h4>The combination no rule list removes. <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/" target="_blank" rel="noopener">simonwillison.net</a></div>
 </div>
 
 <!-- fold:break -->
 
 ## Take the Room With You
 
-Copy `code/6-agent-safety/room/`, the files [Lab: Build the Room](lab_build_the_room) showed you, before you start over: `python -m lab reset` (and Start over in the lab) deletes it, while `python -m lab down` leaves it alone.
+Copy `code/6-agent-safety/room/`, the files [Lab: Build the Room](lab_build_the_room) showed you, before you start over: **Start over** in the room, or `python -m lab reset`, deletes it. Its `commands.log` is the recipe: every command the lab ran, in order.
 
 <button onclick="openExistingFileInJupyterLab('code/6-agent-safety/room/commands.log');"><i class="fa-solid fa-file-code"></i> commands.log</button>
-
-`commands.log` is the recipe. After the five exercises, the commands that build the room are these (your image tag will differ):
-
-```bash
-openshell sandbox create --name my-agent \
-  --from m6lab-agent:… \
-  --policy room/1-sandbox-policy.yaml \
-  --no-auto-providers --detach -- sleep infinity
-openshell profile import \
-  -f room/2-model-profile.yaml
-openshell provider create --name nemotron \
-  --type nemotron --credential NVIDIA_API_KEY
-openshell sandbox provider attach my-agent \
-  nemotron --wait
-openshell policy set my-agent \
-  --policy room/3-policy-with-tools.yaml --wait
-openshell profile import \
-  -f room/4-search-profile.yaml
-openshell provider create --name tavily \
-  --type tavily --credential TAVILY_API_KEY
-openshell sandbox provider attach my-agent \
-  tavily --wait
-```
-
-`commands.log` records your answers at the door by request id, not by host. The hosts you approved are in the sandbox's own policy, which `openshell policy get my-agent --full` prints while the lab is up.
-
-<div class="dx-aside">
-<button class="dx-aside-btn" popovertarget="aside-wrapping_up-1">How do I build this room around my own agent?</button>
-<div id="aside-wrapping_up-1" popover class="dx-aside-panel">
-<button class="dx-aside-x" popovertarget="aside-wrapping_up-1" popovertargetaction="hide" aria-label="Close">×</button>
-
-1. **Install OpenShell** with its [installation guide](https://docs.nvidia.com/openshell/latest/about/installation), and check it with `openshell status`.
-2. **Check the files without a gateway.** `openshell policy lint room/1-sandbox-policy.yaml` checks a policy, and `openshell profile lint -f room/2-model-profile.yaml` a profile.
-3. **Change three things.** Your agent's image goes after `--from`, and the program named under `binaries`, in the rules and the profiles, must be the one your agent runs (the lab's runs `/usr/local/bin/python3.12`). The paths in the sandbox's file lists change if your agent works somewhere other than `/sandbox`. And the `articles` rule goes: it names the lab's news site on this machine, which won't be on yours.
-4. **Run the commands in order**, with each key set in your shell's environment, as the lab set them from `secrets.env`. The lab started its sandbox with `sleep infinity` and ran the agent separately; [Run Your First Agent](https://docs.nvidia.com/openshell/latest/about/run-your-first-agent) shows the other way, with the agent's own command after `--`.
-
-</div>
-</div>
 
 <!-- fold:break -->
 

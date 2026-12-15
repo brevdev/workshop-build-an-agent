@@ -101,6 +101,7 @@ function pieceView(name: PieceName, status: 'applying' | 'in' | 'failed') {
     which: null,
     outcome: null,
     unfilled: [],
+    note: null,
     error: null,
   };
 }

@@ -416,6 +416,7 @@ describe('reduce', () => {
       which: 'reference',
       outcome: 'added',
       unfilled: [41, 42],
+      note: null,
       error: null,
     };
     const sandbox: SandboxView = {

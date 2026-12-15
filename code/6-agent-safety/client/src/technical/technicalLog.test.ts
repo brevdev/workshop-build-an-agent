@@ -91,6 +91,7 @@ function piece(fields: Partial<PieceView>): PieceView {
     which: null,
     outcome: null,
     unfilled: [],
+    note: null,
     error: null,
     ...fields,
   };

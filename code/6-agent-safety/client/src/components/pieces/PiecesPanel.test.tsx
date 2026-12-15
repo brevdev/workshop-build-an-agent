@@ -118,6 +118,12 @@ const PROVIDER = 'Keys stay outside';
 const MODEL_KEY =
   "Your model's key is in the safe too; the agent only ever saw a placeholder.";
 
+// Why room.py could not be used, as the lab says it (PieceView.note, from lab/pieces.py): a
+// mistake in it, as the room saw one, with no full stop of its own; and a function it lacks.
+const MISTAKE =
+  "room.py has a mistake on line 172: closing parenthesis ')' does not match opening parenthesis '{' on line 165";
+const NO_FUNCTION = 'room.py has no function called tools_policy().';
+
 // A session of the piece flow in `phase`, its sandbox as `sandbox` says. Its cards are the ones
 // the web app offers its build: those whose tool the build has (cards_for, in the backend).
 function at(
@@ -171,6 +177,7 @@ function piece(
     which: null,
     outcome: null,
     unfilled: [],
+    note: null,
     error: status === 'failed' && detail !== '' ? detail : null,
     ...fields,
   };
@@ -483,6 +490,79 @@ describe('PiecesPanel', () => {
     await userEvent.click(within(region).getByRole('button', { name: 'Run my code again' }));
     expect(region).toHaveTextContent('What room.py returns now took the place of what was in.');
     expect(region).not.toHaveTextContent('The piece was left as it was.');
+  });
+
+  // Why room.py could not be used, first, from the same reply: the lab's note, as it wrote it,
+  // with a full stop (PieceView.note, lab/server/views.py); or, with no note, the lines of room.py
+  // that still hold a blank (PieceView.unfilled). Then what came of it, which, when the
+  // reference's code went in, is not what room.py returns.
+  test('what running the code again did says first why the reference was used: the lab\'s note, or the blanks', async () => {
+    render(panel(shell(3, { whose: { tools: 'reference' } }), 'tools'));
+    const region = screen.getByRole('region');
+    const said = () => region.querySelector('.piece-run-again-said')?.textContent;
+    const press = async (fields: Partial<PieceView>) => {
+      vi.mocked(api.addPiece).mockResolvedValue(piece('tools', 'in', '', fields));
+      await userEvent.click(within(region).getByRole('button', { name: 'Run my code again' }));
+    };
+    // As it was seen in the room: the note has no full stop of its own.
+    await press({ outcome: 'already', which: 'reference', note: MISTAKE });
+    expect(said()).toBe(`${MISTAKE}. The piece was left as it was.`);
+    // One that has its own takes no second.
+    await press({ outcome: 'replaced', which: 'reference', note: NO_FUNCTION });
+    expect(said()).toBe(`${NO_FUNCTION} The reference's code took the place of what was in.`);
+    // With no note, the blanks still in room.py, by their lines.
+    await press({ outcome: 'replaced', which: 'reference', unfilled: [57, 66, 82] });
+    expect(said()).toBe(
+      "room.py still has blanks on lines 57, 66, 82. The reference's code took the place of what was in.",
+    );
+    await press({ outcome: 'already', which: 'reference', unfilled: [57] });
+    expect(said()).toBe('room.py still has blanks on line 57. The piece was left as it was.');
+    // The note says why, whatever blanks there are.
+    await press({ outcome: 'already', which: 'reference', note: MISTAKE, unfilled: [57] });
+    expect(said()).toBe(`${MISTAKE}. The piece was left as it was.`);
+    // The reference's code put in again, with nothing said of why.
+    await press({ outcome: 'replaced', which: 'reference' });
+    expect(said()).toBe("The reference's code took the place of what was in.");
+    // The learner's own code: what room.py returns now.
+    await press({ outcome: 'replaced', which: 'yours' });
+    expect(said()).toBe('What room.py returns now took the place of what was in.');
+  });
+
+  // A piece that is in and that the reference built says why, in one line over the real thing
+  // behind it, from the session's piece when that is this piece (its note, or its blanks). Once
+  // another piece was asked for, the session holds no reason for this one: the line says where
+  // the reason is.
+  test('the explainer of a piece the reference built says why, in one line over the real thing behind it', () => {
+    const whose = { sandbox: 'yours', inference: 'yours', tools: 'reference' } as const;
+    const builtLine = (view: SessionView) => {
+      const { unmount } = render(panel(view, 'tools'));
+      const built = screen.getByRole('region').querySelector('.piece-explainer-built');
+      if (built !== null) expect(built.nextElementSibling).toHaveClass('piece-explainer-real');
+      const words = built?.textContent ?? null;
+      unmount();
+      return words;
+    };
+    const last = (fields: Partial<PieceView>) =>
+      shell(3, { whose, piece: piece('tools', 'in', '', { which: 'reference', outcome: 'added', ...fields }) });
+    expect(builtLine(last({ note: MISTAKE }))).toBe(`The reference built this piece: ${MISTAKE}.`);
+    expect(builtLine(last({ note: NO_FUNCTION }))).toBe(
+      `The reference built this piece: ${NO_FUNCTION}`,
+    );
+    expect(builtLine(last({ unfilled: [57, 66, 82] }))).toBe(
+      'The reference built this piece: room.py still has blanks on lines 57, 66, 82.',
+    );
+    const WHERE = 'The reference built this piece. "The real thing behind it" says why.';
+    // Another piece asked for since.
+    const since = shell(4, {
+      whose: { ...whose, provider: 'yours' },
+      piece: piece('provider', 'in', '', { which: 'yours', outcome: 'added' }),
+    });
+    expect(builtLine(since)).toBe(WHERE);
+    // This piece, with no reason said: none to give.
+    expect(builtLine(last({}))).toBe(WHERE);
+    // Not a piece the learner's code built, nor one that is not in.
+    expect(builtLine(shell(3, { whose: { ...whose, tools: 'yours' } }))).toBeNull();
+    expect(builtLine(shell(2, { whose }))).toBeNull();
   });
 
   // The lab refuses to change a running sandbox's file and process rules (lab/pieces.py, CHANGED,

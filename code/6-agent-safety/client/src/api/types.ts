@@ -81,6 +81,10 @@ export type PieceView = {
   outcome: 'added' | 'replaced' | 'already' | null;
   // The lines of room.py that still hold a blank for this piece, for which the reference was used.
   unfilled: number[];
+  // Why room.py could not be used, as the lab says it (lab/server/views.py, from Added.note):
+  // "room.py has a mistake on line 172: …", "room.py is missing, so the reference is used.". It
+  // may end without a full stop. Null while the piece goes in, and when there was nothing to say.
+  note: string | null;
   // Why it failed, in OpenShell's own words when it gave any.
   error: string | null;
 };

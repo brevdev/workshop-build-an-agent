@@ -173,6 +173,7 @@ describe('stageCopy', () => {
         which: null,
         outcome: null,
         unfilled: [],
+        note: null,
         error: null,
       };
       const sandbox = { ...pieces(1).sandbox, piece: sealed };
@@ -279,6 +280,7 @@ describe('stageCopy', () => {
         which: null,
         outcome: null,
         unfilled: [],
+        note: null,
         error: null,
       };
       const view = pieces(2, { sandbox: { ...pieces(2).sandbox, piece: applying } });
@@ -486,6 +488,7 @@ describe('stageCopy', () => {
         which: null,
         outcome: null,
         unfilled: [],
+        note: null,
         error: null,
       };
       const view = pieces(1, {

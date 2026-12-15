@@ -1132,6 +1132,7 @@ describe('captionOf', () => {
         which: null,
         outcome: null,
         unfilled: [],
+        note: null,
         error: null,
       },
     },

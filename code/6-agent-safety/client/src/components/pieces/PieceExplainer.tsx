@@ -28,12 +28,16 @@ type PieceExplainerProps = {
   action: ReactNode;
   // Run the learner's code for the piece again, for a piece that is in (RunAgain). Null for none.
   again: ReactNode;
+  // Why the reference built the piece, for one that is in and that it built (pieceState.ts,
+  // builtByReference): one line over the real thing behind it. Null for none.
+  built: string | null;
   onClose: () => void;
 };
 
 // A piece's explainer, docked in the pieces panel under the rows: the piece's name and which of
 // the five it is, one plain sentence, a few short points that name the real parts, the opening
-// of a point in bold where the owner's mockup has it so, what to watch for, and last the real
+// of a point in bold where the owner's mockup has it so, what to watch for, why the reference
+// built the piece when it did (`built`), and last the real
 // thing behind it for this build, folded away until it is opened (RealThing), with Expand beside
 // its line, which reads the whole of it large over the stage (RealThingLarge). That fold is the
 // one place the panel shows raw text. At its foot: its one action, when it has one (`action`:
@@ -56,6 +60,7 @@ export function PieceExplainer({
   compact,
   action,
   again,
+  built,
   onClose,
 }: PieceExplainerProps) {
   const titleId = useId();
@@ -122,6 +127,7 @@ export function PieceExplainer({
         ))}
       </ul>
       {watch !== null && <p className="piece-explainer-watch">{watch}</p>}
+      {built !== null && <p className="piece-explainer-built">{built}</p>}
       {real !== '' && (
         <div className="piece-explainer-real">
           <RealThing artifact={real} />

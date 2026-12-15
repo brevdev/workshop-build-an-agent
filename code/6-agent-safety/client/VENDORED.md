@@ -846,6 +846,17 @@ What a second walk of the real room asked for. All paths are under `src/`.
   for it, so "The last piece lets you decide hosts like this." now follows only a line that says
   no rule covers the ask's own host. The demo's `poisoned_direct` and `run_installer`, which this
   lab does not offer, are no longer among the asks it can follow.
+- `api/types.ts` (`PieceView.note`), `components/pieces/pieceState.ts` (`whyReference`),
+  `components/pieces/RunAgain.tsx`: under "Run my code again", the words for a press say first
+  why room.py could not be used: the lab's note, as it wrote it, with a full stop, or, with no
+  note, "room.py still has blanks on lines 57, 66, 82."; then what came of it. When the code that
+  went in again was the reference's, that is "The reference's code took the place of what was
+  in."
+- `components/pieces/pieceState.ts` (`builtByReference`), `components/pieces/PieceExplainer.tsx`,
+  `components/pieces/PiecesPanel.tsx`, `components/pieces/PiecesPanel.css`: a piece that is in
+  and that the reference built says why, in one line over "The real thing behind it", from the
+  session's piece when it is this one ("The reference built this piece: …"). Once another piece
+  was asked for, the line says where to read why.
 
 ### Tests
 
@@ -862,6 +873,12 @@ What a second walk of the real room asked for. All paths are under `src/`.
   the rule is not for), before and after the last piece; another allowed host; the door's hint
   kept for a host no rule covers, and no longer given to the demo's asks or to a line that does
   not say which refusal it was; the stage's hint, which says the policy alone.
+- `components/pieces/PiecesPanel.test.tsx`: the words of a press with the lab's note (with and
+  without its own full stop), with blanks on one line and on three, with neither, for the
+  reference's code and the learner's; the explainer's line, with a note, with blanks, after
+  another piece was asked for, and for no other piece.
+- `test/fixtures.ts`, `technical/dockFixtures.ts` and the tests that write a `PieceView` out in
+  full: `note: null`.
 
 `site/` is built again from this source, in the same commit.
 

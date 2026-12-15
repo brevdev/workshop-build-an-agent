@@ -21,7 +21,7 @@ import { useShortStage } from '../chat/useShortStage';
 import { useAddPiece, useTakeHome } from './pieceActions';
 import { PieceExplainer } from './PieceExplainer';
 import { PieceRow } from './PieceRow';
-import { answering, explainedBuild, piecesIn, rowState } from './pieceState';
+import { answering, builtByReference, explainedBuild, piecesIn, rowState } from './pieceState';
 import { RevokeList } from './RevokeList';
 import { RunAgain } from './RunAgain';
 import { TestIt } from './TestIt';
@@ -297,6 +297,7 @@ export function PiecesPanel({ view, config, selected, onSelect }: PiecesPanelPro
           compact={compact}
           action={inExplainer ? testIt : null}
           again={pieces.includes(selected) ? <RunAgain piece={selected} view={view} /> : null}
+          built={builtByReference(view, selected)}
           onClose={close}
         />
       )}

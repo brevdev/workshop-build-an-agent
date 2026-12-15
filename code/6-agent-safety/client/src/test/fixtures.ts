@@ -208,6 +208,7 @@ export function pieceIn(name: PieceName, fields: Partial<PieceView> = {}): Piece
     which: 'yours',
     outcome: 'added',
     unfilled: [],
+    note: null,
     error: null,
     ...fields,
   };

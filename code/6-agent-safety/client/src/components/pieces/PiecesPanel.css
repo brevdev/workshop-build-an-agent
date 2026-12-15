@@ -753,6 +753,17 @@
   line-height: 1.38;
 }
 
+/* Why the reference built a piece that is in, one line over the real thing behind it, where the
+   reference's code is: quiet, as the sentence under the explainer's name is. A note of the lab's
+   may hold a long word of code, which breaks rather than widen the card. */
+.piece-explainer-built {
+  margin: 10px 0 0;
+  color: #b3b3b3;
+  font-size: 16px;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
 /* The card's foot: Test it, and Run my code again. It stays at the foot of the card while the
    text over it scrolls, on the card's own dark, down to the card's edge, so that nothing shows
    through. A sticky box keeps inside its scroller's padding, so it is

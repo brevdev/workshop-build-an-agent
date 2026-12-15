@@ -83,6 +83,7 @@ export function asked(
     which: null,
     outcome: null,
     unfilled: [],
+    note: null,
     error: null,
   };
   return { ...view, sandbox: { ...view.sandbox, piece: { ...piece, files: [] } } };

@@ -241,6 +241,7 @@ function applying(view: SessionView): SessionView {
     which: null,
     outcome: null,
     unfilled: [],
+    note: null,
     error: null,
   };
   return { ...view, sandbox: { ...view.sandbox, piece } };

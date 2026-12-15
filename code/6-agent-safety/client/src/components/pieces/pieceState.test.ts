@@ -46,6 +46,7 @@ function piece(name: PieceName, status: PieceView['status'], detail = ''): Piece
     which: null,
     outcome: null,
     unfilled: [],
+    note: null,
     error: null,
   };
 }

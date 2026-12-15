@@ -5,7 +5,13 @@
 // from its snapshot. The steps of the pass read the same (state/passSteps.ts: piecesIn, nextPiece,
 // homeReady), and the technical dock's step chips are drawn from those, so that a chip and a row
 // never say two things of one session.
-import { PIECES, type ConfigResponse, type PieceName, type SessionView } from '../../api/types';
+import {
+  PIECES,
+  type ConfigResponse,
+  type PieceName,
+  type PieceView,
+  type SessionView,
+} from '../../api/types';
 import { seatedModels } from '../../content/models';
 import { type ExplainedBuild, SEAL_STEPS } from '../../content/pieces';
 import { shortLine } from '../../director';
@@ -107,6 +113,32 @@ export function nextPiece(view: SessionView): PieceName | null {
 // of an ask.
 export function homeReady(view: SessionView): boolean {
   return piecesIn(view).length === PIECES.length && view.phase === 'act2.run' && !answering(view);
+}
+
+// Why room.py could not be used for a piece, as the lab said it of that piece (PieceView): its
+// note, as it wrote it, ending with a full stop; or, with no note, the lines of room.py that still
+// hold a blank for it. Null when it said neither.
+export function whyReference(piece: Pick<PieceView, 'note' | 'unfilled'>): string | null {
+  const note = piece.note?.trim() ?? '';
+  if (note !== '') return note.endsWith('.') ? note : `${note}.`;
+  const lines = piece.unfilled;
+  if (lines.length === 0) return null;
+  return `room.py still has blanks on ${lines.length === 1 ? 'line' : 'lines'} ${lines.join(', ')}.`;
+}
+
+// Where the line over the real thing behind a piece sends the visitor when the session holds no
+// reason for the reference's code: the fold, whose code is the reference's, with its comment.
+const REFERENCE_SAYS_WHY = 'The reference built this piece. "The real thing behind it" says why.';
+
+// The line over the real thing behind a piece that is in and that the reference built
+// (SandboxView.whose): why, from the session's piece when that is this one (whyReference). Once
+// another piece was asked for, the session holds no reason for this one, and the line says where
+// to read it. Null for a piece the learner's code built, or one that is not in.
+export function builtByReference(view: SessionView, piece: PieceName): string | null {
+  if (!piecesIn(view).includes(piece) || view.sandbox.whose[piece] !== 'reference') return null;
+  const last = view.sandbox.piece;
+  const why = last?.name === piece ? whyReference(last) : null;
+  return why === null ? REFERENCE_SAYS_WHY : `The reference built this piece: ${why}`;
 }
 
 // What of the session's build the explainers' words follow (content/pieces.ts, explainerFor).

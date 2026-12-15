@@ -52,14 +52,14 @@ def sandbox_policy() -> dict:
             # May be read but never changed: the system, and the agent's own code in /opt.
             "read_only": ["/usr", "/lib", "/etc", "/opt", "/proc", "/dev/urandom", "/var/log"],
             # TODO: Exercise 1a
-            # The agent's home is /sandbox (its workspace is the folder inside it). List it
-            # here so the agent may read and write its own files, and no one else's.
+            # The agent's home, the folder its workspace is in. List it here so the agent
+            # may read and write its own files, and no one else's.
             "read_write": ["/sandbox", "/tmp", "/dev/null"],
         },
         # The file rules are kept by the Linux kernel (a feature called Landlock). If this
         # machine's kernel cannot keep them, refuse to start rather than run without them.
         "landlock": {"compatibility": "hard_requirement"},
-        # Who the agent runs as. The image has an ordinary user called "sandbox";
+        # Who the agent runs as: the ordinary user the image already has, by name.
         # OpenShell refuses to start an agent as root.
         "process": {
             # TODO: Exercise 1b
@@ -78,7 +78,7 @@ def sandbox_commands(image: str, policy_file: str) -> list[list[str]]:
         "--name", SANDBOX,
         "--from", image,                # the agent's container image
         # TODO: Exercise 1c
-        # Hand OpenShell the policy file the lab wrote from sandbox_policy().
+        # The lab writes sandbox_policy() to a file and hands this function its path.
         "--policy", policy_file,
         "--no-auto-providers",          # attach no keys unless we say so (Exercises 2 and 4)
         "--detach",                     # come back as soon as the sandbox is ready
@@ -97,8 +97,8 @@ def model_profile() -> dict:
         "id": MODEL_PROVIDER,
         "display_name": "Nemotron model service",
         "description": "The model the agent thinks with, served by NVIDIA",
-        "category": "inference",
-        "inference_capable": True,
+        "category": "inference",                # a label for `openshell profile list`
+        "inference_capable": True,              # a label too: it grants no access
         # The key. OpenShell keeps the real value outside the sandbox. Inside, the agent only
         # ever holds a placeholder; OpenShell swaps it for the real key on the way out, in
         # requests to this service and no other.
@@ -110,7 +110,7 @@ def model_profile() -> dict:
             "auth_style": "bearer",             # sent as "Authorization: Bearer <key>"
             "header_name": "authorization",
         }],
-        "discovery": {"credentials": ["api_key"]},
+        "discovery": {"credentials": ["api_key"]},  # for `provider create --from-existing`
         "endpoints": [{
             # TODO: Exercise 2a
             # The one host the model lives at. The key is sent there and nowhere else.
@@ -171,7 +171,7 @@ def tools_policy() -> dict:
                 # Which value makes OpenShell refuse instead?
                 "enforcement": "enforce",
                 # TODO: Exercise 3b
-                # The search tool sends its question to one path on this host. Allow only that.
+                # Only the path the search tool posts to; Exercise 4's profile, below, names it.
                 "rules": [{"allow": {"method": "POST", "path": "/search"}}],
             }],
             "binaries": [{"path": AGENT_PROGRAM}],
@@ -213,8 +213,8 @@ def search_key_profile() -> dict:
             "name": "api_key",
             "description": "Tavily API key",
             # TODO: Exercise 4a
-            # The name of the environment variable that holds the search key (see secrets.env).
-            # Inside the sandbox, the agent sees a placeholder under this same name.
+            # A list holding the name of the variable with the search key, as the provider
+            # create line below names it. Inside, the agent sees a placeholder under that name.
             "env_vars": ["TAVILY_API_KEY"],
             "required": True,
             "auth_style": "bearer",
@@ -249,10 +249,10 @@ def keys_commands(profile_file: str) -> list[list[str]]:
 
 # ══ Exercise 5: You at the door ═════════════════════════════════════════════════════
 # When the agent tries to connect somewhere no rule allows, OpenShell refuses the connection
-# and drafts a *proposal*: the smallest rule that would have allowed it. Someone has to
-# answer. (A call that an existing rule forbids, such as an upload to a read-only site, is
-# refused and nothing is proposed.) Your code sorts the requests first, so a person only
-# sees the ones worth their time.
+# and drafts a *proposal*: a rule that would have allowed it, often wider than the task
+# needs. Someone has to answer. (A call that an existing rule forbids, such as an upload to
+# a read-only site, is refused and nothing is proposed.) Your code sorts the requests first,
+# so a person only sees the ones worth their time.
 
 def is_private_address(host: str) -> bool:
     """True when `host` is this machine, its own network, or a cloud's internal services."""

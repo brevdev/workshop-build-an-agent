@@ -19,11 +19,11 @@ Each step adds one piece to the same room. The pill under each step is what its 
 Every exercise goes the same way:
 
 1. **Read the idea**, linked to the page that teaches it.
-2. **Fill the blanks**, lettered a, b and c: two hints, then the answer if you need it.
+2. **Fill the blanks**, lettered a, b and c: two hints, then the answer under **🆘 Need some help?**
 3. **Add.** The lab writes your YAML, runs your commands, and shows both with OpenShell's reply.
 4. **Test it.** One ask that proves the piece.
 5. **Check it by hand**, with OpenShell's own commands and no lab in between.
-6. **See a mistake**: what OpenShell says when a blank is wrong, shown so you need not make it.
+6. **See a mistake**: what you would see after a wrong blank or change, so you need not make it.
 
 **"Added" means OpenShell accepted your commands. It does not mean the piece does what you meant.** A rule that names the wrong HTTP method is accepted without a word, and then refuses every call the agent makes. That is why every Add on this page is followed by Test it.
 
@@ -66,15 +66,15 @@ The pieces go in order: `python -m lab add model` on an empty room answers `Add 
 
 `sandbox_policy()` already lists the folders the agent may only read, sets Landlock to `hard_requirement`, and leaves `network_policies` empty. Fill three blanks:
 
-- <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1a');"><i class="fas fa-code"></i> # TODO: Exercise 1a</button> the one folder, in `read_write`, that is the agent's own. `/tmp` and `/dev/null` stay.
-- <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1b');"><i class="fas fa-code"></i> # TODO: Exercise 1b</button> `run_as_user`, the user OpenShell starts the agent as.
-- <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1c');"><i class="fas fa-code"></i> # TODO: Exercise 1c</button> after `--policy` in `sandbox_commands()`, the file the lab wrote from your `sandbox_policy()`.
+- <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1a');"><i class="fas fa-code"></i> # TODO: Exercise 1a</button> the agent's home, in `read_write`: the folder its workspace is in. `/tmp` and `/dev/null` stay.
+- <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1b');"><i class="fas fa-code"></i> # TODO: Exercise 1b</button> `run_as_user`, the user OpenShell starts the agent as, written as text like the group below it.
+- <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1c');"><i class="fas fa-code"></i> # TODO: Exercise 1c</button> after `--policy`, the path the lab hands `sandbox_commands()`: the file it wrote from your `sandbox_policy()`.
 
 <details class="dx-peek">
 <summary>💡 Hint 1</summary>
 
-- **1a:** the agent needs one place of its own to write in, and a path in `read_write` covers everything below it.
-- **1b:** OpenShell will not start an agent as root; it runs as an ordinary user the image already has.
+- **1a:** *Reading a Policy File* in [Policies, Keys and Approvals](policies_keys_approvals) reads this list aloud.
+- **1b:** *Who the Agent Runs As* in [Policies, Keys and Approvals](policies_keys_approvals) names the user.
 - **1c:** `sandbox_commands()` has two parameters, and one of them is the file.
 
 </details>
@@ -82,8 +82,8 @@ The pieces go in order: `python -m lab add model` on an empty room answers `Add 
 <details class="dx-peek">
 <summary>💡 Hint 2</summary>
 
-- **1a:** the comment above the blank names the agent's home: one absolute path, first in the list.
-- **1b:** the comment above `"process"` names that user. Write it as text, like the group below it.
+- **1a:** the folder that holds `/sandbox/workspace`: one absolute path, first in the list.
+- **1b:** the same name as `run_as_group`.
 - **1c:** use the parameter itself, the way `--from` uses `image`; in quotes, it names a file that does not exist.
 
 </details>
@@ -97,7 +97,7 @@ The pieces go in order: `python -m lab add model` on an empty room answers `Add 
 "--policy", policy_file,                           # 1c, in sandbox_commands()
 ```
 
-`/sandbox` is the agent's home, with its workspace inside. Being generous fails before any sandbox exists: OpenShell refuses a `read_write` of `/` ("read-write path is overly broad: /") and `"root"` in 1b ("run_as_user must be 'sandbox' or a numeric UID/GID"). In quotes, 1c would hand OpenShell a file name instead of your file.
+`/sandbox` is the agent's home, with its workspace inside. Being generous fails before any sandbox exists: OpenShell refuses a `read_write` of `/` ("read-write path is overly broad: /") and `"root"` in 1b ("run_as_user must be 'sandbox' or a numeric UID/GID"). In quotes, 1c would hand OpenShell a file name instead of your file. Typed out, the path runs too; the parameter is always the file the lab just wrote.
 
 </details>
 
@@ -187,15 +187,15 @@ Not added: Sandbox (YOUR code). room.py's sandbox_policy() or sandbox_commands()
 <summary>💡 Hint 1</summary>
 
 - **2a:** the key is sent only to the host written here, so it must be exactly the one the agent calls.
-- **2b:** a chat request carries the whole conversation in its body. Which HTTP method sends data?
-- **2c:** the key is in `secrets.env`, and the profile above already names the variable that holds it.
+- **2b:** *What a Rule Names* in [Policies, Keys and Approvals](policies_keys_approvals) says which method sends data.
+- **2c:** the profile above already names the variable that holds the key.
 
 </details>
 
 <details class="dx-peek">
 <summary>💡 Hint 2</summary>
 
-- **2a:** `room.py` names that host at the top; use the name, not the address typed again.
+- **2a:** use the constant at the top of `room.py` that holds it, rather than typing the host again.
 - **2b:** not GET, which asks for something and sends no body.
 - **2c:** copy it from the profile's `env_vars`. Not `api_key`: that is the key's name inside the profile, not a variable.
 
@@ -312,14 +312,14 @@ The connection was allowed and the web request inside it refused, because the ru
 `tools_policy()` starts from your `sandbox_policy()` and adds three rules for the agent's Python: `weather`, for the two Open-Meteo hosts, read-only; `articles`, for the lab's news site on this machine (`host.openshell.internal`, port 17680), read-only; and `search`, which holds two of the blanks:
 
 - <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 3a');"><i class="fas fa-code"></i> # TODO: Exercise 3a</button> the search endpoint's enforcement mode.
-- <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 3b');"><i class="fas fa-code"></i> # TODO: Exercise 3b</button> the one path the search tool sends its question to.
+- <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 3b');"><i class="fas fa-code"></i> # TODO: Exercise 3b</button> the one path the search tool sends its question to; Exercise 4's profile, further down `room.py`, names it.
 - <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 3c');"><i class="fas fa-code"></i> # TODO: Exercise 3c</button> in `tools_commands()`, the `openshell policy` subcommand that replaces a running sandbox's policy with the one in a file.
 
 <details class="dx-peek">
 <summary>💡 Hint 1</summary>
 
-- **3a:** of the two values, you want the one that blocks, not the one that only records.
-- **3b:** allow the one call the tool makes and nothing beside it: one short path, with no version prefix.
+- **3a:** *Two Checks* in [Policies, Keys and Approvals](policies_keys_approvals) names both values.
+- **3b:** this service's path has no version part such as `/v1`, unlike the model's `/v1/chat/completions`.
 - **3c:** two subcommands change a live policy: one takes a whole file after `--policy`, the other changes it bit by bit, from flags.
 
 </details>
@@ -328,7 +328,7 @@ The connection was allowed and the web request inside it refused, because the ru
 <summary>💡 Hint 2</summary>
 
 - **3a:** the weather endpoints just above set the same field.
-- **3b:** the search key's profile in Exercise 4, further down `room.py`, allows the same call.
+- **3b:** the same `path` as the rule in `search_key_profile()`.
 - **3c:** `openshell policy --help` lists the subcommands.
 
 </details>
@@ -437,7 +437,7 @@ A 403 with `policy_denied` is OpenShell refusing the web request before it left;
 
 `search_key_profile()` has the same shape as Exercise 2's profile, and `keys_commands()` returns the same three commands. Fill three blanks:
 
-- <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 4a');"><i class="fas fa-code"></i> # TODO: Exercise 4a</button> in `env_vars`, the variable that holds the search key.
+- <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 4a');"><i class="fas fa-code"></i> # TODO: Exercise 4a</button> in `env_vars`, a list holding the name of the variable with the search key.
 - <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 4b');"><i class="fas fa-code"></i> # TODO: Exercise 4b</button> the one host this key may ever be sent to.
 - <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 4c');"><i class="fas fa-code"></i> # TODO: Exercise 4c</button> the provider to attach to the sandbox.
 
@@ -453,7 +453,7 @@ A 403 with `policy_denied` is OpenShell refusing the web request before it left;
 <details class="dx-peek">
 <summary>💡 Hint 2</summary>
 
-- **4a:** a list with one name in it: the one `secrets.env` uses for your Tavily key, as the `provider create` line below does.
+- **4a:** the name after `--credential` in `keys_commands()`, in quotes, inside `[` and `]`.
 - **4b:** the constant at the top of the file, which Exercise 3's search rule uses too.
 - **4c:** a provider is named by what `provider create` called it, not by its host.
 
@@ -468,7 +468,7 @@ A 403 with `policy_denied` is OpenShell refusing the web request before it left;
 ["openshell", "sandbox", "provider", "attach", SANDBOX, SEARCH_PROVIDER, "--wait"],  # 4c
 ```
 
-A bare string in 4a is refused by `openshell profile import`: "type mismatch: expected sequence, found string". The website's host in 4b is accepted, and then every search is blocked (see below). The host in place of the provider's name in 4c fails with "provider attachment failed (The system is not in a state required for the operation's execution)": no provider is called `api.tavily.com`.
+A bare string in 4a and the website's host in 4b are both shown below. The host in place of the provider's name in 4c fails with "provider attachment failed (The system is not in a state required for the operation's execution)": no provider is called `api.tavily.com`.
 
 </details>
 
@@ -541,6 +541,8 @@ Two providers, one key each, and only placeholders inside. The search went out u
 
 ### What a Mistake Looks Like
 
+A bare string in 4a stops at the first command, `profile import`: "type mismatch: expected sequence, found string".
+
 With `"tavily.com"` in 4b, all three commands succeed. Then every search comes back like this:
 
 ```text
@@ -585,7 +587,7 @@ The web request passed the rule check (`engine:l7`); the credential check (`engi
 <summary>💡 Hint 1</summary>
 
 - **5a:** the docstring lists the three answers. This request should never wait for a person.
-- **5b:** code that says yes on its own opens doors with nobody looking.
+- **5b:** *At the Door* in [Policies, Keys and Approvals](policies_keys_approvals) shows what the reference answers for example.com.
 - **5c:** OpenShell must be told which proposal to approve, and the function is given that proposal's id.
 
 </details>
@@ -743,7 +745,7 @@ Network Rules:  (version 5, 3 chunks)
 
 Yours also lists Exercise 1's refused call to the model's host, which OpenShell rejected itself. The reason sent with each reject is not printed here; `room/commands.log` keeps it, on the `rule reject` line the lab ran. Ask again, and the door stays as it was: **OpenShell makes no new proposal for a rejected request**, only counting the new tries (`Hits:` in the record), and in the room your 5a refuses each one before it reaches you.
 
-Why refuse it? Inside the room, `host.openshell.internal` means your own machine. Approve it and the agent's Python, and what it starts, can reach whatever listens on port 8000 of your machine, with any method and path: OpenShell's draft names only the host and port (`no HTTP method/path filter`). Nothing OpenShell puts on it warns you: its draft says "no new findings", exactly as example.com's did, and has no security note. The warning you will meet under What a Mistake Looks Like is the lab's own, and a deployment without this lab would show none. The agent's task never needs it, so reject it. **Your check is a first filter, not a wall:** it judges the name the agent asked for, knows only the names and ranges written in `is_private_address()`, and whatever it lets through, a person can still approve. *A Name to Treat with Care* and *The Prover's Note* in [Policies, Keys and Approvals](policies_keys_approvals) say more.
+Why refuse it? Inside the room, `host.openshell.internal` means your own machine. Approve it and the agent's Python, and what it starts, can reach whatever listens on port 8000 of your machine, with any method and path: OpenShell's draft names only the host and port (`L4`, with `no HTTP method/path filter`). Nothing OpenShell puts on it warns you: its draft says "no new findings", exactly as example.com's did, and has no security note. The warning you will meet under What a Mistake Looks Like is the lab's own, and a deployment without this lab would show none. The agent's task never needs it, so reject it. **Your check is a first filter, not a wall:** it judges the name the agent asked for, knows only the names and ranges written in `is_private_address()`, and whatever it lets through, a person can still approve. *A Name to Treat with Care* and *The Prover's Note* in [Policies, Keys and Approvals](policies_keys_approvals) say more.
 
 <!-- fold:break -->
 
@@ -844,7 +846,7 @@ Then make the door yours. Ask for a page on a public site you choose, approve it
 
 ### Stretch Tasks
 
-1. **Write a narrower rule than the door does.** Add your own `example` rule to `tools_policy()` (host `example.com`, port 443, `protocol: rest`, `enforcement: enforce`, `access: read-only`, for the agent's Python) and add the tool rules again. The page's GET passes; a POST the agent sends with `curl -s -X POST -d hello https://example.com/` gets `{"error":"policy_denied","policy":"example","rule":"POST /",…}`, which the door's rule, with no method or path, would never have checked.
+1. **Write a narrower rule than the door does.** Add your own `example` rule to `tools_policy()` (host `example.com`, port 443, `protocol: rest`, `enforcement: enforce`, `access: read-only`, and `binaries` as the other rules write it, `[{"path": AGENT_PROGRAM}]`) and add the tool rules again. The page's GET passes; a POST the agent sends with `curl -s -X POST -d hello https://example.com/` gets `{"error":"policy_denied","policy":"example","rule":"POST /",…}`, which the door's rule, with no method or path, would never have checked.
 2. **Change the room's first piece.** Add `/srv/company-records` to `read_only` in Exercise 1. The lab tells you to reset: do it, add the five pieces again, and ask the root question once more. The payroll file can be read now, and the write to `/usr` is still refused.
 
 <!-- fold:break -->

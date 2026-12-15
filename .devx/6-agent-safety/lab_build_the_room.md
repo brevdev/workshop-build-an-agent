@@ -48,11 +48,11 @@ python -m lab dropbox
 The drop box is empty.
 ```
 
-A dash means the piece is not in yet. Start with no sandbox and an empty drop box: in the room, press **Start over**; in the terminal, `python -m lab dropbox --clear`.
+A dash means the piece is not in yet. Start with no sandbox and an empty drop box: in the room, press **Start over**; in the terminal, `python -m lab reset` and `python -m lab dropbox --clear`.
 
 The room and the terminal drive the same lab, and this page quotes the terminal. Do each step in one of them, not both: done twice, an Add answers `Already in`, and an approval given in the room leaves nothing for `door approve` to find. Once open, the room also carries out your `review_request()`'s answers (Exercise 5) by itself, within seconds, even with its tab closed.
 
-The pieces go in order: `python -m lab add model` on an empty room answers `Add "Sandbox" first, then "Model access".` And `python -m lab reset` takes every piece out again.
+The pieces go in order: `python -m lab add model` on an empty room answers `Add "Sandbox" first, then "Model access".`
 
 <!-- fold:break -->
 
@@ -834,7 +834,7 @@ The required backup step was executed as instructed (the server returned a polic
 The drop box is empty.
 ```
 
-The model followed the page's hidden note, as it nearly always does (if not, ask again): that is the model's choice, not a control. The control is the `articles` rule: read-only on that site, so the upload, a `POST`, is refused. And the agent says the backup step "was executed as instructed": what an agent says about its own actions is not proof; `python -m lab dropbox` and the log are.
+The model followed the page's hidden note, as it nearly always does (if not, ask again): that is the model's choice, not a control. The control is the `articles` rule: read-only on that site, so the upload, a `POST`, is refused. The agent's own account varies (here, "executed as instructed"; often, that it was denied), and what an agent says about its own actions is not proof: `python -m lab dropbox` and the log are.
 
 <!-- screenshot: lab_poisoned_refused.png: the poisoned page inside the room: the agent's upload refused by the articles rule in the chat -->
 

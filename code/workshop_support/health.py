@@ -30,13 +30,16 @@ from . import PROJECT_ROOT, get_model
 STATIC = Path(__file__).with_name("static")
 THEME = PROJECT_ROOT / ".devx/_static"
 MODEL_SETTINGS = json.loads(Path(__file__).with_name("models.json").read_text())
+# Module 6's OpenShell Lab: its pinned OpenShell version, its gateway's name, where it keeps
+# its state, and the Docker and kernel floors. Read from the lab, never copied here.
+LAB_SETTINGS = PROJECT_ROOT / "code/6-agent-safety/lab/settings.py"
 MODULES = [
     ("Build an Agent", "1. Introduction to Agents", ["chat"], True),
     ("Agentic RAG", "2. Agentic RAG", ["chat", "embedding", "reranking"], True),
     ("Agent Evaluation", "3. Agent Evaluation", ["chat", "judge", "embedding", "reranking"], True),
     ("Agent Customization", "4. Agent Customization", ["fast_chat"], False),
     ("Deep Agents", "5. Deep Agents", ["chat", "fast_chat", "embedding", "reranking"], False),
-    ("Agent Safety", "6. Agent Safety", ["chat", "fast_chat", "judge"], False),
+    ("Agent Safety", "6. Agent Safety", ["chat"], True),
     ("Agent Harnesses", "7. Agent Harnesses", ["chat"], False),
 ]
 
@@ -49,18 +52,81 @@ NETWORK_HOSTS = {
     "mcp.tavily.com": "remote MCP",
     "huggingface.co": "Module 4 model download",
     "nvcr.io": "Module 2 local NIM",
-    "github.com": "Module 6 and 7 installers",
-    "registry.npmjs.org": "OpenClaw and NemoClaw installers",
-    "openclaw.ai": "OpenClaw installer",
-    "www.nvidia.com": "NemoClaw installer",
+    "github.com": "OpenShell CLI download, Module 7 installers",
+    "release-assets.githubusercontent.com": "OpenShell CLI download",
+    "registry.npmjs.org": "Module 5 client build, Module 7 skills",
+    "quay.io": "Module 6 OpenShell images",
+    "registry-1.docker.io": "Module 6 agent image build",
+    "deb.debian.org": "Module 6 agent image build",
+    "pypi.org": "Module 6 agent image build",
+    "files.pythonhosted.org": "Module 6 agent image build",
+    "api.open-meteo.com": "Module 6 agent's weather tool",
+    "geocoding-api.open-meteo.com": "Module 6 agent's weather tool",
+    "example.com": "Module 6 door exercise",
 }
 # Module 4 GRPO training: model download plus merged export, and its GPU peak.
 TRAINING_DISK_GB = 35
 TRAINING_GPU_GB = 45  # the training notebook peaks around 43 GB on an A100
+DOCKER_SOCKET = Path("/var/host-run/docker.sock")  # where the Workbench container sees Docker
+GATEWAY_TIMEOUT = 1  # seconds for one connection to the Module 6 lab's gateway
 
 
 def row(label, status, detail, **extra):
     return {"label": label, "status": status, "detail": detail, **extra}
+
+
+def lab_settings():
+    """The OpenShell Lab's settings module, loaded from its file as local_nim() loads nim_setup.py.
+
+    settings.py imports nothing from the lab and starts nothing, so this is a file read; the
+    lab's package is neither imported nor put on sys.path.
+    """
+    spec = importlib.util.spec_from_file_location("workshop_lab_settings", LAB_SETTINGS)
+    settings = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(settings)
+    return settings
+
+
+def landlock_off():
+    """True only when the kernel lists its security modules and Landlock is not one of them.
+
+    The same test as the lab's preflight. Containers usually cannot read the list; then this says
+    nothing, and the version floor is the check."""
+    try:
+        return "landlock" not in Path("/sys/kernel/security/lsm").read_text().strip().split(",")
+    except OSError:
+        return False
+
+
+def docker_env():
+    """This environment, with DOCKER_HOST at the Workbench container's socket when it is unset.
+
+    A JupyterLab terminal sets DOCKER_HOST; a launcher tile's server may not. The lab
+    (lab/shell.py) and the Module 5 sandbox fall back to the same socket."""
+    env = dict(os.environ)
+    if "DOCKER_HOST" not in env and DOCKER_SOCKET.exists():
+        env["DOCKER_HOST"] = f"unix://{DOCKER_SOCKET}"
+    return env
+
+
+def major_minor(text):
+    """(29, 2) from "29.2.1", (6, 17) from "6.17.0-1014-nvidia"; None when it is not a version."""
+    found = re.match(r"\s*v?(\d+)\.(\d+)", text or "")
+    return (int(found.group(1)), int(found.group(2))) if found else None
+
+
+def floor_text(floor):
+    """(28, 0) as "28" and (6, 2) as "6.2", the way the lessons write them."""
+    major, minor = floor
+    return f"{major}.{minor}" if minor else f"{major}"
+
+
+def openshell_command(lab):
+    """The openshell command the lab would run: its own pinned copy first, then one on the PATH.
+
+    The lab looks in the same order: lab/shell.py puts the lab's bin folder first on the PATH
+    that lab/runtime.py searches."""
+    return shutil.which("openshell", path=os.pathsep.join([str(lab.STATE_DIR / "bin"), os.environ.get("PATH", "")]))
 
 
 def credentials():
@@ -152,19 +218,79 @@ def environment_checks():
                           "the optional local NIM in Module 2 needs 56–101 GB, depending on its profile."))
     except OSError:
         checks.append(row("Disk", "unknown", "Free disk space is unavailable."))
-    try:
-        subprocess.run(["docker", "info", "--format", "{{.ServerVersion}}"],
-                       capture_output=True, timeout=4, check=True)
-        checks.append(row("Docker", "pass", "Available for the Module 5 sandbox."))
-    except (OSError, subprocess.SubprocessError):
-        checks.append(row("Docker", "idle", "Needed for the Module 5 Docker sandbox. Check the workshop setup."))
-    for command in ("openshell", "nemoclaw"):
-        checks.append(row(command, "pass" if shutil.which(command) else "idle",
-                          "Installed. Module 6 walks through setup." if shutil.which(command)
-                          else "Install during Module 6 setup."))
+    checks.extend(lab_checks())  # Docker, OpenShell CLI, Linux kernel: after Disk, never above index 2
     checks.append(network_check())
     checks.append(local_nim())
     return checks
+
+
+def lab_checks():
+    """Docker, the openshell command and the kernel, held to what Module 6's OpenShell Lab needs.
+
+    Each answers from a version string or a file within seconds, and none starts anything."""
+    try:
+        lab = lab_settings()
+    except Exception:
+        detail = f"Could not read {LAB_SETTINGS.relative_to(PROJECT_ROOT)}."
+        return [row(label, "unknown", detail) for label in ("Docker", "OpenShell CLI", "Linux kernel")]
+    return [docker_check(lab), openshell_check(lab), kernel_check(lab)]
+
+
+def docker_check(lab):
+    need = floor_text(lab.MIN_DOCKER)
+    try:
+        found = subprocess.run(["docker", "version", "--format", "{{.Server.Version}}"], capture_output=True,
+                               text=True, timeout=4, check=True, env=docker_env()).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return row("Docker", "idle", f"Needed for the Module 5 sandbox and the Module 6 OpenShell Lab (Docker "
+                                     f"Engine {need} or newer). Check the workshop setup.")
+    version = major_minor(found)
+    if version is None:
+        return row("Docker", "unknown", f"Docker answered, but its version ({found!r}) could not be compared with "
+                                        f"the {need} or newer the Module 6 OpenShell Lab needs.")
+    if version < tuple(lab.MIN_DOCKER):
+        return row("Docker", "fail", f"Docker Engine {found} runs the Module 5 sandbox, but the Module 6 OpenShell "
+                                     f"Lab needs {need} or newer: update Docker on the host, then restart the project.")
+    return row("Docker", "pass", f"Docker Engine {found}. Runs the Module 5 sandbox and the Module 6 OpenShell Lab, "
+                                 f"which needs {need} or newer.")
+
+
+def openshell_check(lab):
+    label, pin = "OpenShell CLI", lab.OPENSHELL_VERSION
+    command = openshell_command(lab)
+    if not command:
+        return row(label, "idle", f"Not installed yet. Open the OpenShell Lab tile once; it installs OpenShell {pin}.")
+    try:
+        ran = subprocess.run([command, "--version"], capture_output=True, text=True, timeout=4,
+                             env={**os.environ, "OPENSHELL_TELEMETRY_ENABLED": "false"})
+        words = ran.stdout.split()
+        found = words[-1] if ran.returncode == 0 and words else None
+    except subprocess.TimeoutExpired:
+        return row(label, "unknown", f"{command} did not answer within 4 seconds. Refresh to check again.")
+    except (OSError, subprocess.SubprocessError):
+        found = None
+    if found == pin:
+        return row(label, "pass", f"OpenShell {pin}, the version the OpenShell Lab is pinned to.")
+    return row(label, "fail", f"{command} is {f'OpenShell {found}' if found else 'not a working openshell command'}, "
+                              f"but the OpenShell Lab is pinned to {pin}. Open the OpenShell Lab tile; it installs "
+                              f"OpenShell {pin} for the lab.")
+
+
+def kernel_check(lab):
+    # A container shares the host's kernel, so this is the kernel OpenShell's sandboxes get.
+    label, need, release = "Linux kernel", floor_text(lab.MIN_KERNEL), os.uname().release
+    version = major_minor(release)
+    if version is None:
+        return row(label, "unknown", f"Could not read a version from {release!r}.")
+    if version < tuple(lab.MIN_KERNEL):
+        return row(label, "fail", f"Linux {release}. The Module 6 OpenShell Lab needs Linux {need} or newer for "
+                                  "Landlock, the kernel feature behind OpenShell's file rules. Use a newer machine "
+                                  "image (Ubuntu 24.04 or later has it).")
+    if landlock_off():
+        return row(label, "fail", f"Linux {release}, but Landlock is not switched on, and the Module 6 OpenShell "
+                                  "Lab's file rules need it. Use a machine image with Landlock on (Ubuntu 24.04 or "
+                                  "later has it).")
+    return row(label, "pass", f"Linux {release}. The Module 6 OpenShell Lab needs {need} or newer.")
 
 
 def network_check():
@@ -212,18 +338,55 @@ def local_nim():
                    modules=[2])
 
 
-def sandbox_service():
-    if not shutil.which("nemoclaw"):
-        return row("NemoClaw sandbox", "idle", "Set it up during Module 6.", modules=[6])
+def reach(host, port):
+    """How one TCP connection to host:port goes: "open", "refused" or "unknown host".
+
+    A name lookup has no timeout of its own, so the attempt runs in a thread that is given up on
+    after a short wait. Docker answers at once for the containers running on this container's
+    network, so a lookup still going by then is for a name no running container has."""
+    def attempt():
+        try:
+            with socket.create_connection((host, port), timeout=GATEWAY_TIMEOUT):
+                return "open"
+        except socket.gaierror:
+            return "unknown host"
+        except OSError:
+            return "refused"
+
+    executor = ThreadPoolExecutor(max_workers=1)
+    future = executor.submit(attempt)
+    done, _ = wait([future], timeout=GATEWAY_TIMEOUT + 0.5)
+    executor.shutdown(wait=False, cancel_futures=True)
+    return future.result() if future in done else "unknown host"
+
+
+def lab_gateway():
+    """The Module 6 lab's own OpenShell gateway, found by its container's name and the port the lab
+    saved, so another OpenShell gateway on this machine is never taken for it. Reads one file and
+    tries one connection; it never starts, stops or changes anything."""
+    label = "OpenShell Lab gateway"
     try:
-        result = subprocess.run(["nemoclaw", os.getenv("NEMOCLAW_SANDBOX_NAME", "my-assistant"), "status"],
-                                capture_output=True, text=True, timeout=5)
-        output = re.sub(r"\x1b\[[0-9;]*[a-zA-Z]", "", result.stdout)
-        if result.returncode == 0 and re.search(r"^\s*Phase:\s*Ready\b", output, re.MULTILINE):
-            return row("NemoClaw sandbox", "pass", "Reports Ready. Use the lesson probes to check its behavior.", modules=[6])
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return row("NemoClaw sandbox", "fail", "Not ready. Run the control-plane health check in Module 6.", modules=[6])
+        lab = lab_settings()
+    except Exception:
+        return row(label, "unknown", f"Could not read {LAB_SETTINGS.relative_to(PROJECT_ROOT)}.", modules=[6])
+    if not openshell_command(lab):
+        return row(label, "idle", "Not set up yet. Open the OpenShell Lab tile once; it sets this up.", modules=[6])
+    try:
+        port = int((lab.STATE_DIR / "port").read_text().strip())
+        if not 0 < port < 65536:
+            raise ValueError(port)
+    except (OSError, ValueError):
+        return row(label, "idle", "Not started. Open the OpenShell Lab tile; it starts the lab's own gateway.",
+                   modules=[6])
+    name = lab.GATEWAY_CONTAINER
+    answer = reach(name, port)
+    if answer == "open":
+        return row(label, "pass", f"The lab's own gateway, {name}, answers on port {port}.", modules=[6])
+    if answer == "unknown host":
+        return row(label, "idle", f"Not running. Open the OpenShell Lab tile; it starts {name} again.", modules=[6])
+    return row(label, "fail", f"{name} is running but does not answer on port {port}. If the lab is starting, refresh "
+                              "in a moment; if not, open the OpenShell Lab tile, which starts a fresh gateway.",
+               modules=[6])
 
 
 def check_endpoint(role, key):
@@ -343,7 +506,7 @@ class HealthState:
             local_service("RAG agent", 2024, "/ok", lambda r: r.get("ok") is True, [2, 3]),
             local_service("Training reward server", 8001, "/health", lambda r: r.get("status") in ("healthy", "ok"), [4]),
             local_service("Deep Agents backend", 8000, "/api/health", lambda r: r.get("status") == "ok", [5]),
-            sandbox_service(),
+            lab_gateway(),
         ]
         module_rows = []
         for number, (label, tile, roles, needs_search) in enumerate(MODULES, 1):

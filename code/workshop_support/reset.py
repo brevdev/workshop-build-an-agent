@@ -5,9 +5,13 @@
 
 Your current exercise files are copied to ~/workshop-backups/ first, so nothing
 is lost. Close the module's notebooks in JupyterLab before resetting; an open
-notebook can save its old copy over the restored file. Training outputs,
-downloaded models and the Module 6 sandbox are left alone (see each lesson's
-cleanup steps).
+notebook can save its old copy over the restored file. Training outputs and
+downloaded models are left alone (see each lesson's cleanup steps).
+
+Module 6's OpenShell Lab has its own reset: from code/6-agent-safety, run
+`python -m lab reset`. It removes the sandbox and its keys and leaves your
+room.py alone; `python -m lab down` removes everything the lab created.
+Restoring room.py here needs no restart: the lab reads it again for each piece.
 """
 
 import os

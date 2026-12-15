@@ -179,6 +179,7 @@ TURNED_AWAY = ('The model service answered 429, "too many requests": it limits h
                "([429] Too Many Requests {'status': 429, 'title': 'Too Many Requests'})")
 COULD_NOT_RUN = ("could not run because the model service was limiting how often your key may ask. "
                  "That says nothing about the room: run the self-test again in a few minutes.")
+WAITING = "WAIT  check 0: the model service is limiting how often the key may ask. Trying again in {} s."
 
 
 def tries(*outcomes):
@@ -202,13 +203,24 @@ def test_a_check_the_model_service_turned_away_is_tried_again_20s_later(waited):
     checks, said = run(tries("limited", "it answered"))
     assert waited == [20]
     assert [(result.status, result.evidence) for result in checks.results] == [("PASS", "it answered")]
-    assert len(said) == 1 and said[0].startswith("PASS  check 0 — it answered")
+    assert said[0] == WAITING.format(20)
+    assert len(said) == 2 and said[1].startswith("PASS  check 0 — it answered")
     assert (checks.summary(), checks.exit_code()) == ("1 passed, 0 failed, 0 noted", 0)
 
 
 def test_and_once_more_40s_after_that(waited):
-    checks, _ = run(tries("limited", "limited", "it answered"))
+    checks, said = run(tries("limited", "limited", "it answered"))
     assert waited == [20, 40] and checks.results[0].status == "PASS"
+    assert said[:2] == [WAITING.format(20), WAITING.format(40)] and said[2].startswith("PASS  check 0")
+
+
+def test_each_wait_is_said_before_it_is_waited(monkeypatch):
+    log: list = []
+    monkeypatch.setattr(selftest, "pause", lambda seconds: log.append(f"(waits {seconds} s)"))
+    selftest.Checks(say=log.append).check("Model access: the agent answers", tries("limited", "it answered"))
+    assert log[:2] == ["WAIT  Model access: the agent answers: the model service is limiting how often the key "
+                       "may ask. Trying again in 20 s.", "(waits 20 s)"]
+    assert len(log) == 3 and log[2].startswith("PASS  Model access: the agent answers — it answered")
 
 
 def test_a_check_still_turned_away_after_both_waits_fails_with_the_plain_sentence(waited):
@@ -217,7 +229,7 @@ def test_a_check_still_turned_away_after_both_waits_fails_with_the_plain_sentenc
     assert waited == [20, 40] and probe.left == ["never reached"]
     [result] = checks.results
     assert (result.status, result.evidence) == ("FAIL", TURNED_AWAY)
-    assert said == [f"FAIL  check 0 — {TURNED_AWAY}  ({result.seconds:.1f}s)"]
+    assert said == [WAITING.format(20), WAITING.format(40), f"FAIL  check 0 — {TURNED_AWAY}  ({result.seconds:.1f}s)"]
     assert checks.summary() == f"0 passed, 1 failed, 0 noted\n1 check {COULD_NOT_RUN}"
     assert checks.exit_code() == 1, "a run must not pass on a check that did not run"
 
@@ -241,8 +253,9 @@ def test_a_check_the_rest_depend_on_stops_the_run_once_its_tries_are_used(waited
 ], ids=["a check that did not hold", "an unexpected error", "a note"])
 def test_a_check_that_ends_any_other_way_is_not_tried_again(waited, failure):
     probe = tries(failure, "never reached")
-    checks, _ = run(probe)
+    checks, said = run(probe)
     assert waited == [] and probe.left == ["never reached"]
+    assert len(said) == 1 and not said[0].startswith("WAIT"), "no wait, so no line about one"
     assert "could not run" not in checks.summary()
 
 

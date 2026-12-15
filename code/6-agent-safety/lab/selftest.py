@@ -3,8 +3,9 @@
 One line per check: PASS or FAIL, with the evidence (the reply, the log line, the error).
 NOTE marks a step that depends on what the model chose to do and went the other way; it
 is reported, and it does not fail the run. A check the model service turned away, for asking
-too often, is tried again after 20 s and then 40 s; if it is still turned away it fails, and
-the summary says how many checks could not run that way.
+too often, is tried again after 20 s and then 40 s, and a WAIT line says so before each wait;
+if it is still turned away it fails, and the summary says how many checks could not run that
+way. Nothing reads a WAIT line: the release run reads only the summary's counts.
 
 It starts the lab, runs the agent with no OpenShell, adds the five pieces one at a time and
 checks what each one changes, then puts everything back.
@@ -79,6 +80,8 @@ class Checks:
         started = time.monotonic()
         for wait in (0, *LIMIT_WAITS):
             if wait:
+                self._say(f"WAIT  {name}: the model service is limiting how often the key may ask. "
+                          f"Trying again in {wait} s.")
                 pause(wait)
             status, evidence, limited = self._try(probe)
             if not limited:

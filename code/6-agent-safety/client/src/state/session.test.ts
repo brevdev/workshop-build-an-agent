@@ -70,7 +70,7 @@ function snapshotFixture(): SessionView {
     phase: 'act2.run',
     started_at: 1793309462.03,
     fake: true,
-    selection: { seats: { efficient: 'lightning', capable: null }, tools: ['weather'] },
+    selection: { seats: { efficient: 'nemotron_local', capable: null }, tools: ['weather'] },
     twin: { status: 'ready', mode: 'same-user', user: 'nvidia', detail: '' },
     sandbox: {
       name: 'sb-30ba39c3',
@@ -106,7 +106,7 @@ function snapshotFixture(): SessionView {
     free_text_unlocked: false,
     last_activity: 1793309476.49,
     routing: { shell: null, twin: null },
-    model_steps: { lightning: 2 },
+    model_steps: { nemotron_local: 2 },
     flow: 'classic',
     risks: false,
     setup: { status: 'ready', steps: [], checks: [], error: null },
@@ -143,7 +143,7 @@ function feedItem(id: string): FeedItem {
       'Network policy: blocked the agent from reaching GitHub (raw.githubusercontent.com:443). No rule allows it.',
     replay_card: 'new_host',
     run: 1,
-    model: 'lightning',
+    model: 'nemotron_local',
   };
 }
 
@@ -482,8 +482,8 @@ describe('reduce', () => {
       error: null,
       recap: {
         models: [
-          { id: 'lightning', label: 'Nemotron 3.5 Lightning', seat: 'efficient', steps: 4 },
-          { id: 'claude_opus', label: 'Claude Opus 4.8', seat: 'capable', steps: 1 },
+          { id: 'nemotron_local', label: 'Nemotron Local', seat: 'efficient', steps: 4 },
+          { id: 'frontier_a', label: 'Example Frontier A 4.8', seat: 'capable', steps: 1 },
         ],
         tools: ['Weather'],
         allowed_hosts: 4,
@@ -524,17 +524,17 @@ describe('reduce', () => {
   });
 
   test("a routing event sets the target's routed model", () => {
-    // The shell's turn is routed to Claude Opus, as its first chunk says.
+    // The shell's turn is routed to Frontier A, as its first chunk says.
     const routed = reduce(base, {
       type: 'routing',
-      data: { target: 'shell', model: 'claude_opus' },
+      data: { target: 'shell', model: 'frontier_a' },
       id: 69,
     })!;
-    expect(routed.routing).toEqual({ shell: 'claude_opus', twin: null });
+    expect(routed.routing).toEqual({ shell: 'frontier_a', twin: null });
     expect(routed.seq).toBe(69);
     // Each target's is its own: the twin's, which has no Switchyard, leaves the shell's alone.
     const twin = reduce(routed, { type: 'routing', data: { target: 'twin', model: null } })!;
-    expect(twin.routing).toEqual({ shell: 'claude_opus', twin: null });
+    expect(twin.routing).toEqual({ shell: 'frontier_a', twin: null });
     // The turn's tool result clears it.
     const cleared = reduce(routed, { type: 'routing', data: { target: 'shell', model: null } })!;
     expect(cleared.routing).toEqual({ shell: null, twin: null });

@@ -94,17 +94,17 @@ const ARTIFACTS = {
   approver: 'openshell rule approve sb-e35a31a1',
 };
 
-// Lightning, with Weather and GovInfo, whose key a provider holds.
+// Local, with Weather and GovInfo, whose key a provider holds.
 const KEYED = {
-  seats: { efficient: 'lightning', capable: null },
+  seats: { efficient: 'nemotron_local', capable: null },
   tools: ['weather', 'govinfo'],
 };
 // The same with GovInfo taken out: no tool of it takes a key.
-const KEYLESS = { seats: { efficient: 'lightning', capable: null }, tools: ['weather'] };
+const KEYLESS = { seats: { efficient: 'nemotron_local', capable: null }, tools: ['weather'] };
 // Each with a second model, one in the cloud, whose key a provider holds: Switchyard picks
 // between the two.
-const KEYED_TWO = { ...KEYED, seats: { efficient: 'lightning', capable: 'claude_opus' } };
-const KEYLESS_TWO = { ...KEYLESS, seats: { efficient: 'lightning', capable: 'claude_opus' } };
+const KEYED_TWO = { ...KEYED, seats: { efficient: 'nemotron_local', capable: 'frontier_a' } };
+const KEYLESS_TWO = { ...KEYLESS, seats: { efficient: 'nemotron_local', capable: 'frontier_a' } };
 // One model, in the cloud, with a tool that takes a key.
 const KEYED_CLOUD = { ...KEYED, seats: { efficient: 'super_vl', capable: null } };
 
@@ -1680,7 +1680,7 @@ describe('PiecesPanel', () => {
   });
 
   test('piece 3 explainer, opened again once the Provider is in, no longer says that GovInfo has no key', () => {
-    // Lightning with Weather and GovInfo.
+    // Local with Weather and GovInfo.
     const built = tooled('web_search', 'calendar');
     const { rerender } = render(panel(built, 'tools'));
     const watch = () =>
@@ -1704,7 +1704,7 @@ describe('PiecesPanel', () => {
   });
 
   test('piece 4 explainer without a keyed tool', () => {
-    // GovInfo taken out, and Lightning alone, on this machine: no key of any kind.
+    // GovInfo taken out, and Local alone, on this machine: no key of any kind.
     const { rerender } = render(panel(shell(4, {}, { selection: KEYLESS }), 'provider'));
     const provider = explainer(PROVIDER);
     expect(provider).toHaveTextContent('Piece 4 of 5');
@@ -1752,7 +1752,7 @@ describe('PiecesPanel', () => {
   });
 
   test.each([
-    ['beside Lightning', KEYED_TWO],
+    ['beside Local', KEYED_TWO],
     ['alone', KEYED_CLOUD],
   ])(
     "piece 4 explainer with a keyed tool and a cloud model seated %s: the model's key is held too",

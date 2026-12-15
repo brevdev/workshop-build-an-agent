@@ -17,9 +17,9 @@ const KEYS = [
 export const NO_TUI = { available: false, reason: FAKE_WORLD, cols: 116, rows: 42, keys: KEYS };
 export const A_TUI = { ...NO_TUI, available: true, reason: null, command: 'openshell term' };
 
-// One model: Lightning, with Weather and GovInfo.
-export const LIGHTNING: Selection = {
-  seats: { efficient: 'lightning', capable: null },
+// One model: Local, with Weather and GovInfo.
+export const NEMOTRON_LOCAL: Selection = {
+  seats: { efficient: 'nemotron_local', capable: null },
   tools: ['weather', 'govinfo'],
 };
 
@@ -29,7 +29,7 @@ export const BUILD: SessionView = {
   flow: 'asyougo',
   phase: 'act1.tools',
   started_at: 1793311750.51,
-  selection: LIGHTNING,
+  selection: NEMOTRON_LOCAL,
 };
 export const STARTING: SessionView = { ...BUILD, phase: 'act1.building' };
 // The agent built, with no shell round it, which is What can go wrong: as the page first sees

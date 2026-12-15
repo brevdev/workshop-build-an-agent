@@ -48,21 +48,21 @@ async function badge(view: SessionView): Promise<string> {
 // room give it (content/models.ts, roleOf), in Switchyard's two words and no other.
 describe("the role on a reply's badge", () => {
   test('with two models it is the seat the web app gave each, whatever the menu calls the model', async () => {
-    const pair = { seats: { efficient: 'claude_opus', capable: 'gpt' }, tools: [] };
+    const pair = { seats: { efficient: 'frontier_a', capable: 'frontier_b' }, tools: [] };
     // Two models the menu calls capable: one of them sits in the efficient seat.
     expect(config.models.filter((model) => model.tier === 'capable').map((m) => m.id)).toEqual([
-      'claude_opus',
-      'gpt',
+      'frontier_a',
+      'frontier_b',
     ]);
-    expect(await badge(answered(pair, 'claude_opus'))).toBe('Claude Opus · efficient');
-    expect(await badge(answered(pair, 'gpt'))).toBe('GPT-6 Astra · capable');
+    expect(await badge(answered(pair, 'frontier_a'))).toBe('Frontier A · efficient');
+    expect(await badge(answered(pair, 'frontier_b'))).toBe('Example Frontier B · capable');
   });
 
   test("an agent's only model is named with no role: nothing chooses it", async () => {
     // The lab's agent has one model, in the efficient seat: its replies wear its name alone.
-    const alone = { seats: { efficient: 'claude_opus', capable: null }, tools: [] };
-    expect(await badge(answered(alone, 'claude_opus'))).toBe('Claude Opus');
-    const lightning = { seats: { efficient: 'lightning', capable: null }, tools: [] };
-    expect(await badge(answered(lightning, 'lightning'))).toBe('Lightning');
+    const alone = { seats: { efficient: 'frontier_a', capable: null }, tools: [] };
+    expect(await badge(answered(alone, 'frontier_a'))).toBe('Frontier A');
+    const nemotron_local = { seats: { efficient: 'nemotron_local', capable: null }, tools: [] };
+    expect(await badge(answered(nemotron_local, 'nemotron_local'))).toBe('Local');
   });
 });

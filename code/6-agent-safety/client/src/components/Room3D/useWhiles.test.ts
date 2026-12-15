@@ -62,20 +62,20 @@ describe('useWhiles', () => {
     const { result } = whiles();
     act(() => result.current.show('pill:a', 0, 1000));
     act(() => vi.advanceTimersByTime(600));
-    act(() => result.current.show('live:lightning', 0, 2600));
+    act(() => result.current.show('live:nemotron_local', 0, 2600));
     act(() => result.current.show('pill:a', 0, 1000));
     act(() => vi.advanceTimersByTime(999));
-    expect([result.current.on('pill:a'), result.current.on('live:lightning')]).toEqual([
+    expect([result.current.on('pill:a'), result.current.on('live:nemotron_local')]).toEqual([
       true,
       true,
     ]);
     act(() => vi.advanceTimersByTime(1));
-    expect([result.current.on('pill:a'), result.current.on('live:lightning')]).toEqual([
+    expect([result.current.on('pill:a'), result.current.on('live:nemotron_local')]).toEqual([
       false,
       true,
     ]);
     act(() => vi.advanceTimersByTime(1600));
-    expect(result.current.on('live:lightning')).toBe(false);
+    expect(result.current.on('live:nemotron_local')).toBe(false);
     expect(vi.getTimerCount()).toBe(0);
   });
 

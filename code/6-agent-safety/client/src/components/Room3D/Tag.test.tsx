@@ -52,8 +52,8 @@ describe('Tag', () => {
   test('says how large the browser lays it out, its padding and border included', () => {
     laysOut({ borderBoxSize: border(246, 38), contentRect: content(220, 26) });
     const onSize = vi.fn();
-    render(<Tag id="badge:lightning" onSize={onSize} />);
-    expect(onSize.mock.calls).toEqual([['badge:lightning', { w: 246, h: 38 }]]);
+    render(<Tag id="badge:nemotron_local" onSize={onSize} />);
+    expect(onSize.mock.calls).toEqual([['badge:nemotron_local', { w: 246, h: 38 }]]);
   });
 
   test('where the browser gives no border box, says its content’s', () => {

@@ -109,7 +109,7 @@ const BOOTH_VIEW: SessionView = {
   ...idleView,
   flow: 'asyougo',
   phase: 'act1.tools',
-  selection: { seats: { efficient: 'lightning', capable: null }, tools: ['weather', 'govinfo'] },
+  selection: { seats: { efficient: 'nemotron_local', capable: null }, tools: ['weather', 'govinfo'] },
 };
 
 // The agent in its sandbox, with these pieces in.
@@ -138,7 +138,7 @@ function booth(
   return boothInput({ view, config, mode, arriving });
 }
 
-// The builder's room, Lightning with Weather and GovInfo in it.
+// The builder's room, Local with Weather and GovInfo in it.
 const BUILDER = booth(BOOTH_VIEW);
 
 // The room as a screen hands it over, with nothing said in it.

@@ -491,12 +491,12 @@ describe('TechnicalDock', () => {
     expect(events.url).toBe('api/events');
     const send = (type: string, data: unknown, id: number) =>
       act(() => events.send(type, data, String(id)));
-    const seats = { efficient: 'lightning', capable: null };
+    const seats = { efficient: 'nemotron_local', capable: null };
 
     send('snapshot', { ...idleView, phase: 'idle', fake: false, flow: 'asyougo' }, 1);
     send('phase', { phase: 'act1.tools', from: 'idle', flow: 'asyougo' }, 2);
     send('selection', { selection: { seats, tools: ['weather'] } }, 3);
-    send('routing', { target: 'shell', model: 'lightning' }, 4);
+    send('routing', { target: 'shell', model: 'nemotron_local' }, 4);
     // The turn is over: the view's routing is empty again.
     send('routing', { target: 'shell', model: null }, 5);
     expect(dock()).toBeNull();
@@ -509,8 +509,8 @@ describe('TechnicalDock', () => {
       '# the lab: session 4d7cd626, phase idle',
       '# model: none; tools: none',
       '# phase idle -> act1.tools',
-      '# model: lightning; tools: weather',
-      '# model: lightning is answering',
+      '# model: nemotron_local; tools: weather',
+      '# model: nemotron_local is answering',
     ];
     expect(rows()).toEqual(said);
 

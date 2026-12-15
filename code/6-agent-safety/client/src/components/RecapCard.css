@@ -49,8 +49,8 @@
 }
 
 /* A piece by its name, and a model with the steps it took: one box each, with the dot that follows
-   it, so that a line breaks between two of them, never inside a name, as it did inside "Claude
-   Opus 4.8", and never before a dot, which would begin a row with it. A box wider than the card
+   it, so that a line breaks between two of them, never inside a name, as it once did inside a
+   model's, and never before a dot, which would begin a row with it. A box wider than the card
    wraps within itself rather than run past the card's edge, as a box that never wrapped would. */
 .recap-card-piece,
 .recap-card-model {

@@ -22,7 +22,7 @@ vi.mock('../components/pieces/PiecesPanel', () => ({
 // The session after the fixtures', which a reset begins.
 const NEXT = '9b1f0c3e5a7d4e2f8c6b4a2d0e8f6c4a';
 
-const TWO = { seats: { efficient: 'lightning', capable: 'claude_opus' }, tools: ['weather'] };
+const TWO = { seats: { efficient: 'nemotron_local', capable: 'frontier_a' }, tools: ['weather'] };
 
 // A piece-flow session with two models, at the build (which the demo's builder took; this client
 // has none, and the stage's left panel is empty there).
@@ -57,7 +57,7 @@ describe('Screen', () => {
   test("what the stage holds is its session's: a session that takes its place on a mounted stage starts it anew", () => {
     // One model. (The demo also brought Switchyard in and held a tool's ring here, through its
     // builder's panel; this client has no builder, and the chat read large is what is held.)
-    const one = { ...BUILDING, selection: { ...TWO, seats: { efficient: 'lightning', capable: null } } };
+    const one = { ...BUILDING, selection: { ...TWO, seats: { efficient: 'nemotron_local', capable: null } } };
     const { rerender } = render(stage(one));
     const room = screen.getByTestId('room');
     act(() => given.chat().onWide(true));

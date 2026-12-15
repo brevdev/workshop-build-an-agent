@@ -135,7 +135,7 @@ describe('chatEntries', () => {
         line('pending', 'approval', 1, 'Approver: a draft rule for GitHub is waiting for your decision.'),
         line('approved', 'approval', 1, approved),
         line('loaded', 'network', 1, RELOADED),
-        line('info', 'inference', 1, 'Switchyard handed the step to Claude Opus.'),
+        line('info', 'inference', 1, 'Switchyard handed the step to Frontier A.'),
         line('rejected', 'approval', 1, rejected),
         // A line the backend had no words for says its log line: that is technical mode's.
         line('denied', 'system', 1, raw, { raw }),

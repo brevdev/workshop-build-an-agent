@@ -6,7 +6,7 @@ import './ToolChip.css';
 
 // The model whose turn made a call, after the line's words, by its name alone: the tier is the
 // reply's to say. The dot between is text of the line's own, so that the line reads "Used Shell ·
-// Lightning".
+// Nemotron".
 function MadeBy({ model }: { model: MenuModel | null }) {
   if (model === null) return null;
   return (

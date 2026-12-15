@@ -90,12 +90,12 @@ afterEach(() => {
 // The stage's insets at 1366 × 768, as StageLayout provides them.
 const INSETS = { left: 376, right: 349, top: 132, bottom: 72 };
 
-// Lightning with Weather and GovInfo, on the builder.
+// Local with Weather and GovInfo, on the builder.
 const BUILDER: SessionView = {
   ...idleView,
   flow: 'asyougo',
   phase: 'act1.tools',
-  selection: { seats: { efficient: 'lightning', capable: null }, tools: ['weather', 'govinfo'] },
+  selection: { seats: { efficient: 'nemotron_local', capable: null }, tools: ['weather', 'govinfo'] },
 };
 
 const MODEL_PLATE = 'host.openshell.internal:8000';
@@ -263,7 +263,7 @@ describe('StageRoom', () => {
       ...BUILDER,
       selection: {
         ...BUILDER.selection,
-        seats: { efficient: 'lightning', capable: 'claude_opus' },
+        seats: { efficient: 'nemotron_local', capable: 'frontier_a' },
       },
     };
     await shown.update({ view: two });
@@ -340,7 +340,7 @@ describe('StageRoom', () => {
     const still = { ...RUN, phase: 'act3.export' as const };
     const two = {
       ...still,
-      selection: { ...still.selection, seats: { efficient: 'lightning', capable: 'claude_opus' } },
+      selection: { ...still.selection, seats: { efficient: 'nemotron_local', capable: 'frontier_a' } },
     };
     // The flat still: nobody tells it, as the stage tells its room.
     const flat = await show({ view: two, mode: 'frozen' });
@@ -348,7 +348,7 @@ describe('StageRoom', () => {
     await flat.update({ view: still });
     expect(within(room()).queryByRole('img', { name: 'Switch' })).toBeNull();
     // The capable model alone is one model: nothing for Switchyard to choose between.
-    const capable = { ...still.selection, seats: { efficient: null, capable: 'claude_opus' } };
+    const capable = { ...still.selection, seats: { efficient: null, capable: 'frontier_a' } };
     await flat.update({ view: { ...still, selection: capable } });
     expect(within(room()).queryByRole('img', { name: 'Switch' })).toBeNull();
     flat.unmount();

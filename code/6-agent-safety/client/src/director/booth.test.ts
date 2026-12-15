@@ -46,13 +46,13 @@ const NAME = 'sb-e35a31a1';
 // A time of the session's, in seconds, for what a test puts in order.
 const T = 1793400000;
 
-// An agent on the builder: Lightning, with Weather and GovInfo.
+// An agent on the builder: Local, with Weather and GovInfo.
 const BUILDER: SessionView = {
   ...idleView,
   flow: 'asyougo',
   phase: 'act1.tools',
   selection: {
-    seats: { efficient: 'lightning', capable: null },
+    seats: { efficient: 'nemotron_local', capable: null },
     tools: ['weather', 'govinfo'],
   },
 };
@@ -343,10 +343,10 @@ describe('boothState', () => {
     const seats = (efficient: string | null, capable: string | null) =>
       stateOf(view({ selection: { seats: { efficient, capable }, tools: [] } })).homes;
     expect(seats(null, null)).toEqual({ spark: false, cloud: false });
-    expect(seats('lightning', null)).toEqual({ spark: true, cloud: false });
+    expect(seats('nemotron_local', null)).toEqual({ spark: true, cloud: false });
     expect(seats('super_vl', null)).toEqual({ spark: false, cloud: true });
-    expect(seats('lightning', 'claude_opus')).toEqual({ spark: true, cloud: true });
-    expect(seats('super_vl', 'gpt')).toEqual({ spark: false, cloud: true });
+    expect(seats('nemotron_local', 'frontier_a')).toEqual({ spark: true, cloud: true });
+    expect(seats('super_vl', 'frontier_b')).toEqual({ spark: false, cloud: true });
   });
 
   test("the tools are the room's own, each once, in the build's order", () => {
@@ -641,10 +641,10 @@ describe('directBooth: the builder', () => {
   test('a model picked brings its home in, in sight, and the robot beams in its color', () => {
     const none = view({ selection: { seats: { efficient: null, capable: null }, tools: [] } });
     const one = view({
-      selection: { seats: { efficient: 'lightning', capable: null }, tools: [] },
+      selection: { seats: { efficient: 'nemotron_local', capable: null }, tools: [] },
     });
     const two = view({
-      selection: { seats: { efficient: 'lightning', capable: 'claude_opus' }, tools: [] },
+      selection: { seats: { efficient: 'nemotron_local', capable: 'frontier_a' }, tools: [] },
     });
     expect(directBooth(input(none), input(one))).toEqual([
       { kind: 'appear', object: 'spark' },
@@ -665,7 +665,7 @@ describe('directBooth: the builder', () => {
   test('a second model at a home that stands already brings nothing in but its brain', () => {
     const one = view({ selection: { seats: { efficient: 'super_vl', capable: null }, tools: [] } });
     const two = view({
-      selection: { seats: { efficient: 'super_vl', capable: 'gpt' }, tools: [] },
+      selection: { seats: { efficient: 'super_vl', capable: 'frontier_b' }, tools: [] },
     });
     expect(directBooth(input(one), input(two))).toEqual([{ kind: 'brainIn', colors: ['#FFFFFF'] }]);
     // And taking it out again leaves the cloud, which the other still runs in.
@@ -674,17 +674,17 @@ describe('directBooth: the builder', () => {
 
   test('a model taken out whose home goes is a snapshot: nothing says a home leaves', () => {
     const two = view({
-      selection: { seats: { efficient: 'lightning', capable: 'claude_opus' }, tools: ['weather'] },
+      selection: { seats: { efficient: 'nemotron_local', capable: 'frontier_a' }, tools: ['weather'] },
     });
     const one = view({
-      selection: { seats: { efficient: 'lightning', capable: null }, tools: ['weather'] },
+      selection: { seats: { efficient: 'nemotron_local', capable: null }, tools: ['weather'] },
     });
     expect(directBooth(input(two), input(one))).toEqual([sync(stateOf(one))]);
   });
 
   test('Switchyard brought in comes in, in sight; taken out, it is a snapshot', () => {
     const two = view({
-      selection: { seats: { efficient: 'lightning', capable: 'claude_opus' }, tools: [] },
+      selection: { seats: { efficient: 'nemotron_local', capable: 'frontier_a' }, tools: [] },
     });
     expect(directBooth(input(two), input(two, { switchyard: true }))).toEqual([
       { kind: 'appear', object: 'switchyard' },
@@ -1871,7 +1871,7 @@ describe('directBooth: the feed', () => {
   });
 
   test("an ask to an agent with a remote model pulses the safe for each of the model's own calls, and for nothing of the Calendar's, whose request takes no key; a Web Search ask pulses for the search's key too; with a model on this machine a Calendar ask pulses no safe", () => {
-    const remote = { seats: { efficient: 'claude_opus', capable: null }, tools: MORE.tools };
+    const remote = { seats: { efficient: 'frontier_a', capable: null }, tools: MORE.tools };
     const of = sandboxed(ALL, { selection: remote });
     // What a line of the feed does as it comes, each after the one before it.
     const played = (start: SessionView, feed: FeedItem[]) => {
@@ -1903,8 +1903,8 @@ describe('directBooth: the feed', () => {
     const search = played(searching, [model(), found, model()]);
     expect(only(search, 'safe')).toEqual([{ kind: 'safe' }, PULSES, { kind: 'safe' }]);
     // A model on this machine has no key, and its calls say nothing of one: the same Calendar
-    // ask to an agent of Lightning alone leaves the safe still.
-    const local = { seats: { efficient: 'lightning', capable: null }, tools: MORE.tools };
+    // ask to an agent of Local alone leaves the safe still.
+    const local = { seats: { efficient: 'nemotron_local', capable: null }, tools: MORE.tools };
     const here = () => line('allowed', 'inference', MODEL_CALL, to(MODEL));
     const asked = said(sandboxed(ALL, { selection: local }), [
       ask(),
@@ -2570,25 +2570,25 @@ describe('directBooth: runs', () => {
 describe('directBooth: the models', () => {
   const two = (of: SessionView): SessionView => ({
     ...of,
-    selection: { ...of.selection, seats: { efficient: 'lightning', capable: 'claude_opus' } },
+    selection: { ...of.selection, seats: { efficient: 'nemotron_local', capable: 'frontier_a' } },
   });
 
   test("Switchyard's pick is the lane of the model the turn was routed to", () => {
     const before = two(sandboxed(ALL));
     const routed = (model: string | null) => ({ ...before, routing: { shell: model, twin: null } });
-    expect(directBooth(input(before), input(routed('claude_opus')))).toEqual([
+    expect(directBooth(input(before), input(routed('frontier_a')))).toEqual([
       { kind: 'pick', lane: 'cloud' },
     ]);
-    expect(directBooth(input(routed('claude_opus')), input(routed('lightning')))).toEqual([
+    expect(directBooth(input(routed('frontier_a')), input(routed('nemotron_local')))).toEqual([
       { kind: 'pick', lane: 'spark' },
     ]);
     // A pick is told once: the turn going on, on the same model, picks nothing more.
     expect(
-      directBooth(input(routed('lightning')), input({ ...routed('lightning'), seq: 9 })),
+      directBooth(input(routed('nemotron_local')), input({ ...routed('nemotron_local'), seq: 9 })),
     ).toEqual([]);
     // The turn over, nothing is picked; the same model again, for the next turn, is picked anew.
-    expect(directBooth(input(routed('lightning')), input(routed(null)))).toEqual([]);
-    expect(directBooth(input(routed(null)), input(routed('lightning')))).toEqual([
+    expect(directBooth(input(routed('nemotron_local')), input(routed(null)))).toEqual([]);
+    expect(directBooth(input(routed(null)), input(routed('nemotron_local')))).toEqual([
       { kind: 'pick', lane: 'spark' },
     ]);
   });
@@ -2696,7 +2696,7 @@ describe('directBooth: the models', () => {
     const user = message('user', { text: 'Hi', status: 'streaming', ts: T0 });
     const boxed = two(sandboxed(ALL));
     // By the model its line names; by its host where the line names none.
-    const up = asks('claude_opus', 1, CLOUD_MODEL);
+    const up = asks('frontier_a', 1, CLOUD_MODEL);
     expect(thinks(turn(boxed, [user]), turn(boxed, [user], up))).toEqual([
       { kind: 'think', lane: 'cloud', on: true },
     ]);
@@ -2705,14 +2705,14 @@ describe('directBooth: the models', () => {
       { kind: 'think', lane: 'cloud', on: true },
     ]);
     // A step handed to the other model moves the glow to its lane.
-    const down = asks('lightning', 2);
+    const down = asks('nemotron_local', 2);
     expect(thinks(turn(boxed, [user], up), turn(boxed, [user], up, down))).toEqual([
       { kind: 'think', lane: 'cloud', on: false },
       { kind: 'think', lane: 'spark', on: true },
     ]);
     // The line's model says more than its host: a call handed on from this machine to a model
     // in the cloud lights the way to the cloud.
-    const handed = asks('claude_opus', 1, MODEL);
+    const handed = asks('frontier_a', 1, MODEL);
     expect(thinks(turn(boxed, [user]), turn(boxed, [user], handed))).toEqual([
       { kind: 'think', lane: 'cloud', on: true },
     ]);
@@ -2832,7 +2832,7 @@ describe('directBooth: GovInfo', () => {
   const FAILED =
     'GovInfo request failed: HTTP 500 Internal Server Error.\nCredential placeholder could not be resolved';
 
-  // Lightning with Weather and GovInfo, in its sandbox with `pieces` in.
+  // Local with Weather and GovInfo, in its sandbox with `pieces` in.
   const boxed = (pieces: PieceName[], messages: ChatMessage[], ...feed: FeedItem[]): BoothInput =>
     input(fed(said(sandboxed(pieces), messages), ...feed));
   const THREE: PieceName[] = ['sandbox', 'inference', 'tools'];

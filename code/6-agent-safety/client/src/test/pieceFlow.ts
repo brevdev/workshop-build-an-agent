@@ -1,5 +1,5 @@
 // Sessions of the piece flow, as tests of the stage's parts need them, shaped as the fake
-// backend's views are: Lightning with Weather and GovInfo, the agent a session used to start
+// backend's views are: Local with Weather and GovInfo, the agent a session used to start
 // with, with no shell and in the sandbox, its cards with the words they send,
 // its messages, the lines of the feed, and the visitor's decisions at the door.
 import { PIECES } from '../api/types';
@@ -217,7 +217,7 @@ export const at = (n: number) => T0 + 3600 + 60 * (n - 1);
 
 let sessions = 0;
 
-// A piece-flow session of that agent, Lightning with Weather and GovInfo, with an id of
+// A piece-flow session of that agent, Local with Weather and GovInfo, with an id of
 // its own: what the chips remember of one session is not another's.
 export function session(more: Partial<SessionView> = {}): SessionView {
   sessions += 1;
@@ -226,7 +226,7 @@ export function session(more: Partial<SessionView> = {}): SessionView {
     id: `chat-session-${sessions}`,
     flow: 'asyougo',
     phase: 'act1.tools',
-    selection: { seats: { efficient: 'lightning', capable: null }, tools: DEFAULT_TOOLS },
+    selection: { seats: { efficient: 'nemotron_local', capable: null }, tools: DEFAULT_TOOLS },
     cards: SHELL_CARDS,
     ...more,
   };

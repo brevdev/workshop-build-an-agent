@@ -20,7 +20,7 @@ export const EXCEPTIONS: { selector: string; size: string; why: string }[] = [
   {
     selector: '.live-chat-who',
     size: '15px',
-    why: "The agent's line, \"Deep Agents · Lightning + Claude Opus\": one line, at the other branch's size, which holds two models' names in the panel's width where the base type would cut them.",
+    why: "The agent's line, \"Deep Agents · Open A + Frontier A\": one line, at the other branch's size, which holds two models' names in the panel's width where the base type would cut them.",
   },
   {
     selector: '.live-chat-expand',

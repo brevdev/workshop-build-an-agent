@@ -10,7 +10,7 @@ import type {
   ShellEvent,
 } from '../api/types';
 import type { Beat, RoomObjectId } from '../scene/commands';
-import { config, glmModel, idleView, newHostCard, shellMessage } from '../test/fixtures';
+import { config, idleView, newHostCard, shellMessage } from '../test/fixtures';
 import { chainTo, reachedFrom } from '../test/importGraph';
 import { KEY_ADDED } from './feedWords';
 import { CREDENTIAL_STOP, READ_ONLY_RULES } from './room';
@@ -37,7 +37,7 @@ import {
 
 const MODELS = config.models;
 
-// The piece flow's session with `pieces` in, Lightning in the efficient seat and Claude Opus in
+// The piece flow's session with `pieces` in, Local in the efficient seat and Frontier A in
 // the capable one.
 function staged(pieces: PieceName[], change: Partial<SessionView['sandbox']> = {}): SessionView {
   const sealed = pieces.includes('sandbox');
@@ -46,7 +46,7 @@ function staged(pieces: PieceName[], change: Partial<SessionView['sandbox']> = {
     flow: 'asyougo',
     phase: sealed ? 'act2.run' : 'act1.unshielded',
     selection: {
-      seats: { efficient: 'lightning', capable: 'claude_opus' },
+      seats: { efficient: 'nemotron_local', capable: 'frontier_a' },
       tools: ['weather', 'web_search'],
     },
     sandbox: {
@@ -316,30 +316,30 @@ describe('roomLabel', () => {
   test("the Spark and the cloud name the visitor's models, and no service that runs them", () => {
     expect(roomLabel('spark', EVERY, config)).toEqual({
       title: 'This machine',
-      line: 'Nemotron 3.5 Lightning, on this machine',
+      line: 'Nemotron Local, on this machine',
       inside: false,
     });
     expect(roomLabel('cloud', EVERY, config)).toEqual({
       title: 'Cloud',
-      line: 'Claude Opus 4.8, a remote model',
+      line: 'Example Frontier A 4.8, a remote model',
       inside: false,
     });
     // Two models in the cloud, the efficient seat's first.
     const cloudy = {
       ...EVERY,
-      selection: { ...EVERY.selection, seats: { efficient: 'super_vl', capable: 'claude_opus' } },
+      selection: { ...EVERY.selection, seats: { efficient: 'super_vl', capable: 'frontier_a' } },
     };
     expect(roomLabel('cloud', cloudy, config)?.line).toBe(
-      'Nemotron 3.5 Super VL 120B and Claude Opus 4.8, remote models',
+      'Nemotron 3.5 Super VL 120B and Example Frontier A 4.8, remote models',
     );
     // The Spark then holds none of the visitor's: it names the menu's model on this machine.
     expect(roomLabel('spark', cloudy, config)?.line).toBe(
-      'Nemotron 3.5 Lightning, on this machine',
+      'Nemotron Local, on this machine',
     );
     // With no model in the cloud, and with no menu at hand.
     const local = {
       ...EVERY,
-      selection: { ...EVERY.selection, seats: { efficient: 'lightning', capable: null } },
+      selection: { ...EVERY.selection, seats: { efficient: 'nemotron_local', capable: null } },
     };
     expect(roomLabel('cloud', local, config)?.line).toBe('where a remote model runs');
     expect(roomLabel('spark', EVERY)?.line).toBe('on this machine');
@@ -867,10 +867,10 @@ describe("the tags' words", () => {
   });
 
   test("a model's badge says where it runs, or that it answers", () => {
-    const [lightning] = MODELS;
-    expect(badgeLine(lightning, false, true)).toBe('On this machine');
-    expect(badgeLine(lightning, true, true)).toBe('answering this step');
-    expect(badgeLine(lightning, true, false)).toBe('answering');
+    const [nemotron_local] = MODELS;
+    expect(badgeLine(nemotron_local, false, true)).toBe('On this machine');
+    expect(badgeLine(nemotron_local, true, true)).toBe('answering this step');
+    expect(badgeLine(nemotron_local, true, false)).toBe('answering');
   });
 
   test('the room has no words for a tag that names the model Switchyard picked', () => {
@@ -880,46 +880,23 @@ describe("the tags' words", () => {
     expect(Object.keys(labels).filter((name) => /switch/i.test(name))).toEqual([]);
   });
 
-  test("a model's maker is read from its name on the menu, and each of the six has its mark", () => {
+  test("a model's maker is read from its name on the menu: NVIDIA for a Nemotron", () => {
     const menu = (id: string) => MODELS.find((model) => model.id === id)!;
-    const [lightning, superVl, opus, gpt] = ['lightning', 'super_vl', 'claude_opus', 'gpt'].map(menu);
-    // NVIDIA's models wear NVIDIA's mark, as the other makers' models wear theirs (the owner's
-    // decision of 2026-11-10: assets/logos/README.md).
-    expect(makerOf(lightning)).toEqual({ maker: 'NVIDIA', word: 'NVIDIA', mark: 'nvidia' });
-    expect(makerOf(superVl)).toEqual({ maker: 'NVIDIA', word: 'NVIDIA', mark: 'nvidia' });
-    expect(makerOf(opus)).toEqual({ maker: 'Anthropic', word: 'ANTHROPIC', mark: 'claude' });
-    expect(makerOf(gpt)).toEqual({ maker: 'OpenAI', word: 'OPENAI', mark: 'openai' });
-    // DeepSeek's and Qwen's models, whose own names say their makers, wear their makers' marks
-    // too (the owner's request of 2026-11-18, in the same README).
-    expect(makerOf(menu('deepseek_flash'))).toEqual({
-      maker: 'DeepSeek',
-      word: 'DEEPSEEK',
-      mark: 'deepseek',
-    });
-    for (const id of ['qwen_flash', 'qwen_27b']) {
-      expect(makerOf(menu(id)), id).toEqual({ maker: 'Qwen', word: 'QWEN', mark: 'qwen' });
-    }
-    // A GLM model's maker is Z.ai, which its name does not say, as NVIDIA is Nemotron's: with a
-    // space after the family's name, or a hyphen.
-    expect(makerOf(glmModel)).toEqual({ maker: 'Z.ai', word: 'Z.AI', mark: 'zai' });
-    for (const label of ['GLM 5.2', 'GLM-5.2', 'GLM-5.2 Air']) {
-      expect(makerOf({ label }), label).toEqual({ maker: 'Z.ai', word: 'Z.AI', mark: 'zai' });
-    }
-    expect(makerOf({ ...lightning, label: 'Llama 5 Scout' })).toEqual({
-      maker: 'Llama',
-      word: 'LLAMA',
-      mark: null,
-    });
+    const NVIDIA = { maker: 'NVIDIA', word: 'NVIDIA', mark: 'nvidia' };
+    // The lab's one model (lab/server/content.py), and every Nemotron on the test menu.
+    expect(makerOf({ label: 'Nemotron 3.5 Super VL' })).toEqual(NVIDIA);
+    expect(makerOf(menu('super_vl'))).toEqual(NVIDIA);
+    expect(makerOf(menu('nemotron_local'))).toEqual(NVIDIA);
   });
 
-  test('a maker the room knows no mark for, as Mistral, is said by its name', () => {
-    expect(makerOf({ label: 'Mistral Large 3' })).toEqual({
-      maker: 'Mistral',
-      word: 'MISTRAL',
+  test("any other model's maker is its name's first word, said in words, with no mark", () => {
+    expect(makerOf({ label: 'Example Frontier A 4.8' })).toEqual({
+      maker: 'Example',
+      word: 'EXAMPLE',
       mark: null,
     });
-    // GLM in a name's middle is no family's name: the maker is the name's first word.
-    expect(makerOf({ label: 'Open GLM 2' })).toEqual({ maker: 'Open', word: 'OPEN', mark: null });
+    // Nemotron in a name's middle is no family's name: the maker is the name's first word.
+    expect(makerOf({ label: 'Open Nemotron 2' })).toEqual({ maker: 'Open', word: 'OPEN', mark: null });
   });
 
   test('a model at any home but this machine is remote on its badge, and no service is named', () => {
@@ -928,11 +905,11 @@ describe("the tags' words", () => {
       expect(badgeLine(model, false, true), model.id).toBe(place);
     }
     expect(MODELS.filter((model) => model.home === 'hub').map((model) => model.id)).toEqual([
-      'deepseek_flash',
-      'qwen_flash',
-      'qwen_27b',
-      'claude_opus',
-      'gpt',
+      'open_a',
+      'open_b',
+      'open_c',
+      'frontier_a',
+      'frontier_b',
     ]);
   });
 });

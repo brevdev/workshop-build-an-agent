@@ -48,7 +48,7 @@ export const IDLE_PACE: Pace = { run: null, shown: null, since: 0, waiting: null
 export const THINKING_WORDS = 'Thinking…';
 
 // The thinking line, while the agent waits on its model: "Thinking…", whichever model Switchyard
-// routed the turn to. It names none, as it once did ("Lightning is thinking…"): the model's own
+// routed the turn to. It names none, as it once did ("<model> is thinking…"): the model's own
 // place lights as a step goes to it, and a step handed to the other model is no new line to read.
 export function thinkingLine(): Line {
   return { key: 'thinking', words: THINKING_WORDS, kind: 'thinking', item: null, model: null };

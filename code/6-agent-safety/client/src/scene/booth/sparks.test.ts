@@ -31,8 +31,8 @@ function luminance(color: Color): number {
   );
 }
 
-// Each menu color's spark, by the color: Lightning's and Super VL's green, Claude Opus's orange,
-// and GPT-6 Astra's white.
+// Each menu color's spark, by the color: Local's and Super VL's green, Frontier A's orange,
+// and Example Frontier B's white.
 const MENU_COLORS = ['#76B900', '#D97757', '#FFFFFF'];
 
 function sameColor(actual: Color, expected: Color, what: string): void {

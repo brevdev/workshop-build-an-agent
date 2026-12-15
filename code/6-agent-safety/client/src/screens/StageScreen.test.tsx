@@ -56,13 +56,13 @@ function at(phase: Phase, fields: Partial<SessionView> = {}): SessionView {
 // The session after this one, which a reset begins.
 const NEXT = '9b1f0c3e5a7d4e2f8c6b4a2d0e8f6c4a';
 
-const LIGHTNING = { seats: { efficient: 'lightning', capable: null }, tools: ['weather'] };
-const TWO = { seats: { efficient: 'lightning', capable: 'claude_opus' }, tools: ['weather'] };
+const NEMOTRON_LOCAL = { seats: { efficient: 'nemotron_local', capable: null }, tools: ['weather'] };
+const TWO = { seats: { efficient: 'nemotron_local', capable: 'frontier_a' }, tools: ['weather'] };
 
 // The agent in the sandbox, with the first `count` pieces in.
 function pieces(count: number, fields: Partial<SessionView> = {}): SessionView {
   const sandbox = { ...idleView.sandbox, status: 'ready' as const, pieces: PIECES.slice(0, count) };
-  return at('act2.run', { selection: LIGHTNING, risks: true, sandbox, ...fields });
+  return at('act2.run', { selection: NEMOTRON_LOCAL, risks: true, sandbox, ...fields });
 }
 
 function stage(view: SessionView) {
@@ -102,11 +102,11 @@ describe('StageScreen', () => {
     const chat = screen.getByTestId('chat');
     const title = screen.getByRole('heading', { level: 1 });
     const views = [
-      at('act1.building', { selection: LIGHTNING }),
-      at('act1.unshielded', { selection: LIGHTNING }),
-      at('act1.unshielded', { selection: LIGHTNING, risks: true }),
-      at('act2.build', { selection: LIGHTNING, risks: true }),
-      at('act2.sealing', { selection: LIGHTNING, risks: true }),
+      at('act1.building', { selection: NEMOTRON_LOCAL }),
+      at('act1.unshielded', { selection: NEMOTRON_LOCAL }),
+      at('act1.unshielded', { selection: NEMOTRON_LOCAL, risks: true }),
+      at('act2.build', { selection: NEMOTRON_LOCAL, risks: true }),
+      at('act2.sealing', { selection: NEMOTRON_LOCAL, risks: true }),
       pieces(1),
       pieces(5),
     ];
@@ -136,25 +136,25 @@ describe('StageScreen', () => {
     // empty there, and while the agent starts.
     const { rerender } = render(stage(at('act1.tools')));
     expect(left().children).toHaveLength(0);
-    rerender(stage(at('act1.building', { selection: LIGHTNING })));
+    rerender(stage(at('act1.building', { selection: NEMOTRON_LOCAL })));
     expect(left().children).toHaveLength(0);
 
     // The agent is built: What can go wrong, at once, with no press and no word from the session
     // that the step is open.
-    rerender(stage(at('act1.unshielded', { selection: LIGHTNING })));
+    rerender(stage(at('act1.unshielded', { selection: NEMOTRON_LOCAL })));
     const risks = screen.getByTestId('risks-panel');
     expect(left()).toContainElement(risks);
     expect(left().children).toHaveLength(1);
     // The session says so too, as the web app opens the step itself: the same panel stays.
-    rerender(stage(at('act1.unshielded', { selection: LIGHTNING, risks: true })));
+    rerender(stage(at('act1.unshielded', { selection: NEMOTRON_LOCAL, risks: true })));
     expect(screen.getByTestId('risks-panel')).toBe(risks);
     expect(left().children).toHaveLength(1);
 
-    rerender(stage(at('act2.build', { selection: LIGHTNING, risks: true })));
+    rerender(stage(at('act2.build', { selection: NEMOTRON_LOCAL, risks: true })));
     const rows = screen.getByTestId('pieces-panel');
     expect(left()).toContainElement(rows);
     expect(left().children).toHaveLength(1);
-    rerender(stage(at('act2.sealing', { selection: LIGHTNING, risks: true })));
+    rerender(stage(at('act2.sealing', { selection: NEMOTRON_LOCAL, risks: true })));
     rerender(stage(pieces(3)));
     expect(screen.getByTestId('pieces-panel')).toBe(rows);
 
@@ -195,7 +195,7 @@ describe('StageScreen', () => {
   test('a page loaded again once the agent is built shows What can go wrong', () => {
     // Whether or not the session says the step is open: the page reads the phase.
     for (const risks of [false, true]) {
-      const { unmount } = render(stage(at('act1.unshielded', { selection: LIGHTNING, risks })));
+      const { unmount } = render(stage(at('act1.unshielded', { selection: NEMOTRON_LOCAL, risks })));
       expect(left()).toContainElement(screen.getByTestId('risks-panel'));
       expect(left()).toHaveAttribute('data-panel', 'risks');
       unmount();
@@ -211,9 +211,9 @@ describe('StageScreen', () => {
     onTestFinished(() => {
       vi.mocked(RisksPanel).mockImplementation(() => <div data-testid="risks-panel" />);
     });
-    const { rerender } = render(stage(at('act1.building', { selection: LIGHTNING })));
+    const { rerender } = render(stage(at('act1.building', { selection: NEMOTRON_LOCAL })));
     act(() => technical().focus());
-    rerender(stage(at('act1.unshielded', { selection: LIGHTNING })));
+    rerender(stage(at('act1.unshielded', { selection: NEMOTRON_LOCAL })));
     expect(technical()).toHaveFocus();
   });
 
@@ -234,7 +234,7 @@ describe('StageScreen', () => {
     // The build step's hint was the demo's builder's: here it says nothing.
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
     // Built: the visitor meets the agent, and the hint asks for a first word to it.
-    const built = at('act1.unshielded', { selection: LIGHTNING });
+    const built = at('act1.unshielded', { selection: NEMOTRON_LOCAL });
     rerender(stage(built));
     expect(title).toHaveTextContent(/^Meet your agent$/);
     expect(screen.getByRole('status')).toHaveTextContent(/^Say hi in the chat\.$/);
@@ -374,7 +374,7 @@ describe('StageScreen', () => {
     expect(given.chat()).toMatchObject({ view, config });
     expect(given.room()).toMatchObject({ view, config, content });
     expect(given.door()).toMatchObject({ view, decision: { busy: false } });
-    const risks = at('act1.unshielded', { selection: LIGHTNING });
+    const risks = at('act1.unshielded', { selection: NEMOTRON_LOCAL });
     rerender(stage(risks));
     expect(given.risks()).toEqual({ view: risks, config, content });
     const run = pieces(2);
@@ -445,13 +445,13 @@ describe('StageScreen', () => {
   test("the room is in the step's mode, and What can go wrong counts as meeting the agent", () => {
     const { rerender } = render(stage(at('act1.tools')));
     expect(given.room().mode).toBe('build');
-    rerender(stage(at('act1.building', { selection: LIGHTNING })));
+    rerender(stage(at('act1.building', { selection: NEMOTRON_LOCAL })));
     expect(given.room().mode).toBe('build');
-    rerender(stage(at('act1.unshielded', { selection: LIGHTNING })));
+    rerender(stage(at('act1.unshielded', { selection: NEMOTRON_LOCAL })));
     expect(given.room().mode).toBe('meet');
-    rerender(stage(at('act1.unshielded', { selection: LIGHTNING, risks: true })));
+    rerender(stage(at('act1.unshielded', { selection: NEMOTRON_LOCAL, risks: true })));
     expect(given.room().mode).toBe('meet');
-    rerender(stage(at('act2.build', { selection: LIGHTNING, risks: true })));
+    rerender(stage(at('act2.build', { selection: NEMOTRON_LOCAL, risks: true })));
     expect(given.room().mode).toBe('pieces');
     rerender(stage(pieces(5)));
     expect(given.room().mode).toBe('pieces');
@@ -540,13 +540,13 @@ describe('StageScreen', () => {
     const { rerender } = render(stage(at('act1.tools')));
     expect(held()).toBe('build');
     // The builder stays while the agent starts; built, What can go wrong has its place.
-    rerender(stage(at('act1.building', { selection: LIGHTNING })));
+    rerender(stage(at('act1.building', { selection: NEMOTRON_LOCAL })));
     expect(held()).toBe('build');
-    rerender(stage(at('act1.unshielded', { selection: LIGHTNING })));
+    rerender(stage(at('act1.unshielded', { selection: NEMOTRON_LOCAL })));
     expect(held()).toBe('risks');
-    rerender(stage(at('act1.unshielded', { selection: LIGHTNING, risks: true })));
+    rerender(stage(at('act1.unshielded', { selection: NEMOTRON_LOCAL, risks: true })));
     expect(held()).toBe('risks');
-    rerender(stage(at('act2.build', { selection: LIGHTNING, risks: true })));
+    rerender(stage(at('act2.build', { selection: NEMOTRON_LOCAL, risks: true })));
     expect(held()).toBe('pieces');
     rerender(stage(pieces(3)));
     expect(held()).toBe('pieces');
@@ -595,7 +595,7 @@ describe('StageScreen', () => {
     const first = render(stage(at('act1.tools')));
     expect(given.room().arriving).toBe(true);
     // For as long as that stage is up.
-    first.rerender(stage(at('act1.building', { selection: LIGHTNING })));
+    first.rerender(stage(at('act1.building', { selection: NEMOTRON_LOCAL })));
     expect(given.room().arriving).toBe(true);
     first.unmount();
     render(stage(at('act1.tools')));

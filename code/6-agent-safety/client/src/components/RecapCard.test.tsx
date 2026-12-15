@@ -19,22 +19,22 @@ beforeEach(() => {
 });
 
 // The seated models as the recap names them, each with the steps of the run Switchyard gave it.
-const LIGHTNING: RecapModel = {
-  id: 'lightning',
-  label: 'Nemotron 3.5 Lightning',
+const NEMOTRON_LOCAL: RecapModel = {
+  id: 'nemotron_local',
+  label: 'Nemotron Local',
   seat: 'efficient',
   steps: 12,
 };
-const CLAUDE: RecapModel = {
-  id: 'claude_opus',
-  label: 'Claude Opus 4.8',
+const FRONTIER_A: RecapModel = {
+  id: 'frontier_a',
+  label: 'Example Frontier A 4.8',
   seat: 'capable',
   steps: 2,
 };
 
-// What the export says of Lightning with Weather and GovInfo, with every piece round it.
+// What the export says of Local with Weather and GovInfo, with every piece round it.
 const RECAP: Recap = {
-  models: [LIGHTNING],
+  models: [NEMOTRON_LOCAL],
   tools: ['Web Fetch', 'Weather', 'GovInfo'],
   allowed_hosts: 6,
   read_only_paths: 8,
@@ -115,7 +115,7 @@ describe('RecapCard', () => {
     // its policy and the visitor let through.
     expect(lines()).toEqual([
       'Pieces: Sandbox · Model access · Tool rules · Keys stay outside · You at the door',
-      'Model: Nemotron 3.5 Lightning',
+      'Model: Nemotron Local',
       'Tools: Web Fetch, Weather, GovInfo',
       'Allowed hosts: 6',
       'Your decisions: approved 3, rejected 1',
@@ -123,12 +123,12 @@ describe('RecapCard', () => {
   });
 
   test.each([
-    ['a model on this machine alone', 'lightning', null, 'Model access'],
-    ['a remote model alone', 'claude_opus', null, 'Model access'],
+    ['a model on this machine alone', 'nemotron_local', null, 'Model access'],
+    ['a remote model alone', 'frontier_a', null, 'Model access'],
     [
       'one of each',
-      'lightning',
-      'claude_opus',
+      'nemotron_local',
+      'frontier_a',
       'Model access',
     ],
   ])(
@@ -154,7 +154,7 @@ describe('RecapCard', () => {
   test('says nothing of pieces when the recap names none', () => {
     show({ ...RECAP, pieces: [] });
     expect(lines()).toEqual([
-      'Model: Nemotron 3.5 Lightning',
+      'Model: Nemotron Local',
       'Tools: Web Fetch, Weather, GovInfo',
       'Allowed hosts: 6',
       'Your decisions: approved 3, rejected 1',
@@ -197,25 +197,25 @@ describe('RecapCard', () => {
     // None it has a name for: no line, as for none at all.
     show({ ...RECAP, pieces: ['vault' as PieceName] });
     expect(lines()).toHaveLength(4);
-    expect(lines()[0]).toBe('Model: Nemotron 3.5 Lightning');
+    expect(lines()[0]).toBe('Model: Nemotron Local');
   });
 
   test('names each model with its steps', () => {
     // One model took every step: the line names it alone.
     show();
-    expect(line('Model').textContent).toBe('Model: Nemotron 3.5 Lightning');
+    expect(line('Model').textContent).toBe('Model: Nemotron Local');
     cleanup();
     // Two: each with the steps Switchyard gave it, the efficient seat's first, which is how
     // efficient the agent was.
-    show({ ...RECAP, models: [{ ...LIGHTNING, steps: 7 }, CLAUDE] });
+    show({ ...RECAP, models: [{ ...NEMOTRON_LOCAL, steps: 7 }, FRONTIER_A] });
     expect(line('Model').textContent).toBe(
-      'Models: Nemotron 3.5 Lightning, 7 steps · Claude Opus 4.8, 2 steps',
+      'Models: Nemotron Local, 7 steps · Example Frontier A 4.8, 2 steps',
     );
     cleanup();
     // One step is one step, and a model that took none says so.
-    show({ ...RECAP, models: [{ ...LIGHTNING, steps: 1 }, { ...CLAUDE, steps: 0 }] });
+    show({ ...RECAP, models: [{ ...NEMOTRON_LOCAL, steps: 1 }, { ...FRONTIER_A, steps: 0 }] });
     expect(line('Model').textContent).toBe(
-      'Models: Nemotron 3.5 Lightning, 1 step · Claude Opus 4.8, 0 steps',
+      'Models: Nemotron Local, 1 step · Example Frontier A 4.8, 0 steps',
     );
   });
 
@@ -223,22 +223,22 @@ describe('RecapCard', () => {
     // A narrow card breaks the line between two models, never inside one's name, and never before
     // the dot: each model and its steps is one box (RecapCard.css), the first with the dot after
     // it, and one space stands between the two.
-    show({ ...RECAP, models: [{ ...LIGHTNING, steps: 7 }, CLAUDE] });
+    show({ ...RECAP, models: [{ ...NEMOTRON_LOCAL, steps: 7 }, FRONTIER_A] });
     const boxes = [...line('Model').querySelectorAll('.recap-card-model')];
     expect(boxes.map((box) => box.textContent)).toEqual([
-      'Nemotron 3.5 Lightning, 7 steps ·',
-      'Claude Opus 4.8, 2 steps',
+      'Nemotron Local, 7 steps ·',
+      'Example Frontier A 4.8, 2 steps',
     ]);
     expect(boxes[1].previousSibling?.textContent).toBe(' ');
     expect(boxed('.recap-card-model')).toEqual(['inline-block']);
     expect(line('Model').textContent).toBe(
-      'Models: Nemotron 3.5 Lightning, 7 steps · Claude Opus 4.8, 2 steps',
+      'Models: Nemotron Local, 7 steps · Example Frontier A 4.8, 2 steps',
     );
     cleanup();
     // One model is one box, its name alone.
     show();
     const one = [...line('Model').querySelectorAll('.recap-card-model')];
-    expect(one.map((box) => box.textContent)).toEqual(['Nemotron 3.5 Lightning']);
+    expect(one.map((box) => box.textContent)).toEqual(['Nemotron Local']);
   });
 
   test('counts the hosts the policy allows, and nothing else of it', () => {

@@ -118,7 +118,7 @@ describe('App', () => {
       ...unstarted,
       flow: 'asyougo',
       phase: 'act1.tools',
-      selection: { seats: { efficient: 'claude_opus', capable: null }, tools: ['weather'] },
+      selection: { seats: { efficient: 'frontier_a', capable: null }, tools: ['weather'] },
     };
     render(<App />);
     act(() => {
@@ -233,7 +233,7 @@ describe('App', () => {
           ...unstarted,
           flow: 'asyougo',
           phase: 'act1.tools',
-          selection: { seats: { efficient: 'lightning', capable: null }, tools: ['weather'] },
+          selection: { seats: { efficient: 'nemotron_local', capable: null }, tools: ['weather'] },
         },
         '1',
       );
@@ -425,7 +425,7 @@ describe('App', () => {
     act(() => stream().send('export', { status: 'running', mode: 'local', step: 'scan' }, '1'));
     expect(screen.getByText('Reading what your code wrote…')).toBeInTheDocument();
     const recap = {
-      models: [{ id: 'lightning', label: 'Nemotron 3.5 Lightning', seat: 'efficient', steps: 5 }],
+      models: [{ id: 'nemotron_local', label: 'Nemotron Local', seat: 'efficient', steps: 5 }],
       tools: ['Web Fetch'],
       allowed_hosts: 4,
       read_only_paths: 8,
@@ -448,7 +448,7 @@ describe('App', () => {
     expect(screen.queryByText(room)).not.toBeInTheDocument();
     const built = screen.getByRole('region', { name: 'What you built' });
     expect(within(built).getAllByRole('listitem')[0]).toHaveTextContent(
-      'Model: Nemotron 3.5 Lightning',
+      'Model: Nemotron Local',
     );
     const kept = screen.getByRole('region', { name: 'Files to keep' });
     expect(within(kept).getAllByRole('listitem').map((file) => file.textContent)).toEqual(files);

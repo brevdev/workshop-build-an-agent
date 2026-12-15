@@ -66,7 +66,7 @@ const risksView: SessionView = {
   phase: 'act1.unshielded',
   risks: true,
   started_at: 1793311700.0,
-  selection: { seats: { efficient: 'lightning', capable: null }, tools: ['weather'] },
+  selection: { seats: { efficient: 'nemotron_local', capable: null }, tools: ['weather'] },
   twin: { status: 'ready', mode: 'user', user: 'shellblocks-twin', detail: '' },
   cards: TWIN_CARDS,
 };

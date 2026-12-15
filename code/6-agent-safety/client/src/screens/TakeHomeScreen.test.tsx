@@ -45,7 +45,7 @@ const FILES = [
 ];
 
 const RECAP: Recap = {
-  models: [{ id: 'lightning', label: 'Nemotron 3.5 Lightning', seat: 'efficient', steps: 12 }],
+  models: [{ id: 'nemotron_local', label: 'Nemotron Local', seat: 'efficient', steps: 12 }],
   tools: ['Web Fetch', 'Weather', 'GovInfo'],
   allowed_hosts: 6,
   read_only_paths: 8,
@@ -100,7 +100,7 @@ const FAILED: Partial<ExportView> = {
   recap: null,
 };
 
-// The session Take it home was pressed in: Lightning with Weather and GovInfo, with the five
+// The session Take it home was pressed in: Local with Weather and GovInfo, with the five
 // pieces in.
 const FIVE = sandbox([...PIECES]);
 
@@ -246,7 +246,7 @@ describe('TakeHomeScreen once the files are gathered', () => {
     const lines = within(within(recap).getByRole('list')).getAllByRole('listitem');
     expect(lines.map((line) => line.textContent)).toEqual([
       'Pieces: Sandbox · Model access · Tool rules · Keys stay outside · You at the door',
-      'Model: Nemotron 3.5 Lightning',
+      'Model: Nemotron Local',
       'Tools: Web Fetch, Weather, GovInfo',
       'Allowed hosts: 6',
       'Your decisions: approved 2, rejected 1',

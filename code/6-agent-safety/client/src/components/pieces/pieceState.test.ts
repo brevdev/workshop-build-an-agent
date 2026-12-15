@@ -197,13 +197,13 @@ describe('explainedBuild', () => {
     );
 
   test('a cloud model is a seated one whose home is not this machine', () => {
-    expect(build('lightning', null, []).cloudModel).toBe(false);
-    expect(build('lightning', 'claude_opus', []).cloudModel).toBe(true);
+    expect(build('nemotron_local', null, []).cloudModel).toBe(false);
+    expect(build('nemotron_local', 'frontier_a', []).cloudModel).toBe(true);
     expect(build('super_vl', null, []).cloudModel).toBe(true);
     // A model on the menu that is in no seat has no key held for it.
-    expect(build('lightning', null, ['web_search']).cloudModel).toBe(false);
+    expect(build('nemotron_local', null, ['web_search']).cloudModel).toBe(false);
     // Nor has a seat whose model the menu does not list.
-    expect(build('lightning', 'gone', []).cloudModel).toBe(false);
+    expect(build('nemotron_local', 'gone', []).cloudModel).toBe(false);
   });
 
   test("a keyed tool is one the provider's own test asks with: the session's cards say it, as they say the test", () => {
@@ -213,7 +213,7 @@ describe('explainedBuild', () => {
     expect(of(keyed).keyedTool).toBe(true);
     expect(of(keyless).keyedTool).toBe(false);
     // Whatever the selection lists: the cards are what the build can play.
-    const listed = { seats: { efficient: 'lightning', capable: null }, tools: ['web_search'] };
+    const listed = { seats: { efficient: 'nemotron_local', capable: null }, tools: ['web_search'] };
     expect(explainedBuild({ ...shell(4), selection: listed, cards: keyless }, config).keyedTool).toBe(
       false,
     );

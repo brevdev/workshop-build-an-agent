@@ -4,8 +4,8 @@ import type { ChatMessage } from '../api/types';
 import { modelOf } from '../content/models';
 import { config, shellMessage } from '../test/fixtures';
 
-const CLAUDE = modelOf('claude_opus', config)!;
-const LIGHTNING = modelOf('lightning', config)!;
+const FRONTIER_A = modelOf('frontier_a', config)!;
+const NEMOTRON_LOCAL = modelOf('nemotron_local', config)!;
 
 // A message of the sealed agent's transcript, done unless said otherwise.
 function message(
@@ -336,12 +336,12 @@ describe('ChatMessageView: the door', () => {
 });
 
 describe('ChatMessageView: the model behind a reply', () => {
-  test('a reply routed to Claude Opus wears its badge', async () => {
+  test('a reply routed to Frontier A wears its badge', async () => {
     const { ChatMessageView } = await import('./ChatMessageView');
     render(
       <ChatMessageView
-        message={message('a1', 'assistant', 'That folder is off limits.', { model: 'claude_opus' })}
-        model={CLAUDE}
+        message={message('a1', 'assistant', 'That folder is off limits.', { model: 'frontier_a' })}
+        model={FRONTIER_A}
         tier="capable"
       />,
     );
@@ -349,7 +349,7 @@ describe('ChatMessageView: the model behind a reply', () => {
     expect(bubble).toHaveClass('from-agent');
     // Over its bubble, not in it: the model's name in its color, and the seat it sits in, in grey.
     const badge = document.querySelector<HTMLElement>('.model-badge')!;
-    expect(badge).toHaveTextContent(/^Claude Opus · capable$/);
+    expect(badge).toHaveTextContent(/^Frontier A · capable$/);
     expect(badge.style.getPropertyValue('--model-color')).toBe('#D97757');
     expect(bubble).not.toContainElement(badge);
     expect(badge.compareDocumentPosition(bubble)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -377,13 +377,13 @@ describe('ChatMessageView: the model behind a reply', () => {
     const { ChatMessageView } = await import('./ChatMessageView');
     render(
       <ChatMessageView
-        message={message('t1', 'tool', '', { tool_name: 'execute', model: 'lightning' })}
-        model={LIGHTNING}
+        message={message('t1', 'tool', '', { tool_name: 'execute', model: 'nemotron_local' })}
+        model={NEMOTRON_LOCAL}
         tier="efficient"
       />,
     );
-    const step = screen.getByRole('button', { name: 'Used Shell · Lightning' });
-    expect(within(step).getByText('Lightning')).toHaveClass('model-badge-name');
+    const step = screen.getByRole('button', { name: 'Used Shell · Local' });
+    expect(within(step).getByText('Local')).toHaveClass('model-badge-name');
     expect(step).not.toHaveTextContent('efficient');
   });
 });
@@ -392,11 +392,11 @@ describe('ChatMessageView: a step a provider filtered', () => {
   test('a filtered note is grey like the others', async () => {
     const { ChatMessageView } = await import('./ChatMessageView');
     // The backend's FILTERED_TOOK: a line of the shell's own, as the stop's is, and no answer.
-    const said = "Claude Opus's provider filtered this step, so Lightning took it.";
+    const said = "Frontier A's provider filtered this step, so Local took it.";
     render(
       <ChatMessageView
-        message={message('f1', 'assistant', said, { note: 'filtered', model: 'lightning' })}
-        model={LIGHTNING}
+        message={message('f1', 'assistant', said, { note: 'filtered', model: 'nemotron_local' })}
+        model={NEMOTRON_LOCAL}
         tier="efficient"
       />,
     );

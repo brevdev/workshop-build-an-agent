@@ -14,7 +14,7 @@ import type { Anchor, Anchors } from '../../scene';
 import { REACH_MS } from '../../scene/booth/reach';
 import type { Beat, BoothRoomState } from '../../scene/commands';
 import { FAKE_ANCHORS } from '../../test/fakeWorld';
-import { config, glmModel, idleView, newHostCard, shellMessage } from '../../test/fixtures';
+import { config, idleView, newHostCard, shellMessage } from '../../test/fixtures';
 import { GUTTER } from '../stage/stageInsets';
 import { BoothWords, type BoothWordsProps, CARD_INTO_GUTTER } from './BoothWords';
 import { placeCard } from './placeCard';
@@ -132,7 +132,7 @@ function viewOf(pieces: PieceName[] = ALL, change: Partial<SessionView> = {}): S
     flow: 'asyougo',
     phase: sealed ? 'act2.run' : 'act1.unshielded',
     selection: {
-      seats: { efficient: 'lightning', capable: 'claude_opus' },
+      seats: { efficient: 'nemotron_local', capable: 'frontier_a' },
       tools: ['weather', 'web_search'],
     },
     sandbox: {
@@ -1741,7 +1741,7 @@ describe('BoothWords', () => {
 
     // The Spark names the visitor's model, in the menu's words.
     rerender(<Words pointed={{ kind: 'object', id: 'spark' }} />);
-    expect(label()).toHaveTextContent('Nemotron 3.5 Lightning, on this machine');
+    expect(label()).toHaveTextContent('Nemotron Local, on this machine');
 
     // The bookshelf says nothing, and nothing pointed at shows none.
     rerender(<Words pointed={{ kind: 'object', id: 'bookshelf' }} />);
@@ -2594,77 +2594,51 @@ describe('BoothWords', () => {
 
     rerender(<Words />);
     expect(badges()).toHaveLength(2);
-    const [lightning, opus] = badges();
-    expect(lightning).toHaveTextContent('Nemotron 3.5 Lightning');
-    expect(one(lightning, '.booth-badge-line')).toHaveTextContent('On this machine');
+    const [nemotron_local, frontier_a] = badges();
+    expect(nemotron_local).toHaveTextContent('Nemotron Local');
+    expect(one(nemotron_local, '.booth-badge-line')).toHaveTextContent('On this machine');
     // Each maker's model says its maker in words. The demo drew makers' marks from its builder's
     // folder of logos, which this client does not carry (no third-party marks in this
     // repository). NVIDIA's word is in NVIDIA's green, any other maker's in white
     // (BoothWords.css, .other).
-    const nvidia = one(lightning, '.booth-badge-maker')!;
+    const nvidia = one(nemotron_local, '.booth-badge-maker')!;
     expect(one(nvidia, '[role="img"]')).toBeNull();
     expect(nvidia).toHaveTextContent(/^NVIDIA$/);
     expect(nvidia).not.toHaveClass('marked');
     expect(nvidia).not.toHaveClass('other');
-    expect(opus).toHaveTextContent('Claude Opus 4.8');
-    expect(one(opus, '.booth-badge-line')).toHaveTextContent(/^Remote$/);
-    const maker = one(opus, '.booth-badge-maker')!;
+    expect(frontier_a).toHaveTextContent('Example Frontier A 4.8');
+    expect(one(frontier_a, '.booth-badge-line')).toHaveTextContent(/^Remote$/);
+    const maker = one(frontier_a, '.booth-badge-maker')!;
     expect(one(maker, '[role="img"]')).toBeNull();
-    expect(maker).toHaveTextContent(/^ANTHROPIC$/);
+    expect(maker).toHaveTextContent(/^EXAMPLE$/);
     expect(maker).toHaveClass('other');
     // Under the Spark, and over the cloud.
-    expect(px(lightning.style.top)).toBeGreaterThan(ANCHORS.objects.spark!.y);
-    expect(px(opus.style.top)).toBeLessThan(ANCHORS.objects.cloud!.y);
+    expect(px(nemotron_local.style.top)).toBeGreaterThan(ANCHORS.objects.spark!.y);
+    expect(px(frontier_a.style.top)).toBeLessThan(ANCHORS.objects.cloud!.y);
     for (const badge of badges()) expect(badge).not.toHaveClass('away');
-  });
-
-  test("DeepSeek's and Qwen's models, and a GLM model, say their makers' names on their badges, in words", () => {
-    // The menu with a GLM model after its seven: Z.ai makes it, which its name does not say.
-    const menu = { ...config, models: [...config.models, glmModel] };
-    // The demo drew each maker's mark where its builder's folder of logos held the file; this
-    // client carries no such folder, so each badge says its maker's name, in white.
-    for (const [id, name, word] of [
-      ['deepseek_flash', 'DeepSeek V4.1 Flash', 'DEEPSEEK'],
-      ['qwen_flash', 'Qwen 3.8 Flash Next', 'QWEN'],
-      ['qwen_27b', 'Qwen 3.8 27B', 'QWEN'],
-      ['glm', 'GLM 5.2', 'Z.AI'],
-    ] as const) {
-      const seats = { efficient: 'lightning', capable: id };
-      const view = viewOf(ALL, { selection: { seats, tools: ['weather', 'web_search'] } });
-      const { container } = render(<Words view={view} config={menu} />);
-      const [, badge] = all(container, '.booth-badge');
-      expect(one(badge, '.booth-badge-name')!.textContent, id).toBe(name);
-      const tile = one(badge, '.booth-badge-maker')!;
-      expect(one(tile, '[role="img"]'), id).toBeNull();
-      expect(tile.textContent, id).toBe(word);
-      expect(tile, id).toHaveClass('other');
-      // Over the cloud, as any remote model's badge.
-      expect(px(badge.style.top), id).toBeLessThan(ANCHORS.objects.cloud!.y);
-      cleanup();
-    }
   });
 
   test("a model's badge lights for a moment as a step goes to it", () => {
     vi.useFakeTimers();
     const { container, rerender } = render(<Words />);
-    const opus = () => all(container, '.booth-badge')[1];
+    const frontier_a = () => all(container, '.booth-badge')[1];
     const routed = (model: string | null) => viewOf(ALL, { routing: { shell: model, twin: null } });
-    rerender(<Words view={routed('claude_opus')} />);
-    expect(one(opus(), '.booth-badge-line')).toHaveTextContent('answering this step');
-    expect(opus()).toHaveClass('on');
+    rerender(<Words view={routed('frontier_a')} />);
+    expect(one(frontier_a(), '.booth-badge-line')).toHaveTextContent('answering this step');
+    expect(frontier_a()).toHaveClass('on');
     expect(all(container, '.booth-badge')[0]).not.toHaveClass('on');
     act(() => vi.advanceTimersByTime(2599));
-    expect(opus()).toHaveClass('on');
+    expect(frontier_a()).toHaveClass('on');
     act(() => vi.advanceTimersByTime(1));
-    expect(one(opus(), '.booth-badge-line')).toHaveTextContent(/^Remote$/);
-    expect(opus()).not.toHaveClass('on');
+    expect(one(frontier_a(), '.booth-badge-line')).toHaveTextContent(/^Remote$/);
+    expect(frontier_a()).not.toHaveClass('on');
 
     // With no Switchyard in the room, the badge says which model answers.
     const alone = { ...EVERY, switchyard: false };
     rerender(<Words state={alone} view={routed(null)} />);
-    rerender(<Words state={alone} view={routed('lightning')} />);
-    const lightning = all(container, '.booth-badge')[0];
-    expect(one(lightning, '.booth-badge-line')).toHaveTextContent('answering');
+    rerender(<Words state={alone} view={routed('nemotron_local')} />);
+    const nemotron_local = all(container, '.booth-badge')[0];
+    expect(one(nemotron_local, '.booth-badge-line')).toHaveTextContent('answering');
   });
 
   test('no tag pops out to name the model a step goes to: its badge, at its home, says so', () => {
@@ -2680,7 +2654,7 @@ describe('BoothWords', () => {
       [...el.childNodes].map((node) => (node.nodeType === 3 ? node.textContent : '')).join('');
     const naming = () =>
       [...container.querySelectorAll('.booth-words *')]
-        .filter((el) => /Nemotron|Claude|Lightning|Opus/.test(said(el)))
+        .filter((el) => /Nemotron|Frontier A|Local/.test(said(el)))
         .map((el) => el.className);
     const badge = (id: string) => one(container, `.booth-badge[data-model="${id}"]`)!;
     const quiet = () => {
@@ -2690,29 +2664,29 @@ describe('BoothWords', () => {
     };
     quiet();
     // The run's first step, to the efficient model: its own badge lights and says it was picked.
-    rerender(<Words view={routed('lightning')} />);
+    rerender(<Words view={routed('nemotron_local')} />);
     quiet();
-    expect(badge('lightning')).toHaveClass('on');
-    expect(one(badge('lightning'), '.booth-badge-line')).toHaveTextContent('answering this step');
-    expect(badge('claude_opus')).not.toHaveClass('on');
+    expect(badge('nemotron_local')).toHaveClass('on');
+    expect(one(badge('nemotron_local'), '.booth-badge-line')).toHaveTextContent('answering this step');
+    expect(badge('frontier_a')).not.toHaveClass('on');
     // Between steps, and the same model again.
     rerender(<Words view={routed(null)} />);
     quiet();
-    rerender(<Words view={routed('lightning')} />);
+    rerender(<Words view={routed('nemotron_local')} />);
     quiet();
     // A step goes up to the capable model, and is handed back.
     rerender(<Words view={routed(null)} />);
-    rerender(<Words view={routed('claude_opus')} />);
+    rerender(<Words view={routed('frontier_a')} />);
     quiet();
-    expect(badge('claude_opus')).toHaveClass('on');
-    expect(one(badge('claude_opus'), '.booth-badge-line')).toHaveTextContent(
+    expect(badge('frontier_a')).toHaveClass('on');
+    expect(one(badge('frontier_a'), '.booth-badge-line')).toHaveTextContent(
       'answering this step',
     );
-    rerender(<Words view={routed('lightning')} />);
+    rerender(<Words view={routed('nemotron_local')} />);
     quiet();
     // The next run, and a new session.
     rerender(<Words view={routed(null, 2)} />);
-    rerender(<Words view={routed('claude_opus', 2)} />);
+    rerender(<Words view={routed('frontier_a', 2)} />);
     quiet();
     rerender(<Words view={routed(null, 1, 'another-session')} />);
     quiet();
@@ -2720,7 +2694,7 @@ describe('BoothWords', () => {
 
   test('with no Switchyard in the room there is no tag either', () => {
     const alone = { ...EVERY, switchyard: false };
-    const view = viewOf(ALL, { routing: { shell: 'lightning', twin: null } });
+    const view = viewOf(ALL, { routing: { shell: 'nemotron_local', twin: null } });
     const { container } = render(<Words state={alone} view={view} />);
     expect(one(container, '.booth-switch')).toBeNull();
     expect(container).not.toHaveTextContent(/Switchyard:|hands off to/);

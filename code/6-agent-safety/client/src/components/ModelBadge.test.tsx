@@ -4,8 +4,8 @@ import { modelOf } from '../content/models';
 import { config } from '../test/fixtures';
 import { ModelBadge } from './ModelBadge';
 
-const CLAUDE = modelOf('claude_opus', config)!;
-const LIGHTNING = modelOf('lightning', config)!;
+const FRONTIER_A = modelOf('frontier_a', config)!;
+const NEMOTRON_LOCAL = modelOf('nemotron_local', config)!;
 
 // jsdom applies no stylesheet, and vitest hands a test every CSS import as an empty string, so the
 // rules are read from the badge's stylesheet, from disk, beside this test.
@@ -29,14 +29,14 @@ function rule(selector: string): string {
 
 describe('ModelBadge', () => {
   test('names the model in its color, with its tier in grey', () => {
-    const { container } = render(<ModelBadge model={CLAUDE} tier="capable" />);
+    const { container } = render(<ModelBadge model={FRONTIER_A} tier="capable" />);
     const badge = container.firstElementChild as HTMLElement;
     // It reads as its words, the name with nothing hidden from a screen reader.
-    expect(badge).toHaveTextContent(/^Claude Opus · capable$/);
+    expect(badge).toHaveTextContent(/^Frontier A · capable$/);
     expect(container.querySelector('[aria-hidden]')).toBeNull();
     // The name in the model's color, which names the model and nothing else.
     expect(badge.style.getPropertyValue('--model-color')).toBe('#D97757');
-    const name = screen.getByText('Claude Opus');
+    const name = screen.getByText('Frontier A');
     expect(name).toHaveClass('model-badge-name');
     expect(rule('.model-badge-name')).toMatch(/\bcolor: var\(--model-color\);/);
     // The tier a grey word after it, never in the model's color.
@@ -46,9 +46,9 @@ describe('ModelBadge', () => {
   });
 
   test('with no tier, names the model alone', () => {
-    const { container } = render(<ModelBadge model={LIGHTNING} tier={null} />);
+    const { container } = render(<ModelBadge model={NEMOTRON_LOCAL} tier={null} />);
     const badge = container.firstElementChild as HTMLElement;
-    expect(badge).toHaveTextContent(/^Lightning$/);
+    expect(badge).toHaveTextContent(/^Local$/);
     expect(container.querySelector('.model-badge-tier')).toBeNull();
     expect(badge.style.getPropertyValue('--model-color')).toBe('#76B900');
   });
@@ -61,12 +61,12 @@ describe('ModelBadge', () => {
   // makers' marks (makerMark.ts): every signature wears the dot of the model's color that the
   // demo wore for a maker with no mark.
   test("signed, it wears a dot of the model's color before the same words: no maker's mark", () => {
-    const { container } = render(<ModelBadge model={CLAUDE} tier="capable" signed />);
+    const { container } = render(<ModelBadge model={FRONTIER_A} tier="capable" signed />);
     const badge = container.firstElementChild as HTMLElement;
     expect(badge).toHaveAttribute('data-signed');
     expect(badge).not.toHaveAttribute('data-live');
     // The mark is for the eye: the badge reads as it did, and the mark is no part of what is read.
-    expect(badge).toHaveTextContent(/^Claude Opus · capable$/);
+    expect(badge).toHaveTextContent(/^Frontier A · capable$/);
     const mark = badge.querySelector<HTMLElement>('.model-badge-mark')!;
     expect(badge.firstElementChild).toBe(mark);
     expect(mark).toHaveAttribute('aria-hidden', 'true');
@@ -85,10 +85,10 @@ describe('ModelBadge', () => {
   });
 
   test('signed for a maker with no mark in the folder, it wears a dot of the model’s color', () => {
-    const other = { ...CLAUDE, id: 'other', label: 'Mistral Small 4', short: 'Mistral Small' };
+    const other = { ...FRONTIER_A, id: 'other', label: 'Example Small 4', short: 'Example Small' };
     const { container } = render(<ModelBadge model={other} tier={null} signed />);
     const badge = container.firstElementChild as HTMLElement;
-    expect(badge).toHaveTextContent(/^Mistral Small$/);
+    expect(badge).toHaveTextContent(/^Example Small$/);
     const mark = badge.querySelector<HTMLElement>('.model-badge-mark')!;
     expect(mark).toHaveAttribute('data-dot');
     expect(mark).toHaveAttribute('aria-hidden', 'true');
@@ -97,13 +97,13 @@ describe('ModelBadge', () => {
   });
 
   test('live, while its model is answering, the signature moves; unsigned, nothing is live', () => {
-    const { container, rerender } = render(<ModelBadge model={CLAUDE} tier="capable" signed live />);
+    const { container, rerender } = render(<ModelBadge model={FRONTIER_A} tier="capable" signed live />);
     const badge = () => container.firstElementChild as HTMLElement;
     expect(badge()).toHaveAttribute('data-live');
-    rerender(<ModelBadge model={CLAUDE} tier="capable" signed />);
+    rerender(<ModelBadge model={FRONTIER_A} tier="capable" signed />);
     expect(badge()).not.toHaveAttribute('data-live');
     // The quiet word of a tool's line and of the shell's feed is never live, and wears no mark.
-    rerender(<ModelBadge model={CLAUDE} tier={null} live />);
+    rerender(<ModelBadge model={FRONTIER_A} tier={null} live />);
     expect(badge()).not.toHaveAttribute('data-live');
     expect(badge()).not.toHaveAttribute('data-signed');
     expect(badge().querySelector('.model-badge-mark')).toBeNull();

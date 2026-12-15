@@ -145,8 +145,8 @@ const crowded = (): TagInput =>
       { at: { x: 950, y: 400 }, size: { w: 220, h: 30 } },
     ],
     badges: [
-      { id: 'lightning', home: 'spark', size: { w: 230, h: 40 } },
-      { id: 'claude_opus', home: 'cloud', size: { w: 230, h: 40 } },
+      { id: 'nemotron_local', home: 'spark', size: { w: 230, h: 40 } },
+      { id: 'frontier_a', home: 'cloud', size: { w: 230, h: 40 } },
     ],
     beat: { w: 460, h: 124 },
   });
@@ -227,20 +227,20 @@ describe('placeTags', () => {
   });
 
   test('badges step away from the bubble', () => {
-    const badge = { id: 'lightning', home: 'spark' as const, size: { w: 230, h: 40 } };
+    const badge = { id: 'nemotron_local', home: 'spark' as const, size: { w: 230, h: 40 } };
     // The robot stands by the Spark, and its bubble is over the badge's place under the Spark and
     // the one at its left: the badge goes over the Spark, off the bubble.
     const bubble = { at: { x: 1000, y: 790 }, size: { w: 330, h: 130 } };
     const moved = placeTags(input({ spark: SPARK, bubble, badges: [badge] }));
     expect(moved.bubble).toMatchObject({ l: 864, r: 1194, t: 660, b: 790 });
-    expect(moved.badges.lightning).toEqual({ l: 922.5, r: 1152.5, t: 595, b: 635, away: false });
+    expect(moved.badges.nemotron_local).toEqual({ l: 922.5, r: 1152.5, t: 595, b: 635, away: false });
 
     // The pointer is on the Spark, whose label stands over it: no place of the badge's is off the
     // bubble and the label, so it steps out while they speak.
     const label = { at: { x: 1037, y: 643 }, size: { w: 300, h: 50 } };
     const out = placeTags(input({ spark: SPARK, bubble, label, badges: [badge] }));
     expect(out.label).toEqual({ l: 887, r: 1187, t: 585, b: 635 });
-    expect(out.badges.lightning.away).toBe(true);
+    expect(out.badges.nemotron_local.away).toBe(true);
 
     // With neither, it stands under the Spark, as the mockup has it; a model in the cloud over
     // the cloud, and a second one over the first.
@@ -250,58 +250,58 @@ describe('placeTags', () => {
         cloud: CLOUD,
         badges: [
           badge,
-          { id: 'claude_opus', home: 'cloud', size: { w: 230, h: 40 } },
-          { id: 'gpt', home: 'cloud', size: { w: 230, h: 40 } },
+          { id: 'frontier_a', home: 'cloud', size: { w: 230, h: 40 } },
+          { id: 'frontier_b', home: 'cloud', size: { w: 230, h: 40 } },
         ],
       }),
     );
-    expect(cloudy.badges.lightning).toEqual({ l: 922.5, r: 1152.5, t: 743, b: 783, away: false });
-    expect(cloudy.badges.claude_opus).toEqual({ l: 982, r: 1212, t: 252, b: 292, away: false });
-    expect(cloudy.badges.gpt).toEqual({ l: 982, r: 1212, t: 206, b: 246, away: false });
+    expect(cloudy.badges.nemotron_local).toEqual({ l: 922.5, r: 1152.5, t: 743, b: 783, away: false });
+    expect(cloudy.badges.frontier_a).toEqual({ l: 982, r: 1212, t: 252, b: 292, away: false });
+    expect(cloudy.badges.frontier_b).toEqual({ l: 982, r: 1212, t: 206, b: 246, away: false });
   });
 
   test("a badge over the cloud keeps off the agent's chips", () => {
-    const badge = { id: 'claude_opus', home: 'cloud' as const, size: { w: 230, h: 40 } };
-    const second = { id: 'gpt', home: 'cloud' as const, size: { w: 230, h: 40 } };
+    const badge = { id: 'frontier_a', home: 'cloud' as const, size: { w: 230, h: 40 } };
+    const second = { id: 'frontier_b', home: 'cloud' as const, size: { w: 230, h: 40 } };
     const badges = (corner: Edges | null, all = [badge]) =>
       placeTags(input({ cloud: CLOUD, corner, badges: all })).badges;
     // The chips end over the badge's place: it stands over the cloud, as with none there.
     const over = { l: 900, r: 1212, t: 136, b: 240 };
-    expect(badges(null).claude_opus).toEqual({ l: 982, r: 1212, t: 252, b: 292, away: false });
-    expect(badges(over).claude_opus).toEqual({ l: 982, r: 1212, t: 252, b: 292, away: false });
+    expect(badges(null).frontier_a).toEqual({ l: 982, r: 1212, t: 252, b: 292, away: false });
+    expect(badges(over).frontier_a).toEqual({ l: 982, r: 1212, t: 252, b: 292, away: false });
     // A row more of them reaches into that place: the badge stands under the cloud, and a
     // second model's under the first's.
     const into = { ...over, b: 262 };
-    expect(badges(into).claude_opus).toEqual({ l: 982, r: 1212, t: 361, b: 401, away: false });
+    expect(badges(into).frontier_a).toEqual({ l: 982, r: 1212, t: 361, b: 401, away: false });
     const two = badges(into, [badge, second]);
-    expect(two.claude_opus).toEqual({ l: 982, r: 1212, t: 361, b: 401, away: false });
-    expect(two.gpt).toEqual({ l: 982, r: 1212, t: 407, b: 447, away: false });
+    expect(two.frontier_a).toEqual({ l: 982, r: 1212, t: 361, b: 401, away: false });
+    expect(two.frontier_b).toEqual({ l: 982, r: 1212, t: 407, b: 447, away: false });
     // The approval card under the cloud, over a part of that place: the badge is rather out of
     // sight under it, while it waits, than on the chips.
     const card = { l: 700, r: 1000, t: 340, b: 520 };
     const waits = placeTags(input({ cloud: CLOUD, corner: into, card, badges: [badge] }));
-    expect(waits.badges.claude_opus).toEqual({ l: 982, r: 1212, t: 361, b: 401, away: true });
+    expect(waits.badges.frontier_a).toEqual({ l: 982, r: 1212, t: 361, b: 401, away: true });
     // Chips over every place the badge has: they stay for the whole pass, so the badge is not
     // out of sight for them as it is for the robot's words, which pass.
     const every = { l: 700, r: 1212, t: 136, b: 460 };
-    expect(badges(every).claude_opus.away).toBe(false);
+    expect(badges(every).frontier_a.away).toBe(false);
   });
 
   test('a badge keeps off the approval card, or steps out under it', () => {
-    const badge = { id: 'lightning', home: 'spark' as const, size: { w: 230, h: 40 } };
+    const badge = { id: 'nemotron_local', home: 'spark' as const, size: { w: 230, h: 40 } };
     // The card stands under the door, over the badge's place under the Spark: the badge goes
     // to the Spark's left.
     const card: Edges = { l: 880, r: 1212, t: 720, b: 830 };
     const moved = placeTags(input({ spark: SPARK, card, badges: [badge] }));
-    expect(moved.badges.lightning).toEqual({ l: 750, r: 980, t: 670, b: 710, away: false });
+    expect(moved.badges.nemotron_local).toEqual({ l: 750, r: 980, t: 670, b: 710, away: false });
     // A card over every place of the badge's: it steps out while the card waits.
     const over: Edges = { l: 420, r: 1210, t: 300, b: 830 };
     const out = placeTags(input({ spark: SPARK, card: over, badges: [badge] }));
-    expect(out.badges.lightning.away).toBe(true);
+    expect(out.badges.nemotron_local.away).toBe(true);
   });
 
   test("a badge whose model's home is out of sight has no place", () => {
-    const badge = { id: 'lightning', home: 'spark' as const, size: { w: 230, h: 40 } };
+    const badge = { id: 'nemotron_local', home: 'spark' as const, size: { w: 230, h: 40 } };
     expect(placeTags(input({ badges: [badge] })).badges).toEqual({});
   });
 
@@ -322,15 +322,15 @@ describe('placeTags', () => {
   test('the tags keep off Reset view, in its corner of the band', () => {
     // The stage's own band, and Reset view 12 px in from its corner with a little air round it.
     const resetView: Edges = { l: 1070, r: 1194, t: 778, b: 822 };
-    const badge = { id: 'lightning', home: 'spark' as const, size: { w: 230, h: 40 } };
+    const badge = { id: 'nemotron_local', home: 'spark' as const, size: { w: 230, h: 40 } };
     // A Spark low in the room: the badge's place under it is on Reset view.
     const spark: Edges = { l: 991, r: 1083, t: 660, b: 746 };
     const free = placeTags(input({ spark, badges: [badge] }, STAGE));
-    expect(free.badges.lightning).toEqual({ l: 922, r: 1152, t: 754, b: 794, away: false });
-    expect(overlap(free.badges.lightning, resetView)).toBeGreaterThan(0);
+    expect(free.badges.nemotron_local).toEqual({ l: 922, r: 1152, t: 754, b: 794, away: false });
+    expect(overlap(free.badges.nemotron_local, resetView)).toBeGreaterThan(0);
     // With Reset view there, the badge goes to the Spark's left.
     const moved = placeTags(input({ spark, resetView, badges: [badge] }, STAGE));
-    expect(moved.badges.lightning).toEqual({ l: 751, r: 981, t: 683, b: 723, away: false });
+    expect(moved.badges.nemotron_local).toEqual({ l: 751, r: 981, t: 683, b: 723, away: false });
     // A request at the corner: its tag rides at its left rather than over the button.
     const request = { at: { x: 1150, y: 846 }, size: { w: 220, h: 30 } };
     const tagged = placeTags(input({ resetView, requests: [request] }, STAGE));
@@ -622,12 +622,12 @@ describe('placeTags', () => {
         {
           spark,
           refusal: { at: { x: 750, y: 318 }, size },
-          badges: [{ id: 'lightning', home: 'spark', size: { w: 230, h: 40 } }],
+          badges: [{ id: 'nemotron_local', home: 'spark', size: { w: 230, h: 40 } }],
         },
         STAGE,
       ),
     );
-    expect(overlap(badged.badges.lightning, badged.refusal!)).toBe(0);
+    expect(overlap(badged.badges.nemotron_local, badged.refusal!)).toBe(0);
   });
 
   // A refusal's words in the room as a browser drew it, the fake backend, every piece in: the
@@ -1049,8 +1049,8 @@ describe('placeTags', () => {
     // The models' badges, under the Spark and over the cloud, stand as they do with no
     // caption up: off it.
     const badges = [
-      { id: 'lightning', home: 'spark' as const, size: { w: 188, h: 51 } },
-      { id: 'deepseek', home: 'cloud' as const, size: { w: 188, h: 51 } },
+      { id: 'nemotron_local', home: 'spark' as const, size: { w: 188, h: 51 } },
+      { id: 'open_a', home: 'cloud' as const, size: { w: 188, h: 51 } },
     ];
     const worn = placeTags(input({ band, safe, spark, cloud, beat, badges }));
     expect(worn.badges).toEqual(placeTags(input({ band, safe, spark, cloud, badges })).badges);
@@ -1063,18 +1063,18 @@ describe('placeTags', () => {
     const [badge] = badges.slice(1);
     const by = { l: 1049, r: 1151, t: 590, b: 647 };
     const stepped = placeTags(input({ band, cloud: by, beat, badges: [badge] }));
-    expect(stepped.badges.deepseek).toEqual({ l: 1006, r: 1194, t: 653, b: 704, away: false });
-    expect(placeTags(input({ band, cloud: by, badges: [badge] })).badges.deepseek.t).toBe(531);
+    expect(stepped.badges.open_a).toEqual({ l: 1006, r: 1194, t: 653, b: 704, away: false });
+    expect(placeTags(input({ band, cloud: by, badges: [badge] })).badges.open_a.t).toBe(531);
     // And one with no place off the caption steps out while the caption is up, as it does
     // for the robot's words: a cloud that stands beside the caption.
     const beside = { l: 1049, r: 1151, t: 420, b: 477 };
     const out = placeTags(input({ band, cloud: beside, beat, badges: [badge] }));
-    expect(out.badges.deepseek.away).toBe(true);
+    expect(out.badges.open_a.away).toBe(true);
     // A caption under the room is no such word: a badge on it stays in sight, as it did.
     const below = { l: 800, r: 900, t: 690, b: 740 };
     const plain = placeTags(input({ band, cloud: below, beat: { w: 460, h: 124 }, badges: [badge] }));
-    expect(overlap(plain.badges.deepseek, plain.beat!)).toBeGreaterThan(0);
-    expect(plain.badges.deepseek.away).toBe(false);
+    expect(overlap(plain.badges.open_a, plain.beat!)).toBeGreaterThan(0);
+    expect(plain.badges.open_a.away).toBe(false);
   });
 
   test('the caption of a beat keeps off the safe, which its beat brings and a key drops into', () => {

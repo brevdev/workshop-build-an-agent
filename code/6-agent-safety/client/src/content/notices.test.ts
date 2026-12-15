@@ -125,8 +125,8 @@ describe('where a model runs, as the page says it', () => {
     expect([placeOf({ home: 'local' }), placeOf({ home: 'nvidia' }), placeOf({ home: 'hub' })]).toEqual(
       ['On this machine', 'Remote', 'Remote'],
     );
-    // The menu's three newest models are at the hub: each reads Remote, as Claude Opus does.
-    for (const id of ['deepseek_flash', 'qwen_flash', 'qwen_27b', 'claude_opus']) {
+    // The menu's three newest models are at the hub: each reads Remote, as Frontier A does.
+    for (const id of ['open_a', 'open_b', 'open_c', 'frontier_a']) {
       const model = config.models.find((each) => each.id === id)!;
       expect([id, model.home, placeOf(model)]).toEqual([id, 'hub', 'Remote']);
     }

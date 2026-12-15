@@ -103,10 +103,10 @@ describe('useSessionStream', () => {
     // no listener was added for, as the fake does.
     const { result } = renderHook(() => useSessionStream());
     act(() => stream().send('snapshot', idleView, '1'));
-    act(() => stream().send('routing', { target: 'shell', model: 'claude_opus' }, '2'));
+    act(() => stream().send('routing', { target: 'shell', model: 'frontier_a' }, '2'));
     expect(result.current.view).toEqual({
       ...idleView,
-      routing: { shell: 'claude_opus', twin: null },
+      routing: { shell: 'frontier_a', twin: null },
       seq: 2,
     });
   });

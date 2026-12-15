@@ -155,9 +155,9 @@ describe('api', () => {
       'pickModels',
       'POST',
       'api/act1/models',
-      { picks: ['lightning', 'claude_opus'] },
+      { picks: ['nemotron_local', 'frontier_a'] },
       200,
-      () => api.pickModels(['lightning', 'claude_opus']),
+      () => api.pickModels(['nemotron_local', 'frontier_a']),
     ],
     ['pickModels, none', 'POST', 'api/act1/models', { picks: [] }, 200, () => api.pickModels([])],
     [
@@ -268,7 +268,7 @@ describe("the page's calls", () => {
   test('a call that was answered is kept: what it sent, when, and what the answer said', async () => {
     const before = Date.now();
     fetchMock.mockResolvedValueOnce(answer(200, JSON.stringify({ phase: 'act1.tools' })));
-    await api.pickModels(['lightning']);
+    await api.pickModels(['nemotron_local']);
     fetchMock.mockResolvedValueOnce(answer(409, JSON.stringify({ detail: 'x' })));
     await api.build().catch(() => {});
 
@@ -276,7 +276,7 @@ describe("the page's calls", () => {
       {
         method: 'POST',
         path: '/act1/models',
-        body: { picks: ['lightning'] },
+        body: { picks: ['nemotron_local'] },
         at: expect.any(Number),
         status: 200,
         text: '{"phase":"act1.tools"}',
@@ -422,7 +422,7 @@ describe("the page's calls", () => {
     await api.start();
     stop();
     expect(apiCalls().map(({ path }) => path)).toEqual(['/start']);
-    await api.pickModels(['lightning']);
+    await api.pickModels(['nemotron_local']);
     expect(apiCalls().map(({ path }) => path)).toEqual(['/start', '/act1/models']);
   });
 

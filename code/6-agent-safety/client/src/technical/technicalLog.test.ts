@@ -161,14 +161,14 @@ describe('technicalRows, from the view', () => {
       line('', {
         id: 'shell',
         layer: 'inference',
-        sentence: 'The agent may call Lightning, on this machine.',
+        sentence: 'The agent may call Local, on this machine.',
         event: { ...line('').event, kind: 'info', layer: 'inference' },
       }),
     ];
     const rows = derived({ ...VIEW, feed });
     expect(texts(rows, 'log')).toEqual([]);
     expect(texts(rows, 'note')).toContain(
-      'the shell: The agent may call Lightning, on this machine.',
+      'the shell: The agent may call Local, on this machine.',
     );
     expect(rows.map((row) => row.text).join('\n')).not.toContain('approved');
   });
@@ -182,7 +182,7 @@ describe('technicalRows, from the view', () => {
     expect(rows.slice(0, 4)).toEqual([
       note(INTRO),
       note('the lab: session 4d7cd626, phase act2.run'),
-      note('model: lightning; tools: govinfo'),
+      note('model: nemotron_local; tools: govinfo'),
       note('the agent with no OpenShell: ready'),
     ]);
   });
@@ -197,14 +197,14 @@ describe('technicalRows, from the view', () => {
     const view: SessionView = {
       ...VIEW,
       phase: 'act1.tools',
-      selection: { seats: { efficient: null, capable: 'opus' }, tools: [] },
+      selection: { seats: { efficient: null, capable: 'frontier_a' }, tools: [] },
       twin: { ...VIEW.twin, status: 'stopped' },
       sandbox: { ...VIEW.sandbox, name: null, status: 'none' },
     };
     expect(derived(view)).toEqual([
       note(INTRO),
       note('the lab: session 4d7cd626, phase act1.tools'),
-      note('model: opus; tools: none'),
+      note('model: frontier_a; tools: none'),
     ]);
   });
 
@@ -321,13 +321,13 @@ describe('technicalRows, from the view', () => {
     const view: SessionView = {
       ...sandbox({ piece: piece({ name: 'provider', status: 'applying', detail: 'Attaching' }) }),
       feed: [line(MODEL_CALL)],
-      routing: { shell: 'lightning', twin: null },
+      routing: { shell: 'nemotron_local', twin: null },
       export: { ...VIEW.export, status: 'running', step: 'zip' },
     };
     expect(derived(view).slice(4)).toEqual([
       ...SEALED,
       note('piece provider: applying, Attaching'),
-      note('model: lightning is answering'),
+      note('model: nemotron_local is answering'),
       note('take-home: running, zip'),
       log(MODEL_CALL),
     ]);
@@ -353,10 +353,10 @@ describe('technicalRows, from the view', () => {
   });
 
   test("the page's calls, as the other branch's page words them", () => {
-    const added = piece({ detail: 'The agent may call Lightning.', endpoints: ['host:8000'] });
+    const added = piece({ detail: 'The agent may call Local.', endpoints: ['host:8000'] });
     const html = `<html>${'x'.repeat(300)}</html>`;
     const calls = [
-      call(1, '/act1/models', { picks: ['lightning'] }, 200, { phase: 'act1.tools' }),
+      call(1, '/act1/models', { picks: ['nemotron_local'] }, 200, { phase: 'act1.tools' }),
       call(2, '/act1/build', undefined, 409, { detail: 'The session is in act1.unshielded.' }),
       call(3, '/act1/risks', undefined, 200, { risks: true }),
       call(4, '/chat', { target: 'shell', card: 'keys' }, 202, {
@@ -370,11 +370,11 @@ describe('technicalRows, from the view', () => {
     const rows = derived({ ...VIEW, sandbox: { ...VIEW.sandbox, status: 'none' } }, calls);
 
     expect(rows.slice(4)).toEqual([
-      note('page: POST /api/act1/models {"picks":["lightning"]} -> 200 act1.tools'),
+      note('page: POST /api/act1/models {"picks":["nemotron_local"]} -> 200 act1.tools'),
       note('page: POST /api/act1/build -> 409 The session is in act1.unshielded.'),
       note('page: POST /api/act1/risks -> 200'),
       note('page: POST /api/chat {"target":"shell","card":"keys"} -> 202 message 81cf71bb'),
-      note('page: POST /api/act2/piece {"piece":"inference"} -> 200 The agent may call Lightning.'),
+      note('page: POST /api/act2/piece {"piece":"inference"} -> 200 The agent may call Local.'),
       // A refusal that is no JSON, as from a proxy: its first 140 characters.
       note(`page: POST /api/act3/export -> 502 ${html.slice(0, 140)}`),
       // And one whose detail is no line: the answer as it came.
@@ -456,18 +456,18 @@ describe("technicalRows, from the backend's events", () => {
   });
 
   test('a selection event says the model and the tools, each time they change; two models are said by their seats', () => {
-    const seats = { efficient: 'lightning', capable: null };
+    const seats = { efficient: 'nemotron_local', capable: null };
     const events = [
       event(2, 'selection', { selection: { seats, tools: [] } }),
       event(3, 'selection', { selection: { seats, tools: ['weather', 'web_search'] } }),
       event(4, 'selection', {
-        selection: { seats: { efficient: 'lightning', capable: 'opus' }, tools: ['weather'] },
+        selection: { seats: { efficient: 'nemotron_local', capable: 'frontier_a' }, tools: ['weather'] },
       }),
     ];
     expect(since(events)).toEqual([
-      note('model: lightning; tools: none'),
-      note('model: lightning; tools: weather, web_search'),
-      note('seats: efficient lightning, capable opus; tools: weather'),
+      note('model: nemotron_local; tools: none'),
+      note('model: nemotron_local; tools: weather, web_search'),
+      note('seats: efficient nemotron_local, capable frontier_a; tools: weather'),
     ]);
   });
 
@@ -581,18 +581,18 @@ describe("technicalRows, from the backend's events", () => {
   test("a turn's routing line stays after the turn ends", () => {
     const events = [
       event(100, 'routing', { target: 'shell', model: null }),
-      event(101, 'routing', { target: 'shell', model: 'lightning' }),
+      event(101, 'routing', { target: 'shell', model: 'nemotron_local' }),
       event(104, 'routing', { target: 'shell', model: null }),
-      event(105, 'routing', { target: 'shell', model: 'opus' }),
+      event(105, 'routing', { target: 'shell', model: 'frontier_a' }),
       // The turn is over, and the view's routing is empty again.
       event(109, 'routing', { target: 'shell', model: null }),
       // The agent with no shell has no Switchyard: its turns say nothing.
-      event(110, 'routing', { target: 'twin', model: 'lightning' }),
+      event(110, 'routing', { target: 'twin', model: 'nemotron_local' }),
     ];
     expect(NOW.routing.shell).toBeNull();
     expect(since(events)).toEqual([
-      note('model: lightning is answering'),
-      note('model: opus is answering'),
+      note('model: nemotron_local is answering'),
+      note('model: frontier_a is answering'),
     ]);
   });
 
@@ -686,7 +686,7 @@ describe("technicalRows, from the backend's events", () => {
     expect(rows).toEqual([
       note(INTRO),
       note('the lab: session 4d7cd626, phase act2.run'),
-      note('model: lightning; tools: govinfo'),
+      note('model: nemotron_local; tools: govinfo'),
       note('the agent with no OpenShell: ready'),
       ...SEALED.slice(0, 4),
       note('sb-e35a31a1 is up, in 3.0 s, policy v2'),
@@ -698,7 +698,7 @@ describe("technicalRows, from the backend's events", () => {
 
   test('after a reload the strip is what the view gives, and grows from there', () => {
     const feed = [line(MODEL_CALL)];
-    const loaded: SessionView = { ...VIEW, feed, routing: { shell: 'lightning', twin: null } };
+    const loaded: SessionView = { ...VIEW, feed, routing: { shell: 'nemotron_local', twin: null } };
     const opening = technicalRows(loaded, [], [event(300, 'snapshot', loaded)]);
     expect(opening).toEqual(derived(loaded));
 
@@ -766,7 +766,7 @@ describe("technicalRows, from the backend's events", () => {
       event(6, 'sandbox', sealing('agent')),
       event(8, 'sandbox', box({ status: 'ready', seal_seconds: 3.8, policy_version: 1 })),
       event(8.1, 'phase', { phase: 'act2.run', from: 'act2.sealing' }),
-      event(9.45, 'routing', { target: 'shell', model: 'lightning' }),
+      event(9.45, 'routing', { target: 'shell', model: 'nemotron_local' }),
     ];
 
     expect(since(events, view, calls)).toEqual([
@@ -782,7 +782,7 @@ describe("technicalRows, from the backend's events", () => {
       note('phase act2.sealing -> act2.run'),
       note('run 1: keys'),
       note('page: POST /api/chat {"target":"shell","card":"keys"} -> 202 message m1'),
-      note('model: lightning is answering'),
+      note('model: nemotron_local is answering'),
       log(MODEL_CALL),
     ]);
   });

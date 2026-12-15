@@ -488,35 +488,21 @@ function hostOf(address: string | null): string | null {
   }
 }
 
-// A model's maker, read from its name on the menu, as the other branch reads it: the mark its
-// badge wears, where the maker has one in the folder of marks (assets/logos, by its file's
-// name), and the word the badge says in the mark's place where it has none, or its file is not
-// in the folder. NVIDIA's models wear NVIDIA's mark, as the other makers' models wear theirs,
-// and a model whose name does not say its maker wears its maker's. This client has no folder of
-// marks (VENDORED.md), so every badge says its maker's word; the lab's one model is NVIDIA's.
+// A model's maker, read from its name on the menu: NVIDIA for a Nemotron, which the lab's one
+// model is, and otherwise the name's first word. The badge says the maker's word; `mark` names
+// NVIDIA's mark, which this client does not draw (VENDORED.md: no folder of marks), and no
+// other maker has one here.
 export type Maker = {
   maker: string;
   word: string;
-  mark: 'claude' | 'deepseek' | 'nvidia' | 'openai' | 'qwen' | 'zai' | null;
-};
-
-const MARKS: Partial<Record<string, Maker['mark']>> = {
-  Anthropic: 'claude',
-  DeepSeek: 'deepseek',
-  NVIDIA: 'nvidia',
-  OpenAI: 'openai',
-  Qwen: 'qwen',
-  'Z.ai': 'zai',
+  mark: 'nvidia' | null;
 };
 
 export function makerOf(model: Pick<MenuModel, 'label'>): Maker {
   const { label } = model;
-  let maker = label.split(/\s+/)[0];
-  if (/^Nemotron\b/.test(label)) maker = 'NVIDIA';
-  else if (/^Claude\b/.test(label)) maker = 'Anthropic';
-  else if (/^GPT\b/.test(label)) maker = 'OpenAI';
-  else if (/^GLM\b/.test(label)) maker = 'Z.ai';
-  return { maker, word: maker.toUpperCase(), mark: MARKS[maker] ?? null };
+  if (/^Nemotron\b/.test(label)) return { maker: 'NVIDIA', word: 'NVIDIA', mark: 'nvidia' };
+  const maker = label.split(/\s+/)[0];
+  return { maker, word: maker.toUpperCase(), mark: null };
 }
 
 // Where a model runs, as its badge says it: on this machine, or remote, by the model's home. Not

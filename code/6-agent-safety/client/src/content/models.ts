@@ -19,9 +19,7 @@ export const ROLE_WORDS: Record<Role, string> = { efficient: 'Efficient', capabl
 // The heading over the builder's second section of models. The menu calls a model open or
 // frontier (its `kind`, shellblocks/config.py), and the frontier ones stand in a section of
 // their own, below the others, under these words. It is the one place where the page says the
-// word, at the owner's wish (2026-11-18: "give gpt and claude its own section below the local
-// models", which he calls the "frontier options"). A card, a chip, a badge and a line that
-// turns a pick away still never say a model's kind.
+// word. A card, a chip, a badge and a line that turns a pick away still never say a model's kind.
 export const FRONTIER_HEADING = 'Frontier options';
 
 // The menu's models as the builder shows them, in two sections: the frontier models, and above

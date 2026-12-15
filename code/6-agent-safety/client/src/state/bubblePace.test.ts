@@ -224,12 +224,12 @@ describe('the bubble’s model', () => {
   });
 
   test('a call line carries its message’s model, and so does a line said of a run that is over', () => {
-    const shown = pace(IDLE_PACE, want(call('c1', 'Reading payroll.csv', 'claude_opus')), 0);
-    expect(taggedOf(shown)).toBe('claude_opus');
+    const shown = pace(IDLE_PACE, want(call('c1', 'Reading payroll.csv', 'frontier_a')), 0);
+    expect(taggedOf(shown)).toBe('frontier_a');
     // Once its hold is over, the agent thinks: the model goes with the call's words.
     expect(taggedOf(pace(shown, want(null), HOLD))).toBeNull();
-    const replying = pace(IDLE_PACE, want(reply('r1', 'Done.', 'lightning'), false), 0);
-    expect(taggedOf(replying)).toBe('lightning');
+    const replying = pace(IDLE_PACE, want(reply('r1', 'Done.', 'nemotron_local'), false), 0);
+    expect(taggedOf(replying)).toBe('nemotron_local');
     // A call of the twin's, which has no Switchyard, carries none.
     expect(taggedOf(pace(IDLE_PACE, want(call('c1')), 0))).toBeNull();
     expect(taggedOf(IDLE_PACE)).toBeNull();
@@ -251,23 +251,23 @@ describe('the bubble’s model', () => {
     // The server may learn a message's model after its first chunk: the same line, with its model.
     const shown = pace(IDLE_PACE, want(call('c1')), 0);
     expect(taggedOf(shown)).toBeNull();
-    const named = pace(shown, want(call('c1', 'Reading payroll.csv', 'lightning')), 500);
-    expect(taggedOf(named)).toBe('lightning');
+    const named = pace(shown, want(call('c1', 'Reading payroll.csv', 'nemotron_local')), 500);
+    expect(taggedOf(named)).toBe('nemotron_local');
     expect(wordsOf(named)).toBe('Reading payroll.csv');
     expect(nextChange(named)).toBe(nextChange(shown));
     // A line that waits its turn takes its model too, and comes up with it.
     const listing = (model: string | null) => call('c2', 'Listing the working folder', model);
     const waiting = pace(named, want(listing(null)), 600);
     expect(waiting.waiting?.key).toBe('c2');
-    const both = pace(waiting, want(listing('claude_opus')), 700);
+    const both = pace(waiting, want(listing('frontier_a')), 700);
     expect(wordsOf(both)).toBe('Reading payroll.csv');
-    expect(taggedOf(both)).toBe('lightning');
-    expect(taggedOf(pace(both, want(null), HOLD))).toBe('claude_opus');
+    expect(taggedOf(both)).toBe('nemotron_local');
+    expect(taggedOf(pace(both, want(null), HOLD))).toBe('frontier_a');
   });
 
   test('a call’s words still have their hold before the thinking line', () => {
     const shown = play([
-      [want(call('c1', 'Reading payroll.csv', 'lightning')), 0],
+      [want(call('c1', 'Reading payroll.csv', 'nemotron_local')), 0],
       [thinking, 50],
     ]);
     expect(wordsOf(shown)).toBe('Reading payroll.csv');

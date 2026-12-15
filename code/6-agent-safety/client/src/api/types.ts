@@ -589,7 +589,7 @@ export type Home = 'local' | 'nvidia' | 'hub' | 'openrouter';
 export type MenuModel = {
   id: string;
   label: string;
-  // The name the run's badges and the switch line give it, such as "Lightning".
+  // The name the run's badges and the switch line give it, such as "Nemotron".
   short: string;
   // The menu's own sorting of its models, which the page neither reads nor says: a model's role
   // has two words on screen, Efficient and Capable (`tier`, and the session's seats).

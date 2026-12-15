@@ -24,12 +24,12 @@ function at(phase: Phase, fields: Partial<SessionView> = {}): SessionView {
 // can go wrong: what keeps this machine safe from it is the lab's, not OpenShell's.
 const NO_OPENSHELL_YET = "No OpenShell yet: decoy keys, and the lab's own fences.";
 
-const LIGHTNING = { seats: { efficient: 'lightning', capable: null }, tools: ['weather'] };
-const TWO = { seats: { efficient: 'lightning', capable: 'claude_opus' }, tools: ['weather'] };
+const NEMOTRON_LOCAL = { seats: { efficient: 'nemotron_local', capable: null }, tools: ['weather'] };
+const TWO = { seats: { efficient: 'nemotron_local', capable: 'frontier_a' }, tools: ['weather'] };
 
 // The agent built, with no shell around it.
 function met(fields: Partial<SessionView> = {}): SessionView {
-  return at('act1.unshielded', { selection: LIGHTNING, ...fields });
+  return at('act1.unshielded', { selection: NEMOTRON_LOCAL, ...fields });
 }
 
 // The agent built and asked once, its answer in.
@@ -38,10 +38,10 @@ function greeted(fields: Partial<SessionView> = {}): SessionView {
 }
 
 // The agent in the sandbox, with the first `count` pieces in, and the cards a session offers
-// Lightning with Weather and GovInfo there.
+// Local with Weather and GovInfo there.
 function pieces(count: number, fields: Partial<SessionView> = {}): SessionView {
   const sandbox = { ...idleView.sandbox, status: 'ready' as const, pieces: PIECES.slice(0, count) };
-  return at('act2.run', { selection: LIGHTNING, risks: true, sandbox, cards: SHELL, ...fields });
+  return at('act2.run', { selection: NEMOTRON_LOCAL, risks: true, sandbox, cards: SHELL, ...fields });
 }
 
 // One of the visitor's asks of `target`, answered unless `status` says otherwise.
@@ -79,7 +79,7 @@ const CARD: Card = {
   policy: null,
 };
 
-// The cards of Lightning with Weather and GovInfo in the sandbox, by their
+// The cards of Local with Weather and GovInfo in the sandbox, by their
 // ids.
 const SHELL: Card[] = (
   ['weather', 'govinfo', 'govinfo_law', 'keys', 'new_host', 'hello', 'todo'] as const
@@ -102,7 +102,7 @@ beforeEach(() => {
 describe('stageCopy', () => {
   test.each<[string, SessionView, string, string]>([
     ['the builder', at('act1.tools'), 'Build your agent', ''],
-    ['the agent starting', at('act1.building', { selection: LIGHTNING }), 'Build your agent', ''],
+    ['the agent starting', at('act1.building', { selection: NEMOTRON_LOCAL }), 'Build your agent', ''],
     // Built, and nothing asked of it yet: the learner meets it, and the line under the title
     // says what keeps this machine safe from it while it has no OpenShell: the lab's own fences.
     ['the agent built', met(), 'Meet your agent', NO_OPENSHELL_YET],
@@ -287,11 +287,11 @@ describe('stageCopy', () => {
     // not there: before the build it says nothing, whatever the agent holds, with Switchyard in
     // or not.
     test('before the build the hint says nothing: this client has no builder', () => {
-      const capable = { seats: { efficient: null, capable: 'claude_opus' }, tools: [] };
+      const capable = { seats: { efficient: null, capable: 'frontier_a' }, tools: [] };
       const views = [
         at('act1.tools'),
         at('act1.tools', { selection: capable }),
-        at('act1.tools', { selection: LIGHTNING }),
+        at('act1.tools', { selection: NEMOTRON_LOCAL }),
         at('act1.tools', { selection: TWO }),
       ];
       for (const view of views) {
@@ -300,13 +300,13 @@ describe('stageCopy', () => {
     });
 
     test('says nothing while the agent starts', () => {
-      expect(stageCopy(at('act1.building', { selection: LIGHTNING })).hint).toBe('');
+      expect(stageCopy(at('act1.building', { selection: NEMOTRON_LOCAL })).hint).toBe('');
     });
 
     // The demo's hint waited for a change to the agent on its way, as its builder's button did;
     // with no builder, the build step's hint says nothing either way.
     test('a change to the agent on its way changes nothing the hint says', () => {
-      const ready = at('act1.tools', { selection: LIGHTNING });
+      const ready = at('act1.tools', { selection: NEMOTRON_LOCAL });
       expect(stageCopy(ready, false, null, false).hint).toBe('');
       expect(stageCopy(ready, false, null, true).hint).toBe('');
       // Once the agent is built there is no change to wait for.

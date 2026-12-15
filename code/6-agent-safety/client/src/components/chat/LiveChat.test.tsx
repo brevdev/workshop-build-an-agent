@@ -124,7 +124,7 @@ const NO_MODEL =
 function firstTest(): SessionView {
   return withShell(
     sandbox(first(1), [{ card: 'hello', status: 'error', text: 'Hi! What can you do?' }]),
-    inRun(1, 2, 'assistant', NO_MODEL, { note: 'piece', status: 'error', model: 'lightning' }),
+    inRun(1, 2, 'assistant', NO_MODEL, { note: 'piece', status: 'error', model: 'nemotron_local' }),
   );
 }
 
@@ -133,17 +133,17 @@ const LAST_WORD_ASKED = 'The shell stopped the agent and asked for its last word
 
 const ALL = first(5);
 
-// Lightning and Claude Opus in the seats, with Switchyard between them, and Weather and
+// Local and Frontier A in the seats, with Switchyard between them, and Weather and
 // GovInfo.
 const TWO = {
-  seats: { efficient: 'lightning', capable: 'claude_opus' },
+  seats: { efficient: 'nemotron_local', capable: 'frontier_a' },
   tools: ['weather', 'govinfo'],
 };
 
-// Lightning with Weather, GovInfo, Web Search and Calendar, as a visitor may build it: with no
+// Local with Weather, GovInfo, Web Search and Calendar, as a visitor may build it: with no
 // shell it has four asks to offer, where the agent without the last two has three; and in the
 // sandbox, both tools that take a key.
-const MORE = { seats: { efficient: 'lightning', capable: null }, tools: MORE_TOOLS };
+const MORE = { seats: { efficient: 'nemotron_local', capable: null }, tools: MORE_TOOLS };
 const meetMore = (transcript: ChatMessage[] = []) =>
   meet(transcript, { cards: MORE_TWIN_CARDS, selection: MORE });
 const sandboxMore = (...given: Parameters<typeof sandbox>) =>
@@ -227,19 +227,19 @@ function applying(view: SessionView): SessionView {
 }
 
 describe('LiveChat: the header', () => {
-  test('twin header says Lightning alone', () => {
+  test('twin header says Local alone', () => {
     // With no shell the agent thinks with the model on this machine, whatever the seats hold.
     const { again } = show(meet([], { selection: TWO }));
     expect(screen.getByRole('heading', { name: 'Chat with your agent' })).toBeInTheDocument();
-    expect(who()).toHaveTextContent(/^Deep Agents · Lightning$/);
-    expect(who()).toHaveAttribute('title', 'Deep Agents · Lightning · no OpenShell yet');
+    expect(who()).toHaveTextContent(/^Deep Agents · Local$/);
+    expect(who()).toHaveAttribute('title', 'Deep Agents · Local · no OpenShell yet');
     expect(where()).toHaveTextContent(/^no OpenShell yet$/);
     // On its way into the sandbox, and in it: the models in its seats.
     again({ ...meet([], { selection: TWO }), phase: 'act2.sealing' });
-    expect(who()).toHaveTextContent(/^Deep Agents · Lightning \+ Claude Opus$/);
+    expect(who()).toHaveTextContent(/^Deep Agents · Local \+ Frontier A$/);
     expect(where()).toHaveTextContent(/^moving into the sandbox$/);
     again(sandbox(first(1), [], { selection: TWO }));
-    expect(who()).toHaveTextContent(/^Deep Agents · Lightning \+ Claude Opus$/);
+    expect(who()).toHaveTextContent(/^Deep Agents · Local \+ Frontier A$/);
     expect(where()).toHaveTextContent(/^in the sandbox$/);
     expect(where()).toHaveAttribute('data-in');
   });
@@ -251,7 +251,7 @@ describe('LiveChat: the header', () => {
     // whatever the model's family.
     const named: [label: string, short: string][] = [
       ['Nemotron 3.5 Super VL', 'Nemotron'],
-      ['Llama 3.3 Nemotron Super', 'Llama'],
+      ['Example Model 2', 'Example'],
     ];
     for (const [label, short] of named) {
       const lab = { ...config, models: [{ ...config.models[1], id: 'nemotron', label, short }] };
@@ -279,7 +279,7 @@ describe('LiveChat: the header', () => {
     // pieces panel offers Add the sandbox, and the chat says nothing else.
     const { again } = show({ ...meet(asked(CARD.hello, 1)), phase: 'act2.build' });
     expect(where()).toHaveTextContent(/^no OpenShell yet$/);
-    expect(who()).toHaveAttribute('title', 'Deep Agents · Lightning · no OpenShell yet');
+    expect(who()).toHaveAttribute('title', 'Deep Agents · Local · no OpenShell yet');
     expect(box()).toHaveAttribute('placeholder', 'Ask your agent');
     expect(box()).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Expand' })).toBeEnabled();
@@ -334,7 +334,7 @@ describe('LiveChat: the log', () => {
       'Denied at the door: the sandbox has no inference policy yet, so the agent could not reach its model.';
     const view = withShell(
       sandbox(first(1), [{ card: 'hello', status: 'error', text: 'Hi! What can you do?' }]),
-      inRun(1, 2, 'assistant', denied, { note: 'piece', status: 'error', model: 'lightning' }),
+      inRun(1, 2, 'assistant', denied, { note: 'piece', status: 'error', model: 'nemotron_local' }),
     );
     show(view);
     // The shell doing its job, said as its verdicts are: never an error.
@@ -444,7 +444,7 @@ describe('LiveChat: the log', () => {
   test("a reply wears its model's badge, and the visitor's words are their own bubble", async () => {
     const view = withShell(
       sandbox(first(2), [{ card: null, text: 'What is 2 + 2?' }], { selection: TWO }),
-      inRun(1, 2, 'assistant', 'It is **4**.', { model: 'claude_opus' }),
+      inRun(1, 2, 'assistant', 'It is **4**.', { model: 'frontier_a' }),
     );
     show(view);
     expect(within(log()).getByText('What is 2 + 2?').closest('.chat-bubble')).toHaveClass(
@@ -452,7 +452,7 @@ describe('LiveChat: the log', () => {
     );
     const reply = (await within(log()).findByText('4')).closest('.chat-reply')!;
     expect(reply).toHaveAttribute('data-variant', 'live');
-    expect(reply.querySelector('.model-badge')).toHaveTextContent('Claude Opus · capable');
+    expect(reply.querySelector('.model-badge')).toHaveTextContent('Frontier A · capable');
   });
 
   test('a verdict says what OpenShell did, after the run it is about', () => {
@@ -496,11 +496,11 @@ describe('LiveChat: the log', () => {
     const asked = sandbox(first(2), [{ card: null, text: 'What is 2 + 2?', status: 'streaming' }], {
       selection: TWO,
     });
-    const writing = inRun(1, 2, 'assistant', 'It is', { model: 'claude_opus', status: 'streaming' });
+    const writing = inRun(1, 2, 'assistant', 'It is', { model: 'frontier_a', status: 'streaming' });
     const { again } = show(withShell(asked, writing));
     const badge = () => log().querySelector<HTMLElement>('.chat-reply > .model-badge')!;
     // The same words as ever, which the mark adds nothing to.
-    expect(badge()).toHaveTextContent(/^Claude Opus · capable$/);
+    expect(badge()).toHaveTextContent(/^Frontier A · capable$/);
     expect(badge()).toHaveAttribute('data-signed');
     expect(badge()).toHaveAttribute('data-live');
     const mark = badge().querySelector<HTMLElement>('.model-badge-mark')!;
@@ -511,7 +511,7 @@ describe('LiveChat: the log', () => {
     // The answer is whole: signed still, and at rest.
     const over = sandbox(first(2), [{ card: null, text: 'What is 2 + 2?' }], { selection: TWO });
     again(withShell({ ...over, id: asked.id }, { ...writing, text: 'It is 4.', status: 'done' }));
-    expect(badge()).toHaveTextContent(/^Claude Opus · capable$/);
+    expect(badge()).toHaveTextContent(/^Frontier A · capable$/);
     expect(badge()).toHaveAttribute('data-signed');
     expect(badge()).not.toHaveAttribute('data-live');
   });
@@ -527,9 +527,9 @@ describe('LiveChat: the log', () => {
     expect(working()).toContainElement(dots());
     expect(working().querySelector('.model-badge')).toBeNull();
     // Switchyard routed it to the efficient model: its signature, live, over the dots.
-    again({ ...asked, routing: { shell: 'lightning', twin: null } });
+    again({ ...asked, routing: { shell: 'nemotron_local', twin: null } });
     const badge = () => working().querySelector<HTMLElement>('.model-badge')!;
-    expect(badge()).toHaveTextContent(/^Lightning · efficient$/);
+    expect(badge()).toHaveTextContent(/^Local · efficient$/);
     expect(badge()).toHaveAttribute('data-signed');
     expect(badge()).toHaveAttribute('data-live');
     // With a dot of the model's color: the demo's NVIDIA mark is not in this client.
@@ -537,8 +537,8 @@ describe('LiveChat: the log', () => {
     expect(working().firstElementChild).toBe(badge());
     expect(working().lastElementChild).toBe(dots());
     // The next turn goes to the other model: the signature is that one's.
-    again({ ...asked, routing: { shell: 'claude_opus', twin: null } });
-    expect(badge()).toHaveTextContent(/^Claude Opus · capable$/);
+    again({ ...asked, routing: { shell: 'frontier_a', twin: null } });
+    expect(badge()).toHaveTextContent(/^Frontier A · capable$/);
     // Between two turns no model is answering: the dots alone again.
     again({ ...asked, routing: { shell: null, twin: null } });
     expect(working().querySelector('.model-badge')).toBeNull();
@@ -554,7 +554,7 @@ describe('LiveChat: the log', () => {
     const { again, unmount } = show(meet([asking], { selection: TWO }));
     const working = log().querySelector('.live-chat-working')!;
     const over = working.querySelector<HTMLElement>('.model-badge')!;
-    expect(over).toHaveTextContent(/^Lightning$/);
+    expect(over).toHaveTextContent(/^Local$/);
     expect(over).toHaveAttribute('data-live');
     // Its reply names no model (it has no Switchyard to name one): the chat signs it the same.
     const reply = said('twin', 2, 'assistant', 'Hello there.');
@@ -563,7 +563,7 @@ describe('LiveChat: the log', () => {
     const signed = (await within(log()).findByText('Hello there.'))
       .closest('.chat-reply')!
       .querySelector<HTMLElement>('.model-badge')!;
-    expect(signed).toHaveTextContent(/^Lightning$/);
+    expect(signed).toHaveTextContent(/^Local$/);
     expect(signed).toHaveAttribute('data-signed');
     expect(signed).not.toHaveAttribute('data-live');
     expect(signed.querySelector('.model-badge-tier')).toBeNull();
@@ -1049,7 +1049,7 @@ describe('LiveChat: the words for a request at the door land with the room', () 
 
 describe('LiveChat: the asks', () => {
   test('the chips are four asks at most, in the words they send, and a chip sends its card', async () => {
-    // Lightning with Weather and GovInfo has three with no shell: hi, the to-do list and the
+    // Local with Weather and GovInfo has three with no shell: hi, the to-do list and the
     // weather. GovInfo takes a key, which the agent with no shell never holds.
     const { again, onCard } = show(meet());
     expect(chips().map((chip) => chip.textContent)).toEqual([
@@ -1401,7 +1401,7 @@ describe('LiveChat: the asks', () => {
 });
 
 describe("LiveChat: the asks of the agent's skills", () => {
-  // Lightning with Weather, GovInfo, Web Search and Calendar, reading two skills: with no shell
+  // Local with Weather, GovInfo, Web Search and Calendar, reading two skills: with no shell
   // it has four asks to offer, and after them each skill's own, as the backend lists it.
   const skillAsk = (id: 'skill_cudf' | 'skill_dali', skill: string, label: string, ask: string) =>
     ({ ...CARD.hello, id, label, prompt: ask, needs_skill: skill }) satisfies typeof CARD.hello;
@@ -1480,7 +1480,7 @@ describe("LiveChat: the asks of the agent's skills", () => {
 });
 
 describe('LiveChat: on a short stage', () => {
-  // The fold's tests stand on an agent with four asks to offer with no shell, Lightning with
+  // The fold's tests stand on an agent with four asks to offer with no shell, Local with
   // Weather, GovInfo, Web Search and Calendar (meetMore): one with three asks folds the same way.
   //
   // The asks that More asks opens take no press for a moment: the clock is held still, and a
@@ -1880,7 +1880,7 @@ describe('LiveChat: on a taller stage', () => {
     const two = sandbox(first(2), [{ card: 'payroll', status: 'cancelled' }], { feed: blocked });
     const { again } = show(two);
     expect(document.querySelector('.live-chat')).not.toHaveAttribute('data-short');
-    // Lightning with Weather and GovInfo has five asks in the sandbox: four in front, though
+    // Local with Weather and GovInfo has five asks in the sandbox: four in front, though
     // something was said, and the fifth behind More asks.
     expect(chips()).toHaveLength(4);
     expect(chips().some((chip) => chip.hasAttribute('data-lead'))).toBe(false);
@@ -1892,7 +1892,7 @@ describe('LiveChat: on a taller stage', () => {
   });
 
   test('with four asks or fewer and no skill every chip shows and there is no More asks, whatever was said', () => {
-    // Lightning with Weather and GovInfo has three asks with no shell, and with the Calendar four.
+    // Local with Weather and GovInfo has three asks with no shell, and with the Calendar four.
     const { again } = show(meet());
     expect(chips()).toHaveLength(3);
     expect(moreAsks()).toBeNull();
@@ -1944,7 +1944,7 @@ describe('LiveChat: every ask is a press away, with nine tools and a skill', () 
   ];
   const TWIN = SHELL.filter((card) => card.twin_ok);
   const selection = {
-    seats: { efficient: 'lightning', capable: null },
+    seats: { efficient: 'nemotron_local', capable: null },
     tools: [
       'weather',
       'govinfo',
@@ -2160,7 +2160,7 @@ describe('LiveChat: every ask is a press away, with nine tools and a skill', () 
 });
 
 describe('LiveChat: read large, there is more to ask', () => {
-  // Lightning with Weather, reading cuDF, in the sandbox of a kiosk whose sandbox has a GPU, as
+  // Local with Weather, reading cuDF, in the sandbox of a kiosk whose sandbox has a GPU, as
   // the backend lists its cards there: Weather's second ask and cuDF's two other asks are
   // marked for the chat read large (a card's `more`).
   const also = (card: Card, id: CardId, prompt: string, more: Partial<Card> = {}): Card => ({
@@ -2207,7 +2207,7 @@ describe('LiveChat: read large, there is more to ask', () => {
     BUSIEST,
   ];
   const selection = {
-    seats: { efficient: 'lightning', capable: null },
+    seats: { efficient: 'nemotron_local', capable: null },
     tools: ['weather'],
     skills: ['cudf'],
   };
@@ -2275,7 +2275,7 @@ describe('LiveChat: read large, there is more to ask', () => {
   });
 
   test("cuOpt's ask and DALI's that run on the GPU are chips as cuDF's is: told apart by their first words, whole in their titles, and their cards on a press", async () => {
-    // Lightning reading cuDF, cuOpt and DALI, in that sandbox: there each skill's card asks for
+    // Local reading cuDF, cuOpt and DALI, in that sandbox: there each skill's card asks for
     // a run, in the words the backend sends (shellblocks/skills), each with the sentence that
     // says where its made-up data is.
     const THE_STOPS = 'Use the made-up stops in the local file delivery/stops.parquet.';
@@ -2328,7 +2328,7 @@ describe('LiveChat: read large, there is more to ask', () => {
   });
 
   test("the ask that uses cuDF and Web Search is a chip of its own: its words, a skill's speech bubble, and its card on a press", async () => {
-    // Lightning with Web Search, reading cuDF, in that sandbox: the backend lists the ask
+    // Local with Web Search, reading cuDF, in that sandbox: the backend lists the ask
     // after cuDF's own, with the tool and the skill it needs.
     const COUNTED: Card = {
       ...CUDF,

@@ -5,7 +5,7 @@ import { modelOf } from '../content/models';
 import { config, shellMessage } from '../test/fixtures';
 import { ToolChip, ToolChipGroup } from './ToolChip';
 
-const LIGHTNING = modelOf('lightning', config)!;
+const NEMOTRON_LOCAL = modelOf('nemotron_local', config)!;
 
 // jsdom applies no stylesheet, and vitest hands a test every CSS import as an empty string, so the
 // sizes are read from the file the chip ships with, from disk, beside this test.
@@ -78,19 +78,19 @@ describe('ToolChip', () => {
   });
 
   test('names the model whose turn made the call after its words, in its color, before the chevron', () => {
-    render(<ToolChip message={call({ model: 'lightning' })} model={LIGHTNING} />);
-    const toggle = screen.getByRole('button', { name: 'Used Web fetch · Lightning' });
-    expect(toggle).toHaveTextContent(/^Used Web fetch · Lightning›$/);
+    render(<ToolChip message={call({ model: 'nemotron_local' })} model={NEMOTRON_LOCAL} />);
+    const toggle = screen.getByRole('button', { name: 'Used Web fetch · Local' });
+    expect(toggle).toHaveTextContent(/^Used Web fetch · Local›$/);
     const badge = toggle.querySelector<HTMLElement>('.model-badge')!;
     expect(badge.style.getPropertyValue('--model-color')).toBe('#76B900');
     // The name alone: the line says no tier.
-    expect(badge).toHaveTextContent(/^Lightning$/);
+    expect(badge).toHaveTextContent(/^Local$/);
     // In the line's own weight, as quiet as its words: only its color says which model.
     expect(rule('.tool-chip-toggle .model-badge')).toMatch(/\bfont-weight: inherit;/);
     // A call at work keeps its name in its color: the light runs along its words only.
-    const atWork = call({ id: 't2', model: 'lightning', status: 'streaming' });
-    render(<ToolChip message={atWork} model={LIGHTNING} />);
-    const working = screen.getByRole('button', { name: 'Using Web fetch… · Lightning' });
+    const atWork = call({ id: 't2', model: 'nemotron_local', status: 'streaming' });
+    render(<ToolChip message={atWork} model={NEMOTRON_LOCAL} />);
+    const working = screen.getByRole('button', { name: 'Using Web fetch… · Local' });
     expect(working.querySelector('.tool-chip-words .model-badge')).toBeNull();
   });
 
@@ -114,12 +114,12 @@ describe('ToolChipGroup', () => {
   });
 
   test("a row of one model's calls names it after its words, and opens to its calls, each naming it", () => {
-    const calls = ['t1', 't2', 't3'].map((id) => call({ id, model: 'lightning' }));
-    render(<ToolChipGroup messages={calls} model={LIGHTNING} />);
-    const toggle = screen.getByRole('button', { name: 'Used Web fetch · Lightning, 3 times' });
-    expect(toggle).toHaveTextContent(/^Used Web fetch · Lightning×3›$/);
+    const calls = ['t1', 't2', 't3'].map((id) => call({ id, model: 'nemotron_local' }));
+    render(<ToolChipGroup messages={calls} model={NEMOTRON_LOCAL} />);
+    const toggle = screen.getByRole('button', { name: 'Used Web fetch · Local, 3 times' });
+    expect(toggle).toHaveTextContent(/^Used Web fetch · Local×3›$/);
     fireEvent.click(toggle);
-    expect(screen.getAllByRole('button', { name: 'Used Web fetch · Lightning' })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: 'Used Web fetch · Local' })).toHaveLength(3);
   });
 
   test('a row of calls at work shows it works as a call at work does', () => {

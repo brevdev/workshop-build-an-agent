@@ -150,7 +150,7 @@ describe('the event log', () => {
     send('snapshot', idleView);
     await act(async () => {
       await api.start();
-      await api.pickModels(['lightning']);
+      await api.pickModels(['nemotron_local']);
     });
     expect(kinds()).toEqual(['snapshot']);
   });

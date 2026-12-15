@@ -25,7 +25,7 @@
 
 /* An agent's reply: the model Switchyard routed its turn to (ModelBadge), when it named one, over
    its bubble, in line with the bubble's words. The badge stands on the panel's own #1a1a1a, where
-   every model's color reads, not on the bubble's #2d2d2d, where Claude Opus's orange would not
+   every model's color reads, not on the bubble's #2d2d2d, where the menu's orange would not
    (4.4:1). */
 .chat-reply {
   display: flex;

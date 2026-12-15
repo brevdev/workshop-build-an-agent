@@ -378,6 +378,13 @@ Try it cards, and a take-home of files on the learner's disk. One line each. All
 - Two GitHub organisation names in test data became `example`, in 2 files. Neither file holds a
   repo address now: the lab's take-home shows none.
 - A person's name was in five comments. They now say "the demo's design mockup".
+- Other makers' models in the tests' menu (`test/fixtures.ts`) became stand-ins, in 44 files:
+  "Example Open A", "Example Open B", "Example Open C 27B", "Example Frontier A 4.8" and "Example
+  Frontier B", with the ids `open_a`, `open_b`, `open_c`, `frontier_a` and `frontier_b` and short
+  names to match. The demo's second Nemotron became "Nemotron Local" (`nemotron_local`, short
+  "Local"). Their makers' words in tests became `EXAMPLE`, their service "Example model service",
+  and a model host in a test `api.example.net`. The page's own comments that named those models
+  now name none, or Nemotron.
 
 These were looked at and kept, as nothing in them is private:
 
@@ -533,6 +540,18 @@ The review of the rewritten words found these. One line each. All paths are unde
   - `content/roomLabels.ts`: three things the lab's room never stands in have plain names: "This
     machine" (was "DGX Spark"), "Switch" (was "Model switch", whose line said each model has a
     rule of its own) and "Law search" (was "U.S. laws", whose line said "U.S. bills and laws").
+  - `content/roomLabels.ts`: `makerOf` says NVIDIA for a Nemotron, which the lab's one model is,
+    and otherwise the name's first word. The other makers it knew by name, and their marks, are
+    gone. The page draws no mark, and the lab's model is NVIDIA's, so the badge reads as before.
+- `content/models.ts`, `api/types.ts`, `state/bubblePace.ts`, `components/ToolChip.tsx`,
+  `components/ChatMessageView.css`, `components/RecapCard.css`: comments only. They name no other
+  maker's model.
+
+### Test helpers
+
+- `test/fixtures.ts`, `test/pieceFlow.ts`, `technical/dockFixtures.ts`,
+  `components/chat/typeFloor.exceptions.ts`: the test menu's stand-in names (see "Names
+  replaced"). The extra model that only the tests of other makers' words read is gone.
 
 ### Tests
 
@@ -556,14 +575,32 @@ The review of the rewritten words found these. One line each. All paths are unde
 - `content/tools.test.ts`, `content/roomLabels.test.ts`, `components/stage/StageRoom.test.tsx`,
   `components/BoothRoom2D/BoothRoom2D.test.tsx`, `components/Room3D/BoothWords.test.tsx`: the
   plain names of the things the lab's room never stands in.
+- `content/roomLabels.test.ts`: `makerOf` for a Nemotron, and for any other name. The tests of
+  other makers' names and marks are gone.
+- `components/Room3D/BoothWords.test.tsx`, `components/Room3D/BoothWords.marksAbsent.test.tsx`:
+  the tests of other makers' words on the room's badges are gone. One stand-in still shows that
+  another maker's word is white, and NVIDIA's green.
+- The tests that read the menu, by its stand-in names: `api/client.test.ts`,
+  `api/stream.test.ts`, `App.test.tsx`, `App.wayOut.test.tsx`, `components/chat/chatEntries.test.ts`,
+  `components/chat/LiveChat.test.tsx`, `components/ChatMessageView.test.tsx`,
+  `components/chat/replyRole.test.tsx`, `components/ModelBadge.test.tsx`,
+  `components/pieces/PiecesPanel.test.tsx`, `components/pieces/pieceState.test.ts`,
+  `components/RecapCard.test.tsx`, `components/risks/RisksPanel.test.tsx`,
+  `components/Room3D/placeTags.test.ts`, `components/Room3D/Room3D.test.tsx`,
+  `components/Room3D/Tag.test.tsx`, `components/Room3D/usePick.test.ts`,
+  `components/Room3D/useWhiles.test.ts`, `components/stage/StageRoom.test.tsx`,
+  `components/ToolChip.test.tsx`, `content/models.test.ts`, `content/notices.test.ts`,
+  `content/stageCopy.test.ts`, `director/booth.test.ts`, `hooks/useBoothBubble.test.ts`,
+  `scene/booth/objects.test.ts`, `scene/booth/sparks.test.ts`, `screens/Screen.test.tsx`,
+  `screens/StageScreen.test.tsx`, `screens/TakeHomeScreen.test.tsx`,
+  `state/bubblePace.test.ts`, `state/outcomes.test.ts`, `state/passSteps.test.ts`,
+  `state/session.test.ts`, `technical/eventLog.test.ts`, `technical/TechnicalDock.test.tsx`,
+  `technical/technicalLog.test.ts`.
 
 ## Left as the demo had them, on purpose
 
-- The tests' model menu (`test/fixtures.ts`, and the tests that read it) names other makers'
-  models. `content/roomLabels.ts` (`makerOf`) still tells those makers by their names, and its
-  tests need them. None of it reaches the lab's page, whose menu holds one model, Nemotron. The
-  same names are in comments of `components/RecapCard.css` and `components/ChatMessageView.css`,
-  and in test comments.
+- The tests' model menu holds seven models, as the demo's did, under stand-in names (see "Names
+  replaced"). The lab's menu holds one, Nemotron, so the page never shows two.
 - Words the lab never shows, because the lab's server never sends what they answer: the fake
   backend's banner, the presenter's lock on typing, and the words of a room with two models.
 

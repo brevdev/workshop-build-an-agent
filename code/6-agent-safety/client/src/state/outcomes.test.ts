@@ -164,7 +164,7 @@ const ALL = first(5);
 const T0 = 1793311800;
 const at = (n: number) => T0 + 60 * (n - 1);
 
-const SEATS = { efficient: 'lightning', capable: null };
+const SEATS = { efficient: 'nemotron_local', capable: null };
 
 let sessions = 0;
 

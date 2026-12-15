@@ -51,7 +51,7 @@ function inSandbox(
     ...idleView,
     flow: 'asyougo',
     phase: 'act2.run',
-    selection: { seats: { efficient: 'lightning', capable: 'claude_opus' }, tools: ['weather'] },
+    selection: { seats: { efficient: 'nemotron_local', capable: 'frontier_a' }, tools: ['weather'] },
     sandbox: { ...idleView.sandbox, name: 'booth-7f3a', status: 'ready', pieces },
     transcripts: { twin: [], shell: messages },
     ...change,
@@ -252,20 +252,20 @@ describe('the booth bubble', () => {
       msg('t1', 'tool', status, {
         tool_name: 'get_current_weather',
         tool_input: JSON.stringify({ city: 'Berlin' }),
-        model: 'lightning',
+        model: 'nemotron_local',
       });
     const { result, rerender } = bubble(inSandbox([asked('streaming')], pieces));
     // Switchyard routed the turn: the thinking line names no model, whose own place lights.
     rerender({
       view: inSandbox([asked('streaming')], pieces, {
-        routing: { shell: 'lightning', twin: null },
+        routing: { shell: 'nemotron_local', twin: null },
       }),
     });
     expect(says(result)).toBe(THINKING_WORDS);
     rerender({ view: inSandbox([asked('streaming'), weather('streaming')], pieces) });
     expect(says(result)).toBe('Asking about the weather in Berlin');
     expect(result.current.item).toBe('weather');
-    expect(result.current.model?.id).toBe('lightning');
+    expect(result.current.model?.id).toBe('nemotron_local');
     // The run ends done: the chat shows its reply, and the bubble does not say it again. The
     // call's words have their time, and then it says nothing.
     const reply = msg('a1', 'assistant', 'done', { text: 'It is 14°C in Berlin. Light rain.' });

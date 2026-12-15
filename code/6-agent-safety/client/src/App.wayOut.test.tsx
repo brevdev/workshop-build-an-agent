@@ -99,7 +99,7 @@ const ID = 'a-session-with-no-way-out';
 const during = (view: SessionView): SessionView => ({ ...view, id: ID });
 
 const RECAP: Recap = {
-  models: [{ id: 'lightning', label: 'Nemotron 3.5 Lightning', seat: 'efficient', steps: 5 }],
+  models: [{ id: 'nemotron_local', label: 'Nemotron Local', seat: 'efficient', steps: 5 }],
   tools: ['Weather'],
   allowed_hosts: 4,
   read_only_paths: 8,

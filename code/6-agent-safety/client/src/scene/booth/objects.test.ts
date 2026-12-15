@@ -920,7 +920,7 @@ describe('keys go into the safe', () => {
     const { part, scene, find, run, frame, beats } = room();
     part.apply({ kind: 'boothSync', state: REMOTE });
     const glow = find('safe-glow') as Sprite;
-    for (const c of [INFERENCE_IN, model('inference.example.com'), model('api.anthropic.com')]) {
+    for (const c of [INFERENCE_IN, model('inference.example.com'), model('api.example.net')]) {
       part.apply(c);
     }
     // The plates land first, one after another: until a gap after the second, no key and no

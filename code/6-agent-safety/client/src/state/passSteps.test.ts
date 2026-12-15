@@ -11,16 +11,16 @@ import {
 import { idleView, shellMessage } from '../test/fixtures';
 import { type PassChip, passSteps } from './passSteps';
 
-const LIGHTNING: Selection = {
-  seats: { efficient: 'lightning', capable: null },
+const NEMOTRON_LOCAL: Selection = {
+  seats: { efficient: 'nemotron_local', capable: null },
   tools: ['weather'],
 };
-const TWO: Selection = { ...LIGHTNING, seats: { efficient: 'lightning', capable: 'claude_opus' } };
+const TWO: Selection = { ...NEMOTRON_LOCAL, seats: { efficient: 'nemotron_local', capable: 'frontier_a' } };
 const FRONTIER_ALONE: Selection = {
-  ...LIGHTNING,
-  seats: { efficient: null, capable: 'claude_opus' },
+  ...NEMOTRON_LOCAL,
+  seats: { efficient: null, capable: 'frontier_a' },
 };
-const NO_MODEL: Selection = { ...LIGHTNING, seats: { efficient: null, capable: null } };
+const NO_MODEL: Selection = { ...NEMOTRON_LOCAL, seats: { efficient: null, capable: null } };
 
 // A session of the piece flow in `phase`, its sandbox as `sandbox` says.
 function at(
@@ -32,7 +32,7 @@ function at(
     ...idleView,
     flow: 'asyougo',
     phase,
-    selection: LIGHTNING,
+    selection: NEMOTRON_LOCAL,
     ...fields,
     sandbox: { ...idleView.sandbox, ...sandbox },
   };
@@ -156,7 +156,7 @@ describe('passSteps', () => {
   // seatsWhy). That builder is not in this client, whose sessions start with the agent built: the
   // build is never live, whatever the agent holds.
   test('the build is never live, whatever the agent holds: this client has no builder', () => {
-    for (const selection of [NO_MODEL, FRONTIER_ALONE, LIGHTNING, TWO]) {
+    for (const selection of [NO_MODEL, FRONTIER_ALONE, NEMOTRON_LOCAL, TWO]) {
       for (const routerIn of [false, true]) {
         expect(told(at('act1.tools', {}, { selection }), routerIn)).toEqual([
           ['Build the agent', 'next', false],

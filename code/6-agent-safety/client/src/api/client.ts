@@ -158,6 +158,8 @@ export const api = {
   config: () => call<ConfigResponse>('GET', '/config'),
   content: () => call<ContentResponse>('GET', '/content'),
   session: () => call<SessionView>('GET', '/session'),
+  // Set the lab up, or up again: it runs in the background, and the stream brings each step.
+  setup: () => call<{ status: 'running' }>('POST', '/setup'),
   // This app starts piece-flow sessions: the classic flow is the backend's alone, unless asked for.
   start: (flow: Flow = 'asyougo') => call<PhaseReply>('POST', '/start', { flow }),
   // The attendee's picks, every one: the web app seats them, and the stream brings the seats.

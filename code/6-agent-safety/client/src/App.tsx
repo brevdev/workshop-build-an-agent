@@ -13,7 +13,7 @@ import { useConfig } from './hooks/useConfig';
 import { useContent } from './hooks/useContent';
 import { keepOnly } from './hooks/useKeptSwitch';
 import { NoticesContext } from './hooks/useNotices';
-import { type ScreenId, screenFor, stageOf } from './screens';
+import { type ScreenId, screenOf, stageOf } from './screens';
 import { Screen } from './screens/Screen';
 import './App.css';
 
@@ -129,9 +129,10 @@ function App() {
   }
 
   const ready = view !== null && config !== null && content !== null;
-  const screen = view && screenFor(view.phase);
-  // The banner and the top bar stand over every screen but the stage.
-  const framed = displayed !== null && displayed !== 'stage';
+  const screen = view && screenOf(view);
+  // The banner and the top bar stand over every screen but the stage, and the lab's setup, whose
+  // one action is its own: nothing of the room, its reset among it, works before the lab is up.
+  const framed = displayed !== null && displayed !== 'stage' && displayed !== 'setup';
 
   return (
     <PushNoticeContext value={pushNotice}>

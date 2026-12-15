@@ -1,7 +1,7 @@
 // Which screen shows for each phase of the session. `Screen` renders the screen for an id.
 import type { ConfigResponse, ContentResponse, Phase, SessionView } from '../api/types';
 
-export type ScreenId = 'stage' | 'takehome' | 'resetting';
+export type ScreenId = 'stage' | 'takehome' | 'resetting' | 'setup';
 
 // What every screen is given. Nothing but App reads the stream.
 export type ScreenProps = { view: SessionView; config: ConfigResponse; content: ContentResponse };
@@ -24,6 +24,13 @@ const SCREENS: Record<Phase, ScreenId> = {
 
 export function screenFor(phase: Phase): ScreenId {
   return SCREENS[phase];
+}
+
+// The screen a session shows: the one for its phase once the lab under the room is up, and until
+// then, whatever the phase, the lab coming up (SetupScreen). Nothing in the room works before:
+// the lab's server refuses every change until its setup is done (lab/server/engine.py, NOT_UP).
+export function screenOf(view: SessionView): ScreenId {
+  return view.setup.status === 'ready' ? screenFor(view.phase) : 'setup';
 }
 
 // The stage a screen shows on, which keys the slide from one screen to the next: each screen has

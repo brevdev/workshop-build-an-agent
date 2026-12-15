@@ -1,0 +1,319 @@
+/* The lab coming up. One column, read from the top: the title, what is going on or what went
+   wrong and how to fix it, then the steps on a rail, each mark on it. The rail is green as far as
+   the lab has come, and the step that runs opens the real lines it prints under its name. The
+   screen scrolls in a short window; its column is centred with auto margins, so a scrolled screen
+   still shows its top. */
+.setup-screen {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  padding: var(--space-12) var(--space-6);
+  overflow-y: auto;
+}
+
+.setup-column {
+  width: 100%;
+  max-width: 46rem;
+  margin: 0 auto auto;
+}
+
+.setup-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--font-semibold);
+  line-height: var(--leading-tight);
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.setup-lead {
+  max-width: 38em;
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--text-secondary);
+}
+
+/* What went wrong, the fixes, and the one thing to do. */
+.setup-failed {
+  margin-top: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.setup-error {
+  margin: 0;
+  max-width: 38em;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--r400);
+  background: rgba(244, 67, 54, 0.08);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--text-primary);
+}
+
+.setup-fixes {
+  width: 100%;
+}
+
+.setup-fixes-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  color: var(--text-primary);
+}
+
+.setup-fixes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.setup-fix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--border-hover);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+}
+
+.setup-fix-title {
+  font-weight: var(--font-semibold);
+  color: var(--text-primary);
+}
+
+.setup-fix-found {
+  color: var(--text-tertiary);
+}
+
+.setup-fix-how {
+  color: var(--text-primary);
+}
+
+.setup-again {
+  min-height: 48px;
+  padding: 0 var(--space-8);
+  border: none;
+  border-radius: var(--radius-lg);
+  background: var(--accent-color);
+  box-shadow: var(--shadow-glow);
+  font-family: var(--font-family-sans);
+  font-size: var(--text-md);
+  font-weight: var(--font-bold);
+  color: var(--text-inverse);
+  cursor: pointer;
+  transition: filter var(--transition-fast);
+}
+
+.setup-again:hover:enabled {
+  filter: brightness(1.15);
+}
+
+.setup-again:focus-visible {
+  outline: 3px solid var(--text-primary);
+  outline-offset: 4px;
+}
+
+.setup-again:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+/* The steps, on their rail. Each step's mark sits on the rail at its name's height; the rail runs
+   from one mark down to the next, green below a step that is done. */
+.setup-steps {
+  margin: var(--space-10) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-step {
+  --mark: 18px;
+  --gutter: var(--space-10);
+  position: relative;
+  padding: 0 0 var(--space-6) var(--gutter);
+}
+
+.setup-step:last-child {
+  padding-bottom: 0;
+}
+
+/* The rail, from under this step's mark to the next one's. */
+.setup-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--mark) + 6px);
+  bottom: 2px;
+  left: calc(var(--mark) / 2 - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: var(--n700);
+}
+
+.setup-step[data-status='done']:not(:last-child)::before {
+  background: var(--accent-color);
+}
+
+.setup-mark {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: var(--mark);
+  height: var(--mark);
+  box-sizing: border-box;
+  border-radius: var(--radius-full);
+  border: 2px solid var(--n600);
+}
+
+.setup-step[data-status='running'] .setup-mark {
+  border-color: var(--accent-glow);
+  border-top-color: var(--accent-color);
+  animation: setup-turn 0.9s linear infinite;
+}
+
+.setup-step[data-status='done'] .setup-mark {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
+}
+
+/* A tick: two sides of a box, turned. */
+.setup-step[data-status='done'] .setup-mark::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--text-inverse);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.setup-step[data-status='failed'] .setup-mark {
+  border-color: var(--r400);
+  background: var(--r400);
+}
+
+/* A cross: two bars, turned. */
+.setup-step[data-status='failed'] .setup-mark::before,
+.setup-step[data-status='failed'] .setup-mark::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 2px;
+  width: 10px;
+  height: 2px;
+  background: var(--text-primary);
+  transform: rotate(45deg);
+}
+
+.setup-step[data-status='failed'] .setup-mark::after {
+  transform: rotate(-45deg);
+}
+
+@keyframes setup-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setup-step[data-status='running'] .setup-mark {
+    animation: none;
+    border-color: var(--accent-color);
+  }
+}
+
+.setup-step-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 24px;
+}
+
+.setup-step-label {
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  color: var(--text-secondary);
+}
+
+.setup-step[data-status='running'] .setup-step-label,
+.setup-step[data-status='failed'] .setup-step-label {
+  font-weight: var(--font-semibold);
+  color: var(--text-primary);
+}
+
+.setup-step[data-status='waiting'] .setup-step-label {
+  color: var(--text-tertiary);
+}
+
+.setup-step-state {
+  flex: none;
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+}
+
+.setup-step[data-status='running'] .setup-step-state {
+  color: var(--accent-color);
+}
+
+.setup-step[data-status='failed'] .setup-step-state {
+  color: var(--r400);
+}
+
+/* The real lines, as a terminal prints them. */
+.setup-lines {
+  margin: var(--space-3) 0 0;
+  max-height: 16rem;
+  overflow: auto;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--n950);
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--n200);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.setup-step[data-status='failed'] .setup-lines {
+  border-color: rgba(244, 67, 54, 0.4);
+}
+
+.setup-lines:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+/* A step that is done keeps its lines folded, under a quiet line that opens them. */
+.setup-folded {
+  margin-top: var(--space-1);
+}
+
+.setup-folded > summary {
+  width: fit-content;
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+
+.setup-folded > summary:hover {
+  color: var(--text-secondary);
+}
+
+.setup-folded > summary:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}

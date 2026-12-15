@@ -1,5 +1,6 @@
 import type { ScreenId, ScreenProps } from '.';
 import { ResettingScreen } from './ResettingScreen';
+import { SetupScreen } from './SetupScreen';
 import { StageScreen } from './StageScreen';
 import { TakeHomeScreen } from './TakeHomeScreen';
 
@@ -15,5 +16,7 @@ export function Screen({ id, ...props }: ScreenProps & { id: ScreenId }) {
       return <TakeHomeScreen {...props} />;
     case 'resetting':
       return <ResettingScreen />;
+    case 'setup':
+      return <SetupScreen setup={props.view.setup} />;
   }
 }

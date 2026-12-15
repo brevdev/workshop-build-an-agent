@@ -21,9 +21,11 @@ vi.mock('./api/client', async (importOriginal) => {
     // be seen never called (this client has no builder). reset: Build another, on the take-home
     // screen, and the reset at the end of the top bar and of the stage's header. addPiece and
     // exportRepo: what the demo's presenter's menu asked for (this client has no such menu).
+    // setup: Try again, on the setup screen.
     api: {
       config: vi.fn(),
       content: vi.fn(),
+      setup: vi.fn(),
       start: vi.fn(),
       pickModels: vi.fn(),
       reset: vi.fn(),
@@ -445,6 +447,51 @@ describe('App', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Build another' }));
     expect(api.reset).toHaveBeenCalledTimes(1);
+  });
+
+  // Nothing in the room works until the lab under it is up (lab/server/engine.py, NOT_UP): until
+  // then the page shows the lab coming up, whatever the phase, and the stage once it is.
+  test('shows the setup screen until the lab is up, then the stage', async () => {
+    vi.mocked(api.setup).mockResolvedValue({ status: 'running' });
+    const steps = idleView.setup.steps.map((step, i) => ({
+      ...step,
+      status: i === 0 ? ('failed' as const) : ('waiting' as const),
+    }));
+    const failedSetup = {
+      status: 'failed' as const,
+      steps,
+      checks: [
+        {
+          id: 'docker',
+          title: 'Docker answers',
+          ok: false,
+          detail: 'Docker did not answer.',
+          fix: 'Start Docker, then press Try again.',
+        },
+      ],
+      error:
+        'This machine is not ready for the lab: Docker answers. Each check that failed says how to fix it.',
+    };
+    render(<App />);
+    act(() => {
+      stream().open();
+      stream().send('snapshot', { ...idleView, setup: failedSetup }, '0');
+    });
+    expect(await screen.findByRole('heading', { name: 'The lab is not set up' })).toBeInTheDocument();
+    // The stage's title at the agent with no OpenShell, where the lab's session opens.
+    expect(screen.queryByRole('heading', { name: 'Meet your agent' })).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(failedSetup.error);
+    expect(screen.getByText('Start Docker, then press Try again.')).toBeInTheDocument();
+    // Its one action is its own: no reset stands over it, nor anything of the room.
+    expect(screen.queryByRole('button', { name: /Reset/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(api.setup).toHaveBeenCalledTimes(1);
+    // The whole setup comes in each setup event: here it runs, then the lab is up.
+    act(() => stream().send('setup', { ...failedSetup, status: 'running', error: null }, '1'));
+    expect(await screen.findByRole('heading', { name: 'Setting up the lab' })).toBeInTheDocument();
+    act(() => stream().send('setup', idleView.setup, '2'));
+    expect(await screen.findByRole('heading', { name: 'Meet your agent' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Setting up the lab' })).not.toBeInTheDocument();
   });
 
   test('has no banner on the real backend', async () => {

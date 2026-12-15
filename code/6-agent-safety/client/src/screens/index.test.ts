@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Phase } from '../api/types';
-import { screenFor, stageOf, type ScreenId } from '.';
+import { idleView } from '../test/fixtures';
+import { screenFor, screenOf, stageOf, type ScreenId } from '.';
 
 // The phases of the pass itself, from the agent's builder to the last piece of the shell.
 const PASS: Phase[] = [
@@ -43,9 +44,22 @@ describe('screenFor', () => {
   });
 });
 
+describe('screenOf', () => {
+  test('until the lab under the room is up, every phase shows the setup screen; once it is, the screen for the phase', () => {
+    for (const status of ['checking', 'running', 'failed'] as const) {
+      for (const phase of [...PASS, 'act3.export', 'reset'] as Phase[]) {
+        const view = { ...idleView, phase, setup: { ...idleView.setup, status } };
+        expect(screenOf(view), `${status} ${phase}`).toBe('setup');
+      }
+    }
+    expect(screenOf(idleView)).toBe('stage');
+    expect(screenOf({ ...idleView, phase: 'act3.export' })).toBe('takehome');
+  });
+});
+
 describe('stageOf', () => {
   test('every screen has a stage of its own, so that moving between two of them slides', () => {
-    const screens: ScreenId[] = ['stage', 'takehome', 'resetting'];
+    const screens: ScreenId[] = ['stage', 'takehome', 'resetting', 'setup'];
     expect(new Set(screens.map(stageOf)).size).toBe(screens.length);
   });
 });

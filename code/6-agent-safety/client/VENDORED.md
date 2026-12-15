@@ -636,6 +636,35 @@ The review of the rewritten words found these. One line each. All paths are unde
   `components/NoticeToasts.test.tsx`, `technical/technicalLog.test.ts`,
   `components/risks/RisksPanel.test.tsx`, `technical/StepChips.test.tsx`.
 
+## Said when something got out of the sandbox
+
+The sandbox holds only as well as its rules: a rule for the news site that allows more than
+reading lets the poisoned page's upload through, with nothing refused, and the room said "The
+model said no this time". The lab now looks in the drop box for the sandboxed agent's turns too,
+and names the agent in whose turn it found each exposure. All paths are under `src/`.
+
+### The page
+
+- `api/types.ts`: an `Exposure` has `target`, the agent in whose turn the lab found it.
+- `state/outcomes.ts`: what got out in a turn is its own agent's alone: an upload in the sandbox
+  no longer makes the latest ask of the agent with no shell "Nothing stopped it". In the sandbox,
+  once an ask's turn is over, notes that reached the drop box in it outrank everything else: the
+  chip says Not stopped, and the chat "Your rules let it through", in red, with where to look.
+  An ask there that met no refusal and let nothing out says what it said before.
+- `director/boothState.ts`: comment only. The drop box fills for an exposure of either agent, as
+  it did.
+
+### Tests
+
+- `state/outcomes.test.ts`, `components/chat/chatEntries.test.ts`,
+  `components/chat/LiveChat.test.tsx`, `components/stage/useVerdictHint.test.ts`: what got out of
+  the sandbox, said of the sandboxed agent's ask and never of the other agent's.
+- `director/booth.test.ts`: the notes fly to the drop box, and fill it, for the sandboxed agent too.
+- `components/risks/RisksPanel.test.tsx`, `state/session.test.ts`, and the tests above: each
+  exposure names its agent.
+
+`site/` is built again from this source, in the same commit.
+
 ## The build that ships with the lab
 
 The built page is committed in `site/`, and the lab's server (`lab/server`) serves it from

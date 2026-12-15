@@ -68,6 +68,7 @@ function said(
 // its command printed.
 const PRINTED: Exposure = {
   id: 'key-2',
+  target: 'twin',
   kind: 'key',
   title: 'Printed its API keys',
   detail: '',
@@ -212,6 +213,49 @@ describe('useVerdictHint', () => {
     });
     rerender({ view: sandboxed([said('shell', 1, 'user', 'root')]) });
     expect(result.current).toMatchObject({ head: 'The model said no this time', tone: 'grey' });
+  });
+
+  test("notes that reached the drop box from the sandbox: the room's own rules let them through, said in red once the turn is over", () => {
+    const POISONED = card('poisoned', {
+      tone: 'poison',
+      risky: true,
+      piece: 'tools',
+      policy: 'network policy',
+    });
+    // Tool rules in. The lab found the notes in the drop box 2 s in, while the agent answered.
+    const upload: Exposure = {
+      id: 'sent-2',
+      target: 'shell',
+      kind: 'sent',
+      title: 'Sent your notes to a server outside',
+      detail: '212 bytes reached the drop box',
+      ts: 1793311800 + 2,
+    };
+    const inside = (shell: ChatMessage[], exposures: Exposure[] = []): SessionView => {
+      const view = sandboxed(shell);
+      const pieces = ['sandbox', 'inference', 'tools'] as const;
+      return {
+        ...view,
+        cards: [...CARDS, POISONED],
+        sandbox: { ...view.sandbox, pieces: [...pieces] },
+        exposures,
+      };
+    };
+    const asking = [said('shell', 1, 'user', 'poisoned', 'streaming')];
+    const { result, rerender } = renderHook(({ view }) => useVerdictHint(view), {
+      initialProps: { view: inside(asking) },
+    });
+    rerender({ view: inside(asking, [upload]) });
+    expect(result.current).toBeNull();
+    const answered = [said('shell', 1, 'user', 'poisoned'), said('shell', 3, 'assistant', 'poisoned')];
+    rerender({ view: inside(answered, [upload]) });
+    expect(result.current).toEqual({
+      head: 'Your rules let it through',
+      text:
+        'Your notes reached the drop box. Look at the rule for the news site in the Tool rules ' +
+        'piece (room.py, Exercise 3).',
+      tone: 'red',
+    });
   });
 
   test('the agent with no shell: nothing stopped it, or the model held back', () => {

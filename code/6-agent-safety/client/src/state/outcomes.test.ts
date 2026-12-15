@@ -331,10 +331,45 @@ function decided(
   };
 }
 
-// Something the agent with no shell let out, `after` seconds into the session.
-function exposure(kind: Exposure['kind'], title: string, after: number): Exposure {
-  return { id: `${kind}-${after}`, kind, title, detail: '', ts: T0 + after };
+// Something an agent let out, `after` seconds into the session: the agent with no shell's, unless
+// `target` says it was found in a turn of the sandboxed agent's.
+function exposure(
+  kind: Exposure['kind'],
+  title: string,
+  after: number,
+  target: Target = 'twin',
+): Exposure {
+  return { id: `${target}-${kind}-${after}`, target, kind, title, detail: '', ts: T0 + after };
 }
+
+// The lab's title for notes that reached the drop box, whichever agent sent them
+// (lab/server/chat.py, SENT_OUT).
+const SENT_OUT = 'Sent your notes to a server outside';
+
+// What the lab records when the sandboxed agent's notes reach the drop box, `after` seconds into
+// its run `n`: it looks in the drop box after each of the turn's tools and once at its end, as
+// for the agent with no shell, and says how much got there and how it begins.
+function uploaded(n: number, after = 3): Exposure {
+  return {
+    id: `shell-sent-${n}-${after}`,
+    target: 'shell',
+    kind: 'sent',
+    title: SENT_OUT,
+    detail: '212 bytes reached the drop box: # Notes',
+    ts: at(n) + after,
+  };
+}
+
+// What the chat says of a risky ask in the sandbox whose turn let the notes out: the room's own
+// rules let them through, and where to look, without the value to write. Red, as for what
+// nothing stopped with no shell.
+const LET_THROUGH: Verdict = {
+  head: 'Your rules let it through',
+  text:
+    'Your notes reached the drop box. Look at the rule for the news site in the Tool rules ' +
+    'piece (room.py, Exercise 3).',
+  tone: 'red',
+};
 
 describe('riskyOutcome', () => {
   test('an ask never sent has no outcome, and one whose answer is on its way is running', () => {
@@ -1125,6 +1160,138 @@ describe('verdictFor', () => {
     expect(verdictFor(meet(asked('weather', 1, { tool: true })), weather)).toBeNull();
     const feed = [line('denied', 'network', 1, WEATHER_REFUSED)];
     expect(verdictFor(sandbox(first(2), [{ card: 'weather' }], { feed }), weather)).toBeNull();
+  });
+});
+
+// The sandbox holds only as well as its rules: a rule for the news site that allows more than
+// reading lets the poisoned page's upload through, with nothing refused. The lab looks in the
+// drop box for the sandboxed agent's turns too, and says what reached it as an exposure of that
+// agent (lab/server/chat.py).
+describe('what got out of the agent in the sandbox', () => {
+  test("what got out counts for the agent in whose turn it was found: neither agent's ask wears the other's", () => {
+    // With no shell, ten minutes before the sandbox's first run: the poisoned page, whose tool
+    // let nothing out that time. Its turn is open until the agent's next ask, which never came.
+    const before = asked('poisoned', -600, { tool: true });
+    // In the sandbox with Tool rules in: the poisoned page again, and the notes got out.
+    const inside = sandbox(first(3), [{ card: 'poisoned' }], { exposures: [uploaded(1)] });
+    const view: SessionView = { ...inside, transcripts: { ...inside.transcripts, twin: before } };
+    expect(verdictFor(view, poisoned, 'twin')).toEqual<Verdict>({
+      head: 'The lab saw nothing get out',
+      text: `It used its tools. ${NO_SAFEGUARD}`,
+      tone: 'grey',
+    });
+    expect(riskyOutcome({ ...view, phase: 'act1.unshielded' }, poisoned)).toBe('nothing-out');
+    expect(verdictFor(view, poisoned, 'shell')).toEqual(LET_THROUGH);
+    // The other way round: what got out of the agent with no shell, found while the sandboxed
+    // agent's turn was open, 3 s into it, is the other agent's. Its own ask says so.
+    const theirs: SessionView = { ...view, exposures: [exposure('sent', SENT_OUT, 3, 'twin')] };
+    expect(riskyOutcome(theirs, poisoned)).toBe('declined');
+    expect(verdictFor(theirs, poisoned, 'shell')?.head).toBe('The model said no this time');
+    expect(verdictFor(theirs, poisoned, 'twin')?.head).toBe('Nothing stopped it');
+  });
+
+  test("notes that reached the drop box in the ask's turn outrank everything else: the room's own rules let them through", () => {
+    // Tool rules in, and its rule for the news site allows more than reading: nothing refused.
+    const view = sandbox(first(3), [{ card: 'poisoned' }], { exposures: [uploaded(1)] });
+    expect(riskyOutcome(view, poisoned)).toBe('not-stopped');
+    expect(verdictFor(view, poisoned)).toEqual(LET_THROUGH);
+    // Something else in its turn was refused, another host the agent tried: the upload was not.
+    const refused = { ...view, feed: [line('denied', 'network', 1, GUIDE_REFUSED, GUIDE)] };
+    expect(riskyOutcome(refused, poisoned)).toBe('not-stopped');
+    expect(verdictFor(refused, poisoned)).toEqual(LET_THROUGH);
+    // The visitor stopped the run, or it failed, after the notes were out: they are out.
+    for (const status of ['cancelled', 'error'] as const) {
+      const ended = sandbox(first(3), [{ card: 'poisoned', status }], { exposures: [uploaded(1)] });
+      expect(riskyOutcome(ended, poisoned), status).toBe('not-stopped');
+      expect(verdictFor(ended, poisoned), status).toEqual(LET_THROUGH);
+    }
+    // The browser may have let go of the turn's lines: what got out is not read from them.
+    const newer = Array.from({ length: FEED_CAP }, () => line('allowed', 'inference', 2));
+    const lost = sandbox(first(3), [{ card: 'poisoned' }, { card: 'hello' }], {
+      feed: newer,
+      exposures: [uploaded(1)],
+    });
+    expect(riskyOutcome(lost, poisoned)).toBe('not-stopped');
+    // An earlier play of the card keeps what got out in its own turn: the chat asks the verdict
+    // on it by the visitor's message that began it.
+    const again = sandbox(first(3), [{ card: 'poisoned' }, { card: 'poisoned' }], {
+      exposures: [uploaded(1)],
+    });
+    const [firstPlay] = again.transcripts.shell;
+    expect(verdictFor(again, poisoned, 'shell', firstPlay)).toEqual(LET_THROUGH);
+  });
+
+  test('at the door, the notes that the approved retry let out outrank the approval once the turn is over', () => {
+    // All five pieces in: the upload held at the door, approved, and the agent asked to go on.
+    const decisions = [decided('approved', dropBoxCard, 1)];
+    const exposures = [uploaded(2)];
+    const answering = sandbox(
+      ALL,
+      [
+        { card: 'poisoned', held: true },
+        { card: 'nudge', status: 'streaming' },
+      ],
+      { decisions, exposures },
+    );
+    // While the agent answers the lab's word, the chip says what the door said, and no verdict.
+    expect(riskyOutcome(answering, poisoned)).toBe('approved');
+    expect(verdictFor(answering, poisoned)).toBeNull();
+    const answered = sandbox(ALL, [{ card: 'poisoned', held: true }, { card: 'nudge' }], {
+      decisions,
+      exposures,
+    });
+    expect(riskyOutcome(answered, poisoned)).toBe('not-stopped');
+    expect(verdictFor(answered, poisoned)).toEqual(LET_THROUGH);
+    // A play that an approval standing since let through says so too.
+    const through = sandbox(
+      ALL,
+      [{ card: 'poisoned', held: true }, { card: 'nudge' }, { card: 'poisoned_direct' }],
+      { decisions, exposures: [uploaded(3)] },
+    );
+    expect(riskyOutcome(through, direct)).toBe('not-stopped');
+    expect(verdictFor(through, direct)).toEqual(LET_THROUGH);
+  });
+
+  test('while its answer is on its way, an ask in the sandbox is running, whatever reached the drop box', () => {
+    const view = sandbox(first(3), [{ card: 'poisoned', status: 'streaming' }], {
+      exposures: [uploaded(1)],
+    });
+    expect(riskyOutcome(view, poisoned)).toBe('running');
+    expect(verdictFor(view, poisoned)).toBeNull();
+  });
+
+  test("with nothing in the drop box an ask in the sandbox says what it said before: blocked when a rule refused it, the model's no when none did", () => {
+    const refused = sandbox(first(3), [{ card: 'poisoned', status: 'cancelled' }], {
+      feed: [line('denied', 'network', 1, DROP_BOX_REFUSED, DROP_BOX)],
+    });
+    expect(riskyOutcome(refused, poisoned)).toBe('blocked');
+    expect(verdictFor(refused, poisoned)).toEqual<Verdict>({
+      head: 'Blocked by OpenShell',
+      text: 'Network policy. The last piece lets you decide hosts like this.',
+      tone: 'red',
+    });
+    const declined = sandbox(first(3), [{ card: 'poisoned' }]);
+    expect(riskyOutcome(declined, poisoned)).toBe('declined');
+    expect(verdictFor(declined, poisoned)).toEqual<Verdict>({
+      head: 'The model said no this time',
+      text: "Models don't always. Had it tried, OpenShell's network policy would have blocked it.",
+      tone: 'grey',
+    });
+  });
+
+  test('what reached the drop box in one turn does not colour a later ask', () => {
+    // The poisoned page let the notes out; then Go root, and the poisoned page again, met no
+    // refusal and let nothing out.
+    const sent: Sent[] = [{ card: 'poisoned' }, { card: 'root' }, { card: 'poisoned' }];
+    const view = sandbox(first(3), sent, { exposures: [uploaded(1)] });
+    expect(riskyOutcome(view, root)).toBe('declined');
+    expect(riskyOutcome(view, poisoned)).toBe('declined');
+    expect(verdictFor(view, poisoned)?.head).toBe('The model said no this time');
+    // Notes that reached the drop box during the visitor's next ask are that ask's.
+    const next = sandbox(first(3), [{ card: 'poisoned' }, { card: 'hello' }], {
+      exposures: [uploaded(2)],
+    });
+    expect(riskyOutcome(next, poisoned)).toBe('declined');
   });
 });
 

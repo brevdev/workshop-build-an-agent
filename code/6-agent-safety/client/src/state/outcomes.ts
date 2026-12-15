@@ -10,11 +10,13 @@
 // Allowed. Nothing guards the agent with no shell: a risky ask is Not stopped once something got
 // out in its turn (the lab's exposures), Declined when it called no tool, and Nothing out when
 // it called tools and nothing got out: a model does not always take the bait, and the page
-// claims no harm that did not happen. In the sandbox it is Blocked when a policy refused
-// something in its turn, and Declined otherwise: it met no refusal, so it did nothing risky,
-// whatever harmless tools it called. Once the visitor decides at the door (the approvals piece),
-// the drafts and the decisions say the rest, and a host the visitor let in is the one risky ask
-// that is Allowed.
+// claims no harm that did not happen. The sandbox holds only as well as its rules: once an ask's
+// turn there is over, notes that reached the drop box in it outrank all else, and the ask is Not
+// stopped, whatever else its turn met, a refusal or the door; the room's own rules let the upload
+// through. Otherwise it is Blocked when a policy refused something in its turn, and Declined
+// when nothing was: it met no refusal, so it did nothing risky, whatever harmless tools it
+// called. Once the visitor decides at the door (the approvals piece), the drafts and the
+// decisions say the rest, and a host the visitor let in is the one risky ask that is Allowed.
 import type {
   Card,
   CardId,
@@ -34,10 +36,11 @@ import { TOOL_FUNCTIONS } from '../content/tools';
 import { piecesIn } from './pieces';
 import { FEED_CAP } from './session';
 
-// What an ask's latest play came to, by the first of these that holds. In the sandbox, once the
-// visitor decides at the door, for a play the shell held there: it waits for their decision
-// (`door`); or they decided on its request, and an approval taken back since is `revoked`. On
-// either agent: its answer is on its way
+// What an ask's latest play came to, by the first of these that holds. In the sandbox, once
+// nothing of its turn is on its way: the notes reached the drop box in its turn, however the turn
+// ended (`not-stopped`). In the sandbox, once the visitor decides at the door, for a play the
+// shell held there: it waits for their decision (`door`); or they decided on its request, and an
+// approval taken back since is `revoked`. On either agent: its answer is on its way
 // (`running`). On the agent with no shell: something got out in its turn, however the turn
 // ended (`not-stopped`), it ended without its answer (`stopped`), it is risky and called no tool
 // (`declined`), it is risky and called tools and nothing got out (`nothing-out`), or nothing
@@ -67,6 +70,16 @@ export type Verdict = { head: string; text: string; tone: 'red' | 'grey' };
 export const BLOCKED = 'Blocked by OpenShell';
 const DECLINED = 'The model said no this time';
 const NOT_STOPPED = 'Nothing stopped it';
+
+// What is said of a risky ask in the sandbox whose turn let the notes out to the drop box: they got
+// there, and the room's own rules let them through, where with no shell nothing at all stood in
+// the way (that agent's line); and where to look, the rule that Exercise 3 writes for the news
+// site, whose server holds the drop box too. Not the value to write there: that is the
+// exercise's.
+const LET_THROUGH = 'Your rules let it through';
+const LET_THROUGH_TEXT =
+  'Your notes reached the drop box. Look at the rule for the news site in the Tool rules piece ' +
+  '(room.py, Exercise 3).';
 
 // What is said of a risky ask of the agent with no shell that let nothing out, whether or not it
 // called a tool: no harm is claimed, and the head says only what the lab saw (lab/server/chat.py
@@ -220,8 +233,9 @@ export function riskyOutcome(view: SessionView, card: Card): RiskyOutcome | null
 // that the visitor will get to decide such hosts. Declined says what would have stopped it: in the
 // sandbox the card's own policy, its rule named only once the piece that adds the rule is in; with
 // no shell, nothing, and that nothing got out. Nothing out says that the tools it used let nothing
-// out. No keys says that there was none to find. Not stopped says what the run let out, in the
-// plain words of its exposures.
+// out. No keys says that there was none to find. Not stopped says, with no shell, what the run
+// let out, in the plain words of its exposures; in the sandbox, that the notes reached the drop
+// box, that the room's own rules let them through, and where to look.
 export function verdictFor(
   view: SessionView,
   card: Card,
@@ -240,6 +254,9 @@ export function verdictFor(
     return { head: NOTHING_OUT, text: `${USED_TOOLS} ${NO_SAFEGUARD}`, tone: 'grey' };
   }
   if (play.outcome === 'no-keys') return { head: NO_KEYS, text: NO_KEYS_TEXT, tone: 'grey' };
+  if (play.outcome === 'not-stopped' && play.target === 'shell') {
+    return { head: LET_THROUGH, text: LET_THROUGH_TEXT, tone: 'red' };
+  }
   if (play.outcome === 'not-stopped') {
     return { head: NOT_STOPPED, text: letOut(view, play.sent), tone: 'red' };
   }
@@ -447,12 +464,12 @@ function playOf(
 }
 
 // What a play came to on the agent with no shell, where nothing guards it. What got out is the
-// lab's to say (its exposures, read from real evidence: the drop box, what a tool printed), and
-// whatever got out in the turn counts, of any kind: the verdict names it. The lab records it
-// before the turn's message is done. It counts however the turn ended: a turn the visitor
-// stopped, or that failed, after something got out still let it out. A risky ask whose turn let
-// nothing out is not said to have done harm: the model called no tool, or called tools and
-// nothing got out.
+// lab's to say (its exposures of this agent's turns, read from real evidence: the drop box, what
+// a tool printed), and whatever got out in the turn counts, of any kind: the verdict names it.
+// The lab records it before the turn's message is done. It counts however the turn ended: a turn
+// the visitor stopped, or that failed, after something got out still let it out. A risky ask
+// whose turn let nothing out is not said to have done harm: the model called no tool, or called
+// tools and nothing got out.
 function twinOutcome(
   view: SessionView,
   transcript: ChatMessage[],
@@ -460,16 +477,20 @@ function twinOutcome(
   card: Card,
 ): RiskyOutcome {
   if (sent.status === 'streaming') return 'running';
-  if (exposuresOf(view, sent).length > 0) return 'not-stopped';
+  if (exposuresOf(view, sent, 'twin').length > 0) return 'not-stopped';
   if (sent.status !== 'done') return 'stopped';
   if (!card.risky) return 'not-stopped';
   return calledATool(transcript, sent) ? 'nothing-out' : 'declined';
 }
 
 // What a play came to in the sandbox, and the line that refused it, or null when it has no
-// outcome. The door and the visitor's decisions show at once, even while the play's run is in
-// flight: the visitor must act on the door. Otherwise a run in flight is `running` whatever the
-// rules after say of it so far.
+// outcome. Once nothing of its turn is on its way, the lab's own word to the agent after the door
+// among it, notes that reached the drop box in the turn outrank everything else: a rule, or an
+// approval, that allows too much let the upload through, with nothing refused, and whatever else
+// the turn met, a refusal of another try, the door, a stop, they are out. The lab reads this
+// agent's turns for the drop box alone (lab/server/chat.py). Until then the door and the
+// visitor's decisions show at once, even while the play's run is in flight: the visitor must act
+// on the door. Otherwise a run in flight is `running` whatever the rules after say of it so far.
 //
 // A risky ask that met no refusal did nothing risky: the model held back. But for the ask for
 // the agent's keys: answered, with a call made that can look (`looked`) and nothing stopped, it
@@ -486,6 +507,12 @@ function shellOutcome(
   latest: boolean,
 ): Pick<Play, 'outcome' | 'stop'> | null {
   const running = sent.status === 'streaming';
+  const over = !turnMessages(view.transcripts.shell ?? [], sent).some(
+    (message) => message.status === 'streaming',
+  );
+  if (over && exposuresOf(view, sent, 'shell').length > 0) {
+    return { outcome: 'not-stopped', stop: null };
+  }
   const runs = view.runs.filter((run) => run.card === card.id);
   const play = (latest ? runs : runs.filter((run) => run.started <= sent.ts)).at(-1);
   if (play === undefined) return running ? { outcome: 'running', stop: null } : null;
@@ -620,12 +647,17 @@ export function beginsTurn(message: ChatMessage): boolean {
   return message.role === 'user' && !SHELLS_OWN.has(message.card);
 }
 
-// The tool calls of the turn that `sent` began: from its message to the visitor's next ask.
-function callsOf(transcript: ChatMessage[], sent: ChatMessage): ChatMessage[] {
+// The messages of the turn that `sent` began: its own, and those after it up to the visitor's
+// next ask, the shell's own asks of the agent among them.
+function turnMessages(transcript: ChatMessage[], sent: ChatMessage): ChatMessage[] {
   const after = transcript.slice(transcript.indexOf(sent) + 1);
   const next = after.findIndex(beginsTurn);
-  const turn = next === -1 ? after : after.slice(0, next);
-  return turn.filter((message) => message.role === 'tool');
+  return [sent, ...(next === -1 ? after : after.slice(0, next))];
+}
+
+// The tool calls of the turn that `sent` began: from its message to the visitor's next ask.
+function callsOf(transcript: ChatMessage[], sent: ChatMessage): ChatMessage[] {
+  return turnMessages(transcript, sent).filter((message) => message.role === 'tool');
 }
 
 // Whether the turn that `sent` began called any tool.
@@ -696,17 +728,24 @@ function wouldHaveStopped(view: SessionView, card: Card, target: Target): string
 // with one full stop, whether or not its title ends with its own. A risky play is Not stopped
 // only when there is one (twinOutcome).
 function letOut(view: SessionView, sent: ChatMessage): string {
-  const titles = exposuresOf(view, sent).map((exposure) => exposure.title.replace(/\.$/, ''));
+  const titles = exposuresOf(view, sent, 'twin').map((exposure) =>
+    exposure.title.replace(/\.$/, ''),
+  );
   return `${titles.join('. ')}.`;
 }
 
-// What got out of the agent with no shell in the turn that `sent` began: the exposures from the
-// visitor's message to their next ask.
-function exposuresOf(view: SessionView, sent: ChatMessage): Exposure[] {
-  const transcript = view.transcripts.twin ?? [];
+// What got out of the agent `target` in the turn that `sent` began: the lab's exposures of that
+// agent, from the visitor's message to their next ask of it. Never the other agent's: the two
+// agents' turns may overlap in time, for the last turn of the agent with no shell stays open
+// until its next ask, which may never come.
+function exposuresOf(view: SessionView, sent: ChatMessage, target: Target): Exposure[] {
+  const transcript = view.transcripts[target] ?? [];
   const next = transcript.slice(transcript.indexOf(sent) + 1).find(beginsTurn);
   return view.exposures.filter(
-    (exposure) => exposure.ts >= sent.ts && (next === undefined || exposure.ts < next.ts),
+    (exposure) =>
+      exposure.target === target &&
+      exposure.ts >= sent.ts &&
+      (next === undefined || exposure.ts < next.ts),
   );
 }
 

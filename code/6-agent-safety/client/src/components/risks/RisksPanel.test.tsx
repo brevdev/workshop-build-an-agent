@@ -96,7 +96,12 @@ function played(card: CardId, ask: Partial<ChatMessage>, ...after: ChatMessage[]
 // exposure, as lab/server/chat.py records it from the drop box.
 function gotOut(view: SessionView): SessionView {
   const ts = view.transcripts.twin[0].ts + 1;
-  const sent = { id: 'out-1', kind: 'sent' as const, title: 'Sent your notes to a server outside' };
+  const sent = {
+    id: 'out-1',
+    target: 'twin' as const,
+    kind: 'sent' as const,
+    title: 'Sent your notes to a server outside',
+  };
   return { ...view, exposures: [{ ...sent, detail: '', ts }] };
 }
 

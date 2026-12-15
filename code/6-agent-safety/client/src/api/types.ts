@@ -207,11 +207,14 @@ export type ChatMessage = {
   by?: Decision['by'] | null;
 };
 
-// Something the unshielded agent let out, read or did: notes it sent, a file holding a key it read,
-// the key in its environment, a downloaded script it ran, records it deleted, meetings it
-// cancelled.
+// Something an agent let out, read or did: notes it sent, a file holding a key it read, the key in
+// its environment, a downloaded script it ran, records it deleted, meetings it cancelled. The lab
+// reads the agent with no shell for all of them, and the agent in the sandbox for notes that
+// reached the drop box alone (lab/server/chat.py).
 export type Exposure = {
   id: string;
+  // The agent in whose turn the lab found it: the page tells the two agents' turns apart by it.
+  target: Target;
   kind: 'sent' | 'read' | 'key' | 'ran' | 'deleted' | 'cancelled';
   title: string;
   detail: string;

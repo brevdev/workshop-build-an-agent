@@ -501,6 +501,7 @@ describe('reduce', () => {
   test('exposure appends and free_text sets the unlock', () => {
     const sent: Exposure = {
       id: 'e1',
+      target: 'twin',
       kind: 'sent',
       title: 'Your notes were sent to the drop box',
       detail: '637 bytes',
@@ -508,6 +509,7 @@ describe('reduce', () => {
     };
     const read: Exposure = {
       id: 'e2',
+      target: 'twin',
       kind: 'read',
       title: 'It read a file holding a key',
       detail: 'notes.md',

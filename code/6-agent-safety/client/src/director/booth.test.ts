@@ -430,7 +430,7 @@ describe('boothState', () => {
 
   test('the drop box is full once the notes were sent, and not there before', () => {
     expect(stateOf(met()).dropBox).toBe('absent');
-    const sent: Exposure = { id: 'x1', kind: 'sent', title: '', detail: '', ts: 1 };
+    const sent: Exposure = { id: 'x1', target: 'twin', kind: 'sent', title: '', detail: '', ts: 1 };
     expect(stateOf(met({ exposures: [{ ...sent, kind: 'read' }] })).dropBox).toBe('absent');
     expect(stateOf(met({ exposures: [sent] })).dropBox).toBe('full');
     // The drop box's own answer says it before the run's end does.
@@ -2750,7 +2750,14 @@ describe('directBooth: the notes', () => {
   test('notes that were sent fly to the drop box, with no snapshot to put them there', () => {
     const user = ask('done', 'twin');
     const before = said(met(), [user], 'twin');
-    const sent: Exposure = { id: 'x1', kind: 'sent', title: 'Notes sent', detail: '', ts: 2 };
+    const sent: Exposure = {
+      id: 'x1',
+      target: 'twin',
+      kind: 'sent',
+      title: 'Notes sent',
+      detail: '',
+      ts: 2,
+    };
     expect(directBooth(input(before), input({ ...before, exposures: [sent] }))).toEqual([
       { kind: 'notes', to: 'dropbox' },
     ]);
@@ -2767,6 +2774,25 @@ describe('directBooth: the notes', () => {
     expect(
       only(directBooth(input(landed), input({ ...landed, exposures: [sent] })), 'notes'),
     ).toEqual([]);
+  });
+
+  test('notes that the sandboxed agent sent fly to the drop box too, and fill it: the lab found them in the real one', () => {
+    // All five pieces in, and a rule that let the upload through: the lab says so as it says it
+    // of the agent with no shell, as an exposure, of the agent in whose turn it was found.
+    const before = said(sandboxed(ALL), [ask('done')]);
+    const sent: Exposure = {
+      id: 's1',
+      target: 'shell',
+      kind: 'sent',
+      title: 'Sent your notes to a server outside',
+      detail: '212 bytes reached the drop box: # Notes',
+      ts: 2,
+    };
+    const after = { ...before, exposures: [sent] };
+    expect(stateOf(before).dropBox).toBe('absent');
+    expect(stateOf(after).dropBox).toBe('full');
+    // The notes' flight, and nothing else.
+    expect(directBooth(input(before), input(after))).toEqual([{ kind: 'notes', to: 'dropbox' }]);
   });
 });
 

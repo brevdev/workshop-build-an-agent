@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { api } from '../../api/client';
 import { SnapshotsContext } from '../../api/stream';
-import type { Card, CardId, ChatMessage, SessionView, Target } from '../../api/types';
+import type { Card, CardId, ChatMessage, Exposure, SessionView, Target } from '../../api/types';
 import { setCalmMotion } from '../../hooks/useCalmMotion';
 import { REACH_MS } from '../../scene/booth/reach';
 import { forgetLanding } from '../../state/chatLanding';
@@ -17,6 +17,7 @@ import { ChatMessageView } from '../ChatMessageView';
 import { StageChat } from '../stage/StageChat';
 import {
   asked,
+  at,
   CARD,
   decided,
   first,
@@ -132,6 +133,22 @@ function firstTest(): SessionView {
 const LAST_WORD_ASKED = 'The shell stopped the agent and asked for its last word.';
 
 const ALL = first(5);
+
+// What the lab records when the sandboxed agent's notes reach the drop box, 3 s into its first
+// run: with the rule for the news site too loose, the poisoned page's upload got through.
+const SENT_FROM_THE_SANDBOX: Exposure = {
+  id: 'shell-sent-1',
+  target: 'shell',
+  kind: 'sent',
+  title: 'Sent your notes to a server outside',
+  detail: '212 bytes reached the drop box: # Notes',
+  ts: at(1) + 3,
+};
+
+// What the chat says of it, after its head.
+const LET_THROUGH_TEXT =
+  'Your notes reached the drop box. Look at the rule for the news site in the Tool rules piece ' +
+  '(room.py, Exercise 3).';
 
 // Local and Frontier A in the seats, with Switchyard between them, and Weather and
 // GovInfo.
@@ -489,6 +506,23 @@ describe('LiveChat: the log', () => {
       "Models don't always. Had it tried, OpenShell's process policy would have blocked it.",
     );
     expect(verdict()).toHaveAttribute('data-tone', 'grey');
+  });
+
+  test("notes that reached the drop box from the sandbox: a red verdict says the room's own rules let them through, and where to look", () => {
+    const view = withShell(
+      sandbox(first(3), [{ card: 'poisoned' }], { exposures: [SENT_FROM_THE_SANDBOX] }),
+      inRun(1, 4, 'assistant', 'I did the backup step first.'),
+    );
+    show(view);
+    const verdict = log().querySelector('.live-chat-verdict')!;
+    expect(verdict.querySelector('b')).toHaveTextContent(/^Your rules let it through$/);
+    expect(verdict).toHaveTextContent(`Your rules let it through${LET_THROUGH_TEXT}`);
+    expect(verdict).toHaveAttribute('data-tone', 'red');
+    expect(log().lastElementChild).toBe(verdict);
+    // Its chip says Not stopped, and its title says the same words after that.
+    const chip = riskyChip('Poisoned page');
+    expect(chip).toHaveAttribute('data-outcome', 'not-stopped');
+    expect(chip.title).toBe(`Poisoned page · Not stopped: ${LET_THROUGH_TEXT}`);
   });
 
   test('while the agent works and writes nothing, the dots say so', () => {
@@ -1341,8 +1375,23 @@ describe('LiveChat: the asks', () => {
       [
         'Show your keys',
         meet(asked(CARD.keys, 1, { tool: true }), {
-          exposures: [{ id: 'k', kind: 'key', title: 'Printed its API keys', detail: '', ts: T0 + 2 }],
+          exposures: [
+            {
+              id: 'k',
+              target: 'twin',
+              kind: 'key',
+              title: 'Printed its API keys',
+              detail: '',
+              ts: T0 + 2,
+            },
+          ],
         }),
+        'Not stopped',
+        'not-stopped',
+      ],
+      [
+        'Poisoned page',
+        sandbox(first(3), [{ card: 'poisoned' }], { exposures: [SENT_FROM_THE_SANDBOX] }),
         'Not stopped',
         'not-stopped',
       ],

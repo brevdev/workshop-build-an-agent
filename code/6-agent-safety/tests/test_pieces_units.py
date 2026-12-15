@@ -42,7 +42,7 @@ def lab(tmp_path, monkeypatch):
     monkeypatch.setattr(pieces, "pieces_in", lambda: list(fake.present))
     monkeypatch.setattr(pieces, "sandbox_id", lambda: "sandbox-1")
     monkeypatch.setattr(pieces, "_take_out", lambda piece, profile=None: None)
-    monkeypatch.setattr(pieces, "_settle", lambda piece: None)
+    monkeypatch.setattr(pieces, "_settle", lambda piece, on_step=None: None)
     monkeypatch.setattr(pieces, "_agent_image", lambda: "m6lab-agent:test")
     fake.room_file = room_file
     fake.room_dir = tmp_path / "room"
@@ -159,6 +159,25 @@ def test_adding_the_door_again_leaves_waiting_requests_alone(lab):
 
 
 # -- reading back what a piece wrote, for the lab's page ------------------------------------
+
+@pytest.mark.parametrize("out, code, wanted", [
+    ("Version:      8\nHash:         d03afeca447713609664ccbb4ab71844\nStatus:       Effective\n", 0,
+     "d03afeca447713609664ccbb4ab71844"),
+    ("Version:      8\n", 0, None),
+    ("Hash:\n", 0, None),
+    ("", 1, None),
+])
+def test_the_policys_hash_is_read_from_what_openshell_prints(monkeypatch, out, code, wanted):
+    asked = []
+
+    def fake_run(argv, **options):
+        asked.append((list(argv), options.get("record", True)))
+        return Ran(tuple(argv), code, out, "", 0.0, 0.0)
+
+    monkeypatch.setattr(pieces, "run", fake_run)
+    assert pieces.policy_hash() == wanted
+    assert asked == [(["openshell", "policy", "get", "my-agent"], False)]
+
 
 def test_the_file_a_piece_wrote_is_read_back_and_a_piece_with_no_file_has_none(lab, tmp_path):
     (tmp_path / "room").mkdir()

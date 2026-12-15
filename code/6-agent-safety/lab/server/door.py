@@ -28,6 +28,7 @@ AGENT_PROGRAM = "python3"
 
 ON_THIS_MACHINE = ("This address is on this machine or its own network. Approving it lets the "
                    "agent reach services here.")
+ASKED_AGAIN = "This was refused before, and the agent has asked for it again."
 FOUND = "OpenShell's check of this rule found: "
 
 _ADDRESS = re.compile(r"https?://[^\s<>\"'`)\]]+", re.IGNORECASE)
@@ -71,6 +72,8 @@ def places_in(text: str) -> list[Place]:
 def _security(proposal: dict) -> str | None:
     """What a person should read before approving, or None when there is nothing to add."""
     notes = []
+    if proposal.get("status") == "rejected":
+        notes.append(ASKED_AGAIN)
     if proposal.get("findings"):
         notes.append(FOUND + "; ".join(proposal["findings"]))
     if is_private(proposal.get("host") or ""):
@@ -81,7 +84,8 @@ def _security(proposal: dict) -> str | None:
 def _rule(proposal: dict) -> PendingRule:
     return PendingRule(
         chunk_id=proposal["chunk_id"],
-        status="pending",
+        # "rejected": it was refused, and is at the door again because the agent asked again.
+        status="rejected" if proposal.get("status") == "rejected" else "pending",
         rule=proposal.get("rule") or "",
         binary=proposal.get("binary") or None,
         confidence=proposal.get("confidence"),

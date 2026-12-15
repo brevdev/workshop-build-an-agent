@@ -9,13 +9,9 @@ import time
 from pathlib import Path
 
 import pytest
-from standin import StandIn, a_proposal
+from standin import Page, StandIn, a_proposal, settle
 
 from lab import oslog, preflight, shell
-from lab.server import behind, content
-from lab.server.bus import EventBus
-from lab.server.engine import Engine
-from lab.server.session import Session
 from lab.shell import Ran
 
 pytestmark = pytest.mark.anyio
@@ -37,38 +33,11 @@ def lab(monkeypatch):
     return StandIn().install(monkeypatch)
 
 
-class Page:
-    """An engine with its session, and every event it published."""
-
-    def __init__(self) -> None:
-        self.bus = EventBus()
-        self.session = Session(self.bus, cards=content.cards, artifacts=behind.starting)
-        self.engine = Engine(self.session, self.bus, recheck_s=0)
-        self.events = []
-        self.bus.listen(self.events.append)
-
-    @property
-    def view(self):
-        return self.session.view
-
-    def of(self, kind: str) -> list[dict]:
-        return [event.data for event in self.events if event.type == kind]
-
-    def forget(self) -> None:
-        self.events.clear()
-
-
 @pytest.fixture
 async def page(lab):
     page = Page()
     yield page
     await page.engine.stop()
-
-
-async def settle() -> None:
-    """Let what worker threads handed to the loop run."""
-    for _ in range(5):
-        await asyncio.sleep(0)
 
 
 def step(page: Page, step_id: str):

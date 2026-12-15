@@ -154,3 +154,13 @@ def test_the_places_a_message_names_are_read_from_its_addresses():
     assert door.places_in("Read http://host.openshell.internal:17680/article, then http://Example.org/x") == [
         ("host.openshell.internal", 17680), ("example.org", 80)]
     assert door.places_in("What is the weather in Paris?") == []
+
+
+def test_a_request_that_was_refused_and_is_asked_for_again_says_so():
+    # OpenShell 0.1.12 makes no new proposal for a place it was told no about: the refused one
+    # only counts one more try. The lab brings it back to the door, and the card says so.
+    again = a_proposal("example.com", 443, status="rejected", hits=3)
+    [card] = door.Door().cards(waiting(again), asked={})
+    assert card.rules[0].status == "rejected"
+    assert card.rules[0].security == "This was refused before, and the agent has asked for it again."
+    assert card.rules[0].application is None, "it can be approved: OpenShell takes a yes after a no"

@@ -1,6 +1,5 @@
 """Loading the learner's file: finished exercises run as written, unfinished ones fall back."""
 
-import shutil
 from pathlib import Path
 
 import pytest

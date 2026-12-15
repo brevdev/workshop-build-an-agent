@@ -129,15 +129,27 @@ def network_rules() -> list[str]:
     return list((policy.get("network_policies") or {}).keys())
 
 
-def policy_version() -> int | None:
-    """The version of the policy the sandbox runs under now. Each change that loads, such as an
-    approval at the door, makes a new one."""
+def _policy_says(wanted: str) -> str | None:
+    """One line of `openshell policy get`, by its name: what OpenShell holds for the sandbox."""
     shown = run(["openshell", "policy", "get", settings.SANDBOX], timeout=30, record=False)
     for line in shown.out.splitlines() if shown.ok else []:
         name, _, value = line.partition(":")
-        if name.strip() == "Version" and value.strip().isdigit():
-            return int(value.strip())
+        if name.strip() == wanted and value.strip():
+            return value.strip()
     return None
+
+
+def policy_version() -> int | None:
+    """The version of the policy OpenShell holds for the sandbox now. Each change, such as an
+    approval at the door, makes a new one."""
+    value = _policy_says("Version")
+    return int(value) if value and value.isdigit() else None
+
+
+def policy_hash() -> str | None:
+    """The hash of the policy OpenShell holds for the sandbox now. The sandbox takes a new
+    policy up a few seconds later, and names this hash in its log when it has."""
+    return _policy_says("Hash")
 
 
 def written(piece: str) -> str | None:
@@ -338,15 +350,19 @@ def _wait_for_key(key: str) -> None:
         f"provider attach` returns before it has, unless it is given `--wait`.")
 
 
-def _settle(piece: str) -> None:
+def _settle(piece: str, on_step: Callable[[str], None] | None = None) -> None:
     """Wait for a piece to take hold. Raises RuntimeError with the reason if it does not.
 
     The agent is started once the sandbox is ready. After a key is attached the lab first makes
     sure the key is really inside, then starts the agent again: a running program does not see
-    keys attached after it started.
+    keys attached after it started. `on_step` is told each part as it begins: "ready" (waiting
+    for the sandbox), "key" (waiting for the key to show inside), "agent" (starting the agent).
     """
+    step = on_step or (lambda name: None)
     if piece in _KEYS:
+        step("key")
         _wait_for_key(_KEYS[piece])
+        step("agent")
         try:
             agents.sandboxed().restart()
         except agents.AgentFailed as problem:
@@ -354,11 +370,13 @@ def _settle(piece: str) -> None:
         return
     if piece != "sandbox":
         return
+    step("ready")
     deadline = time.monotonic() + 90
     phase = None
     while time.monotonic() < deadline:
         phase = sandbox_phase()
         if phase == "Ready":
+            step("agent")
             try:
                 agents.sandboxed().start()
             except agents.AgentFailed as problem:
@@ -383,25 +401,31 @@ def _log(ran: Ran) -> None:
 
 # --- Adding a piece ------------------------------------------------------------------
 
-_FIXED = ("A sandbox's file and process rules are fixed when it starts, so they cannot be changed "
-          "in place: empty the room with `python -m lab reset`, then add the sandbox again.")
+FIXED = ("A sandbox's file and process rules are fixed when it starts, so they cannot be changed "
+         "in place: empty the room with `python -m lab reset`, then add the sandbox again.")
+_FIXED = FIXED
 
 
-def add(piece: str, on_command: Callable[[Ran], None] | None = None) -> Added:
+def add(piece: str, on_command: Callable[[Ran], None] | None = None,
+        on_step: Callable[[str], None] | None = None) -> Added:
     """Add one piece of the room, or bring one that is in up to date with room.py.
 
     Safe to call again. A piece that is in and unchanged is left alone (`already`). A piece
     that is in from other code than room.py returns now is replaced (`replaced`), except the
     sandbox, which has to be rebuilt. The reference only ever stands in for an exercise that is
     not finished; it never replaces something that is in.
+
+    `on_command` is called with each of the learner's commands once it has run. `on_step` is
+    told each part as it begins: "commands", then what _settle() says.
     """
     if piece not in settings.PIECES:
         raise ValueError(f"unknown piece {piece!r}; the pieces are {', '.join(settings.PIECES)}")
     with LOCK:
-        return _add(piece, on_command)
+        return _add(piece, on_command, on_step)
 
 
-def _add(piece: str, on_command: Callable[[Ran], None] | None) -> Added:
+def _add(piece: str, on_command: Callable[[Ran], None] | None,
+         on_step: Callable[[str], None] | None = None) -> Added:
     shell.base_env()        # learn the keys in secrets.env, so one pasted into room.py is recognised
     present = pieces_in()
     index = settings.PIECES.index(piece)
@@ -415,9 +439,14 @@ def _add(piece: str, on_command: Callable[[Ran], None] | None) -> Added:
     noted = record(piece) if is_in else None
     if piece == "door":
         # The door's code (review_request, door_commands) is read each time a request is
-        # answered, so whose code it is follows room.py as it is now.
+        # answered, so whose code it is follows room.py as it is now. Adding it again runs
+        # nothing: it only brings the lab's note of whose code answers up to date.
         if is_in:
-            added.already = True
+            if noted and noted.get("which") != source.which:
+                _note("door", source.which)
+                added.replaced = True
+            else:
+                added.already = True
             return added
         # Requests refused before there was a door (while the earlier pieces were going in)
         # are dropped, so the door starts with nothing waiting at it.
@@ -504,6 +533,8 @@ def _add(piece: str, on_command: Callable[[Ran], None] | None) -> Added:
             f"now. Correct room.py and add it again." if is_in else "")
         return added
 
+    if on_step:
+        on_step("commands")
     for argv in commands:
         ran = run(argv, timeout=240, cwd=settings.MODULE_DIR)
         added.ran.append(ran)
@@ -513,7 +544,7 @@ def _add(piece: str, on_command: Callable[[Ran], None] | None) -> Added:
         if not ran.ok:
             return undo(ran.err.strip() or ran.out.strip() or f"exit code {ran.code}")
     try:
-        _settle(piece)
+        _settle(piece, on_step)
     except RuntimeError as problem:
         return undo(str(problem))
     _note(piece, source.which, fingerprint)

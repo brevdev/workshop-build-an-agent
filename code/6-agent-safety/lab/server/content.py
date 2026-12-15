@@ -14,6 +14,8 @@ from lab.server.views import MODEL_SEAT, ROOM_TOOLS, WIRE_OF, Card, Destination,
 
 # The tools that stand in the room, by the room's ids.
 TOOLS = list(ROOM_TOOLS)
+# What a person calls each one.
+TOOL_LABELS = {"weather": "Weather", "web_search": "Web search"}
 
 # The steps of making the sandbox, in order, as SandboxView.step names them while it is made:
 # create it, wait until it is ready, start the agent inside it, and check that the agent answers.

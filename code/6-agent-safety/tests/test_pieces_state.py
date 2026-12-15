@@ -229,6 +229,22 @@ def test_the_door_of_a_new_sandbox_starts_with_nothing_waiting_again(room):
     assert room.cleared == before + 1, "refusals from before this door must be dropped"
 
 
+def test_a_finished_exercise_5_answers_at_the_door_from_the_next_add_on(room):
+    """The door's code is read each time a request is answered, so there is nothing to rebuild.
+    Adding the door again only brings the lab's note of whose code answers up to date."""
+    edit(room.room_file, '        return "reject"\n    # TODO: Exercise 5b', '        return ...\n    # TODO: Exercise 5b')
+    add_all("sandbox", "model", "tools", "keys", "door")
+    assert pieces.record("door")["which"] == "reference"
+    edit(room.room_file, '        return ...\n    # TODO: Exercise 5b', '        return "reject"\n    # TODO: Exercise 5b')
+    before = room.cleared
+    again = pieces.add("door")
+    assert (again.ok, again.which, again.replaced, again.already) == (True, "yours", True, False)
+    assert pieces.record("door")["which"] == "yours"
+    assert room.cleared == before, "what waits at the door stays: the door was never taken out"
+    once_more = pieces.add("door")
+    assert (once_more.already, once_more.replaced) == (True, False)
+
+
 def test_reset_forgets_the_door(room):
     add_all("sandbox", "model", "tools", "keys", "door")
     pieces.reset(log=lambda line: None)
@@ -467,3 +483,26 @@ def test_an_answer_at_the_door_waits_its_turn_too(room, monkeypatch):
     room.during = lambda argv: seen.append(held_elsewhere(pieces.LOCK)) if "approve" in argv else None
     decided = proposals.decide("abc12345", "approve")
     assert decided.ok and seen == [True]
+
+
+# -- saying where an add has got to, for the lab's page ---------------------------------------
+
+def test_adding_a_piece_says_which_part_it_is_on_as_it_gets_there(room):
+    said: dict[str, list[str]] = {}
+    for name in settings.PIECES:
+        said[name] = []
+        assert pieces.add(name, on_step=said[name].append).ok
+    assert said == {
+        "sandbox": ["commands", "ready", "agent"],
+        "model": ["commands", "key", "agent"],
+        "tools": ["commands"],
+        "keys": ["commands", "key", "agent"],
+        "door": [],
+    }
+
+
+def test_a_piece_that_is_left_as_it_is_has_no_parts_to_say(room):
+    add_all("sandbox", "model")
+    said: list[str] = []
+    assert pieces.add("model", on_step=said.append).already
+    assert said == []

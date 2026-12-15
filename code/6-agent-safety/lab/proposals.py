@@ -26,7 +26,7 @@ _FIELD = re.compile(r"^\s*(?P<name>[A-Za-z][A-Za-z_ ]*?):\s*(?P<value>.*)$")
 _ENDPOINT = re.compile(r"^(?P<host>[^\s\[]+):(?P<port>\d+)(?:\s*\[(?P<note>[^\]]*)\])?")
 _KNOWN = ("Chunk", "Status", "Rule", "Binary", "Confidence", "Rationale", "Prover", "Candidate",
           "Endpoints", "Binaries", "Hits")
-_AUTOMATIC = "refused automatically by review_request() in room.py"
+AUTOMATIC = "refused automatically by review_request() in room.py"
 _TAKEN_BACK = "approval taken back at the door"
 
 
@@ -208,7 +208,7 @@ def sweep() -> list[Triaged]:
         for item in triage():
             if item.answer == "ask":
                 continue
-            reason = _AUTOMATIC if item.answer == "reject" else ""
+            reason = AUTOMATIC if item.answer == "reject" else ""
             if decide(item.proposal["chunk_id"], item.answer, reason).ok:
                 answered.append(item)
     return answered

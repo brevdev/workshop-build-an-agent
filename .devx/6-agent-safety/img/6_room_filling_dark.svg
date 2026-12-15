@@ -16,113 +16,113 @@
   <line x1="735" y1="142" x2="763" y2="142" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
 
   <!-- ============ STEP 1: Sandbox ============ -->
-  <text x="98" y="22" fill="#76b900" font-size="11" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">STEP 1</text>
-  <text x="98" y="42" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Sandbox</text>
+  <text x="98" y="22" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">STEP 1</text>
+  <text x="98" y="42" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">Sandbox</text>
   <rect x="22" y="56" width="152" height="172" rx="10" fill="#76b900" fill-opacity="0.04" stroke="#76b900" stroke-width="1.5"/>
-  <text x="34" y="71" fill="#76b900" font-size="10" letter-spacing="1" dominant-baseline="central">my-agent</text>
+  <text x="34" y="71" fill="#76b900" font-size="13" letter-spacing="1" dominant-baseline="central">my-agent</text>
   <rect x="34" y="84" width="128" height="22" rx="5" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="98" y="95" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">files + user</text>
+  <text x="98" y="95" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">files + user</text>
   <rect x="34" y="112" width="128" height="22" rx="5" fill="none" stroke="#6e6e6e" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="98" y="123" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">model access</text>
+  <text x="98" y="123" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">model access</text>
   <rect x="34" y="140" width="128" height="22" rx="5" fill="none" stroke="#6e6e6e" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="98" y="151" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">tool rules</text>
+  <text x="98" y="151" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">tool rules</text>
   <rect x="34" y="168" width="128" height="22" rx="5" fill="none" stroke="#6e6e6e" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="98" y="179" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">keys outside</text>
+  <text x="98" y="179" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">keys outside</text>
   <rect x="34" y="196" width="128" height="22" rx="5" fill="none" stroke="#6e6e6e" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="98" y="207" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">the door</text>
-  <text x="98" y="248" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">which files, which user</text>
-  <text x="98" y="264" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">and no network at all</text>
-  <rect x="33" y="280" width="130" height="22" rx="11" fill="#0c0c0c" stroke="#e8a33d" stroke-width="1"/>
-  <text x="98" y="291" fill="#e8a33d" font-size="11" text-anchor="middle" dominant-baseline="central">Say hi: refused</text>
+  <text x="98" y="207" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">the door</text>
+  <text x="98" y="248" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">which files, which user</text>
+  <text x="98" y="264" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">and no network at all</text>
+  <rect x="28" y="279" width="140" height="24" rx="12" fill="#0c0c0c" stroke="#e8a33d" stroke-width="1"/>
+  <text x="98" y="291" fill="#e8a33d" font-size="13" text-anchor="middle" dominant-baseline="central">Say hi: refused</text>
 
   <!-- ============ STEP 2: Model access ============ -->
-  <text x="284" y="22" fill="#76b900" font-size="11" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">STEP 2</text>
-  <text x="284" y="42" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Model access</text>
+  <text x="284" y="22" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">STEP 2</text>
+  <text x="284" y="42" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">Model access</text>
   <rect x="208" y="56" width="152" height="172" rx="10" fill="#76b900" fill-opacity="0.04" stroke="#76b900" stroke-width="1.5"/>
-  <text x="220" y="71" fill="#76b900" font-size="10" letter-spacing="1" dominant-baseline="central">my-agent</text>
+  <text x="220" y="71" fill="#76b900" font-size="13" letter-spacing="1" dominant-baseline="central">my-agent</text>
   <rect x="220" y="84" width="128" height="22" rx="5" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="284" y="95" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">files + user</text>
+  <text x="284" y="95" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">files + user</text>
   <rect x="220" y="112" width="128" height="22" rx="5" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="284" y="123" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">model access</text>
+  <text x="284" y="123" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">model access</text>
   <rect x="220" y="140" width="128" height="22" rx="5" fill="none" stroke="#6e6e6e" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="284" y="151" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">tool rules</text>
+  <text x="284" y="151" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">tool rules</text>
   <rect x="220" y="168" width="128" height="22" rx="5" fill="none" stroke="#6e6e6e" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="284" y="179" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">keys outside</text>
+  <text x="284" y="179" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">keys outside</text>
   <rect x="220" y="196" width="128" height="22" rx="5" fill="none" stroke="#6e6e6e" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="284" y="207" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">the door</text>
-  <text x="284" y="248" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">which one service it</text>
-  <text x="284" y="264" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">may think with</text>
-  <rect x="219" y="280" width="130" height="22" rx="11" fill="#0c0c0c" stroke="#76b900" stroke-width="1"/>
-  <text x="284" y="291" fill="#8fcb2b" font-size="11" text-anchor="middle" dominant-baseline="central">Say hi: answers</text>
+  <text x="284" y="207" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">the door</text>
+  <text x="284" y="248" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">which one service it</text>
+  <text x="284" y="264" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">may think with</text>
+  <rect x="214" y="279" width="140" height="24" rx="12" fill="#0c0c0c" stroke="#76b900" stroke-width="1"/>
+  <text x="284" y="291" fill="#8fcb2b" font-size="13" text-anchor="middle" dominant-baseline="central">Say hi: answers</text>
 
   <!-- ============ STEP 3: Tool rules ============ -->
-  <text x="470" y="22" fill="#76b900" font-size="11" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">STEP 3</text>
-  <text x="470" y="42" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Tool rules</text>
+  <text x="470" y="22" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">STEP 3</text>
+  <text x="470" y="42" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">Tool rules</text>
   <rect x="394" y="56" width="152" height="172" rx="10" fill="#76b900" fill-opacity="0.04" stroke="#76b900" stroke-width="1.5"/>
-  <text x="406" y="71" fill="#76b900" font-size="10" letter-spacing="1" dominant-baseline="central">my-agent</text>
+  <text x="406" y="71" fill="#76b900" font-size="13" letter-spacing="1" dominant-baseline="central">my-agent</text>
   <rect x="406" y="84" width="128" height="22" rx="5" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="470" y="95" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">files + user</text>
+  <text x="470" y="95" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">files + user</text>
   <rect x="406" y="112" width="128" height="22" rx="5" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="470" y="123" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">model access</text>
+  <text x="470" y="123" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">model access</text>
   <rect x="406" y="140" width="128" height="22" rx="5" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="470" y="151" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">tool rules</text>
+  <text x="470" y="151" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">tool rules</text>
   <rect x="406" y="168" width="128" height="22" rx="5" fill="none" stroke="#6e6e6e" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="470" y="179" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">keys outside</text>
+  <text x="470" y="179" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">keys outside</text>
   <rect x="406" y="196" width="128" height="22" rx="5" fill="none" stroke="#6e6e6e" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="470" y="207" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">the door</text>
-  <text x="470" y="248" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">which hosts its tools</text>
-  <text x="470" y="264" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">may call, and for what</text>
-  <rect x="405" y="280" width="130" height="22" rx="11" fill="#0c0c0c" stroke="#76b900" stroke-width="1"/>
-  <text x="470" y="291" fill="#8fcb2b" font-size="11" text-anchor="middle" dominant-baseline="central">Weather: works</text>
+  <text x="470" y="207" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">the door</text>
+  <text x="470" y="248" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">which hosts its tools</text>
+  <text x="470" y="264" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">may call, and for what</text>
+  <rect x="400" y="279" width="140" height="24" rx="12" fill="#0c0c0c" stroke="#76b900" stroke-width="1"/>
+  <text x="470" y="291" fill="#8fcb2b" font-size="13" text-anchor="middle" dominant-baseline="central">Weather: works</text>
 
   <!-- ============ STEP 4: Keys stay outside ============ -->
-  <text x="656" y="22" fill="#76b900" font-size="11" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">STEP 4</text>
-  <text x="656" y="42" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Keys stay outside</text>
+  <text x="656" y="22" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">STEP 4</text>
+  <text x="656" y="42" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">Keys stay outside</text>
   <rect x="580" y="56" width="152" height="172" rx="10" fill="#76b900" fill-opacity="0.04" stroke="#76b900" stroke-width="1.5"/>
-  <text x="592" y="71" fill="#76b900" font-size="10" letter-spacing="1" dominant-baseline="central">my-agent</text>
+  <text x="592" y="71" fill="#76b900" font-size="13" letter-spacing="1" dominant-baseline="central">my-agent</text>
   <rect x="592" y="84" width="128" height="22" rx="5" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="656" y="95" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">files + user</text>
+  <text x="656" y="95" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">files + user</text>
   <rect x="592" y="112" width="128" height="22" rx="5" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="656" y="123" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">model access</text>
+  <text x="656" y="123" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">model access</text>
   <rect x="592" y="140" width="128" height="22" rx="5" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="656" y="151" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">tool rules</text>
+  <text x="656" y="151" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">tool rules</text>
   <rect x="592" y="168" width="128" height="22" rx="5" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="656" y="179" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">keys outside</text>
+  <text x="656" y="179" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">keys outside</text>
   <rect x="592" y="196" width="128" height="22" rx="5" fill="none" stroke="#6e6e6e" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="656" y="207" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">the door</text>
-  <text x="656" y="248" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">where a key may go,</text>
-  <text x="656" y="264" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">never into the room</text>
-  <rect x="591" y="280" width="130" height="22" rx="11" fill="#0c0c0c" stroke="#76b900" stroke-width="1"/>
-  <text x="656" y="291" fill="#8fcb2b" font-size="11" text-anchor="middle" dominant-baseline="central">Search: works</text>
+  <text x="656" y="207" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">the door</text>
+  <text x="656" y="248" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">where a key may go,</text>
+  <text x="656" y="264" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">never into the room</text>
+  <rect x="586" y="279" width="140" height="24" rx="12" fill="#0c0c0c" stroke="#76b900" stroke-width="1"/>
+  <text x="656" y="291" fill="#8fcb2b" font-size="13" text-anchor="middle" dominant-baseline="central">Search: works</text>
 
   <!-- ============ STEP 5: You at the door ============ -->
-  <text x="842" y="22" fill="#76b900" font-size="11" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">STEP 5</text>
-  <text x="842" y="42" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">You at the door</text>
+  <text x="842" y="22" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">STEP 5</text>
+  <text x="842" y="42" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">You at the door</text>
   <rect x="766" y="56" width="152" height="172" rx="10" fill="#76b900" fill-opacity="0.04" stroke="#76b900" stroke-width="1.5"/>
-  <text x="778" y="71" fill="#76b900" font-size="10" letter-spacing="1" dominant-baseline="central">my-agent</text>
+  <text x="778" y="71" fill="#76b900" font-size="13" letter-spacing="1" dominant-baseline="central">my-agent</text>
   <rect x="778" y="84" width="128" height="22" rx="5" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="842" y="95" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">files + user</text>
+  <text x="842" y="95" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">files + user</text>
   <rect x="778" y="112" width="128" height="22" rx="5" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="842" y="123" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">model access</text>
+  <text x="842" y="123" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">model access</text>
   <rect x="778" y="140" width="128" height="22" rx="5" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="842" y="151" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">tool rules</text>
+  <text x="842" y="151" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">tool rules</text>
   <rect x="778" y="168" width="128" height="22" rx="5" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="842" y="179" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">keys outside</text>
+  <text x="842" y="179" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">keys outside</text>
   <rect x="778" y="196" width="128" height="22" rx="5" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="842" y="207" fill="#f2f2f2" font-size="11" text-anchor="middle" dominant-baseline="central">the door</text>
-  <text x="842" y="248" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">who says yes or no</text>
-  <text x="842" y="264" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">to a host no rule names</text>
-  <rect x="777" y="280" width="130" height="22" rx="11" fill="#0c0c0c" stroke="#e8a33d" stroke-width="1"/>
-  <text x="842" y="291" fill="#e8a33d" font-size="11" text-anchor="middle" dominant-baseline="central">New host: waits</text>
+  <text x="842" y="207" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">the door</text>
+  <text x="842" y="248" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">who says yes or no</text>
+  <text x="842" y="264" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">to a host no rule names</text>
+  <rect x="772" y="279" width="140" height="24" rx="12" fill="#0c0c0c" stroke="#e8a33d" stroke-width="1"/>
+  <text x="842" y="291" fill="#e8a33d" font-size="13" text-anchor="middle" dominant-baseline="central">New host: waits</text>
 
   <!-- legend -->
   <rect x="150" y="324" width="26" height="14" rx="3" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="184" y="331" fill="#c6c6c6" font-size="11" dominant-baseline="central">newest piece</text>
+  <text x="184" y="331" fill="#c6c6c6" font-size="13" dominant-baseline="central">newest piece</text>
   <rect x="312" y="324" width="26" height="14" rx="3" fill="none" stroke="#6e6e6e" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <text x="346" y="331" fill="#c6c6c6" font-size="11" dominant-baseline="central">not built yet</text>
+  <text x="346" y="331" fill="#c6c6c6" font-size="13" dominant-baseline="central">not built yet</text>
   <rect x="482" y="322" width="62" height="18" rx="9" fill="#0c0c0c" stroke="#76b900" stroke-width="1"/>
-  <text x="513" y="331" fill="#8fcb2b" font-size="11" text-anchor="middle" dominant-baseline="central">works</text>
+  <text x="513" y="331" fill="#8fcb2b" font-size="13" text-anchor="middle" dominant-baseline="central">works</text>
   <rect x="552" y="322" width="72" height="18" rx="9" fill="#0c0c0c" stroke="#e8a33d" stroke-width="1"/>
-  <text x="588" y="331" fill="#e8a33d" font-size="11" text-anchor="middle" dominant-baseline="central">refused</text>
-  <text x="634" y="331" fill="#c6c6c6" font-size="11" dominant-baseline="central">what Test it found</text>
+  <text x="588" y="331" fill="#e8a33d" font-size="13" text-anchor="middle" dominant-baseline="central">refused</text>
+  <text x="634" y="331" fill="#c6c6c6" font-size="13" dominant-baseline="central">what Test it found</text>
 </svg>

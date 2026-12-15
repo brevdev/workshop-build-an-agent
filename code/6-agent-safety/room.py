@@ -4,7 +4,7 @@ Your agent can read files, run commands and call services on the internet. In th
 you decide what it is *able* to do, by building a room around it with OpenShell, one
 piece at a time:
 
-    1. The sandbox        which files it may touch, which user it runs as; no network
+    1. Sandbox            which files it may touch, which user it runs as; no network
     2. Model access       the one service it may think with
     3. Tool rules         the few services its tools may call, and how
     4. Keys stay outside  the key for web search, kept where the agent cannot read it

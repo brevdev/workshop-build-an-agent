@@ -33,8 +33,8 @@ from lab.server.views import (
     SessionView,
 )
 
-# How many feed lines and commands are kept, newest last. The page keeps the same number of
-# feed lines (client/src/state/session.ts), so a snapshot and the events agree.
+# How many feed lines and commands are kept, newest last. The page keeps the same numbers
+# (client/src/state/session.ts), so a snapshot and the events agree.
 FEED_KEEP = 1000
 COMMANDS_KEEP = 300
 

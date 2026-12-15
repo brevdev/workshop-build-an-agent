@@ -65,11 +65,18 @@ case "\${DOCKER_VERSION%%.*}" in
     *)
         if [ "\${DOCKER_VERSION%%.*}" -lt 28 ]; then
             echo "Docker Engine \$DOCKER_VERSION is older than 28; upgrading it from Docker's apt repository..."
-            if ! grep -rqs download.docker.com /etc/apt/sources.list /etc/apt/sources.list.d/; then
-                sudo install -m 0755 -d /etc/apt/keyrings
-                sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-                sudo chmod a+r /etc/apt/keyrings/docker.asc
-                echo "deb [arch=\$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \$(. /etc/os-release && echo "\$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+            # Add Docker's repository when no apt source names it yet, or when this script's own entry
+            # has lost its key, so a half-configured node heals on the next run. The entry is written
+            # only after its key, so a step that fails leaves neither behind.
+            DOCKER_KEY=/etc/apt/keyrings/docker.asc
+            DOCKER_LIST=/etc/apt/sources.list.d/docker.list
+            if ! grep -rqs download.docker.com /etc/apt/sources.list /etc/apt/sources.list.d/ ||
+                    { grep -qs "signed-by=\$DOCKER_KEY" "\$DOCKER_LIST" && [ ! -s "\$DOCKER_KEY" ]; }; then
+                sudo install -m 0755 -d /etc/apt/keyrings &&
+                    sudo curl -fsSL --connect-timeout 20 --max-time 60 https://download.docker.com/linux/ubuntu/gpg -o "\$DOCKER_KEY" &&
+                    sudo chmod a+r "\$DOCKER_KEY" &&
+                    echo "deb [arch=\$(dpkg --print-architecture) signed-by=\$DOCKER_KEY] https://download.docker.com/linux/ubuntu \$(. /etc/os-release && echo "\$VERSION_CODENAME") stable" | sudo tee "\$DOCKER_LIST" > /dev/null ||
+                    echo "WARNING: could not add Docker's apt repository, so Docker Engine cannot be upgraded from it."
             fi
             sudo apt-get -o DPkg::Lock::Timeout=600 update < /dev/null
             sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold docker-ce docker-ce-cli containerd.io < /dev/null

@@ -4,8 +4,8 @@ The lab opens from a launcher tile, needs tmux for its terminal screen, and driv
 command pinned by version and checksum in lab/settings.py. The container's build scripts cannot
 read that file (the project is not mounted while the container is built), so postBuild.bash
 repeats the pin, and these tests keep the two copies equal. They also hold the install to the
-build script's own rule: it may fail, but it never fails the build, and it installs nothing it
-has not checked.
+build script's own rule: it may fail, but it never fails or hangs the build, and it installs
+nothing it has not checked, on either kind of machine OpenShell is built for.
 
 The files these tests read sit at the root of the workshop's repository, three folders above
 this one.
@@ -14,10 +14,13 @@ this one.
 import hashlib
 import io
 import os
-import platform
 import re
+import shutil
+import signal
+import socket
 import subprocess
 import tarfile
+import time
 from pathlib import Path
 
 import pytest
@@ -41,7 +44,9 @@ pytestmark = pytest.mark.skipif(
 TITLE = "OpenShell Lab"
 CATALOG = "NVIDIA DevX Learning Path"
 COMMAND = "bash /project/code/6-agent-safety/start_lab.sh $PORT"
-MACHINE = {"arm64": "aarch64"}.get(platform.machine(), platform.machine())
+RELEASES = settings.CLI_URL.split("v{version}")[0]      # where OpenShell's release archives are published
+REAL_UNAME = shutil.which("uname") or "/bin/uname"
+WORST_CASE_SECONDS = 300            # the whole download gives up within five minutes, like the lab's own
 
 
 # --- The launcher tile ----------------------------------------------------------------
@@ -132,13 +137,15 @@ def test_post_build_checks_each_archive_against_the_labs_checksum(arch):
 
 
 def test_a_failed_openshell_install_cannot_fail_the_build():
-    """postBuild.bash runs with `set -e`. Like the Claude Code and Codex installs above it, the
-    install ends in `|| echo "WARNING: ..."`, so whatever goes wrong only prints a warning."""
+    """postBuild.bash runs with `set -e`. Like the Claude Code and Codex installs above it, every
+    call of the install ends in `|| echo "WARNING: ..."`, so whatever goes wrong only prints a warning."""
     joined = re.sub(r"\\\n\s*", " ", POST_BUILD.read_text())         # continued lines, joined
-    calls = [line for line in joined.splitlines() if line.startswith("install_openshell_cli ")]
+    calls = [line.strip() for line in joined.splitlines()
+             if re.match(r"\s*install_openshell_cli\b(?!\s*\()", line)]   # a call, not the definition
     assert calls, "postBuild.bash never runs install_openshell_cli"
     for call in calls:
-        assert re.fullmatch(r'install_openshell_cli\s+\|\|\s+echo "WARNING: [^"]+"', call), call
+        assert re.fullmatch(r'install_openshell_cli\s+\|\|\s+echo "WARNING: [^"]+"', call), (
+            f"this call can fail the build: {call}")
 
 
 # --- The install lines, run ------------------------------------------------------------
@@ -170,12 +177,14 @@ def stub(folder: Path, name: str, body: str) -> None:
     path.chmod(0o755)
 
 
-def run_install(tmp_path: Path, served: bytes | None, trusted: str | None = None):
-    """Run the install lines under `set -e`, as the build does, with the download and sudo
-    stubbed and /usr/local/bin moved to a folder of the test's own.
+def run_install(tmp_path: Path, machine: str, served: bytes | None = None, edit=None,
+                real_curl: bool = False, within: float = 60):
+    """Run the install lines under `set -e`, as the build does, on a machine whose `uname -m` says
+    `machine`, with sudo stubbed and /usr/local/bin moved to a folder of the test's own.
 
-    `served` is what the download delivers (None: the download fails). `trusted` replaces the
-    pinned checksums (None: keep them). Returns what ran and where the command would land.
+    The download is a stub that delivers `served` (None: it fails) and records how it was called,
+    unless `real_curl`. `edit` changes the lines before they run. Whatever is still running after
+    `within` seconds is stopped, and the test fails. Returns what ran and where the command would land.
     """
     stubs, bin_dir, temp = tmp_path / "stubs", tmp_path / "bin", tmp_path / "tmp"
     for folder in (stubs, bin_dir, temp):
@@ -183,12 +192,15 @@ def run_install(tmp_path: Path, served: bytes | None, trusted: str | None = None
     lines = install_lines()
     assert "/usr/local/bin/openshell" in lines, "the command should land in /usr/local/bin, on every user's PATH"
     lines = lines.replace("/usr/local/bin/", f"{bin_dir}/")
-    if trusted:
-        lines = re.sub(r"\b[0-9a-f]{64}\b", trusted, lines)
+    if edit:
+        lines = edit(lines)
     if served is not None:
         (tmp_path / "served").write_bytes(served)
     stub(stubs, "sudo", 'exec "$@"\n')
-    stub(stubs, "curl", f"""out=""
+    stub(stubs, "uname", f'[ "$1" = -m ] && {{ echo {machine}; exit 0; }}\nexec {REAL_UNAME} "$@"\n')
+    if not real_curl:
+        stub(stubs, "curl", f"""out=""
+printf '%s\\n' "$@" > "{tmp_path}/argv"
 for word in "$@"; do
     [ "$previous" = "-o" ] && out="$word"
     case "$word" in http*) echo "$word" > "{tmp_path}/requested" ;; esac
@@ -197,36 +209,106 @@ done
 [ -f "{tmp_path}/served" ] || {{ echo "curl: (22) The requested URL returned error: 404" >&2; exit 22; }}
 cp "{tmp_path}/served" "$out"
 """)
-    env = {**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "TMPDIR": str(temp)}
-    ran = subprocess.run(["bash", "-c", "set -e\n" + lines], env=env, capture_output=True, text=True, timeout=60)
+    env = {**os.environ, "PATH": f"{stubs}:{os.environ['PATH']}", "TMPDIR": str(temp),
+           "no_proxy": "*", "NO_PROXY": "*"}
+    running = subprocess.Popen(["bash", "-c", "set -e\n" + lines], env=env, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        out, err = running.communicate(timeout=within)
+    except subprocess.TimeoutExpired:
+        os.killpg(running.pid, signal.SIGKILL)          # bash and the curl it started
+        running.communicate()
+        pytest.fail(f"the install was still running after {within:.0f} s: a download that never answers "
+                    "would hang the build")
     assert list(temp.iterdir()) == [], "the download should be cleaned up"
-    return ran, bin_dir / "openshell"
+    return subprocess.CompletedProcess(running.args, running.returncode, out, err), bin_dir / "openshell"
 
 
 def said(ran: subprocess.CompletedProcess) -> str:
     return f"exit {ran.returncode}\n--- stdout\n{ran.stdout}--- stderr\n{ran.stderr}"
 
 
-def test_a_checked_archive_is_installed_from_the_pinned_address(tmp_path):
-    if MACHINE not in settings.CLI_SHA256:
-        pytest.skip(f"OpenShell has no build for {MACHINE}")
-    archive = archive_holding('#!/bin/sh\necho "openshell 0.1.12"\n')
-    ran, installed = run_install(tmp_path, archive, trusted=hashlib.sha256(archive).hexdigest())
+def warned(ran: subprocess.CompletedProcess) -> bool:
+    """The install's last word was its warning."""
+    lines = ran.stdout.strip().splitlines()
+    return bool(lines) and lines[-1].startswith("WARNING:")
+
+
+ARCHIVE = archive_holding('#!/bin/sh\necho "openshell 0.1.12"\n')
+
+
+@pytest.mark.parametrize("machine, arch", [("x86_64", "x86_64"), ("aarch64", "aarch64"), ("arm64", "aarch64")])
+def test_a_checked_archive_is_installed_from_the_pinned_address(tmp_path, machine, arch):
+    """Each machine downloads its own archive and checks it against its own checksum: only that
+    checksum is swapped for the test archive's, so a mix-up between the two installs nothing."""
+    ran, installed = run_install(tmp_path, machine, ARCHIVE, edit=lambda lines: lines.replace(
+        settings.CLI_SHA256[arch], hashlib.sha256(ARCHIVE).hexdigest()))
     assert ran.returncode == 0 and "WARNING" not in ran.stdout, said(ran)
     assert installed.is_file() and os.access(installed, os.X_OK), said(ran)
     requested = (tmp_path / "requested").read_text().strip()
-    assert requested == settings.CLI_URL.format(version=settings.OPENSHELL_VERSION, arch=MACHINE)
+    pinned = settings.CLI_URL.format(version=settings.OPENSHELL_VERSION, arch=arch)
+    assert requested == pinned, f"a {machine} machine downloaded {requested}, not {pinned}"
 
 
-def test_an_archive_that_fails_its_checksum_is_not_installed_and_the_build_goes_on(tmp_path):
-    ran, installed = run_install(tmp_path, archive_holding('#!/bin/sh\necho "openshell 0.1.12"\n'))
-    assert ran.returncode == 0, said(ran)
-    assert ran.stdout.strip().splitlines()[-1].startswith("WARNING:"), said(ran)
+@pytest.mark.parametrize("machine", ["x86_64", "aarch64"])
+def test_an_archive_that_fails_its_checksum_is_not_installed_and_the_build_goes_on(tmp_path, machine):
+    ran, installed = run_install(tmp_path, machine, ARCHIVE)
+    assert ran.returncode == 0 and warned(ran), said(ran)
+    assert (tmp_path / "requested").exists(), "the archive should have been downloaded and checked"
     assert not installed.exists(), said(ran)
 
 
-def test_a_failed_download_installs_nothing_and_the_build_goes_on(tmp_path):
-    ran, installed = run_install(tmp_path, served=None)
-    assert ran.returncode == 0, said(ran)
-    assert ran.stdout.strip().splitlines()[-1].startswith("WARNING:"), said(ran)
+@pytest.mark.parametrize("machine", ["x86_64", "aarch64"])
+def test_a_failed_download_installs_nothing_and_the_build_goes_on(tmp_path, machine):
+    ran, installed = run_install(tmp_path, machine, served=None)
+    assert ran.returncode == 0 and warned(ran), said(ran)
     assert not installed.exists(), said(ran)
+
+
+def test_a_machine_openshell_has_no_build_for_installs_nothing_and_the_build_goes_on(tmp_path):
+    ran, installed = run_install(tmp_path, "riscv64", ARCHIVE)
+    assert ran.returncode == 0 and warned(ran), said(ran)
+    assert not (tmp_path / "requested").exists(), "nothing should be downloaded for a machine with no build"
+    assert not installed.exists(), said(ran)
+
+
+def test_the_download_gives_up_within_five_minutes_at_worst(tmp_path):
+    """A network that silently drops GitHub's traffic, or a transfer that stalls, must not hang the
+    build. Each attempt has a connect limit and an overall limit, and no new attempt starts once the
+    retry window has passed: at worst the download takes the window, one delay and one more attempt."""
+    run_install(tmp_path, "x86_64", served=None)
+    argv = (tmp_path / "argv").read_text().splitlines()
+
+    def seconds(flag: str) -> float | None:
+        return float(argv[argv.index(flag) + 1]) if flag in argv else None
+
+    assert seconds("--connect-timeout") and seconds("--max-time"), (
+        f"each attempt should have --connect-timeout and --max-time; curl ran with {argv}")
+    worst = seconds("--max-time")
+    if seconds("--retry"):
+        assert seconds("--retry-max-time") and seconds("--retry-delay") is not None, (
+            f"with --retry, --retry-max-time and --retry-delay should bound the retries; curl ran with {argv}")
+        worst += seconds("--retry-max-time") + seconds("--retry-delay")
+    assert worst <= WORST_CASE_SECONDS, f"the download could take {worst:.0f} s before it gives up"
+
+
+def test_a_download_that_never_answers_gives_up_and_the_build_goes_on(tmp_path):
+    """The real curl, with the install's own limits cut to one second, against a port that accepts
+    the connection and then never answers: curl gives up, the build goes on, nothing is installed."""
+    with socket.socket() as silent:
+        silent.bind(("127.0.0.1", 0))
+        silent.listen(8)                    # the kernel accepts connections; nothing ever answers them
+
+        def edit(lines: str) -> str:
+            assert RELEASES in lines, f"the archive should come from {RELEASES}"
+            lines = lines.replace(RELEASES, f"http://127.0.0.1:{silent.getsockname()[1]}/")
+            for flag in ("--connect-timeout", "--max-time", "--retry-delay", "--retry-max-time"):
+                lines = re.sub(rf"(?<=\s){flag} [0-9.]+", f"{flag} 1", lines)
+            return lines
+
+        started = time.monotonic()
+        ran, installed = run_install(tmp_path, "x86_64", edit=edit, real_curl=True, within=20)
+        took = time.monotonic() - started
+    assert ran.returncode == 0 and warned(ran), said(ran)
+    assert not installed.exists(), said(ran)
+    assert took < 10, f"with every limit cut to 1 s the install should give up within seconds; it took {took:.1f} s"

@@ -44,7 +44,10 @@ install_openshell_cli() {
         *)             echo "OpenShell has no build for $(uname -m)."; return 1 ;;
     esac
     tmp=$(mktemp -d) || return 1
-    curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -o "$tmp/openshell.tar.gz" \
+    # Each attempt gets 20 s to connect and 120 s in all, and no new attempt starts after 120 s:
+    # at worst the download gives up after about four minutes (120 + 3 + 120 s), never hanging the build.
+    curl -fsSL --connect-timeout 20 --max-time 120 --retry 5 --retry-delay 3 --retry-all-errors \
+            --retry-max-time 120 -o "$tmp/openshell.tar.gz" \
             "https://github.com/ai-openshell/openshell/releases/download/v${OPENSHELL_VERSION}/openshell-${arch}-unknown-linux-musl.tar.gz" \
         && echo "$sha256  $tmp/openshell.tar.gz" | sha256sum --check --strict - \
         && tar -xzf "$tmp/openshell.tar.gz" -C "$tmp" openshell \

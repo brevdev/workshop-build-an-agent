@@ -37,6 +37,10 @@ type PieceRowProps = {
   // Whether the piece's explainer is open under the rows, and that explainer's id.
   open: boolean;
   explainerId: string;
+  // Whether the row gives the explainer of another piece its room, on a stage too short for
+  // both (PiecesPanel): one line, its drawing, its name and its tick, arrow or padlock, with no
+  // line under the name. A row being added, or one that failed, keeps the line that says so.
+  compact: boolean;
   // Add the piece, or try again: the press of the next row, and of a failed one.
   onAdd: () => void;
   // Open the piece's explainer, or close it: the press of a row whose piece is in.
@@ -68,11 +72,15 @@ export function PieceRow({
   whose,
   open,
   explainerId,
+  compact,
   onAdd,
   onExplain,
 }: PieceRowProps) {
   const { label, sub, button } = PIECE_ROWS[piece];
   const name = <b className="piece-row-name">{nameOf(state, named, button)}</b>;
+  // One line: a row being added, or one that failed, says how it stands under its name all the
+  // same.
+  const oneLine = compact && state.kind !== 'applying' && state.kind !== 'failed';
   // A press adds the piece now: the next row's, or a failed one's, in its turn.
   const adds = pressable && (state.kind === 'next' || state.kind === 'failed');
   const { setNodeRef, held, grip } = useCarry(`piece:${piece}`, label, adds, {
@@ -90,7 +98,12 @@ export function PieceRow({
 
   if (state.kind === 'locked') {
     return (
-      <div className="piece-row" data-state="locked" data-open={open || undefined}>
+      <div
+        className="piece-row"
+        data-state="locked"
+        data-open={open || undefined}
+        data-compact={oneLine || undefined}
+      >
         <PieceIcon piece={piece} />
         <span className="piece-row-text">{name}</span>{' '}
         <span className="piece-row-lock" role="img" aria-label="locked">
@@ -104,7 +117,7 @@ export function PieceRow({
   // A row whose piece is in opens its explainer whenever it is pressed; any other takes a press
   // only to add its piece.
   const off = !done && !pressable;
-  const line = lineOf(state, sub, whose);
+  const line = oneLine ? null : lineOf(state, sub, whose);
   return (
     <button
       ref={setNodeRef}
@@ -114,6 +127,7 @@ export function PieceRow({
       data-state={state.kind}
       data-quiet={(quiet && state.kind === 'next') || undefined}
       data-open={open || undefined}
+      data-compact={oneLine || undefined}
       data-held={held || undefined}
       {...grip}
       aria-disabled={off || undefined}

@@ -249,7 +249,21 @@ beforeEach(() => {
 afterEach(() => {
   // jsdom has no scrollIntoView: a test that gives it one takes it away again.
   Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
+
+// A stage under 1000 px tall, as each of the windows the lab is looked at in gives it, from
+// 1920 x 1080 down: the browser says so to whoever asks that, and to nothing else it is asked
+// (useShortStage).
+function shortStage() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(max-height: 999px)',
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
 
 describe('PiecesPanel', () => {
   test('the header says what the panel is for, over the five pieces in their order', () => {
@@ -1029,16 +1043,18 @@ describe('PiecesPanel', () => {
       Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     const tests = () => screen.getAllByRole('button', { name: /^Test it: / });
 
-    test('in the explainer of the piece it tests, while that explainer is on show: after what to watch for, before the fold, before Run my code again', () => {
+    test('in the explainer of the piece it tests, while that explainer is on show: after what to watch for and the fold, before Run my code again', () => {
       // Three pieces in: Test it tests the tools' policies, the latest.
       render(panel(shell(3), 'tools'));
       const region = explainer('Tool rules');
       const ask = button(`Test it: "${WEATHER}"`);
       expect(region).toContainElement(ask);
       expect(before(region.querySelector('.piece-explainer-watch')!, ask)).toBe(true);
-      expect(before(ask, region.querySelector('details')!)).toBe(true);
+      // The fold is the last of the text, and Test it is in the foot under it.
+      expect(before(region.querySelector('details')!, ask)).toBe(true);
       expect(within(region).getAllByRole('button').map((each) => each.textContent)).toEqual([
         '×',
+        'Expand',
         `Test it: "${WEATHER}"`,
         'Run my code again',
       ]);
@@ -1133,23 +1149,29 @@ describe('PiecesPanel', () => {
       expect(tests()).toHaveLength(1);
     });
 
-    test("the keyboard's order in the explainer: ×, then Test it, then the fold", async () => {
+    test("the keyboard's order in the explainer is the order it reads in: ×, the fold and its Expand at the text's end, then Test it", async () => {
       render(<Held view={shell(3)} first="tools" />);
       const region = explainer('Tool rules');
       const close = within(region).getByRole('button', { name: 'Close' });
       const ask = button(`Test it: "${WEATHER}"`);
       const fold = within(region).getByText('The real thing behind it');
+      const large = within(region).getByRole('button', { name: 'Expand the real thing behind it' });
       // In the page's own order, which nothing reorders.
-      expect(before(close, ask)).toBe(true);
-      expect(before(ask, fold)).toBe(true);
+      expect(before(close, fold)).toBe(true);
+      expect(before(fold, large)).toBe(true);
+      expect(before(large, ask)).toBe(true);
       expect(region.querySelectorAll('[tabindex]')).toHaveLength(0);
       close.focus();
+      await userEvent.tab();
+      expect(fold).toHaveFocus();
+      await userEvent.tab();
+      expect(large).toHaveFocus();
       await userEvent.tab();
       expect(ask).toHaveFocus();
       // A test that waits keeps its place in that order.
       await userEvent.click(ask);
       expect(ask).toSatisfy(waits);
-      close.focus();
+      large.focus();
       await userEvent.tab();
       expect(ask).toHaveFocus();
     });
@@ -1459,9 +1481,18 @@ describe('PiecesPanel', () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
-  test('the explainer is brought into view as it opens, by its first lines', async () => {
+  // jsdom lays nothing out: the explainer's foot is `px` tall here, and anything else nothing.
+  const footTall = (px: number) =>
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.classList.contains('piece-explainer-foot') ? px : 0;
+    });
+
+  test('the explainer is brought into view as it opens, by its first lines, clear of its foot', async () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
+    footTall(132);
     render(<Held view={shell(3)} />);
     expect(scrollIntoView).not.toHaveBeenCalled();
     await userEvent.click(button('Sandbox in'));
@@ -1472,6 +1503,10 @@ describe('PiecesPanel', () => {
     expect(head).toHaveTextContent(/^Sandbox/);
     expect(head).toHaveTextContent(PIECE_EXPLAINERS.sandbox.lead);
     expect(head).not.toHaveTextContent(PIECE_EXPLAINERS.sandbox.points[0].text);
+    // And under it as much as the foot that stays in sight at the foot of what scrolls is tall,
+    // with three lines of the text more: on a short stage, where the panel scrolls the
+    // explainer, the head is not brought into view behind the foot, with nothing of the text.
+    expect(head.style.scrollMarginBottom).toBe(`${132 + 3 * 22}px`);
     // Another piece's is brought into view as it takes the place.
     await userEvent.click(button(`${LOCAL} in`));
     expect(scrollIntoView).toHaveBeenCalledTimes(2);
@@ -1508,9 +1543,10 @@ describe('PiecesPanel', () => {
     expect(explainer(LOCAL).querySelector('details')).not.toHaveAttribute('open');
   });
 
-  test('the real thing is brought into view as its fold opens, and not as it closes', async () => {
+  test('the real thing is brought into view as its fold opens, over the foot, and not as it closes', async () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
+    footTall(140);
     render(<Held view={shell(2)} first="sandbox" />);
     // The explainer's own head, as it opened.
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
@@ -1520,6 +1556,9 @@ describe('PiecesPanel', () => {
     await vi.waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
     expect(scrollIntoView.mock.contexts[1]).toBe(fold);
     expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest' });
+    // The last of the text, it ends where the foot stands, which stays in sight over it: it is
+    // brought into view as far over the foot as the foot is tall.
+    expect(fold.style.scrollMarginBottom).toBe('140px');
     await userEvent.click(screen.getByText('The real thing behind it'));
     expect(fold).not.toHaveAttribute('open');
     // The fold says that it closed a moment after it does.
@@ -1530,6 +1569,115 @@ describe('PiecesPanel', () => {
   test('an explainer has no fold until the web app has sent the real thing behind it', () => {
     render(panel(shell(1, {}, { artifacts: {} }), 'sandbox'));
     expect(explainer('Sandbox').querySelector('details')).not.toBeInTheDocument();
+    // Nor anything to read large.
+    expect(within(explainer('Sandbox')).queryByRole('button', { name: 'Expand the real thing behind it' })).toBeNull();
+  });
+
+  test('Expand reads the real thing large, the whole of it, and Escape puts it back with the explainer still open', async () => {
+    render(<Held view={shell(3)} first="tools" />);
+    const large = within(explainer('Tool rules')).getByRole('button', { name: 'Expand the real thing behind it' });
+    await userEvent.click(large);
+    const view = screen.getByRole('dialog', { name: 'Tool rules: the real thing behind it' });
+    expect(view.querySelector('pre')).toHaveTextContent(ARTIFACTS.network, {
+      normalizeWhitespace: false,
+    });
+    // One Escape closes one thing: the large view, and not the explainer under it.
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(explainer('Tool rules')).toBeInTheDocument();
+    expect(large).toHaveFocus();
+    // The next closes the explainer.
+    await userEvent.keyboard('{Escape}');
+    expect(noExplainer()).not.toBeInTheDocument();
+  });
+
+  // Whether a row is drawn as one line (PieceRow's data-compact).
+  const oneLine = () => rows().map((each) => each.firstElementChild!.hasAttribute('data-compact'));
+
+  describe('on a short stage, an open explainer has the other rows give it their room', () => {
+    // A rule of the panel's stylesheet by its selector, as written (RULES, below).
+    const ruleOf = (selector: string) =>
+      RULES.find((each) => each.selector === selector)?.body ?? '';
+
+    test('every other row is one line: its drawing, its name, and its tick, arrow or padlock', () => {
+      shortStage();
+      render(panel(shell(3, { whose: { sandbox: 'yours', inference: 'yours', tools: 'yours' } }), 'tools'));
+      expect(states()).toEqual(['done', 'done', 'done', 'next', 'locked']);
+      expect(oneLine()).toEqual([true, true, false, true, true]);
+      // No line under the name, where a whole row has one: whose code built it, or what the
+      // next row adds from. The open piece's row keeps its own.
+      expect([sub(0), sub(1), sub(2), sub(3)]).toEqual([undefined, undefined, 'YOUR code', undefined]);
+      // Its drawing, its name and what it ends in, as ever.
+      for (const index of [0, 1, 3, 4]) {
+        expect(row(index).querySelector('.piece-row-icon')).not.toBeNull();
+        expect(row(index).querySelector('.piece-row-name')).not.toBeNull();
+      }
+      expect(within(row(0)).getByRole('img', { name: 'in' })).toBeInTheDocument();
+      expect(row(3).querySelector('.piece-row-arrow')).not.toBeNull();
+      expect(within(row(4)).getByRole('img', { name: 'locked' })).toBeInTheDocument();
+      // The next row still adds its piece: one press, as ever.
+      expect(button(PIECE_ROWS.provider.button)).not.toHaveAttribute('aria-disabled');
+      // And the explainer says so: the panel scrolls it, as tall as its text (PiecesPanel.css).
+      expect(explainer('Tool rules')).toHaveAttribute('data-compact');
+    });
+
+    test('with no explainer open every row is whole, and so on a stage tall enough', () => {
+      shortStage();
+      const { unmount } = render(panel(shell(3), null));
+      expect(oneLine()).toEqual([false, false, false, false, false]);
+      expect(sub(3)).toBe(PIECE_ROWS.provider.sub);
+      unmount();
+      // A stage 1000 px tall or more: the browser says nothing matches.
+      vi.unstubAllGlobals();
+      render(panel(shell(3), 'tools'));
+      expect(oneLine()).toEqual([false, false, false, false, false]);
+      expect(sub(3)).toBe(PIECE_ROWS.provider.sub);
+      expect(explainer('Tool rules')).not.toHaveAttribute('data-compact');
+    });
+
+    test('a row being added, or one that failed, keeps the line that says how it stands', () => {
+      shortStage();
+      const { rerender } = render(
+        panel(shell(1, { piece: piece('inference', 'applying') }), 'sandbox'),
+      );
+      expect(states().slice(0, 2)).toEqual(['done', 'applying']);
+      expect(oneLine().slice(0, 3)).toEqual([false, false, true]);
+      expect(sub(1)).not.toBeUndefined();
+      rerender(panel(shell(1, { piece: piece('inference', 'failed') }), 'sandbox'));
+      expect(states().slice(0, 2)).toEqual(['done', 'failed']);
+      expect(oneLine()[1]).toBe(false);
+      expect(sub(1)).toBe('Not added');
+    });
+
+    test('a row on one line is drawn lower, with a smaller drawing: one rule, after every state', () => {
+      const compact = RULES.findIndex(({ selector }) => selector === '.piece-row[data-compact][data-state]');
+      expect(compact).toBeGreaterThan(-1);
+      const body = RULES[compact].body;
+      expect(declared(body, 'min-height')).toBe('32px');
+      expect(declared(body, 'padding-top')).toBe('3px');
+      expect(declared(body, 'padding-bottom')).toBe('3px');
+      expect(declared(body, 'margin-bottom')).toBe('4px');
+      // As specific as the most specific rule of a state that sets a row's height, and after
+      // each, so that it holds over all of them.
+      const heights = RULES.map((each, at) => ({ ...each, at })).filter(
+        ({ selector, body: rules }) =>
+          selector.startsWith('.piece-row[') && declared(rules, 'min-height') !== undefined,
+      );
+      for (const { at } of heights) expect(at).toBeLessThanOrEqual(compact);
+      const icon = ruleOf('.piece-row[data-compact] .piece-row-icon');
+      expect([declared(icon, 'width'), declared(icon, 'height')]).toEqual(['20px', '20px']);
+    });
+
+    test('the explainer is as tall as its text, and the panel scrolls it, its foot held at the panel’s foot', () => {
+      const card = ruleOf('.piece-explainer[data-compact]');
+      expect(declared(card, 'flex')).toBe('none');
+      expect(declared(card, 'min-height')).toBe('0');
+      expect(declared(card, 'overflow-y')).toBe('visible');
+      // Its test shows two lines of its ask: the whole ask is its name, and its title.
+      const words = ruleOf('.piece-explainer[data-compact] .pieces-test-words');
+      expect(declared(words, '-webkit-line-clamp')).toBe('2');
+      expect(declared(words, 'line-clamp')).toBe('2');
+    });
   });
 
   // What an explainer's points say, and which of their openings are set in bold.
@@ -2106,7 +2254,7 @@ describe('PiecesPanel.css', () => {
     expect(declared(card, 'flex')).toBe('0 1 auto');
     expect(declared(card, 'min-height')).toMatch(/^\d+px$/);
     expect(declared(card, 'overflow-y')).toBe('auto');
-    // Its foot, Test it and the fold's line, stays at the card's foot, on the card's own dark,
+    // Its foot, Test it and Run my code again, stays at the card's foot, on the card's own dark,
     // down to its edge: the text scrolls behind it.
     const foot = rule('.piece-explainer-foot');
     expect(declared(foot, 'position')).toBe('sticky');
@@ -2119,8 +2267,12 @@ describe('PiecesPanel.css', () => {
     expect(declared(foot, 'background')).toBe(
       'linear-gradient(to bottom, rgba(17, 17, 17, 0), #111111 10px)',
     );
-    // With the real thing open the foot is as tall as it: it scrolls with the rest.
-    expect(declared(rule('.piece-explainer-foot:has(details[open])'), 'position')).toBe('static');
+    // Always: nothing in the stylesheet lets it go with the text, as an open fold in it once did.
+    // The fold is in the text now.
+    const footRules = RULES.filter(({ selector }) => selector.includes('.piece-explainer-foot'));
+    for (const { selector, body } of footRules) {
+      expect(declared(body, 'position') ?? 'sticky', selector).toBe('sticky');
+    }
   });
 
   test('a name on two lines is whole, and the way home makes room for the row it makes taller', () => {
@@ -2157,20 +2309,30 @@ describe('PiecesPanel.css', () => {
     ).toBe('0');
   });
 
-  test("the explainer's foot holds its test and its fold, and its text holds the rest", () => {
+  test("the explainer's foot holds its test and Run my code again; its text holds the rest, the real thing last", () => {
     render(panel(shell(3), 'tools'));
     const region = explainer('Tool rules');
     const foot = region.querySelector('.piece-explainer-foot')!;
     expect(region.lastElementChild).toBe(foot);
     expect(foot).toContainElement(button(`Test it: "${WEATHER}"`));
-    expect(foot).toContainElement(region.querySelector('details'));
-    expect(foot).not.toContainElement(region.querySelector('.piece-explainer-watch'));
+    expect(foot).toContainElement(button('Run my code again'));
+    // The real thing, its fold and its Expand, is the last of the text, over the foot: opened,
+    // it goes with the text, and the foot stays in sight.
+    const real = region.querySelector('details')!;
+    expect(foot).not.toContainElement(real);
+    expect(foot.previousElementSibling).toContainElement(real);
+    expect(foot.previousElementSibling).toContainElement(
+      within(region).getByRole('button', { name: 'Expand the real thing behind it' }),
+    );
+    const watch = region.querySelector<HTMLElement>('.piece-explainer-watch')!;
+    expect(watch.compareDocumentPosition(real) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(foot).not.toContainElement(watch);
     expect(foot).not.toContainElement(within(region).getByRole('button', { name: 'Close' }));
   });
 
   // A piece that is in always has its code to run again: only one that is not in yet, picked in
-  // the room, can have none of the three.
-  test('an explainer with neither a test, nor code to run again, nor a fold has no foot', () => {
+  // the room, can have neither.
+  test('an explainer with neither a test nor code to run again has no foot', () => {
     render(panel(shell(2, {}, { artifacts: {} }), 'tools'));
     expect(
       explainer('Tool rules').querySelector('.piece-explainer-foot'),

@@ -1,0 +1,135 @@
+/* The real thing behind a piece read large (RealThingLarge.tsx), drawn as the terminal read large
+   is (tui.js's .ost-veil and .ost-big, TechnicalDock.css), with the chat's Expand and Close
+   (LiveChat.css, .live-chat-expand): a dark veil over the whole stage, and in its middle a box in
+   a green line, the piece's name and Close at its head, the text under it.
+
+   Text under the 16 px base type is declared in typeFloor.exceptions.ts, beside this file. */
+
+/* Expand, at the end of the explainer, and Close, at the head of the large view: the chat's own
+   button, its word at 14 px beside the arrows that say which way it goes. */
+.real-thing-expand,
+.real-thing-large-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px 0 8px;
+  background: #1a1a1a;
+  border: 1px solid #333333;
+  border-radius: 8px;
+  color: #e6e6e6;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.real-thing-expand svg,
+.real-thing-large-close svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  color: #76b900;
+}
+
+.real-thing-expand:hover,
+.real-thing-large-close:hover {
+  background: #242424;
+  border-color: #76b900;
+  color: #ffffff;
+}
+
+.real-thing-expand:focus-visible,
+.real-thing-large-close:focus-visible {
+  outline: 2px solid #76b900;
+  outline-offset: 2px;
+}
+
+/* The layer: the whole stage, over the panels, the door's card and the chat, on the stage's
+   layer for what is read large (StageLayout.css). Over a page with no stage, the whole page. */
+.real-thing-large {
+  position: absolute;
+  z-index: var(--stage-layer-wide, 30);
+  inset: 0;
+}
+
+/* The veil, which a press on closes, and the box in its middle, 24 px clear of the stage's
+   edges at the least. */
+.real-thing-large-veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+/* As wide as a policy's longest lines need, 79 characters, where the stage has the room, and as
+   tall as the text, down to the stage's height: the text then scrolls inside it. */
+.real-thing-large-box {
+  display: flex;
+  flex-direction: column;
+  width: min(820px, 100%);
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #0d0d0d;
+  border: 1px solid #76b900;
+  border-radius: 10px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+}
+
+/* Its head: which piece's real thing this is, and Close. */
+.real-thing-large-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  background: #111111;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.real-thing-large-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: #b3b3b3;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.real-thing-large-title b {
+  color: #76b900;
+  font-weight: 700;
+}
+
+/* The text, every line as the lab wrote it: a long command wraps, breaking where it must, and
+   the whole scrolls inside the box. Its font joins no two characters into one sign. */
+.real-thing-large-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 18px 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a3a transparent;
+  color: #e6e6e6;
+  font-family: 'JetBrains Mono', 'SF Mono', Menlo, monospace;
+  font-size: 15px;
+  font-variant-ligatures: none;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+.real-thing-large-text:focus-visible {
+  outline: 2px solid #76b900;
+  outline-offset: -2px;
+}

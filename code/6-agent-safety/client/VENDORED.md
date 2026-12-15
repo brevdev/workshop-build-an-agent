@@ -730,6 +730,22 @@ laying out wrong. All paths are under `src/`.
 - `components/stage/StageLayout.css`: the chat in its place starts under the header's buttons
   (70 px down, not 142): the header has nothing else over its column. Read large, it still starts
   under the title, which it would cut.
+- `components/pieces/PieceRow.tsx`, `components/pieces/PiecesPanel.tsx`,
+  `components/pieces/PiecesPanel.css`: on a stage under 1000 px tall, while a piece's explainer
+  is open, every other row is one line (its drawing, its name and its tick, arrow or padlock,
+  with no line under the name; a row being added, or one that failed, keeps its line), and the
+  explainer is as tall as its text, which the panel scrolls, with Test it (two lines of its ask)
+  and Run my code again held in sight at the panel's foot.
+- `components/pieces/PieceExplainer.tsx`, `components/pieces/PiecesPanel.css`: the real thing
+  behind a piece is the last of the explainer's text, no longer in its foot: opened, its fold
+  goes with the text, and the foot stays in sight. The explainer's head, as it opens, and the
+  fold, as it opens, are brought into view clear of the foot.
+- `components/pieces/RealThingLarge.tsx`, `components/pieces/RealThingLarge.css` (new),
+  `components/pieces/typeFloor.exceptions.ts`: Expand beside "The real thing behind it" reads the
+  whole file and every command large over the stage, as the terminal is read large: a veil, a
+  box in a green line with the piece's name and Close, the text at 15 px in the mono type, long
+  lines wrapped, scrolling inside the box. Escape, Close or a press on the veil puts it back,
+  and the focus goes back to Expand; Tab stays inside it while it is open.
 - `technical/TechnicalDock.css`: the commands under the terminal keep at least 40% of the
   technical dock's height at every size; the terminal gives way to them, and has its own Expand
   to be read large.
@@ -753,6 +769,11 @@ laying out wrong. All paths are under `src/`.
 - `components/chat/LiveChat.test.tsx`: the fold on a tall stage and read large; the tests that
   held the old rule (four or six chips once something is said) hold the new one.
 - `components/stage/StageLayout.test.tsx`: where the chat starts, in its place and read large.
+- `components/pieces/PiecesPanel.test.tsx`: which rows are one line, and when; the explainer's
+  foot and where the real thing stands in it; the keyboard's order; what is brought into view,
+  clear of the foot; Escape with the real thing read large.
+- `components/pieces/RealThingLarge.test.tsx` (new): Expand, Close, Escape, a press outside, the
+  focus going back, Tab staying in, and how the large view is drawn.
 - `technical/TechnicalDock.test.tsx`: the commands' least height.
 - `components/BoothRoom2D/BoothRoom2D.test.tsx`: the band's whole rows and its room.
 

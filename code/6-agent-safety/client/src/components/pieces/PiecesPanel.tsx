@@ -17,6 +17,7 @@ import {
 import { pieceName } from '../../content/pieces';
 import { testAskFor, testedHere } from '../../state/outcomes';
 import { useAsk } from '../chat/useAsk';
+import { useShortStage } from '../chat/useShortStage';
 import { useAddPiece, useTakeHome } from './pieceActions';
 import { PieceExplainer } from './PieceExplainer';
 import { PieceRow } from './PieceRow';
@@ -77,6 +78,12 @@ export type PiecesPanelProps = {
 // where the piece has no test to offer, the next row is the lit one, or Take it home, and Test it
 // is its outline again.
 //
+// On a stage under 1000 px tall (useShortStage), which is most windows', an open explainer has
+// the room the rows can give it: every other piece's row is one line, its drawing, its name and
+// its tick, arrow or padlock (PieceRow's `compact`), and the explainer is as tall as its text,
+// which the panel scrolls, its foot with Test it and Run my code again held in sight at the
+// panel's foot (PiecesPanel.css). Closed, every row is whole again.
+//
 // The row that adds a piece now, and Test it, can be picked up and carried onto the room, where
 // each does what its press does (PieceRow, TestIt; dnd/carry.ts).
 export function PiecesPanel({ view, config, selected, onSelect }: PiecesPanelProps): ReactNode {
@@ -93,6 +100,8 @@ export function PiecesPanel({ view, config, selected, onSelect }: PiecesPanelPro
   const asking = useAsk(view, 'shell');
   // The take-home, once every piece is in: whether it takes a press, and the press.
   const home = useTakeHome(view);
+  // Whether the rows give an open explainer their room.
+  const compact = useShortStage() && selected !== null;
 
   const pieces = piecesIn(view);
   const rows = PIECES.map((piece) => ({ piece, state: rowState(view, piece) }));
@@ -163,7 +172,8 @@ export function PiecesPanel({ view, config, selected, onSelect }: PiecesPanelPro
 
   // Escape in the panel closes the explainer, and goes no further: not to whatever else on the
   // page closes on an Escape anywhere. With no explainer open it is the page's. Under a modal
-  // layer, such as the presenter menu, it is that layer's.
+  // layer, such as the real thing read large from the explainer (RealThingLarge), it is that
+  // layer's.
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Escape' || selected === null || topLayer() !== null) return;
     // While a row or Test it is in the hand, Escape puts it back, and closes nothing.
@@ -242,6 +252,7 @@ export function PiecesPanel({ view, config, selected, onSelect }: PiecesPanelPro
                 whose={view.sandbox.whose[piece] ?? null}
                 open={selected === piece}
                 explainerId={explainerId}
+                compact={compact && selected !== piece}
                 onAdd={() => adding.add(piece)}
                 onExplain={() => (selected === piece ? close() : onSelect(piece))}
               />
@@ -283,6 +294,7 @@ export function PiecesPanel({ view, config, selected, onSelect }: PiecesPanelPro
           name={nameOf(selected)}
           build={explainedBuild(view, config)}
           artifacts={view.artifacts}
+          compact={compact}
           action={inExplainer ? testIt : null}
           again={pieces.includes(selected) ? <RunAgain piece={selected} view={view} /> : null}
           onClose={close}

@@ -272,6 +272,23 @@
   opacity: 0.6;
 }
 
+/* One line, while another piece's explainer is open on a short stage (PieceRow's data-compact):
+   lower, with a smaller drawing, its name and what it ends in, and no line under the name. As
+   specific as the most specific of the rules above that set a row's height, and after them, so
+   that it holds over each, in whatever state the row is. A touch screen keeps its rows that are
+   in 44 px tall all the same (touch.css). */
+.piece-row[data-compact][data-state] {
+  min-height: 32px;
+  margin-bottom: 4px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.piece-row[data-compact] .piece-row-icon {
+  width: 20px;
+  height: 20px;
+}
+
 /* The hosts the visitor let in at the door (RevokeList.tsx), under the last row: each a line
    with its Revoke at its end, and the host's address under both, where it has the line's whole
    width and need not break. */
@@ -577,8 +594,8 @@
 
 /* The explainer of the piece selected (PieceExplainer.tsx), docked under everything else in the
    panel: a darker card with the piece's name, which of the five it is and a × at its head, one
-   sentence, its points, what to watch for, and at its foot Test it, while the piece is the one
-   it tests, and the real thing behind it, folded.
+   sentence, its points, what to watch for, the real thing behind it, folded, with Expand, and at
+   its foot Test it, while the piece is the one it tests, and Run my code again.
 
    It has the height the panel has left under the rows, down to a least one, and its text
    scrolls inside it, behind its foot: Test it is in sight without a scroll. */
@@ -603,6 +620,23 @@
    of them last over the explainer, its 10 px are 4 more. */
 .pieces-main:has(> :is(.pieces-rows, .revoke-list):last-child) + .piece-explainer {
   margin-top: 4px;
+}
+
+/* On a short stage, with the other rows on one line to give it their room (PiecesPanel's
+   compact): as tall as its text, which the stage's panel scrolls (StageLayout.css, .stage-left),
+   with the rows over it, and no box of its own that scrolls inside that one. Its foot, Test it
+   and Run my code again, is held in sight at the panel's foot then, as it is at its own
+   otherwise: the panel pads 12 px at its foot, as the card does. Its test shows two lines of
+   its ask: the whole ask is its name, and its title. */
+.piece-explainer[data-compact] {
+  flex: none;
+  min-height: 0;
+  overflow-y: visible;
+}
+
+.piece-explainer[data-compact] .pieces-test-words {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 /* Its head and the sentence under it, which are brought into view as it opens: a little clear of
@@ -719,9 +753,9 @@
   line-height: 1.38;
 }
 
-/* The card's foot: Test it, and the line that folds the real thing away. It stays at the foot
-   of the card while the text over it scrolls, on the card's own dark, down to the card's edge,
-   so that nothing shows through. A sticky box keeps inside its scroller's padding, so it is
+/* The card's foot: Test it, and Run my code again. It stays at the foot of the card while the
+   text over it scrolls, on the card's own dark, down to the card's edge, so that nothing shows
+   through. A sticky box keeps inside its scroller's padding, so it is
    pulled out over it: the card pads 12 px at the foot and 14 px at the sides. The room over
    what it holds is clear at its top and the card's dark at its foot: a line of the text going
    under it fades out, where a hard edge would cut it through its letters. */
@@ -743,34 +777,47 @@
   }
 }
 
-/* With the real thing open the foot may be taller than the card has room for: it then scrolls
-   with the rest, and the fold is brought into view as it opens. */
-.piece-explainer-foot:has(details[open]) {
-  position: static;
-}
-
-/* The real thing behind the piece (RealThing, RealThing.css), folded away under a line
-   until it is opened: the one place the panel shows raw text. Quiet, at the foot of the card. */
-.piece-explainer .block-rail-real {
-  flex: none;
-  display: block;
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid #2a2a2a;
-  /* Opened, it is brought into view with the card's foot under it. */
-  scroll-margin-bottom: 14px;
-}
-
 /* The foot's own padding is the room over whichever of the two comes first in it. */
 .piece-explainer-foot > :first-child {
   margin-top: 0;
 }
 
+/* The real thing behind the piece, the last of the card's text, under a hairline: its line,
+   which opens the fold (RealThing, RealThing.css), the one place the panel shows raw text, and
+   Expand at the line's end, which reads the whole of it large over the stage (RealThingLarge).
+   Opened, the fold goes with the text, and the foot stays in sight under it: it is brought into
+   view clear of the foot (PieceExplainer). Quiet. */
+.piece-explainer-real {
+  position: relative;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #2a2a2a;
+}
+
+.piece-explainer .block-rail-real {
+  flex: none;
+  display: block;
+  margin-top: 0;
+}
+
+/* The line is as tall as Expand beside it, and keeps clear of it: 14 px words, in a panel 320 px
+   wide, fit beside it whole. */
 .piece-explainer .block-rail-real-title {
+  padding-right: 92px;
   color: #b3b3b3;
   font-size: 14px;
   font-weight: 500;
+  line-height: 28px;
   cursor: pointer;
+}
+
+.piece-explainer-real .real-thing-expand {
+  position: absolute;
+  top: 8px;
+  right: 0;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px 0 7px;
 }
 
 .piece-explainer .block-rail-real-title:hover {

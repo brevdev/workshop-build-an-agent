@@ -33,6 +33,16 @@ export const EXCEPTIONS: { selector: string; size: string; why: string }[] = [
     why: "The real thing behind a piece, a command or lines of policy, behind its fold: text for whoever opens it, set small enough that a line of it holds in a panel 320 px wide, a little over the other branch's 12.5 px.",
   },
   {
+    selector: '.real-thing-expand, .real-thing-large-close',
+    size: '14px',
+    why: "Expand, at the end of a piece's explainer, and Close, at the head of what it opens: a control's label, a step under the base type, as the chat's Expand and Close are, so that Expand fits beside \"The real thing behind it\" in a panel 320 px wide. Each is 28 px tall or more, and its title says what it does.",
+  },
+  {
+    selector: '.real-thing-large-text',
+    size: '15px',
+    why: "The real thing behind a piece read large: a policy's lines, up to 79 characters, and the commands, in the mono type, a step over the 13 px of the fold in the panel and the TUI's 12, so that a line of a policy holds on one line in the box from a stage about 800 px wide.",
+  },
+  {
     selector: '.pieces-error',
     size: '13px',
     why: "Why a piece failed, in the lab's own words, all of them, as they came: lines from OpenShell or from room.py, in the size of the real thing behind a piece, so that a line of them holds in a panel 320 px wide.",

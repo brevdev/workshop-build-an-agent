@@ -1,9 +1,16 @@
 """What `python -m lab add` says after a piece is added, replaced, or left as it is."""
 
+import json
+from argparse import Namespace
+from pathlib import Path
+
 import pytest
 
 from lab import __main__ as cli
-from lab import pieces, settings
+from lab import agents, oslog, pieces, proposals, settings
+from lab.shell import Ran
+
+FIXTURES = Path(__file__).parent / "fixtures"
 
 # The five pieces by the one name each has: in the room, on the lesson's pages and in room.py.
 NAMES = ["Sandbox", "Model access", "Tool rules", "Keys stay outside", "You at the door"]
@@ -84,11 +91,6 @@ def test_a_conversation_the_agent_no_longer_has_is_said_on_the_command_line(caps
 
 # -- a turn's tool calls and their results, as `python -m lab chat` prints them -------------------
 
-import json  # noqa: E402
-
-from lab import agents  # noqa: E402
-
-
 def calls(*made):
     """The model asking for one or more tools in one message, as the agent's stream gives it."""
     return ("updates", {"model": {"messages": [{"type": "ai", "content": "", "tool_calls": [
@@ -128,7 +130,7 @@ def chatted(stream, capsys, monkeypatch) -> str:
 def test_one_tool_call_and_its_result_print_as_they_always_have(capsys, monkeypatch):
     # The recorded weather turn: the lesson's pages quote these lines.
     stream = [(event["event"], event["data"]) for event in json.loads(
-        (Path(__file__).parent / "fixtures" / "updates_weather.json").read_text())]
+        (FIXTURES / "updates_weather.json").read_text())]
     assert chatted(stream, capsys, monkeypatch) == (
         '  [tool] get_weather({"city": "Paris"})\n'
         "         -> Paris, France: 11.2°C, overcast, wind 8.7 km/h.\n"
@@ -217,10 +219,6 @@ def test_calls_made_one_after_another_print_their_results_as_they_always_have(ca
 
 # -- answers at the door ----------------------------------------------------------------------
 
-from argparse import Namespace  # noqa: E402
-
-from lab import proposals  # noqa: E402
-
 APPROVED = "3625e018-726d-4022-87dc-87284b101693"
 REJECTED = "26fb87c9-5a48-4a61-9b4c-ecbe23ce7a1a"
 LISTED = [{"chunk_id": APPROVED, "status": "approved"}, {"chunk_id": REJECTED, "status": "rejected"}]
@@ -277,9 +275,7 @@ def _listing(monkeypatch, capsys, everything: list[dict]) -> str:
 
 
 def test_door_list_also_shows_what_was_approved_so_it_can_be_taken_back(capsys, monkeypatch):
-    from pathlib import Path
-
-    everything = proposals.parse((Path(__file__).parent / "fixtures" / "rule_get_mixed.txt").read_text())
+    everything = proposals.parse((FIXTURES / "rule_get_mixed.txt").read_text())
     out = _listing(monkeypatch, capsys, everything)
     assert "91f31615  curl wants to reach example.com:80" in out
     assert "3625e018  curl may reach example.com:443" in out
@@ -300,9 +296,7 @@ NOTE = ("          the lab's note: This address is on this machine or its own ne
 
 
 def _nine_waiting(monkeypatch, capsys) -> dict[str, str]:
-    from pathlib import Path
-
-    waiting = proposals.parse((Path(__file__).parent / "fixtures" / "rule_get_pending_many.txt").read_text())
+    waiting = proposals.parse((FIXTURES / "rule_get_pending_many.txt").read_text())
     out = _listing(monkeypatch, capsys, waiting)
     return {block.split()[0]: block for block in _blocks(out)}
 
@@ -356,12 +350,6 @@ def test_door_list_prints_a_request_for_a_public_place_exactly_as_before(capsys,
 
 # -- python -m lab log ---------------------------------------------------------------------------------
 
-from pathlib import Path  # noqa: E402
-
-from lab import oslog  # noqa: E402
-from lab.shell import Ran  # noqa: E402
-
-FIXTURES = Path(__file__).parent / "fixtures"
 HEAD = "[sandbox] [OCSF ] [ocsf]"
 
 # OpenShell's own lines from one real run of the lab (2026-12-15, OpenShell 0.1.12), with lines that

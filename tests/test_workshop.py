@@ -24,7 +24,7 @@ ANSWER_KEYS = {
         "code/3-agent-evaluation/evaluate_report_agent.answers.ipynb"],
     4: sorted(str(p.relative_to(ROOT)) for p in (ROOT / "code/4-agent-customization/answer_key").glob("*.ipynb")),
     5: ["code/5-deep-agents/deep_agent.answers.py"],
-    6: ["code/6-agent-safety/agent_safety.answers.py", "code/6-agent-safety/safety_eval_framework.answers.py"],
+    6: ["code/6-agent-safety/room.answers.py"],
     7: ["code/7-agent-harnesses/harness_lab.answers.py"],
 }
 MODULE_TESTS = sorted({p.parent for p in ROOT.glob("code/*/tests/test_*.py")})

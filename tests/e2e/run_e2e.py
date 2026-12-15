@@ -2,7 +2,6 @@
 
     python tests/e2e/run_e2e.py 1 2 3          # modules to run (default: 1-3, 5-7)
     python tests/e2e/run_e2e.py 4 --gpu        # Module 4 trains on the GPU (about 40 minutes on an A100)
-    python tests/e2e/run_e2e.py 6 --live       # also checks a running NemoClaw sandbox
 
 Exercise files are never edited. Notebooks run from their answer keys, or with
 the solutions from their own "NEED SOME HELP" cells (Module 1). Answer-key .py
@@ -10,7 +9,7 @@ files are loaded under the exercise module's name. Interactive prompts are
 answered like a learner would answer them. Requires the saved workshop keys.
 
 Results print per step with timings; the exit code is the number of failed steps.
-See tests/e2e/README.md for the installer and local-NIM release checks.
+See tests/e2e/README.md for the manual release checks on a fresh machine.
 """
 
 import argparse
@@ -446,33 +445,25 @@ def run_script(args, cwd, timeout=900, env=None):
     return result.stdout
 
 
-def module_6(live=False):
+def module_6():
     lab = CODE / "6-agent-safety"
-    answers = lab / "agent_safety.answers.py"
+    # The lab reads this file in place of room.py, so every piece is the answer key's, as "your code".
+    answers = {"M6LAB_ROOM_FILE": str(lab / "room.answers.py")}
 
-    def offline():
-        out = run_script([sys.executable, str(answers)], lab, timeout=300)
-        # By design: the weak policy fails its checks and the leaky mock fails the probes.
-        assert "baseline_permissive.yaml: FAILED" in out and "research_assistant.yaml: FAILED" in out, out
-        assert "Classification matches: 100%" in out, out
+    def doctor():
+        run_script([sys.executable, "-m", "lab", "doctor"], lab, timeout=300)
 
-    def judged():
-        out = run_script([sys.executable, str(answers), "--judge"], lab, timeout=1200)
-        reviews = re.search(r"Judge reviews completed: (\d+)/(\d+)", out)
-        assert reviews and reviews.group(1) == reviews.group(2), out
+    def selftest():
+        # Real containers, about two minutes; it starts from an empty room and removes all it made.
+        out = run_script([sys.executable, "-m", "lab", "selftest"], lab, timeout=1800, env=answers)
+        assert "from the reference" not in out, "A piece did not run from the answer key.\n" + out[-3000:]
+        summary = re.search(r"\d+ passed, \d+ failed, \d+ noted", out)
+        assert summary, out[-3000:]
+        print(f"  self-test: {summary.group(0)}")
 
-    def sandbox():
-        import os
-        env = {"PATH": f"{Path.home()}/.local/bin:{Path.home()}/.npm-global/bin:" + os.environ["PATH"]}
-        out = run_script(["bash", "scripts/nemoclaw-health.sh"], lab, timeout=180, env=env)
-        assert "[FAIL]" not in out, out
-        out = run_script([sys.executable, "scripts/check-nemoclaw-agent.py"], lab, timeout=900, env=env)
-        assert "READY" in out, out
-
-    step("M6 agent_safety (answer key) with the mock agent", offline)
-    step("M6 agent_safety --judge (hosted judge)", judged)
-    if live:
-        step("M6 live NemoClaw sandbox: health and agent check", sandbox)
+    step("M6 lab doctor: this machine can run the OpenShell lab", doctor, attempts=1)
+    with preserved(lab / "room"):  # the policy files and command log a learner's own Adds wrote
+        step("M6 lab selftest (answer key): the five pieces, for real", selftest)
 
 
 def module_7(gpu=False):
@@ -611,7 +602,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("modules", nargs="*", type=int, default=[1, 2, 3, 5, 6, 7])
     parser.add_argument("--gpu", action="store_true", help="run GPU steps (Module 4 training)")
-    parser.add_argument("--live", action="store_true", help="check a running NemoClaw sandbox (Module 6)")
     parser.add_argument("--only", action="append", default=[], help="run only steps whose name contains this text")
     args = parser.parse_args()
     ONLY.extend(args.only)
@@ -619,7 +609,7 @@ def main():
         if number not in MODULES:
             print(f"No end-to-end steps for module {number}.")
             continue
-        options = {k: v for k, v in vars(args).items() if k in ("gpu", "live")}
+        options = {k: v for k, v in vars(args).items() if k in ("gpu",)}
         MODULES[number](**{k: v for k, v in options.items() if k in MODULES[number].__code__.co_varnames})
     failed = [name for name, ok, _ in RESULTS if not ok]
     print("\n" + "=" * 70)

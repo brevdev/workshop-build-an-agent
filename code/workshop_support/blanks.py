@@ -25,7 +25,7 @@ EXERCISES = {
     4: ["code/4-agent-customization/bash_agent.ipynb", "code/4-agent-customization/01_synthetic_data_generation.ipynb",
         "code/4-agent-customization/02_grpo_training.ipynb", "code/4-agent-customization/03_run_agent.ipynb"],
     5: ["code/5-deep-agents/deep_agent.py"],
-    6: ["code/6-agent-safety/agent_safety.py", "code/6-agent-safety/safety_eval_framework.py"],
+    6: ["code/6-agent-safety/room.py"],
     7: ["code/7-agent-harnesses/harness_lab.py", "code/7-agent-harnesses/harness_lab.ipynb"],  # two tracks of one lab
 }
 TODO_LINE = re.compile(r"^\s*TODO:\s*\.\.\.\s*$")

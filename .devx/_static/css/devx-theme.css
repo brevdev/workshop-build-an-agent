@@ -1346,6 +1346,28 @@ html.dx-dark .markdown-section code:not([class*="lang-"]) {
   color: #d8d8d8;
 }
 
+/* keyboard keys: a raised dark key cap with a light glyph. The docsify theme drew <kbd> as a
+   large white cap with a pale glyph, on which a backtick was all but invisible. The cap is no
+   taller than a line, so the paragraph keeps its line spacing. */
+html.dx-dark .markdown-section kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  margin: 0 0.1em;
+  padding: 0 0.45em 0.05em;
+  font-family: var(--dx-mono);
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  vertical-align: 0.1em;
+  color: var(--dx-fg);
+  background: var(--dx-overlay);
+  border: 1px solid var(--dx-border-hover);
+  border-bottom-width: 3px;
+  border-radius: var(--dx-radius);
+  box-shadow: none;
+}
+
 /* tables */
 html.dx-dark .markdown-section table { border-color: var(--dx-border); }
 html.dx-dark .markdown-section td { border-color: var(--dx-border); background: var(--dx-sunken); color: var(--dx-fg-dim); }

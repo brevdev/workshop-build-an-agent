@@ -6,6 +6,8 @@ The record (`ledger`) is what the lab shows as "the real thing behind it".
 
 from __future__ import annotations
 
+import errno
+import io
 import logging
 import os
 import shlex
@@ -131,8 +133,9 @@ def run(
     except subprocess.TimeoutExpired as expired:
         out = expired.stdout if isinstance(expired.stdout, str) else (expired.stdout or b"").decode(errors="replace")
         code, err = 124, f"timed out after {timeout:g} seconds"
-    except FileNotFoundError:
-        code, out, err = 127, "", f"command not found: {argv[0]}"
+    except OSError as problem:          # missing, not allowed to run, or not a program for this machine
+        code, err = _not_started(argv[0], problem)
+        out = ""
     ran = Ran(argv, code, mask(out), mask(err), time.monotonic() - started, at)
     if record:
         _record(ran)
@@ -141,23 +144,63 @@ def run(
     return ran
 
 
+def _not_started(program: str, problem: OSError) -> tuple[int, str]:
+    """The exit code a shell gives, and the lab's words, for a program that could not be started."""
+    if isinstance(problem, FileNotFoundError):
+        return 127, f"command not found: {program}"
+    if problem.errno == errno.ENOEXEC:
+        return 126, (f"cannot run {program}: it is not a program this machine can run "
+                     "(one made for another kind of processor?)")
+    return 126, f"cannot run {program}: {problem.strerror or problem}"
+
+
+class NotStarted:
+    """What `stream` hands back for a command that could not be started. It is a process that has
+    already ended, as one that fails at once would have, and its one line of output is the lab's
+    words for why."""
+
+    def __init__(self, argv: Sequence[str], code: int, said: str, quiet: bool):
+        self.args, self.pid, self.returncode = list(argv), None, code
+        self.stdin = self.stderr = None
+        self.stdout = None if quiet else io.StringIO(said + "\n")
+
+    def poll(self) -> int:
+        return self.returncode
+
+    def wait(self, timeout: float | None = None) -> int:
+        return self.returncode
+
+    def terminate(self) -> None:
+        """Nothing is running."""
+
+    def kill(self) -> None:
+        """Nothing is running."""
+
+
 def stream(argv: Sequence[str], *, env: Mapping[str, str] | None = None,
-           quiet: bool = False) -> subprocess.Popen:
+           quiet: bool = False) -> subprocess.Popen | NotStarted:
     """Start a long-running command and hand back the process; read its lines from `stdout`.
 
     Error output is folded into `stdout`. The command is recorded once, when it starts.
     A caller that will not read the output passes `quiet=True`: output written to a pipe that
     nobody reads fills the pipe, and then the command stops where it stands.
+    A command that cannot be started is recorded as ended, and handed back as NotStarted.
     """
     argv = tuple(str(part) for part in argv)
     full_env = base_env()
     full_env.update(env or {})
-    proc = subprocess.Popen(
-        argv, stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL if quiet else subprocess.PIPE,
-        stderr=subprocess.DEVNULL if quiet else subprocess.STDOUT,
-        text=True, errors="replace", bufsize=1, env=full_env,
-    )
+    try:
+        proc = subprocess.Popen(
+            argv, stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL if quiet else subprocess.PIPE,
+            stderr=subprocess.DEVNULL if quiet else subprocess.STDOUT,
+            text=True, errors="replace", bufsize=1, env=full_env,
+        )
+    except OSError as problem:          # missing, not allowed to run, or not a program for this machine
+        code, said = _not_started(argv[0], problem)
+        said = mask(said)
+        _record(Ran(argv, code, "", said, 0.0, time.time()))
+        return NotStarted(argv, code, said, quiet)
     _record(Ran(argv, 0, "", "", 0.0, time.time(), background=True))
     return proc
 

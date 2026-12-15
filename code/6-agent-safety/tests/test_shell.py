@@ -124,3 +124,55 @@ def test_a_listener_that_stops_listening_hears_no_more():
     shell.off_run(heard.append)             # twice is not an error
     shell.run(["true"])
     assert [ran.argv for ran in heard] == [("true",)]
+
+
+# -- a program that is there but cannot be run (final review, Minor 8) ------------------------------
+# For example a wrong-architecture openshell in the state folder's bin/. The lab says so in its own
+# words, as it does for a missing program, instead of a raw errno reaching the page.
+
+CANNOT_RUN = {
+    # kind: (the file's text, its mode, what the lab's words say)
+    "not allowed to run": ("#!/bin/sh\necho hi\n", 0o644, "Permission denied"),
+    "made for another machine": ("\x00\x01\x02 no #! line, and nothing this processor can load\n", 0o755,
+                                 "it is not a program this machine can run"),
+}
+
+
+def _cannot_run(tmp_path, kind):
+    """A file where the lab's openshell command would be, which this machine cannot run."""
+    text, mode, _ = CANNOT_RUN[kind]
+    program = tmp_path / "bin" / "openshell"
+    program.parent.mkdir()
+    program.write_bytes(text.encode("latin-1"))
+    program.chmod(mode)
+    return program
+
+
+@pytest.mark.parametrize("kind", sorted(CANNOT_RUN))
+def test_a_program_that_cannot_be_run_returns_126_with_the_labs_words_instead_of_raising(tmp_path, kind):
+    program = _cannot_run(tmp_path, kind)
+    ran = shell.run([str(program), "--version"])
+    assert (ran.code, ran.ok) == (126, False)
+    assert ran.err.startswith(f"cannot run {program}: ") and CANNOT_RUN[kind][2] in ran.err
+
+
+@pytest.mark.parametrize("kind", sorted(CANNOT_RUN))
+def test_a_stream_of_a_program_that_cannot_be_run_ends_at_once_with_the_labs_words(tmp_path, kind):
+    """As a command that fails at once would: the lab's log followers read its one line, find it
+    ended, and stop it without an error."""
+    program = _cannot_run(tmp_path, kind)
+    before = len(shell.ledger())
+    proc = shell.stream([str(program), "logs", "my-agent", "--tail"])
+    assert proc.poll() == proc.wait(timeout=1) == 126
+    (said,) = list(proc.stdout)
+    assert said.startswith(f"cannot run {program}: ") and CANNOT_RUN[kind][2] in said
+    proc.terminate()
+    proc.kill()
+    (recorded,) = shell.ledger()[before:]
+    assert (recorded.code, recorded.err, recorded.background) == (126, said.strip(), False)
+
+
+def test_a_stream_of_a_missing_program_ends_at_once_too():
+    proc = shell.stream(["m6lab-no-such-program"], quiet=True)
+    assert proc.stdout is None, "a quiet stream has no output to read, as before"
+    assert proc.poll() == 127

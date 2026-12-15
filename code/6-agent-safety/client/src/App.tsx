@@ -92,11 +92,11 @@ function App() {
   }, []);
 
   // The notice keeps how the web app answered, as every notice keeps the words of whoever
-  // spoke; a visitor reads what to press (NoticeToasts).
+  // spoke; the learner reads what to press (NoticeToasts).
   useEffect(() => {
     if (loadError === null || refusal !== null) return;
-    const said = `The kiosk could not load its setup: ${errorMessage(loadError)}`;
-    tellVisitors(said, 'The kiosk could not load its setup. Press Retry.');
+    const said = `This page could not load the lab's setup: ${errorMessage(loadError)}`;
+    tellVisitors(said, "This page could not load the lab's setup. Press Retry.");
     pushNotice(said, 'error');
   }, [loadError, refusal, pushNotice]);
 

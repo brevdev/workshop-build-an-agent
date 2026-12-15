@@ -270,7 +270,7 @@ const LINES: [asked: string, status: number, sentence: string, line: string][] =
   ['/act3/export', 500, 'Internal Server Error', 'Your files could not be gathered this time. Try again.'],
   // The reset, asked for while a recovery is under way.
   ['/reset', 409, RESETTING, 'One moment: the lab is already starting over.'],
-  ['/reset', 500, 'Internal Server Error', 'The reset did not go through. Press it again.'],
+  ['/reset', 500, 'Internal Server Error', 'The lab could not start over this time. Press Start over again.'],
 ];
 
 describe('plainRefusal', () => {

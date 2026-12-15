@@ -163,10 +163,10 @@ describe('useSessionStream', () => {
 
   test('the first snapshot keeps a notice the page showed before it', () => {
     const { result } = renderHook(() => useSessionStream());
-    act(() => result.current.pushNotice('The kiosk could not load its setup: HTTP 502', 'error'));
+    act(() => result.current.pushNotice("This page could not load the lab's setup: HTTP 502", 'error'));
     act(() => stream().send('snapshot', idleView, '1'));
     expect(result.current.notices.map((notice) => notice.text)).toEqual([
-      'The kiosk could not load its setup: HTTP 502',
+      "This page could not load the lab's setup: HTTP 502",
     ]);
   });
 

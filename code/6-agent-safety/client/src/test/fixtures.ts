@@ -380,7 +380,7 @@ export const dropBoxCard: PendingCard = {
 export const config: ConfigResponse = {
   // The default menu, in its order: the fake holds every provider, so each model can be picked.
   // Seven models: the one on this machine, one at home `nvidia`, and five at home `hub`, three
-  // open ones (DeepSeek's and Qwen's) and the two capable ones. `where` is the service's own
+  // open ones from other makers and the two capable ones. `where` is the service's own
   // name, as the operator reads it, so that a test can tell that no card repeats it: a card says
   // "Remote".
   models: [
@@ -525,9 +525,9 @@ export const config: ConfigResponse = {
   ],
 };
 
-// A GLM model, as a menu may come to hold one: the default menu above holds none. Z.ai makes it,
-// which its name does not say, so the tests of its maker's mark put it on a menu of their own,
-// after the seven. It runs where DeepSeek's model does, in the same tier.
+// A model whose maker its name does not say, as a menu may come to hold one: the default menu
+// above holds none, so the tests of its maker's word put it on a menu of their own, after the
+// seven. It runs where the third model does, in the same tier.
 export const glmModel: MenuModel = {
   ...config.models[2],
   id: 'glm',

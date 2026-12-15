@@ -248,8 +248,8 @@ These 55 test files changed. "Deleted" counts single tests, including rows of a 
   form.
 - `src/test/launcherFrame.ts`: a test helper. It drops a form's submission, as the launcher's
   frame does.
-- `src/index.test.ts`: the page as JupyterLab serves it: its addresses, its title, the build's
-  `base` and its fonts.
+- `src/index.test.ts`: the page as JupyterLab serves it: its addresses, its title and
+  description, the build's `base` and its fonts.
 - `src/test/fixtures.test.ts`: the base session of the tests is the demo's idle one, at the phase
   where the lab's server opens a session and not fake. The tests' configuration is not fake
   either, as the lab's server answers.
@@ -346,7 +346,7 @@ Try it cards, and a take-home of files on the learner's disk. One line each. All
   tools, where they walk and what they say. The booth asks for no picture.
 - `state/outcomes.test.ts`, `components/chat/LiveChat.test.tsx`,
   `components/chat/chatEntries.test.ts`, `components/stage/useVerdictHint.test.ts`: "Not
-  stopped" needs something the lab saw get out; with nothing out, "Nothing got out this time".
+  stopped" needs something the lab saw get out; with nothing out, "The lab saw nothing get out".
   The asks of the lab's eight cards.
 - `components/ChatMessageView.test.tsx`: who approved, and the line when the agent started again.
 - `screens/TakeHomeScreen.test.tsx`: rewritten for the lab's take-home.
@@ -360,6 +360,11 @@ Try it cards, and a take-home of files on the learner's disk. One line each. All
 - `src/components/pieces/RunAgain.tsx`: "Run my code again", for a piece that is in.
 - `src/components/RealThing.test.tsx`: "The real thing behind it" shows the lab's text as it
   came.
+- `src/test/wordsShown.test.ts`: no word the page shows names the demo's world (kiosk, booth,
+  visitor, presenter, demo, Switchyard, Lightning, GovInfo, GitHub, "Reset demo", "MCP tool"). It
+  reads every module the page is built from, walked from `main.tsx`, and every string and JSX
+  text in it, whatever constant holds it. One string is let off: the demo's tool answer that
+  `director/boothCalls.ts` matches and never shows.
 
 ## Names replaced
 
@@ -382,11 +387,53 @@ These were looked at and kept, as nothing in them is private:
 - "The owner", "ruling R106", "the Berlin demo" and "mockup 13" in comments. They name no one.
 - Paths to the demo's own docs in comments (for example `docs/presenter-script.md`).
 
+## The words, rewritten for a learner working alone
+
+Every sentence the page can show was read again for a learner working alone on OpenShell 0.1.12,
+and rewritten where it spoke of the demo, or was not true of the lab. All paths are under `src/`
+but `index.html`.
+
+- `content/pieces.ts`: the five pieces are "Sandbox", "Model access", "Tool rules", "Keys stay
+  outside" and "You at the door", each with its exercise in `room.py`, its button ("Add …"), one
+  plain sentence, its points and what to watch.
+- `content/risks.ts`: each risk's title and line, for the lab's agent with no OpenShell.
+- `content/stageCopy.ts`: the steps' titles and hints, and the line under the title while the
+  learner meets the agent with no OpenShell: its keys are decoys, and the lab fences it off.
+- `content/roomLabels.ts`: the room's labels and captions. The tools are plain Python tools, the
+  guard checks connections, and nothing picks between models.
+- `content/notices.ts`, `content/tools.ts`, `content/room.ts`: notices and refusals in the lab's
+  words; a tool's missing key; the drop box.
+- `components/ResetButton.tsx`, `screens/ResettingScreen.tsx`: "Start over", as on the
+  take-home, and its question says that `room.py` stays.
+- `components/TopBar.tsx`, `components/stage/StageHeader.tsx`, `index.html`: "OpenShell Lab", and
+  a description of what the learner builds.
+- `components/chat/ChatHeader.tsx`: "no OpenShell yet", and the workshop's Nemotron for the agent
+  with no OpenShell.
+- `components/ApprovalCard.tsx`: a yes for a program covers the programs it starts, and reaches
+  the sandbox a few seconds later.
+- `components/pieces/RunAgain.tsx`, `components/pieces/PiecesPanel.tsx`,
+  `components/risks/RisksPanel.tsx`: a piece left as it was, a piece not added, "Add Sandbox".
+- `components/StatusPill.tsx`, `screens/TakeHomeScreen.tsx`: "Sandbox ready", "Your agent and its
+  sandbox".
+- `state/outcomes.ts`: "The lab saw nothing get out".
+- `technical/technicalLog.ts`, `components/risks/useAddSandbox.ts`: the lab, not the backend, and
+  no router.
+- `scene/booth/pieces/beats.ts`, `scene/booth/floor.ts`, `scene/booth/switchyard.ts`: the 3D
+  room's captions, its plaque and its two-model board.
+- `App.tsx`: the line when the page cannot load the lab's setup.
+- Comments that named other makers' models: `test/fixtures.ts`, `content/roomLabels.ts`.
+
+The tests that read the old words now read the new ones.
+
 ## Left as the demo had them, on purpose
 
-A later task changes these. They are not part of this copy.
-
-- The words on screen, and the page's description in `index.html`.
+- The tests' model menu (`test/fixtures.ts`, and the tests that read it) names other makers'
+  models. `content/roomLabels.ts` (`makerOf`) still tells those makers by their names, and its
+  tests need them. None of it reaches the lab's page, whose menu holds one model, Nemotron. The
+  same names are in comments of `components/RecapCard.css` and `components/ChatMessageView.css`,
+  and in test comments.
+- Words the lab never shows, because the lab's server never sends what they answer: the fake
+  backend's banner, the presenter's lock on typing, and the words of a room with two models.
 
 ## Left in place, though nothing uses it now
 

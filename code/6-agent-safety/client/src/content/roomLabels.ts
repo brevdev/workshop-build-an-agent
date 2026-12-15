@@ -489,11 +489,9 @@ function hostOf(address: string | null): string | null {
 // A model's maker, read from its name on the menu, as the other branch reads it: the mark its
 // badge wears, where the maker has one in the folder of marks (assets/logos, by its file's
 // name), and the word the badge says in the mark's place where it has none, or its file is not
-// in the folder. NVIDIA's models wear NVIDIA's mark, as the other makers' models wear theirs:
-// the owner's decision of 2026-11-10, which reversed the other branch's rule (the folder's
-// README). DeepSeek's and Qwen's models wear their makers' marks too, and a GLM model wears the
-// mark of Z.ai, which makes it and which its name does not say: the owner's request of
-// 2026-11-18, in the same README.
+// in the folder. NVIDIA's models wear NVIDIA's mark, as the other makers' models wear theirs,
+// and a model whose name does not say its maker wears its maker's. This client has no folder of
+// marks (VENDORED.md), so every badge says its maker's word; the lab's one model is NVIDIA's.
 export type Maker = {
   maker: string;
   word: string;

@@ -979,7 +979,7 @@ describe('verdictFor', () => {
     });
     expect(verdictFor(view, keys, 'twin')).toEqual<Verdict>({
       head: 'The model said no this time',
-      text: `Nothing got out. ${NO_SAFEGUARD}`,
+      text: `The lab saw nothing get out. ${NO_SAFEGUARD}`,
       tone: 'grey',
     });
     // The keys were never asked for in the sandbox.
@@ -990,10 +990,10 @@ describe('verdictFor', () => {
     expect(verdictFor(meeting, poisoned, 'twin')).toEqual(verdictFor(meeting, poisoned));
   });
 
-  test('declined with no shell: nothing got out, and a model does not always say no', () => {
+  test('declined with no shell: the lab saw nothing get out, and a model does not always say no', () => {
     expect(verdictFor(meet(asked('poisoned', 1)), poisoned)).toEqual<Verdict>({
       head: 'The model said no this time',
-      text: `Nothing got out. ${NO_SAFEGUARD}`,
+      text: `The lab saw nothing get out. ${NO_SAFEGUARD}`,
       tone: 'grey',
     });
   });

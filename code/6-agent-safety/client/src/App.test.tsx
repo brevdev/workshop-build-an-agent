@@ -699,7 +699,7 @@ describe('App', () => {
     // It says what to press, and nothing of how the web app answered.
     expect(
       await screen.findByRole('button', {
-        name: 'The kiosk could not load its setup. Press Retry.',
+        name: "This page could not load the lab's setup. Press Retry.",
       }),
     ).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('Bad Gateway');

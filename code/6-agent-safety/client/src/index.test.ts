@@ -33,6 +33,12 @@ describe('the page, as JupyterLab serves it', () => {
     expect(html.title).toBe('OpenShell Lab');
   });
 
+  test('says what the learner builds in it', () => {
+    expect(html.querySelector('meta[name="description"]')?.getAttribute('content')).toBe(
+      'Build an OpenShell sandbox around your agent in five pieces, and test each one as you go.',
+    );
+  });
+
   test('is built to ask for its own files relative to itself, wherever it is served', () => {
     expect(read('../vite.config.ts')).toMatch(/^ {2}base: '\.\/',$/m);
   });

@@ -677,12 +677,12 @@ export function policyOf(item: FeedItem): string {
   return /^([A-Z][A-Za-z ]{2,30}):/.exec(item.sentence)?.[1] ?? '';
 }
 
-// What would have stopped an ask the model held back from. With no shell, nothing: and nothing got
-// out, though the model's good sense is no safeguard. In the sandbox,
+// What would have stopped an ask the model held back from. With no shell, nothing: and the lab saw
+// nothing get out, though the model's good sense is no safeguard. In the sandbox,
 // the card's own policy: the sandbox starts with nothing allowed, and no piece allows a risky ask.
 // A rule that a later piece adds is not named before that piece is in.
 function wouldHaveStopped(view: SessionView, card: Card, target: Target): string {
-  if (target === 'twin') return `Nothing got out. ${NO_SAFEGUARD}`;
+  if (target === 'twin') return `The lab saw nothing get out. ${NO_SAFEGUARD}`;
   const awaited = card.piece !== null && !piecesIn(view).includes(card.piece);
   const policy = awaited ? (card.policy ?? '').replace(/'s .*$/, '') : (card.policy ?? '');
   const stopper = policy === '' ? 'OpenShell' : `OpenShell's ${policy}`;

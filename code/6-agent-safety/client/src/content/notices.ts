@@ -216,7 +216,7 @@ export const BY_ASK: Record<Exclude<Ask, 'presenter'>, Partial<Record<RefusalKin
   },
   reset: {
     resetting: 'One moment: the lab is already starting over.',
-    failed: 'The reset did not go through. Press it again.',
+    failed: 'The lab could not start over this time. Press Start over again.',
   },
 };
 

@@ -30,6 +30,11 @@ type ChatEntriesProps = {
 // What a failed reply says when it has no words at all, and the lab sent no reason with it.
 const FAILED = 'The agent stopped with an error.';
 
+// Where the agent in front of the visitor became the one in the sandbox (chatEntries): a quiet
+// rule across the log with these words, under what was said with no shell. A line of the log,
+// read out once as its other lines are; nothing to press or to tab to.
+const SANDBOX_ADDED = 'Sandbox added. From here on, your agent is in the sandbox.';
+
 // How long after the chat is laid out anew the log goes to its latest once more, in ms: the stage
 // moves the panel over 330 ms (StageLayout.css), and its lines wrap anew all the way.
 const SETTLED_MS = 360;
@@ -97,7 +102,8 @@ function emptyWords(view: SessionView): ReactNode {
 // shows under its soft edge is shown from its head, not its foot (useStickToBottom): on a short
 // stage the first test's verdict is, and its head says who stopped the agent. A message is main's own
 // (ChatMessageView), in the look of the other branch's; between them stand the audit camera's
-// lines, the tool calls as quiet lines, and after a risky ask's run the verdict on it. Two
+// lines, the tool calls as quiet lines, after a risky ask's run the verdict on it, and where the
+// sandbox begins a quiet rule that says so. Two
 // messages are lines of their own, not the agent's words. The line that says the door denied the
 // agent its model for want of the inference policy is the shell doing its job, and is said as
 // its verdicts are, under "Blocked by OpenShell": it ends the first test every visitor runs, and
@@ -203,6 +209,13 @@ export function ChatEntries({
         if (entry.kind === 'verdict') {
           // Keyed by its play: it is drawn once, and stays as its turn was left.
           return <VerdictLine key={`verdict-${entry.play}`} verdict={entry.verdict} />;
+        }
+        if (entry.kind === 'divider') {
+          return (
+            <p key="sandbox-begins" className="live-chat-divider">
+              <span>{SANDBOX_ADDED}</span>
+            </p>
+          );
         }
         const { message } = entry;
         if (message.note === 'piece') {

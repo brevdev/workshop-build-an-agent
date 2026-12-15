@@ -478,6 +478,34 @@
 /* A line of the audit log, across the log: the camera, then the feed's sentence, whoever spoke
    in green for what was let through and in red for what was refused. A quiet line, a step under
    the base type, as the tool calls are. */
+/* Where the agent in front became the one in the sandbox: a quiet rule across the log, its words
+   between two lines, at the camera's lines' size. Not a bubble and not a verdict. */
+.live-chat-divider {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0;
+  color: #b3b3b3;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.live-chat-divider::before,
+.live-chat-divider::after {
+  content: '';
+  flex: 1 1 12px;
+  min-width: 12px;
+  border-top: 1px solid #3d3d3d;
+}
+
+.live-chat-divider > span {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .live-chat-audit {
   align-self: stretch;
   display: flex;
@@ -1172,7 +1200,8 @@
   font-size: 17px;
 }
 
-.live-chat[data-wide] .live-chat-audit {
+.live-chat[data-wide] .live-chat-audit,
+.live-chat[data-wide] .live-chat-divider {
   font-size: 16px;
 }
 

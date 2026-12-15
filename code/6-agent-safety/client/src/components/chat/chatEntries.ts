@@ -12,7 +12,9 @@ export type ChatEntry =
   // A line of the camera's, and how many times in a row it came: the first of them.
   | { kind: 'audit'; item: FeedItem; count: number }
   // The verdict on a play of a risky card, the play that began with the visitor's message `play`.
-  | { kind: 'verdict'; card: CardId; verdict: Verdict; play: string };
+  | { kind: 'verdict'; card: CardId; verdict: Verdict; play: string }
+  // Where the agent in front of the visitor became the one in the sandbox.
+  | { kind: 'divider' };
 
 // How many entries the chat holds, the newest: in its place, and read large.
 export const CHAT_CAP = 40;
@@ -34,7 +36,8 @@ const LAST_WORD = 'last_word';
 // line: what the visitor reads is compared, so that the weather service's two hosts, which have
 // one name, are one line. The verdict on each play of a risky card, on either agent, follows the last message of
 // the turn that play began, once that turn is over: a run ends with a message, its answer or a
-// line of the shell's own, after whatever the camera recorded of it.
+// line of the shell's own, after whatever the camera recorded of it. Where the agent in front
+// became the one in the sandbox, one divider says so (sandboxBegins).
 //
 // It is not a pure function of its arguments: it reads the verdicts this page has said
 // (chatMemory), and notes each it gives. Call it with every view the chat shows.
@@ -54,13 +57,25 @@ export function chatEntries(view: SessionView, target: Target, cap: number): Cha
       else entries.push({ kind: 'audit', item: lines[next], count: 1 });
     }
   };
-  for (const message of [...before, ...inside]) {
-    if (!shows(message)) continue;
+  const said = (message: ChatMessage) => {
     cameraUntil(message.ts);
     entries.push({ kind: 'message', message }, ...(verdicts.get(message.id) ?? []));
-  }
+  };
+  before.filter(shows).forEach(said);
+  if (sandboxBegins(view, target) && entries.length > 0) entries.push({ kind: 'divider' });
+  inside.filter(shows).forEach(said);
   cameraUntil(Infinity);
   return entries.slice(-cap);
+}
+
+// Whether the chat says where the sandbox begins, under what was said with no shell: once the
+// agent in front of the visitor is the one in the sandbox, and in it, as the chat's header says
+// ("in the sandbox"), or anything was said to it there. Not while the sandbox is asked for and
+// sealed: the agent is on its way in. Nothing said before the sandbox, no divider (chatEntries).
+function sandboxBegins(view: SessionView, target: Target): boolean {
+  if (target !== 'shell') return false;
+  const inIt = view.phase === 'act2.run' || view.phase === 'act3.export';
+  return inIt || (view.transcripts.shell ?? []).some(shows);
 }
 
 // Whether the chat shows anything for a message. The shell's ask for the agent's last word is no

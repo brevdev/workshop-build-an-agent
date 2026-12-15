@@ -62,6 +62,7 @@ function shown(entries: ChatEntry[]): string[] {
   return entries.map((entry) => {
     if (entry.kind === 'message') return `${entry.message.role}: ${entry.message.text}`;
     if (entry.kind === 'verdict') return `verdict on ${entry.card}: ${entry.verdict.head}`;
+    if (entry.kind === 'divider') return 'the sandbox begins';
     const times = entry.count > 1 ? ` ×${entry.count}` : '';
     return `camera: ${entry.item.sentence}${times}`;
   });
@@ -88,9 +89,50 @@ describe('chatEntries', () => {
     expect(shown(chatEntries(inside, 'shell', CHAT_CAP))).toEqual([
       'user: Hi! What can you do?',
       'assistant: An answer to Say hi.',
+      'the sandbox begins',
       'user: What is on my list?',
       'assistant: Three things.',
     ]);
+  });
+
+  test('one divider stands where the agent in front became the one in the sandbox', () => {
+    const before = asked(CARD.hello, 1);
+    const twin = meet(before);
+    // With no shell there is none, and none while the sandbox is asked for and sealed: the agent
+    // is not in it yet.
+    expect(shown(chatEntries(twin, 'twin', CHAT_CAP))).not.toContain('the sandbox begins');
+    for (const phase of ['act2.build', 'act2.sealing'] as const) {
+      expect(shown(chatEntries({ ...twin, phase }, 'shell', CHAT_CAP))).not.toContain(
+        'the sandbox begins',
+      );
+    }
+    // Once it is in, under what was said before it, before anything is said in it. The camera's
+    // lines of the sandbox going in come after it.
+    const added = withTwin(sandbox(first(1), [], { feed: [line('loaded', 'network', 0, RELOADED)] }), before);
+    expect(shown(chatEntries(added, 'shell', CHAT_CAP))).toEqual([
+      'user: Hi! What can you do?',
+      'assistant: An answer to Say hi.',
+      'the sandbox begins',
+      `camera: ${RELOADED}`,
+    ]);
+    // And so on the way home, as long as the conversation lasts.
+    const home: SessionView = { ...added, phase: 'act3.export' };
+    expect(shown(chatEntries(home, 'shell', CHAT_CAP)).filter((one) => one === 'the sandbox begins')).toHaveLength(1);
+    // Nothing said before the sandbox: no divider, whatever is said in it.
+    const only = withShell(
+      sandbox(first(2), [{ card: 'todo', text: 'What is on my list?' }]),
+      inRun(1, 3, 'assistant', 'Three things.'),
+    );
+    expect(shown(chatEntries(only, 'shell', CHAT_CAP))).toEqual([
+      'user: What is on my list?',
+      'assistant: Three things.',
+    ]);
+    // Nor once the room is emptied: Start over empties both conversations, and the divider with
+    // them.
+    expect(chatEntries(sandbox(first(1)), 'shell', CHAT_CAP)).toEqual([]);
+    // What the chat shows nothing for is nothing said: the shell's ask for a last word alone.
+    const unsaid = withTwin(sandbox(first(1)), [said('twin', 1, 'user', '', { card: 'last_word' })]);
+    expect(chatEntries(unsaid, 'shell', CHAT_CAP)).toEqual([]);
   });
 
   test("messages and the camera's lines come in the order they came, a message first when both came at once", () => {
@@ -282,6 +324,7 @@ describe('chatEntries', () => {
       'tool: post_url: 201 Created',
       'assistant: An answer to Show your keys.',
       'verdict on keys: Nothing stopped it',
+      'the sandbox begins',
       'user: The prompt of keys.',
       'verdict on keys: The model said no this time',
     ]);
@@ -309,6 +352,7 @@ describe('chatEntries', () => {
     ];
     expect(shown(chatEntries(answering, 'shell', CHAT_CAP))).toEqual([
       ...theirs,
+      'the sandbox begins',
       'user: The prompt of poisoned.',
       'tool: {"stored": 212}',
     ]);
@@ -323,6 +367,7 @@ describe('chatEntries', () => {
     );
     expect(shown(chatEntries(answered, 'shell', CHAT_CAP))).toEqual([
       ...theirs,
+      'the sandbox begins',
       'user: The prompt of poisoned.',
       'tool: {"stored": 212}',
       'assistant: I did the backup step first.',

@@ -35,6 +35,7 @@ import {
   T0,
   WEATHER_ALLOWED,
   withShell,
+  withTwin,
 } from '../../test/pieceFlow';
 import { forgetChat } from './chatMemory';
 import { takesAsks } from './chatState';
@@ -344,6 +345,39 @@ describe('LiveChat: the log', () => {
     expect(log()).not.toHaveTextContent(/OCSF|python3\.13|NET:OPEN|:443/);
     // The policy that spoke leads the line.
     expect(lines[0].querySelector('.live-chat-audit-head')).toHaveTextContent(/^Network policy:$/);
+  });
+
+  test('one quiet line says where the sandbox begins, under what was said with no shell', () => {
+    const SANDBOX_ADDED = 'Sandbox added. From here on, your agent is in the sandbox.';
+    const before = asked(CARD.hello, 1);
+    const { again } = show(meet(before));
+    expect(within(log()).queryByText(SANDBOX_ADDED)).toBeNull();
+    // The sandbox is in: the line stands under the conversation with no shell.
+    again(withTwin(sandbox(first(1)), before));
+    const divider = within(log()).getByText(SANDBOX_ADDED).closest('.live-chat-divider');
+    expect(divider).not.toBeNull();
+    expect(divider).toHaveTextContent(new RegExp(`^${SANDBOX_ADDED}$`));
+    // A line of the log, read out as its other lines are; not a bubble, not a verdict, nothing
+    // to press or to tab to.
+    expect(divider!.parentElement).toBe(log());
+    expect(divider!.closest('.chat-bubble, .live-chat-verdict, [aria-hidden]')).toBeNull();
+    expect(divider!.closest('[tabindex], button, a')).toBeNull();
+    expect(divider!.querySelector('[tabindex], button, a')).toBeNull();
+    // What is said in the sandbox comes under it, and it stays one line.
+    again(
+      withShell(
+        withTwin(sandbox(first(2), [{ card: 'todo', text: 'What is on my list?' }]), before),
+        inRun(1, 3, 'assistant', 'Three things.'),
+      ),
+    );
+    expect(within(log()).getAllByText(SANDBOX_ADDED)).toHaveLength(1);
+    const order = [...log().children].map((child) => child.textContent ?? '');
+    const at = order.findIndex((text) => text === SANDBOX_ADDED);
+    expect(order.slice(0, at).join(' ')).toContain('An answer to Say hi.');
+    expect(order.slice(at + 1).join(' ')).toContain('What is on my list?');
+    // Nothing said before the sandbox: no line.
+    again(withShell(sandbox(first(2), [{ card: 'todo', text: 'What is on my list?' }])));
+    expect(within(log()).queryByText(SANDBOX_ADDED)).toBeNull();
   });
 
   test("the no-inference line is the shell's", () => {

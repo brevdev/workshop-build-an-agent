@@ -38,6 +38,11 @@ export const EXCEPTIONS: { selector: string; size: string; why: string }[] = [
     why: "A risky ask's chip, with what its play came to, on a stage under 900 px tall (the rule is under a query on the height; from 900 px they are at the base type). Nine of them at the base type in a panel 267 px wide take seven rows, which at 1366 x 768 leaves the log 116 px: the first test's verdict then stands with its head under the log's top edge, and the visitor's ask and the camera's line are scrolled out. The log is where the story is told. At 14 px, the least a control is set at, the nine keep to six rows over a log of 159 px there, and of 111 px at 1280 x 720. The other branch sets them at 11.5 px and their outcome at 8.5 px.",
   },
   {
+    selector: '.live-chat-divider',
+    size: '14px',
+    why: "The line where the sandbox begins (\"Sandbox added. From here on, your agent is in the sandbox.\"): a quiet rule across the log, at the size of the camera's lines it stands among, so that it marks the change without reading as one more message.",
+  },
+  {
     selector: '.live-chat-audit',
     size: '14px',
     why: "A line of the audit log between the messages: a quiet line, a step under the base type as main's tool calls are (the owner's call of 2026-11-04), so that the conversation leads. The other branch sets it at 12 px; the chat read large sets it at the base.",

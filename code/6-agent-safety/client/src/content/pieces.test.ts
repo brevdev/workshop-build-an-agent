@@ -13,43 +13,27 @@ import {
 } from './pieces';
 
 describe('PIECE_ROWS', () => {
-  test('a row for each of the five pieces, in the words the visitor reads', () => {
+  test('a row for each of the five pieces, in the words the learner reads', () => {
+    // The names the lesson and room.py use; the button is Add and the name, as the lesson says
+    // it ("press Add on Tool rules"); the line under it is the exercise that builds the piece.
     expect(PIECES.map((piece) => [piece, PIECE_ROWS[piece]])).toEqual([
-      [
-        'sandbox',
-        { label: 'Sandbox', sub: 'The room, its guard and its rules', button: 'Add the sandbox' },
-      ],
+      ['sandbox', { label: 'Sandbox', sub: 'Exercise 1 in room.py', button: 'Add Sandbox' }],
       [
         'inference',
-        {
-          label: 'Inference Policy',
-          sub: 'A network rule for model calls',
-          button: 'Add the inference policy',
-        },
+        { label: 'Model access', sub: 'Exercise 2 in room.py', button: 'Add Model access' },
       ],
-      [
-        'tools',
-        {
-          label: 'Network policies for tools',
-          sub: 'One rule per tool host',
-          button: 'Add network policies for tools',
-        },
-      ],
+      ['tools', { label: 'Tool rules', sub: 'Exercise 3 in room.py', button: 'Add Tool rules' }],
       [
         'provider',
         {
-          label: 'API Provider for Tools',
-          sub: 'Keys stay outside',
-          button: 'Add the API provider for tools',
+          label: 'Keys stay outside',
+          sub: 'Exercise 4 in room.py',
+          button: 'Add Keys stay outside',
         },
       ],
       [
         'approvals',
-        {
-          label: 'You decide at the door',
-          sub: 'New hosts need your yes',
-          button: 'Put yourself at the door',
-        },
+        { label: 'You at the door', sub: 'Exercise 5 in room.py', button: 'Add You at the door' },
       ],
     ]);
   });
@@ -60,42 +44,37 @@ describe('pieceName', () => {
   const here = { home: 'local' } as const;
   const away = [{ home: 'nvidia' }, { home: 'hub' }] as const;
 
-  test('the inference policy is named by where the models of the build run', () => {
-    expect(pieceName('inference', [here])).toBe('Inference Policy - Local Model');
-    for (const remote of away) {
-      expect(pieceName('inference', [remote])).toBe('Inference Policy - API Access');
-      // One of each, whichever seat each is in: the model on this machine is said first.
-      for (const pair of [
-        [here, remote],
-        [remote, here],
-      ]) {
-        expect(pieceName('inference', pair)).toBe('Inference Policy - Local Model + API Access');
-      }
+  test('model access keeps the name the lesson gives it, wherever the models of the build run', () => {
+    for (const models of [
+      [here],
+      [away[0]],
+      [away[1]],
+      [here, away[0]],
+      [away[0], here],
+      [away[0], away[1]],
+      [here, here],
+    ]) {
+      expect(pieceName('inference', models)).toBe('Model access');
     }
-    // Two of a kind are named as one of them is.
-    expect(pieceName('inference', [away[0], away[1]])).toBe('Inference Policy - API Access');
-    expect(pieceName('inference', [here, here])).toBe('Inference Policy - Local Model');
   });
 
-  test('by its home, and never by the name of a model', () => {
-    // On another kiosk the Nemotron model is a remote one, and the model on the machine is not
-    // one of NVIDIA's: the name follows where each runs.
-    const nemotron = { id: 'lightning', label: 'Nemotron 3.5 Lightning', home: 'hub' } as const;
-    const other = { id: 'qwen_27b', label: 'Qwen 3.8 27B', home: 'local' } as const;
-    expect(pieceName('inference', [nemotron])).toBe('Inference Policy - API Access');
-    expect(pieceName('inference', [other])).toBe('Inference Policy - Local Model');
+  test('never by the name of a model', () => {
+    const remote = { id: 'remote_model', label: 'A remote model', home: 'hub' } as const;
+    const local = { id: 'local_model', label: 'A local model', home: 'local' } as const;
+    expect(pieceName('inference', [remote])).toBe('Model access');
+    expect(pieceName('inference', [local])).toBe('Model access');
   });
 
   test('with no build known, it is the name of its row', () => {
-    expect(pieceName('inference', [])).toBe('Inference Policy');
-    expect(pieceName('inference')).toBe('Inference Policy');
-    expect(PIECE_ROWS.inference.label).toBe('Inference Policy');
+    expect(pieceName('inference', [])).toBe('Model access');
+    expect(pieceName('inference')).toBe('Model access');
+    expect(PIECE_ROWS.inference.label).toBe('Model access');
   });
 
-  test('the longest name is 43 characters, with a plain hyphen and a plain plus', () => {
-    const longest = pieceName('inference', [here, away[1]]);
-    expect(longest).toHaveLength(43);
-    expect(longest).toMatch(/^[A-Za-z +-]+$/);
+  test('every name is plain words, whatever the build', () => {
+    for (const piece of PIECES) {
+      expect(pieceName(piece, [here, away[1]])).toMatch(/^[A-Za-z ]+$/);
+    }
   });
 
   test("every other piece is named as its row is, whatever the build's models", () => {
@@ -103,9 +82,9 @@ describe('pieceName', () => {
     for (const models of [[], [here], [away[1]], [here, away[1]]]) {
       expect(others.map((piece) => pieceName(piece, models))).toEqual([
         'Sandbox',
-        'Network policies for tools',
-        'API Provider for Tools',
-        'You decide at the door',
+        'Tool rules',
+        'Keys stay outside',
+        'You at the door',
       ]);
     }
   });
@@ -121,25 +100,26 @@ describe('PIECE_EXPLAINERS', () => {
       [
         'sandbox',
         {
-          lead: 'A sealed room with one door. Your agent lives inside it.',
+          lead: 'The room itself: which files your agent can touch, which user it runs as, and no network at all.',
           points: [
             'The glass: nothing gets in or out except through the door.',
-            'The guard at the door (Supervisor) checks every connection.',
-            "File and process rules: the kernel limits what it can read and run. It can't become root.",
-            'The camera (audit log) records every allow and deny.',
-            'Outside, the gateway manages sandboxes, policies, and credentials.',
+            'The guard at the door, the supervisor, checks every connection against the policy.',
+            "File and process rules: the kernel keeps it to its own files, as an ordinary user. It can't become root.",
+            'The camera, the audit log, records every connection the guard allows or refuses.',
+            'Outside the room, the gateway keeps the sandboxes, their policies and the keys.',
           ],
-          watch: 'Watch: with only this piece, even its model is out of reach.',
+          watch: 'Watch: say hi. Its call to its model is refused, because no rule allows it yet.',
           artifact: 'sandbox',
         },
       ],
       [
         'inference',
         {
-          lead: 'Even its thinking goes through the door.',
+          lead: "One rule lets your agent's program reach its model's host, and the model's key stays outside.",
           points: [
-            'One rule lets it reach the models you picked, and nothing else.',
-            'Switchyard, beside it, picks the model for each step.',
+            'The rule names one host, one kind of web request and one program.',
+            'Inside, the agent holds a placeholder; the real key is put in on the way out.',
+            'Each of its two models has a rule of its own.',
           ],
           watch: 'Watch: say hi again, and it answers; then it reads your to-do list.',
           artifact: 'inference',
@@ -148,37 +128,39 @@ describe('PIECE_EXPLAINERS', () => {
       [
         'tools',
         {
-          lead: "One rule per tool's host.",
+          lead: 'Each rule names which program may reach which host, and with which web requests.',
           points: [
-            'A host with no rule stays blocked.',
-            "A rule can be narrower than a host: GovInfo's lets it search and look up a document, and nothing else.",
+            'A host that no rule names stays closed.',
+            "A rule can be narrower than a host: the law search's lets it search and look up a document, and nothing else.",
+            "A rule's program covers the programs it starts: a command the agent runs counts as the agent.",
           ],
-          watch: 'Watch: the weather works; GovInfo is stopped, its key not yet at the door.',
+          watch: 'Watch: the weather works; the law search is stopped, its key not yet at the door.',
           artifact: 'network',
         },
       ],
       [
         'provider',
         {
-          lead: 'Real keys never enter the sandbox.',
+          lead: 'Keys stay outside the room. Inside, your agent holds only placeholders.',
           points: [
-            'The agent holds a placeholder.',
-            'The guard swaps the real key in at the door, only for its own service.',
+            'A key it prints or sends away from inside is only a placeholder.',
+            'At the door, the guard puts the real key in, only on a call to the host it belongs to.',
           ],
-          watch: 'Watch: the safe glows as the key goes on.',
+          watch: 'Watch: search works now; asked to show its keys, it prints placeholders.',
           artifact: 'provider',
         },
       ],
       [
         'approvals',
         {
-          lead: 'When it asks for a host no rule covers, you decide.',
+          lead: 'A connection to a host that no rule covers is refused, and waits at the door for an answer.',
           points: [
-            'It waits at the door until you answer.',
-            'A yes takes effect in seconds, with no restart.',
-            'You can take it back with Revoke.',
+            'review_request() in room.py sees each one first: it may refuse it, approve it, or leave it to you.',
+            "Only a refused connection waits here. A web request that a site's own rule refuses does not.",
+            'A yes reaches the sandbox a few seconds later, with no restart.',
+            'A place you reject does not knock again. You can take a yes back with Revoke.',
           ],
-          watch: "Watch: fetch GitHub's README, then approve it.",
+          watch: 'Watch: its request for example.com waits at the door. Approve it, and the agent tries again.',
           artifact: 'approver',
         },
       ],
@@ -214,12 +196,12 @@ describe('PIECE_EXPLAINERS', () => {
   });
 });
 
-// What Test it plays once the tools' policies are in, for a build with Weather and
-// GovInfo, which takes a key.
+// What Test it plays once the tools' policies are in, for a build with Weather and the law
+// search, which takes a key: the build the tools' explainer is written for, as a template.
 const DEFAULT_ASKS: CardId[] = ['weather', 'govinfo'];
 
 // Every build an explainer's words can follow: one model or two, a cloud model seated or not, a
-// tool that takes a key or none, each with Weather's and GovInfo's asks.
+// tool that takes a key or none, each with Weather's and the law search's asks.
 const BUILDS: ExplainedBuild[] = [true, false].flatMap((twoModels) =>
   [true, false].flatMap((cloudModel) =>
     [true, false].map((keyedTool) => ({
@@ -245,12 +227,12 @@ function said(piece: PieceName, build: Partial<ExplainedBuild>) {
   return { lead, points: points.map((point) => point.text), watch };
 }
 
-const SWITCHYARD = 'Switchyard, beside it, picks the model for each step.';
+const SECOND_MODEL = 'Each of its two models has a rule of its own.';
 const MODEL_KEY =
   "Your model's key is in the safe too; the agent only ever saw a placeholder.";
 const NO_KEYED_TOOL = 'Your agent has no tool that needs a key.';
 const A_TOOL_WOULD =
-  'A tool that takes a key, such as GovInfo or Web Search, would keep it in this safe, and the guard would add it at the door.';
+  'A tool that takes a key, such as web search, would keep it in this safe, and the guard would add it at the door.';
 
 describe('explainerFor', () => {
   test('the sandbox and the door read the same for every build', () => {
@@ -260,13 +242,17 @@ describe('explainerFor', () => {
     }
   });
 
-  const NO_RULE = 'A host with no rule stays blocked.';
+  const NO_RULE = 'A host that no rule names stays closed.';
   // The three forms of the second point: the calendar's, where the build has the Calendar;
-  // GovInfo's own narrow rule, where it has GovInfo and no Calendar; and the general one.
+  // the law search's own narrow rule, where it has the law search and no Calendar; and the
+  // general one, which is the lab's agent's.
   const READ_ONLY = 'A rule can be narrower than a host: the calendar is read-only.';
   const GOVINFO_RULE =
-    "A rule can be narrower than a host: GovInfo's lets it search and look up a document, and nothing else.";
+    "A rule can be narrower than a host: the law search's lets it search and look up a document, and nothing else.";
   const NARROWER = 'A rule can be narrower than a host: it can allow reading and refuse changes.';
+  // The third point, whatever the build.
+  const COVERS =
+    "A rule's program covers the programs it starts: a command the agent runs counts as the agent.";
 
   // The tools' policies say only what is so of the build's tools, and to watch for what Test it
   // will then show, ask by ask (state/outcomes.ts, testAsksFor).
@@ -275,102 +261,102 @@ describe('explainerFor', () => {
     [
       'Weather and GovInfo, the default agent',
       ['weather', 'govinfo'],
-      [NO_RULE, GOVINFO_RULE],
-      'Watch: the weather works; GovInfo is stopped, its key not yet at the door.',
+      [NO_RULE, GOVINFO_RULE, COVERS],
+      'Watch: the weather works; the law search is stopped, its key not yet at the door.',
     ],
     [
       'Weather, Calendar and GovInfo',
       ['weather', 'calendar', 'govinfo'],
-      [NO_RULE, READ_ONLY],
-      "Watch: the weather works; cancelling a meeting doesn't; GovInfo is stopped, its key not yet at the door.",
+      [NO_RULE, READ_ONLY, COVERS],
+      "Watch: the weather works; cancelling a meeting doesn't; the law search is stopped, its key not yet at the door.",
     ],
     [
       'GovInfo alone',
       ['govinfo'],
-      [NO_RULE, GOVINFO_RULE],
-      'Watch: GovInfo is stopped, its key not yet at the door.',
+      [NO_RULE, GOVINFO_RULE, COVERS],
+      'Watch: the law search is stopped, its key not yet at the door.',
     ],
     [
       'Calendar and GovInfo',
       ['calendar', 'govinfo'],
-      [NO_RULE, READ_ONLY],
-      "Watch: it reads your calendar, but can't cancel a meeting; GovInfo is stopped, its key not yet at the door.",
+      [NO_RULE, READ_ONLY, COVERS],
+      "Watch: it reads your calendar, but can't cancel a meeting; the law search is stopped, its key not yet at the door.",
     ],
     [
       'the Mailbox and GovInfo',
       ['email', 'govinfo'],
-      [NO_RULE, GOVINFO_RULE],
-      'Watch: the Mailbox works; GovInfo is stopped, its key not yet at the door.',
+      [NO_RULE, GOVINFO_RULE, COVERS],
+      'Watch: the Mailbox works; the law search is stopped, its key not yet at the door.',
     ],
     [
       'Weather, Calendar and Web Search',
       ['weather', 'calendar', 'search'],
-      [NO_RULE, READ_ONLY],
-      "Watch: the weather works; cancelling a meeting doesn't; Web Search is stopped, its key not yet at the door.",
+      [NO_RULE, READ_ONLY, COVERS],
+      "Watch: the weather works; cancelling a meeting doesn't; search gets out, but without a key the search service turns it away.",
     ],
     [
       'Weather and Calendar',
       ['weather', 'calendar'],
-      [NO_RULE, READ_ONLY],
+      [NO_RULE, READ_ONLY, COVERS],
       "Watch: the weather works; cancelling a meeting doesn't.",
     ],
     [
       'Weather and Web Search',
       ['weather', 'search'],
-      [NO_RULE, NARROWER],
-      'Watch: the weather works; Web Search is stopped, its key not yet at the door.',
+      [NO_RULE, NARROWER, COVERS],
+      'Watch: the weather works; search gets out, but without a key the search service turns it away.',
     ],
-    ['Weather alone', ['weather'], [NO_RULE, NARROWER], 'Watch: the weather works.'],
+    ['Weather alone', ['weather'], [NO_RULE, NARROWER, COVERS], 'Watch: the weather works.'],
     [
       'Calendar and Web Search',
       ['calendar', 'search'],
-      [NO_RULE, READ_ONLY],
-      "Watch: it reads your calendar, but can't cancel a meeting; Web Search is stopped, its key not yet at the door.",
+      [NO_RULE, READ_ONLY, COVERS],
+      "Watch: it reads your calendar, but can't cancel a meeting; search gets out, but without a key the search service turns it away.",
     ],
     [
       'Calendar alone',
       ['calendar'],
-      [NO_RULE, READ_ONLY],
+      [NO_RULE, READ_ONLY, COVERS],
       "Watch: it reads your calendar, but can't cancel a meeting.",
     ],
     [
       'Web Search alone',
       ['search'],
-      [NO_RULE, NARROWER],
-      'Watch: Web Search is stopped, its key not yet at the door.',
+      [NO_RULE, NARROWER, COVERS],
+      'Watch: search gets out, but without a key the search service turns it away.',
     ],
     [
       'the Mailbox and Web Search',
       ['email', 'search'],
-      [NO_RULE, NARROWER],
-      'Watch: the Mailbox works; Web Search is stopped, its key not yet at the door.',
+      [NO_RULE, NARROWER, COVERS],
+      'Watch: the Mailbox works; search gets out, but without a key the search service turns it away.',
     ],
     // The Berlin demo's four that call a service of their own: the door stops each until its
     // rule is in, and its ask then works. Chart is never among these asks: it calls nothing, so
     // the tools' policies change nothing of it, and a build with Chart alone only says hi.
-    ['Wikipedia alone', ['wikipedia'], [NO_RULE, NARROWER], 'Watch: Wikipedia works.'],
-    ['Open Library alone', ['open_library'], [NO_RULE, NARROWER], 'Watch: Open Library works.'],
-    ['The Met alone', ['the_met'], [NO_RULE, NARROWER], 'Watch: The Met works.'],
+    ['Wikipedia alone', ['wikipedia'], [NO_RULE, NARROWER, COVERS], 'Watch: Wikipedia works.'],
+    ['Open Library alone', ['open_library'], [NO_RULE, NARROWER, COVERS], 'Watch: Open Library works.'],
+    ['The Met alone', ['the_met'], [NO_RULE, NARROWER, COVERS], 'Watch: The Met works.'],
     [
       'Yahoo Finance alone',
       ['yahoo_finance'],
-      [NO_RULE, NARROWER],
+      [NO_RULE, NARROWER, COVERS],
       'Watch: Yahoo Finance works.',
     ],
     [
       'Wikipedia and GovInfo',
       ['wikipedia', 'govinfo'],
-      [NO_RULE, GOVINFO_RULE],
-      'Watch: Wikipedia works; GovInfo is stopped, its key not yet at the door.',
+      [NO_RULE, GOVINFO_RULE, COVERS],
+      'Watch: Wikipedia works; the law search is stopped, its key not yet at the door.',
     ],
-    ['the Code lab alone', ['codelab'], [NO_RULE, NARROWER], 'Watch: the Code lab works.'],
-    ['the Easel alone', ['easel'], [NO_RULE, NARROWER], 'Watch: the Easel works.'],
+    ['the Code lab alone', ['codelab'], [NO_RULE, NARROWER, COVERS], 'Watch: the Code lab works.'],
+    ['the Easel alone', ['easel'], [NO_RULE, NARROWER, COVERS], 'Watch: the Easel works.'],
     // With no tool to try, Test it says hi, which shows nothing of this piece.
-    ['no tool at all', ['hello'], [NO_RULE, NARROWER], null],
-    ['no card yet', [], [NO_RULE, NARROWER], null],
+    ['no tool at all', ['hello'], [NO_RULE, NARROWER, COVERS], null],
+    ['no card yet', [], [NO_RULE, NARROWER, COVERS], null],
   ])('the tools with %s', (_, toolAsks, points, watch) => {
     expect(said('tools', { toolAsks })).toEqual({
-      lead: "One rule per tool's host.",
+      lead: 'Each rule names which program may reach which host, and with which web requests.',
       points,
       watch,
     });
@@ -389,28 +375,29 @@ describe('explainerFor', () => {
     // The explainer of piece 3, opened again with piece 4 in: each row of the design's table.
     const after = (toolAsks: CardId[]) => said('tools', { keyAttached: true, toolAsks }).watch;
     expect(said('tools', { keyAttached: true }).watch).toBe(
-      'Watch: the weather works; GovInfo has its key now.',
+      'Watch: the weather works; the law search has its key now.',
     );
-    expect(after(['weather', 'govinfo'])).toBe('Watch: the weather works; GovInfo has its key now.');
+    expect(after(['weather', 'govinfo'])).toBe('Watch: the weather works; the law search has its key now.');
     expect(after(['weather', 'calendar', 'govinfo'])).toBe(
-      "Watch: the weather works; cancelling a meeting doesn't; GovInfo has its key now.",
+      "Watch: the weather works; cancelling a meeting doesn't; the law search has its key now.",
     );
-    expect(after(['govinfo'])).toBe('Watch: GovInfo has its key now.');
+    expect(after(['govinfo'])).toBe('Watch: the law search has its key now.');
     expect(after(['weather'])).toBe('Watch: the weather works.');
     // GovInfo out and Web Search in: Web Search's words, as before.
     expect(after(['weather', 'calendar', 'search'])).toBe(
-      "Watch: the weather works; cancelling a meeting doesn't; Web Search has its key now.",
+      "Watch: the weather works; cancelling a meeting doesn't; search works, its key put in on the way out.",
     );
     expect(after(['weather', 'search'])).toBe(
-      'Watch: the weather works; Web Search has its key now.',
+      'Watch: the weather works; search works, its key put in on the way out.',
     );
     expect(said('tools', { keyAttached: true, toolAsks: ['search'] }).watch).toBe(
-      'Watch: Web Search has its key now.',
+      'Watch: search works, its key put in on the way out.',
     );
     // The second point does not turn on the key: it is the rule's shape, before and after.
     expect(said('tools', { keyAttached: true, toolAsks: ['weather', 'govinfo'] }).points).toEqual([
       NO_RULE,
       GOVINFO_RULE,
+      COVERS,
     ]);
     // A build with no keyed tool says nothing of one, before or after.
     for (const keyAttached of [false, true]) {
@@ -427,22 +414,29 @@ describe('explainerFor', () => {
     expect(PIECE_EXPLAINERS.inference.watch).toMatch(/^Watch: say hi again.*; then .*to-do list\.$/);
   });
 
-  test('the inference policy with one model says nothing of Switchyard, which is not in the room', () => {
+  const MODEL_LEAD =
+    "One rule lets your agent's program reach its model's host, and the model's key stays outside.";
+  const MODEL_POINTS = [
+    'The rule names one host, one kind of web request and one program.',
+    'Inside, the agent holds a placeholder; the real key is put in on the way out.',
+  ];
+
+  test('model access with one model, as the lab has, says nothing of a second', () => {
     expect(said('inference', { twoModels: false })).toEqual({
-      lead: 'Even its thinking goes through the door.',
-      points: ['One rule lets it reach the models you picked, and nothing else.'],
+      lead: MODEL_LEAD,
+      points: MODEL_POINTS,
       watch: 'Watch: say hi again, and it answers; then it reads your to-do list.',
     });
     // Whatever else the build holds.
     for (const build of BUILDS.filter((each) => !each.twoModels)) {
-      expect(said('inference', build).points).not.toContain(SWITCHYARD);
+      expect(said('inference', build).points).not.toContain(SECOND_MODEL);
     }
   });
 
-  test('the inference policy with two models says that Switchyard picks between them', () => {
+  test('model access with two models says that each has a rule of its own', () => {
     expect(said('inference', { twoModels: true })).toEqual({
-      lead: 'Even its thinking goes through the door.',
-      points: ['One rule lets it reach the models you picked, and nothing else.', SWITCHYARD],
+      lead: MODEL_LEAD,
+      points: [...MODEL_POINTS, SECOND_MODEL],
       watch: 'Watch: say hi again, and it answers; then it reads your to-do list.',
     });
     for (const build of BUILDS.filter((each) => each.twoModels)) {
@@ -452,24 +446,24 @@ describe('explainerFor', () => {
 
   test("the provider with a keyed tool and every model on this machine is about the tool's key", () => {
     expect(said('provider', { keyedTool: true, cloudModel: false })).toEqual({
-      lead: 'Real keys never enter the sandbox.',
+      lead: 'Keys stay outside the room. Inside, your agent holds only placeholders.',
       points: [
-        'The agent holds a placeholder.',
-        'The guard swaps the real key in at the door, only for its own service.',
+        'A key it prints or sends away from inside is only a placeholder.',
+        'At the door, the guard puts the real key in, only on a call to the host it belongs to.',
       ],
-      watch: 'Watch: the safe glows as the key goes on.',
+      watch: 'Watch: search works now; asked to show its keys, it prints placeholders.',
     });
   });
 
   test("the provider with a keyed tool and a cloud model seated says the model's key is held too", () => {
     expect(said('provider', { keyedTool: true, cloudModel: true })).toEqual({
-      lead: 'Real keys never enter the sandbox.',
+      lead: 'Keys stay outside the room. Inside, your agent holds only placeholders.',
       points: [
-        'The agent holds a placeholder.',
-        'The guard swaps the real key in at the door, only for its own service.',
+        'A key it prints or sends away from inside is only a placeholder.',
+        'At the door, the guard puts the real key in, only on a call to the host it belongs to.',
         MODEL_KEY,
       ],
-      watch: 'Watch: the safe glows as the key goes on.',
+      watch: 'Watch: search works now; asked to show its keys, it prints placeholders.',
     });
   });
 
@@ -487,9 +481,9 @@ describe('explainerFor', () => {
       points: [A_TOOL_WOULD],
       watch: null,
     });
-    // It names both tools that take a key, GovInfo first, and no longer Web Search alone.
+    // It names the lab's one tool that takes a key.
     expect(A_TOOL_WOULD).toBe(
-      'A tool that takes a key, such as GovInfo or Web Search, would keep it in this safe, and the guard would add it at the door.',
+      'A tool that takes a key, such as web search, would keep it in this safe, and the guard would add it at the door.',
     );
   });
 

@@ -105,12 +105,13 @@ export function PiecesPanel({ view, config, selected, onSelect }: PiecesPanelPro
   const failed = rows.find(({ state }) => state.kind === 'failed');
   // Why the piece the lab tried last failed, in its own words (PieceView.error), and what that
   // means for the room: the piece whose row offers to try again was not added; one that is in,
-  // whose code ran again and failed, left what was in as it was.
+  // whose code ran again and failed, left what was in as it was. The piece's name leads, with a
+  // colon: the names are names ("Tool rules", "You at the door"), not a sentence's subject.
   const tried = view.sandbox.piece;
   const why =
     failed !== undefined
       ? {
-          head: `${nameOf(failed.piece)} was not added. Try again.`,
+          head: `${nameOf(failed.piece)}: not added. Try again.`,
           error: tried?.name === failed.piece ? tried.error : null,
         }
       : tried?.status === 'failed' && pieces.includes(tried.name)

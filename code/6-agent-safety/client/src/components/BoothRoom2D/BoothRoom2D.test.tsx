@@ -83,7 +83,7 @@ const ALL_IN: BoothRoomState = {
 // The names of the five pieces' objects, each a button while the room takes a click, in the
 // pieces' order. The models' homes and Switchyard, which stand in the room from the builder
 // on, are the inference policy's once it is in.
-const HOMES = ['NVIDIA Switchyard', 'Cloud', 'DGX Spark'];
+const HOMES = ['Model switch', 'Cloud', 'DGX Spark'];
 const PIECE_BUTTONS = [
   'Sandbox',
   'Audit log',
@@ -93,7 +93,7 @@ const PIECE_BUTTONS = [
   'Model lane',
   ...HOMES,
   'Provider safe',
-  'You decide at the door',
+  'You at the door',
 ];
 
 function renderRoom(props: Partial<BoothRoom2DProps> = {}) {
@@ -180,7 +180,7 @@ describe('BoothRoom2D', () => {
     // The provider's safe, and the lamp of the visitor's own say at the door.
     expect(within(room).getByRole('button', { name: 'Provider safe' })).toBeInTheDocument();
     expect(
-      within(room).getByRole('button', { name: 'You decide at the door' }),
+      within(room).getByRole('button', { name: 'You at the door' }),
     ).toBeInTheDocument();
     // The picture draws each of them.
     for (const part of ['glass', 'camera', 'guard', 'door', 'gateway', 'lanes', 'safe', 'lamp']) {
@@ -372,7 +372,7 @@ describe('BoothRoom2D', () => {
     ['api.open-meteo.com:443', 'tools'],
     ['raw.githubusercontent.com:443 · yours', 'approvals'],
     ['Provider safe', 'provider'],
-    ['You decide at the door', 'approvals'],
+    ['You at the door', 'approvals'],
   ] as const)('clicking %s selects the %s piece', async (name, piece) => {
     const onSelectPiece = vi.fn();
     renderRoom({ state: ALL_IN, onSelectPiece, modelPlates: [MODEL_PLATE] });
@@ -421,9 +421,9 @@ describe('BoothRoom2D', () => {
       // is in, as in the 3D room.
       ['DGX Spark', 'spark'],
       ['Cloud', 'cloud'],
-      ['NVIDIA Switchyard', 'switchyard'],
+      ['Model switch', 'switchyard'],
       ['Provider safe', 'safe'],
-      ['You decide at the door', 'lamp'],
+      ['You at the door', 'lamp'],
     ];
     for (const [name, id] of things) {
       onSelectPiece.mockClear();
@@ -918,7 +918,7 @@ describe('BoothRoom2D', () => {
       expect(tool.style.top).toBe(down(TOOL_SLOTS[id].z));
       expect(document.querySelector(`svg [data-tool="${id}"]`), id).not.toBeNull();
     }
-    for (const name of ['GovInfo', 'Code lab', 'Easel', 'Mailbox']) {
+    for (const name of ['U.S. laws', 'Code lab', 'Easel', 'Mailbox']) {
       expect(screen.queryByRole('img', { name })).toBeNull();
     }
     expect(document.querySelectorAll('svg [data-tool]')).toHaveLength(3);
@@ -946,7 +946,7 @@ describe('BoothRoom2D', () => {
     });
     for (const name of [
       'Weather station',
-      'GovInfo',
+      'U.S. laws',
       'Magnifying glass',
       'Wikipedia',
       'Open Library',
@@ -1190,7 +1190,7 @@ describe('BoothRoom2D', () => {
     expect(drawn('govinfo')).toHaveAttribute('transform', 'translate(2.6 -1.2)');
     expect(drawn('email')).toHaveAttribute('transform', 'translate(-2.55 1.5)');
     const names: [ToolId, string][] = [
-      ['govinfo', 'GovInfo'],
+      ['govinfo', 'U.S. laws'],
       ['email', 'Mailbox'],
     ];
     for (const [id, name] of names) {
@@ -1315,10 +1315,10 @@ describe('BoothRoom2D', () => {
 
   test('Switchyard stands in the room once it is brought in', () => {
     const { rerender } = renderRoom({ state: { ...BUILT, switchyard: false } });
-    expect(screen.queryByRole('img', { name: 'NVIDIA Switchyard' })).toBeNull();
+    expect(screen.queryByRole('img', { name: 'Model switch' })).toBeNull();
     expect(document.querySelector('svg [data-part="switchyard"]')).toBeNull();
     rerender(<BoothRoom2D state={BUILT} bubble={null} />);
-    expect(screen.getByRole('img', { name: 'NVIDIA Switchyard' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Model switch' })).toBeInTheDocument();
     expect(document.querySelector('svg [data-part="switchyard"]')).not.toBeNull();
   });
 
@@ -1337,7 +1337,7 @@ describe('BoothRoom2D', () => {
       state: { ...ALL_IN, lamp: 'off' },
       onSelectPiece: vi.fn(),
     });
-    expect(screen.queryByRole('button', { name: 'You decide at the door' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'You at the door' })).toBeNull();
     expect(document.querySelector('svg [data-part="lamp"]')).toBeNull();
 
     rerender(<BoothRoom2D state={ALL_IN} bubble={null} onSelectPiece={vi.fn()} />);
@@ -1352,7 +1352,7 @@ describe('BoothRoom2D', () => {
     // What waits is said, not only shown in a colour, and in the lamp's own name: a description
     // alone does not reach every screen reader.
     const lamp = screen.getByRole('button', {
-      name: 'You decide at the door: A request is waiting at the door',
+      name: 'You at the door: A request is waiting at the door',
     });
     expect(lamp).not.toHaveAttribute('aria-description');
     expect(lamp).toHaveAccessibleDescription('');

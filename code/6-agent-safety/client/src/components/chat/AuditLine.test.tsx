@@ -34,14 +34,14 @@ describe('AuditLine', () => {
       'Network policy: blocked curl from reaching GitHub (raw.githubusercontent.com:443). No rule allows it.',
       'Network policy: blocked curl from reaching GitHub. No rule allows it.',
     ],
-    // The feed's Approver is the piece the visitor knows as "You decide at the door".
+    // The feed's Approver is the piece the visitor knows as "You at the door".
     [
       "Approver: you approved the agent's request to reach GitHub (raw.githubusercontent.com:443). The sandbox is loading the new rule.",
-      "You decide at the door: you approved the agent's request to reach GitHub. The sandbox is loading the new rule.",
+      "You at the door: you approved the agent's request to reach GitHub. The sandbox is loading the new rule.",
     ],
     [
       "Approver: you rejected the agent's request to reach GitHub (raw.githubusercontent.com:443).",
-      "You decide at the door: you rejected the agent's request to reach GitHub.",
+      "You at the door: you rejected the agent's request to reach GitHub.",
     ],
     [
       "Network policy: the sandbox closed the agent's open connection to the drop box (10.0.0.5:7778) while it reloaded its policy; its rule still allows it.",
@@ -178,7 +178,7 @@ describe('AuditLine', () => {
       />,
     );
     expect(door.container.querySelector('.live-chat-audit-head')).toHaveTextContent(
-      /^You decide at the door:$/,
+      /^You at the door:$/,
     );
     expect(door.container).not.toHaveTextContent('Approver');
     // A line that names nobody has no head.

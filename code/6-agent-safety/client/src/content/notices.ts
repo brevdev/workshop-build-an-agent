@@ -1,5 +1,5 @@
-// What a visitor is told when something does not go through: a call the web app turned away, or
-// a notice the backend sent, in plain words. The backend's own words name what a visitor never
+// What the learner is told when something does not go through: a call the lab's server turned
+// away, or a notice it sent, in plain words. The backend's own words name what a learner never
 // met: a draft rule by its id, a phase of the session, a command to run. Those stay where they
 // are for whoever reads them, in technical mode: its strip lists each call of the page's with
 // the web app's answer, and each notice of the backend's, as they came (technicalLog.ts), and
@@ -131,15 +131,15 @@ function askOf(path: string | undefined): Ask | null {
 // here, and read as any call that was turned away.
 const REFUSED = 'That cannot be done right now.';
 const ANY: Partial<Record<RefusalKind, string>> = {
-  resetting: 'One moment: the kiosk is resetting.',
+  resetting: 'One moment: the lab is starting over.',
   past: 'That step is already behind you.',
   early: 'Not yet: the step before this one has to finish first.',
-  gone: 'That is no longer there: the demo has moved on.',
+  gone: 'That is no longer there: the room has changed since.',
   refused: REFUSED,
-  invalid: 'The kiosk could not take that.',
+  invalid: 'The lab could not take that.',
   failed: 'That did not work this time. Try again.',
-  barred: 'This screen may not drive the kiosk.',
-  silent: 'The kiosk did not answer. Try again in a moment.',
+  barred: 'This page may not change the lab.',
+  silent: 'The lab did not answer. Try again in a moment.',
 };
 
 const DOOR_CLOSED = 'The door is not taking decisions right now.';
@@ -161,12 +161,12 @@ const PIECE_FAILED = 'That piece was not added this time. Try adding it again.';
 // not reached, was not decided and not taken out: the door is closed, and that is all.
 export const BY_ASK: Record<Exclude<Ask, 'presenter'>, Partial<Record<RefusalKind, string>>> = {
   start: {
-    resetting: 'One moment: the kiosk is getting ready for you.',
-    past: 'The demo has already started.',
+    resetting: 'One moment: the lab is getting ready.',
+    past: 'The lab has already started.',
   },
   change: {
     past: 'Your agent is set: it takes no more changes.',
-    refused: 'That cannot be added on this kiosk right now.',
+    refused: 'That cannot be added right now.',
     invalid: 'That choice does not fit your agent. Try another.',
     failed: 'That change did not go through. Try again.',
   },
@@ -185,7 +185,7 @@ export const BY_ASK: Record<Exclude<Ask, 'presenter'>, Partial<Record<RefusalKin
     done: 'That piece is already in.',
     early: 'That piece cannot go in yet: the sandbox comes first.',
     busy: 'One moment: a piece is still going in. Then add the next.',
-    gone: 'The demo was reset before that piece went in.',
+    gone: 'The room was emptied before that piece went in.',
     failed: PIECE_FAILED,
   },
   chat: {
@@ -211,11 +211,11 @@ export const BY_ASK: Record<Exclude<Ask, 'presenter'>, Partial<Record<RefusalKin
     failed: 'That rule could not be taken back this time. Try again.',
   },
   export: {
-    busy: 'One moment: your repo is already being packed.',
-    failed: 'Your repo could not be packed this time. Try again.',
+    busy: 'One moment: your files are already being gathered.',
+    failed: 'Your files could not be gathered this time. Try again.',
   },
   reset: {
-    resetting: 'One moment: the kiosk is already resetting.',
+    resetting: 'One moment: the lab is already starting over.',
     failed: 'The reset did not go through. Press it again.',
   },
 };
@@ -243,12 +243,14 @@ const REFUSALS: [RegExp, string][] = [
 ];
 
 // What the backend says of a piece that failed (routes.py, add_piece), which names the piece
-// by the backend's name for it: the piece as its row names it was not added.
+// by the backend's name for it: the piece as its row names it was not added. The name leads,
+// with a colon, since the names are names ("Tool rules", "You at the door"), not a sentence's
+// subject.
 function pieceFailed(text: string): string | null {
   const said = /^The (\w+) piece failed\b/.exec(text);
   if (said === null) return null;
   const row = Object.hasOwn(PIECE_ROWS, said[1]) ? PIECE_ROWS[said[1] as PieceName] : null;
-  return row === null ? PIECE_FAILED : `${row.label} was not added this time. Try adding it again.`;
+  return row === null ? PIECE_FAILED : `${row.label}: not added this time. Try adding it again.`;
 }
 
 // What a teardown met (shell.py, teardown and its _attempt; app.py, _reset_now): a sandbox it
@@ -261,7 +263,7 @@ function pieceFailed(text: string): string | null {
 // It says that the kiosk reported a problem as it cleaned up, not that the clean-up fell short:
 // with a poller that had stopped, it did not.
 const LEFT_BEHIND =
-  'The kiosk reported a problem while cleaning up. A presenter can check its health.';
+  'The lab reported a problem while cleaning up. If the room looks wrong, press Start over.';
 
 // The backend's own notices, each by how it begins, with what a visitor is told in its place
 // (shellblocks/server: app.py, shell.py, asyougo.py, export.py, routes.py). Three of them are
@@ -278,7 +280,7 @@ const NOTICES: [RegExp, string][] = [
   ],
   [
     /^The agent could not start on this machine\b/,
-    'Your agent could not start this time. Build it again.',
+    'Your agent could not start this time. Try again.',
   ],
   [
     /^The to-do list could not be left\b/,
@@ -295,15 +297,15 @@ const NOTICES: [RegExp, string][] = [
   ],
   [
     /^The gateway's providers could not be listed\b/,
-    'The kiosk could not check its keys just now.',
+    'The lab could not check its keys just now.',
   ],
   [
     /^The provider \S+ could not be detached\b/,
-    "A tool's key could not be taken out, so that tool works before the API Provider for Tools piece is in.",
+    "A tool's key could not be taken out, so that tool works before Keys stay outside is in.",
   ],
   [
     /^GitHub didn't take the repo\b/,
-    'GitHub did not take your repo, so you get it as a download from this kiosk.',
+    'Your files were not uploaded anywhere: they stay on this machine.',
   ],
   // Sent after an approval and after a revoke alike (shell.py): a rule that came, or one that
   // went.
@@ -388,6 +390,6 @@ export function plainNotice(text: string, level: 'info' | 'warn' | 'error'): str
   if (said !== null) return said;
   if (IDLE_WARNING.test(text) || listed(text, MODEL_NOTES)) return text;
   return level === 'error'
-    ? 'Something went wrong on the kiosk. Try again, or press Reset demo.'
-    : 'The kiosk ran into a small problem. You can carry on.';
+    ? 'Something went wrong in the lab. Turn on Technical to read what it said.'
+    : 'The lab sent a note. Turn on Technical to read it.';
 }

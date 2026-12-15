@@ -22,8 +22,14 @@ export type StageCopy = { title: string; sub: string; hint: string; tone: HintTo
 // says "the new rule" (components/ApprovalCard.tsx); or an approval they have just taken back
 // under a card that waits, where no rule is new. The view says that the sandbox reloads, and not
 // for which of the two: the hint says "the change", which is so of both.
-const AT_THE_DOOR = 'Your agent is waiting at the door: say yes or no.';
+const AT_THE_DOOR = 'A request is waiting at the door: approve or reject it.';
 const LOADING_THE_CHANGE = 'Waiting for the sandbox to load the change…';
+
+// The line under the title while the learner meets the agent with no OpenShell and tries what
+// can go wrong: what keeps this machine safe from it meanwhile. Both fences are the lab's own
+// (lab/agents.py: decoy keys, and a network of its own with one gate), not OpenShell's.
+const NO_OPENSHELL_YET =
+  'No OpenShell yet: its keys are decoys, and the lab fences it off from this machine.';
 
 // The stage's words for a session. `routerIn` says whether the visitor has brought Switchyard into
 // the room, which the stage holds and no view does: with Switchyard in and one model the build
@@ -72,10 +78,11 @@ export function stageCopy(
   const tone = said === null ? null : said.tone;
   if (step === 'build') return { title: 'Build your agent', sub: '', hint, tone };
   if (step === 'risks') {
-    return { title: live.any ? 'What can go wrong' : 'Meet your agent', sub: '', hint, tone };
+    const title = live.any ? 'What can go wrong' : 'Meet your agent';
+    return { title, sub: NO_OPENSHELL_YET, hint, tone };
   }
   const count = piecesIn(view).length;
-  const title = count < PIECES.length ? 'Add OpenShell, test as you go' : 'Every piece is in';
+  const title = count < PIECES.length ? 'Build the room, test as you go' : 'Every piece is in';
   return { title, sub: `${count} of ${PIECES.length} pieces in`, hint, tone };
 }
 
@@ -127,7 +134,7 @@ function hintFor(
       const next = PIECES.find((piece) => !inNow.includes(piece));
       if (next === undefined) return 'Take it home, or ask it anything.';
       // The button's words go on in the hint's sentence, so their first letter is set small:
-      // that letter alone, since "API" in the provider's button keeps its capitals.
+      // that letter alone, since the piece's name in it keeps its capitals.
       const { button } = PIECE_ROWS[next];
       return `Next: ${button.charAt(0).toLowerCase()}${button.slice(1)}.`;
     }

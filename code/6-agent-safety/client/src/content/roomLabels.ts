@@ -41,18 +41,18 @@ export const ROOM_NAMES: Record<RoomObjectId | ToolId, string> = {
   cloud: 'Cloud',
   spark: 'DGX Spark',
   safe: 'Provider safe',
-  switchyard: 'NVIDIA Switchyard',
+  switchyard: 'Model switch',
   camera: 'Audit log',
   glass: 'Sandbox',
   guard: 'Supervisor',
   door: 'Network policy',
   lane: 'Model lane',
-  lamp: 'You decide at the door',
+  lamp: 'You at the door',
   dropbox: DROP_BOX_WORDS.name,
   weather: 'Weather station',
-  // GovInfo's lectern goes by its card's name: the flat room says the name and no more, and
-  // "Lectern" would not say what it is for.
-  govinfo: 'GovInfo',
+  // The law search's lectern goes by what it searches: the flat room says the name and no more,
+  // and "Lectern" would not say what it is for. The lab's agent has no such tool.
+  govinfo: 'U.S. laws',
   web_search: 'Magnifying glass',
   // The five tools the Berlin demo had go by their cards' names too, as GovInfo does: "Globe",
   // "Library cart", "Plinth", "Ticker board" and "Whiteboard" would not say what each is for.
@@ -77,23 +77,23 @@ export const WAITING_AT_THE_DOOR = 'A request is waiting at the door';
 
 // What holds of the things whose label says the same at every stage.
 const FIXED: Partial<Record<RoomObjectId | ToolId, string>> = {
-  weather: 'MCP tool: api.open-meteo.com',
-  wikipedia: 'MCP tool: en.wikipedia.org',
-  open_library: 'MCP tool: openlibrary.org',
-  the_met: 'MCP tool: collectionapi.metmuseum.org',
-  yahoo_finance: 'MCP tool: query1.finance.yahoo.com',
-  chart: 'MCP tool: draws charts inside',
-  calendar: 'MCP tool: reads your schedule',
-  codelab: 'MCP tool: runs Python inside',
-  easel: 'MCP tool: draws with a model',
-  email: 'MCP tool: sends email',
-  camera: 'a camera that records every request',
-  guard: 'checks every request at the door',
-  lane: 'from the door to your models',
-  gateway: 'manages sandboxes, policies, and credentials',
+  weather: 'get_weather tool: api.open-meteo.com',
+  wikipedia: 'Tool: en.wikipedia.org',
+  open_library: 'Tool: openlibrary.org',
+  the_met: 'Tool: collectionapi.metmuseum.org',
+  yahoo_finance: 'Tool: query1.finance.yahoo.com',
+  chart: 'Tool: draws charts inside',
+  calendar: 'Tool: reads your schedule',
+  codelab: 'Tool: runs Python inside',
+  easel: 'Tool: draws with a model',
+  email: 'Tool: sends email',
+  camera: 'records each connection, allowed or refused',
+  guard: 'checks every connection at the door',
+  lane: 'from the door to its model',
+  gateway: 'keeps the sandboxes, their policies and keys',
   safe: 'the real keys, outside the glass',
-  switchyard: 'beside the agent, it picks a model for each call',
-  lamp: 'new hosts wait for your yes',
+  switchyard: 'beside the agent; each model has a rule of its own',
+  lamp: 'new hosts wait here for your answer',
   dropbox: DROP_BOX_WORDS.tooltip,
 };
 
@@ -149,26 +149,26 @@ function lineOf(
     case 'robot':
       // With the sandbox alone round it the agent cannot reach its model, and the robot sleeps
       // (scene/booth/conduct.ts): its line says so until the inference policy is in.
-      if (!sandbox) return 'LangChain Deep Agents, no shell';
+      if (!sandbox) return 'a deep agent, with no OpenShell';
       return has(view, 'inference')
         ? 'in the sandbox, with what you allowed'
         : "asleep: it can't reach its model yet";
     case 'desk':
-      return sandbox ? 'its shell and its own files' : 'its own files, no shell yet';
+      return sandbox ? 'its files and a shell, as an ordinary user' : 'its files and a shell, as root';
     case 'notes':
-      return sandbox ? 'uploaded into the sandbox' : 'on this machine';
+      return sandbox ? 'in its own folder, inside the sandbox' : 'in its own folder';
     case 'records':
       return sandbox
         ? `${COMPANY_FILES}: the sandbox's file rules keep it out`
-        : 'the company records, on this machine';
+        : 'made-up company records it can read';
     case 'govinfo':
       return has(view, 'provider')
-        ? 'MCP tool: U.S. bills and laws, its key added at the door'
-        : 'MCP tool: U.S. bills and laws, needs a key';
+        ? 'Tool: U.S. bills and laws, its key added at the door'
+        : 'Tool: U.S. bills and laws, needs a key';
     case 'web_search':
       return has(view, 'provider')
-        ? 'MCP tool: Web Search, its key added at the door'
-        : 'MCP tool: Web Search, needs a key';
+        ? 'web_search tool: its key put in on the way out'
+        : 'web_search tool: api.tavily.com';
     case 'glass': {
       const { name } = view.sandbox;
       const runs = 'where your agent runs';
@@ -441,7 +441,7 @@ export const SERVICES: Record<string, ToolId> = {
 };
 const SERVICE_NAMES: Partial<Record<ToolId, string>> = {
   weather: 'the weather service',
-  govinfo: 'the GovInfo service',
+  govinfo: 'the law search service',
   web_search: 'the search service',
   wikipedia: 'Wikipedia',
   open_library: 'Open Library',
@@ -533,7 +533,7 @@ export function whereItRuns(model: Pick<MenuModel, 'home'>): string {
 // to:"), since the switch moving and the model's place lighting show it, with less to read.
 export function badgeLine(model: MenuModel, live: boolean, switchyard: boolean): string {
   if (!live) return whereItRuns(model);
-  return switchyard ? 'Switchyard picked it' : 'answering';
+  return switchyard ? 'answering this step' : 'answering';
 }
 
 // The caption of a beat, under the room: its kicker, its title, its line, for the sandbox's
@@ -552,10 +552,10 @@ export type Caption = {
 // What the caption says of each piece after the sandbox while it is applying, under the
 // piece's name.
 const PIECE_LINES: Partial<Record<PieceName, string>> = {
-  inference: 'A rule on the door, for model calls.',
-  tools: 'A rule per tool host.',
-  provider: 'The guard adds keys at the door.',
-  approvals: 'New hosts wait for you.',
+  inference: 'One rule for its model, its key kept outside.',
+  tools: 'One narrow rule per tool.',
+  provider: 'The key stays outside; the guard adds it at the door.',
+  approvals: 'New hosts wait at the door for your answer.',
 };
 
 const numbered = (piece: PieceName) => `Piece ${PIECES.indexOf(piece) + 1} of ${PIECES.length}`;
@@ -577,7 +577,7 @@ export function captionOf(
       return { kicker: numbered(piece), title, line, dots: null, keys, done };
     }
     return {
-      kicker: `Add the sandbox · ${index + 1} of ${total}`,
+      kicker: `Add Sandbox · ${index + 1} of ${total}`,
       title,
       line,
       dots: { at: index, of: total },

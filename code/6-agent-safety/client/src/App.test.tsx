@@ -204,12 +204,12 @@ describe('App', () => {
       ['act1.building', 'act1.tools', 'Build your agent'],
       ['act1.tools', 'act1.building', 'Build your agent'],
       ['act1.building', 'act1.unshielded', 'Meet your agent'],
-      ['act1.unshielded', 'act2.build', 'Add OpenShell, test as you go'],
-      ['act2.build', 'act2.sealing', 'Add OpenShell, test as you go'],
+      ['act1.unshielded', 'act2.build', 'Build the room, test as you go'],
+      ['act2.build', 'act2.sealing', 'Build the room, test as you go'],
       // As when the sandbox failed to come up.
-      ['act2.sealing', 'act2.build', 'Add OpenShell, test as you go'],
-      ['act2.build', 'act2.sealing', 'Add OpenShell, test as you go'],
-      ['act2.sealing', 'act2.run', 'Add OpenShell, test as you go'],
+      ['act2.sealing', 'act2.build', 'Build the room, test as you go'],
+      ['act2.build', 'act2.sealing', 'Build the room, test as you go'],
+      ['act2.sealing', 'act2.run', 'Build the room, test as you go'],
     ];
     for (const [from, phase, name] of steps) {
       move(from, phase);
@@ -531,7 +531,7 @@ describe('App', () => {
     // What was asked is under way already: the notice says so, and nothing of the web app's
     // own sentence.
     expect(
-      await screen.findByRole('button', { name: 'One moment: the kiosk is already resetting.' }),
+      await screen.findByRole('button', { name: 'One moment: the lab is already starting over.' }),
     ).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(refusal);
   });

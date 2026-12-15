@@ -154,7 +154,7 @@ export function RisksPanel({ view }: RisksPanelProps) {
           }}
         >
           <PieceIcon piece="sandbox" />
-          Add the sandbox
+          Add Sandbox
           <ArrowIcon />
         </button>
       </div>

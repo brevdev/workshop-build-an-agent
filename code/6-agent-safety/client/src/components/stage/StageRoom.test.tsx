@@ -164,7 +164,7 @@ describe('StageRoom', () => {
     expect(shown.world()).toBeUndefined();
     expect(room()).toHaveClass('booth2d');
     expect(room().querySelector('canvas')).toBeNull();
-    for (const name of ['Your agent', 'Weather station', 'GovInfo', 'records']) {
+    for (const name of ['Your agent', 'Weather station', 'U.S. laws', 'records']) {
       expect(within(room()).getByRole('img', { name })).toBeInTheDocument();
     }
     // The Spark is the inference policy's, which is in: a button, as the pieces' own things,
@@ -175,7 +175,7 @@ describe('StageRoom', () => {
       'Gateway',
       'DGX Spark',
       'Provider safe',
-      'You decide at the door',
+      'You at the door',
     ];
     for (const name of buttons) {
       expect(within(room()).getByRole('button', { name })).toBeInTheDocument();
@@ -344,17 +344,17 @@ describe('StageRoom', () => {
     };
     // The flat still: nobody tells it, as the stage tells its room.
     const flat = await show({ view: two, mode: 'frozen' });
-    expect(within(room()).getByRole('img', { name: 'NVIDIA Switchyard' })).toBeInTheDocument();
+    expect(within(room()).getByRole('img', { name: 'Model switch' })).toBeInTheDocument();
     await flat.update({ view: still });
-    expect(within(room()).queryByRole('img', { name: 'NVIDIA Switchyard' })).toBeNull();
+    expect(within(room()).queryByRole('img', { name: 'Model switch' })).toBeNull();
     // The capable model alone is one model: nothing for Switchyard to choose between.
     const capable = { ...still.selection, seats: { efficient: null, capable: 'claude_opus' } };
     await flat.update({ view: { ...still, selection: capable } });
-    expect(within(room()).queryByRole('img', { name: 'NVIDIA Switchyard' })).toBeNull();
+    expect(within(room()).queryByRole('img', { name: 'Model switch' })).toBeNull();
     flat.unmount();
     // On the stage the stage says: the builder's Switchyard is brought in by hand.
     const live = await show({ view: { ...two, phase: 'act2.run' }, mode: 'pieces' });
-    expect(within(room()).queryByRole('img', { name: 'NVIDIA Switchyard' })).toBeNull();
+    expect(within(room()).queryByRole('img', { name: 'Model switch' })).toBeNull();
     live.unmount();
     // The 3D still is told the same state.
     vi.mocked(hasWebGL2).mockReturnValue(true);
@@ -520,7 +520,7 @@ describe('a net under the stage’s room', () => {
     await shown.update({ view: { ...RUN, seq: RUN.seq + 1 } });
     // The page stays, and the flat room stands in the stage's room, with the same state.
     expect(room()).toHaveClass('booth2d');
-    expect(within(room()).getByRole('button', { name: 'You decide at the door' })).toBeVisible();
+    expect(within(room()).getByRole('button', { name: 'You at the door' })).toBeVisible();
     // The card is there to use, and the room's things take their clicks.
     expect(within(room()).getByRole('button', { name: 'Approve' })).toBeInTheDocument();
     fireEvent.click(within(room()).getByRole('button', { name: 'Provider safe' }));

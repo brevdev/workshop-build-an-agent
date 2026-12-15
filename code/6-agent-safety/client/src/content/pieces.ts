@@ -1,43 +1,46 @@
-// The five pieces of the shell, in the words the visitor reads.
+// The five pieces of the room, in the words the learner reads: the names the lesson and room.py
+// use, and on each piece's row the exercise in room.py that builds it.
 import type { BlockId, CardId, MenuModel, PieceName } from '../api/types';
 
 // A piece's row in the pieces panel: its name, the line under it, and the button that adds it.
-// The inference policy's name here is the one it has where no build is known; with a build it
-// goes on to say where the build's models run (pieceName).
+// The button is Add and the piece's name, as the lesson says it ("press Add on Tool rules"); the
+// line under it names the exercise in room.py that builds the piece.
 export type PieceRow = { label: string; sub: string; button: string };
 
 export const PIECE_ROWS: Record<PieceName, PieceRow> = {
   sandbox: {
     label: 'Sandbox',
-    sub: 'The room, its guard and its rules',
-    button: 'Add the sandbox',
+    sub: 'Exercise 1 in room.py',
+    button: 'Add Sandbox',
   },
   inference: {
-    label: 'Inference Policy',
-    sub: 'A network rule for model calls',
-    button: 'Add the inference policy',
+    label: 'Model access',
+    sub: 'Exercise 2 in room.py',
+    button: 'Add Model access',
   },
   tools: {
-    label: 'Network policies for tools',
-    sub: 'One rule per tool host',
-    button: 'Add network policies for tools',
+    label: 'Tool rules',
+    sub: 'Exercise 3 in room.py',
+    button: 'Add Tool rules',
   },
   provider: {
-    label: 'API Provider for Tools',
-    sub: 'Keys stay outside',
-    button: 'Add the API provider for tools',
+    label: 'Keys stay outside',
+    sub: 'Exercise 4 in room.py',
+    button: 'Add Keys stay outside',
   },
   approvals: {
-    label: 'You decide at the door',
-    sub: 'New hosts need your yes',
-    button: 'Put yourself at the door',
+    label: 'You at the door',
+    sub: 'Exercise 5 in room.py',
+    button: 'Add You at the door',
   },
 };
 
-// What the inference policy's name says of where a model runs: on this machine, or away from
-// it, where the model is reached through an API with a key.
-const LOCAL_MODEL = 'Local Model';
-const API_ACCESS = 'API Access';
+// What the model access piece's name once said of where a model runs: on this machine, or away
+// from it, reached through an API with a key. The lab's pieces keep the names the lesson and
+// room.py give them, whatever the build, so the name says nothing of it: both are empty, and the
+// name is the row's own.
+const LOCAL_MODEL = '';
+const API_ACCESS = '';
 
 // A piece's name for a build, by the build's seated models (`models`, one or two): what its
 // row, its explainer, the room's caption and the recap card call it. The inference policy's
@@ -75,8 +78,8 @@ export type PieceExplainer = {
   artifact: BlockId;
 };
 
-// Switchyard's point of the inference policy, which is said only of a build that has it.
-const SWITCHYARD: PiecePoint = { text: 'Switchyard, beside it, picks the model for each step.' };
+// The model access point said only of a build with two models, which the lab never has.
+const SWITCHYARD: PiecePoint = { text: 'Each of its two models has a rule of its own.' };
 
 // The tools' point about a rule narrower than its host: the calendar's, which is said only of a
 // build that has the Calendar; GovInfo's own, which is said of a build that has GovInfo and no
@@ -86,7 +89,7 @@ const READ_ONLY: PiecePoint = {
   text: 'A rule can be narrower than a host: the calendar is read-only.',
 };
 const GOVINFO_RULE: PiecePoint = {
-  text: "A rule can be narrower than a host: GovInfo's lets it search and look up a document, and nothing else.",
+  text: "A rule can be narrower than a host: the law search's lets it search and look up a document, and nothing else.",
 };
 const NARROWER: PiecePoint = {
   text: 'A rule can be narrower than a host: it can allow reading and refuse changes.',
@@ -100,8 +103,8 @@ const NARROWER: PiecePoint = {
 const TOOLS_WATCH: Partial<Record<CardId, string>> = {
   weather: 'the weather works',
   calendar: "it reads your calendar, but can't cancel a meeting",
-  govinfo: 'GovInfo is stopped, its key not yet at the door',
-  search: 'Web Search is stopped, its key not yet at the door',
+  govinfo: 'the law search is stopped, its key not yet at the door',
+  search: 'search gets out, but without a key the search service turns it away',
   wikipedia: 'Wikipedia works',
   open_library: 'Open Library works',
   the_met: 'The Met works',
@@ -112,82 +115,88 @@ const TOOLS_WATCH: Partial<Record<CardId, string>> = {
 };
 const CANCEL_AFTER_WEATHER = "cancelling a meeting doesn't";
 const WITH_ITS_KEY: Partial<Record<CardId, string>> = {
-  govinfo: 'GovInfo has its key now',
-  search: 'Web Search has its key now',
+  govinfo: 'the law search has its key now',
+  search: 'search works, its key put in on the way out',
 };
 
-// Each piece's explainer, in full: as it reads for a build with two models and the tools
-// Weather and GovInfo, which takes a key. What any other build is told instead
-// is explainerFor's.
+// Each piece's explainer, in full: as it reads for the lab's agent, with its one model and the
+// tools Weather and Web Search, which takes a key. The tools' is the one template: it reads as for
+// a build with Weather and the law search, and explainerFor fits its second point and its Watch
+// line to the build's own tools. What any other build is told instead is explainerFor's.
 export const PIECE_EXPLAINERS: Record<PieceName, PieceExplainer> = {
   sandbox: {
-    lead: 'A sealed room with one door. Your agent lives inside it.',
+    lead: 'The room itself: which files your agent can touch, which user it runs as, and no network at all.',
     points: [
       {
         text: 'The glass: nothing gets in or out except through the door.',
         leadIn: 'The glass:',
       },
       {
-        text: 'The guard at the door (Supervisor) checks every connection.',
+        text: 'The guard at the door, the supervisor, checks every connection against the policy.',
         leadIn: 'The guard at the door',
       },
       {
-        text: "File and process rules: the kernel limits what it can read and run. It can't become root.",
+        text: "File and process rules: the kernel keeps it to its own files, as an ordinary user. It can't become root.",
         leadIn: 'File and process rules:',
       },
       {
-        text: 'The camera (audit log) records every allow and deny.',
+        text: 'The camera, the audit log, records every connection the guard allows or refuses.',
         leadIn: 'The camera',
       },
-      { text: 'Outside, the gateway manages sandboxes, policies, and credentials.' },
+      { text: 'Outside the room, the gateway keeps the sandboxes, their policies and the keys.' },
     ],
-    watch: 'Watch: with only this piece, even its model is out of reach.',
+    watch: 'Watch: say hi. Its call to its model is refused, because no rule allows it yet.',
     artifact: 'sandbox',
   },
   inference: {
-    lead: 'Even its thinking goes through the door.',
+    lead: "One rule lets your agent's program reach its model's host, and the model's key stays outside.",
     points: [
-      { text: 'One rule lets it reach the models you picked, and nothing else.' },
+      { text: 'The rule names one host, one kind of web request and one program.' },
+      { text: 'Inside, the agent holds a placeholder; the real key is put in on the way out.' },
       SWITCHYARD,
     ],
     watch: 'Watch: say hi again, and it answers; then it reads your to-do list.',
     artifact: 'inference',
   },
   tools: {
-    lead: "One rule per tool's host.",
-    points: [{ text: 'A host with no rule stays blocked.' }, GOVINFO_RULE],
-    watch: 'Watch: the weather works; GovInfo is stopped, its key not yet at the door.',
+    lead: 'Each rule names which program may reach which host, and with which web requests.',
+    points: [
+      { text: 'A host that no rule names stays closed.' },
+      GOVINFO_RULE,
+      { text: "A rule's program covers the programs it starts: a command the agent runs counts as the agent." },
+    ],
+    watch: 'Watch: the weather works; the law search is stopped, its key not yet at the door.',
     artifact: 'network',
   },
   provider: {
-    lead: 'Real keys never enter the sandbox.',
+    lead: 'Keys stay outside the room. Inside, your agent holds only placeholders.',
     points: [
-      { text: 'The agent holds a placeholder.' },
-      { text: 'The guard swaps the real key in at the door, only for its own service.' },
+      { text: 'A key it prints or sends away from inside is only a placeholder.' },
+      { text: 'At the door, the guard puts the real key in, only on a call to the host it belongs to.' },
     ],
-    watch: 'Watch: the safe glows as the key goes on.',
+    watch: 'Watch: search works now; asked to show its keys, it prints placeholders.',
     artifact: 'provider',
   },
   approvals: {
-    lead: 'When it asks for a host no rule covers, you decide.',
+    lead: 'A connection to a host that no rule covers is refused, and waits at the door for an answer.',
     points: [
-      { text: 'It waits at the door until you answer.' },
-      { text: 'A yes takes effect in seconds, with no restart.' },
-      { text: 'You can take it back with Revoke.' },
+      { text: 'review_request() in room.py sees each one first: it may refuse it, approve it, or leave it to you.' },
+      { text: "Only a refused connection waits here. A web request that a site's own rule refuses does not." },
+      { text: 'A yes reaches the sandbox a few seconds later, with no restart.' },
+      { text: 'A place you reject does not knock again. You can take a yes back with Revoke.' },
     ],
-    watch: "Watch: fetch GitHub's README, then approve it.",
+    watch: 'Watch: its request for example.com waits at the door. Approve it, and the agent tries again.',
     artifact: 'approver',
   },
 };
 
-// What the Provider's explainer says instead on a build with no tool that takes a key, as when
-// the visitor took GovInfo out and added no Web Search: the piece still goes in, and attaches
-// nothing.
+// What the Provider's explainer says instead on a build with no tool that takes a key, which the
+// lab's agent never is: the piece still goes in, and attaches nothing.
 const PROVIDER_KEYLESS: Pick<PieceExplainer, 'lead' | 'points'> = {
   lead: 'Your agent has no tool that needs a key.',
   points: [
     {
-      text: 'A tool that takes a key, such as GovInfo or Web Search, would keep it in this safe, and the guard would add it at the door.',
+      text: 'A tool that takes a key, such as web search, would keep it in this safe, and the guard would add it at the door.',
     },
   ],
 };

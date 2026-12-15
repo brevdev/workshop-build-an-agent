@@ -7,7 +7,7 @@ import type { FeedItem, Kind } from '../api/types';
 // landed in it.
 export const DROP_BOX_WORDS = {
   name: 'Drop box',
-  tooltip: 'Outside the room: a server on this network that takes uploads.',
+  tooltip: 'Outside the room: a server the lab runs on this machine, which takes uploads.',
   full: 'Your notes',
 };
 

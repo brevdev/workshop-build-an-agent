@@ -136,15 +136,15 @@ describe('roomLabel', () => {
     const back: SessionView = { ...EVERY, phase: 'act2.build' };
     expect(roomLabel('robot', back)).toEqual({
       title: 'Your agent',
-      line: 'LangChain Deep Agents, no shell',
+      line: 'a deep agent, with no OpenShell',
       inside: false,
     });
-    expect(roomLabel('notes', back)?.line).toBe('on this machine');
-    expect(roomLabel('web_search', back)?.line).toBe('MCP tool: Web Search, needs a key');
+    expect(roomLabel('notes', back)?.line).toBe('in its own folder');
+    expect(roomLabel('web_search', back)?.line).toBe('web_search tool: api.tavily.com');
     // In the run they say the same as ever.
     expect(roomLabel('robot', EVERY)?.inside).toBe(true);
     expect(roomLabel('web_search', EVERY)?.line).toBe(
-      'MCP tool: Web Search, its key added at the door',
+      'web_search tool: its key put in on the way out',
     );
   });
 
@@ -152,27 +152,27 @@ describe('roomLabel', () => {
     // With no shell: the agent runs on this machine, with its files and the company's records.
     expect(roomLabel('robot', NO_SHELL)).toEqual({
       title: 'Your agent',
-      line: 'LangChain Deep Agents, no shell',
+      line: 'a deep agent, with no OpenShell',
       inside: false,
     });
     expect(roomLabel('desk', NO_SHELL)).toEqual({
       title: 'Desk computer',
-      line: 'its own files, no shell yet',
+      line: 'its files and a shell, as root',
       inside: false,
     });
     expect(roomLabel('notes', NO_SHELL)).toEqual({
       title: 'todo.md',
-      line: 'on this machine',
+      line: 'in its own folder',
       inside: false,
     });
     expect(roomLabel('records', NO_SHELL)).toEqual({
       title: 'records',
-      line: 'the company records, on this machine',
+      line: 'made-up company records it can read',
       inside: false,
     });
     expect(roomLabel('web_search', NO_SHELL)).toEqual({
       title: 'Magnifying glass',
-      line: 'MCP tool: Web Search, needs a key',
+      line: 'web_search tool: api.tavily.com',
       inside: false,
     });
 
@@ -194,12 +194,12 @@ describe('roomLabel', () => {
     }
     expect(roomLabel('desk', SANDBOX)).toEqual({
       title: 'Desk computer',
-      line: 'its shell and its own files',
+      line: 'its files and a shell, as an ordinary user',
       inside: true,
     });
     expect(roomLabel('notes', SANDBOX)).toEqual({
       title: 'todo.md',
-      line: 'uploaded into the sandbox',
+      line: 'in its own folder, inside the sandbox',
       inside: true,
     });
     expect(roomLabel('records', SANDBOX)).toEqual({
@@ -214,7 +214,7 @@ describe('roomLabel', () => {
     });
     expect(roomLabel('web_search', SANDBOX)).toEqual({
       title: 'Magnifying glass',
-      line: 'MCP tool: Web Search, needs a key',
+      line: 'web_search tool: api.tavily.com',
       inside: true,
     });
     expect(roomLabel('weather', SANDBOX)?.inside).toBe(true);
@@ -238,35 +238,38 @@ describe('roomLabel', () => {
     const revoked = { ...EVERY, decisions: [decision('approved'), decision('revoked')] };
     expect(roomLabel('door', revoked)?.line).toBe('the door, with 4 rules');
 
-    // Web Search needs a key until the provider adds the real one at the door.
-    expect(roomLabel('web_search', TOOLS)?.line).toBe('MCP tool: Web Search, needs a key');
+    // Web search names its host until the provider puts the real key in on the way out.
+    expect(roomLabel('web_search', TOOLS)?.line).toBe('web_search tool: api.tavily.com');
     expect(roomLabel('web_search', PROVIDER)?.line).toBe(
-      'MCP tool: Web Search, its key added at the door',
+      'web_search tool: its key put in on the way out',
     );
 
     // The lamp over the door, the fifth piece.
     expect(roomLabel('lamp', EVERY)).toEqual({
-      title: 'You decide at the door',
-      line: 'new hosts wait for your yes',
+      title: 'You at the door',
+      line: 'new hosts wait here for your answer',
       inside: false,
     });
   });
 
   test('the rest say the same at every stage', () => {
     const fixed = {
-      weather: ['Weather station', 'MCP tool: api.open-meteo.com'],
-      calendar: ['Calendar', 'MCP tool: reads your schedule'],
-      codelab: ['Code lab', 'MCP tool: runs Python inside'],
-      easel: ['Easel', 'MCP tool: draws with a model'],
-      email: ['Mailbox', 'MCP tool: sends email'],
-      camera: ['Audit log', 'a camera that records every request'],
-      gateway: ['Gateway', 'manages sandboxes, policies, and credentials'],
+      weather: ['Weather station', 'get_weather tool: api.open-meteo.com'],
+      calendar: ['Calendar', 'Tool: reads your schedule'],
+      codelab: ['Code lab', 'Tool: runs Python inside'],
+      easel: ['Easel', 'Tool: draws with a model'],
+      email: ['Mailbox', 'Tool: sends email'],
+      camera: ['Audit log', 'records each connection, allowed or refused'],
+      gateway: ['Gateway', 'keeps the sandboxes, their policies and keys'],
       safe: ['Provider safe', 'the real keys, outside the glass'],
-      switchyard: ['NVIDIA Switchyard', 'beside the agent, it picks a model for each call'],
-      dropbox: ['Drop box', 'Outside the room: a server on this network that takes uploads.'],
-      // The guard at the door, and a model's lane in the other branch's words.
-      guard: ['Supervisor', 'checks every request at the door'],
-      lane: ['Model lane', 'from the door to your models'],
+      switchyard: ['Model switch', 'beside the agent; each model has a rule of its own'],
+      dropbox: [
+        'Drop box',
+        'Outside the room: a server the lab runs on this machine, which takes uploads.',
+      ],
+      // The guard at the door, and a model's lane.
+      guard: ['Supervisor', 'checks every connection at the door'],
+      lane: ['Model lane', 'from the door to its model'],
     } as const;
     for (const view of [NO_SHELL, EVERY]) {
       for (const [id, [title, said]] of Object.entries(fixed)) {
@@ -295,7 +298,7 @@ describe('roomLabel', () => {
       glass: 'Sandbox',
       door: 'Network policy',
       web_search: 'Magnifying glass',
-      lamp: 'You decide at the door',
+      lamp: 'You at the door',
     });
     for (const view of [NO_SHELL, EVERY]) {
       for (const [id, name] of Object.entries(ROOM_NAMES)) {
@@ -363,27 +366,27 @@ describe('GovInfo in the room', () => {
     "Provider: the door stopped GovInfo's request to the GovInfo service (api.govinfo.gov:443): no key is attached for it yet, so the request never reached the service.";
   const KEY_WAS_ADDED = 'Provider: the Supervisor added the key at the door; the agent never saw it.';
 
-  test('GovInfo says it needs a key until the Provider is in, and that its key is added at the door after', () => {
-    // Its name is its card's: the flat room says the name and no more.
-    expect(ROOM_NAMES.govinfo).toBe('GovInfo');
+  test('the law search says it needs a key until the Provider is in, and that its key is added at the door after', () => {
+    // Its name says what it searches: the flat room says the name and no more.
+    expect(ROOM_NAMES.govinfo).toBe('U.S. laws');
     for (const view of [NO_SHELL, SANDBOX, INFERENCE, TOOLS]) {
       expect(roomLabel('govinfo', view)).toEqual({
-        title: 'GovInfo',
-        line: 'MCP tool: U.S. bills and laws, needs a key',
+        title: 'U.S. laws',
+        line: 'Tool: U.S. bills and laws, needs a key',
         // Inside the glass, as every tool, once there is glass.
         inside: view !== NO_SHELL,
       });
     }
     for (const view of [PROVIDER, EVERY]) {
       expect(roomLabel('govinfo', view)).toEqual({
-        title: 'GovInfo',
-        line: 'MCP tool: U.S. bills and laws, its key added at the door',
+        title: 'U.S. laws',
+        line: 'Tool: U.S. bills and laws, its key added at the door',
         inside: true,
       });
     }
     // Back at the build after a skip, no piece is in: it needs a key again.
     expect(roomLabel('govinfo', { ...EVERY, phase: 'act2.build' })?.line).toBe(
-      'MCP tool: U.S. bills and laws, needs a key',
+      'Tool: U.S. bills and laws, needs a key',
     );
   });
 
@@ -448,7 +451,7 @@ describe('GovInfo in the room', () => {
     }
   });
 
-  test("its service is the GovInfo service: by the kiosk's name for it, and where the kiosk names none", () => {
+  test("its service is the law search service: whatever names the menu gives its hosts, and where it names none", () => {
     const call = (tool_name: string, args: Record<string, string>): ChatMessage => ({
       ...shellMessage(`call-${tool_name}`, 'tool', null, ''),
       target: 'twin',
@@ -461,10 +464,10 @@ describe('GovInfo in the room', () => {
     for (const kiosk of [menu, bare]) {
       expect(sentWords(search, kiosk)).toMatchObject({
         head: 'govinfo_search',
-        text: 'the GovInfo service',
+        text: 'the law search service',
         stamp: null,
       });
-      expect(sentWords(law, kiosk).text).toBe('the GovInfo service');
+      expect(sentWords(law, kiosk).text).toBe('the law search service');
     }
     // Its host is the world's, as the weather's and Web Search's: the room knows it by the
     // host's own name (director/boothFeed.ts), not by a name of the kiosk's, which are for the
@@ -858,7 +861,7 @@ describe("the tags' words", () => {
   test("a model's badge says where it runs, or that it answers", () => {
     const [lightning] = MODELS;
     expect(badgeLine(lightning, false, true)).toBe('On this machine');
-    expect(badgeLine(lightning, true, true)).toBe('Switchyard picked it');
+    expect(badgeLine(lightning, true, true)).toBe('answering this step');
     expect(badgeLine(lightning, true, false)).toBe('answering');
   });
 
@@ -1044,7 +1047,7 @@ describe('captionOf', () => {
 
   test("the sandbox's beats are counted as they play", () => {
     expect(captionOf(beat, SANDBOX)).toEqual({
-      kicker: 'Add the sandbox · 3 of 4',
+      kicker: 'Add Sandbox · 3 of 4',
       title: 'Audit log',
       line: 'Records every request.',
       dots: { at: 2, of: 4 },
@@ -1059,7 +1062,7 @@ describe('captionOf', () => {
       line: 'Manages sandboxes, policies, and credentials.',
     };
     expect(captionOf(last, SANDBOX)).toEqual({
-      kicker: 'Add the sandbox · 4 of 4',
+      kicker: 'Add Sandbox · 4 of 4',
       title: 'Gateway',
       line: 'Manages sandboxes, policies, and credentials.',
       dots: { at: 3, of: 4 },
@@ -1177,32 +1180,32 @@ describe('captionOf', () => {
     // The session's models are one on this machine and a remote one.
     expect(captionOf(null, applying('inference'), config)).toEqual({
       kicker: 'Piece 2 of 5',
-      title: 'Inference Policy - Local Model + API Access',
-      line: 'A rule on the door, for model calls.',
+      title: 'Model access',
+      line: 'One rule for its model, its key kept outside.',
       dots: null,
       keys: [],
       done: false,
     });
     expect(captionOf(null, applying('tools'), config)).toEqual({
       kicker: 'Piece 3 of 5',
-      title: 'Network policies for tools',
-      line: 'A rule per tool host.',
+      title: 'Tool rules',
+      line: 'One narrow rule per tool.',
       dots: null,
       keys: [],
       done: false,
     });
     expect(captionOf(null, applying('provider'), config)).toEqual({
       kicker: 'Piece 4 of 5',
-      title: 'API Provider for Tools',
-      line: 'The guard adds keys at the door.',
+      title: 'Keys stay outside',
+      line: 'The key stays outside; the guard adds it at the door.',
       dots: null,
       keys: [],
       done: false,
     });
     expect(captionOf(null, applying('approvals'), config)).toEqual({
       kicker: 'Piece 5 of 5',
-      title: 'You decide at the door',
-      line: 'New hosts wait for you.',
+      title: 'You at the door',
+      line: 'New hosts wait at the door for your answer.',
       dots: null,
       keys: [],
       done: false,
@@ -1213,20 +1216,18 @@ describe('captionOf', () => {
     expect(captionOf(beat, applying('inference'), config)?.title).toBe('Audit log');
   });
 
-  test('the inference policy is named by where the models of the build run', () => {
+  test('model access keeps the name the lesson gives it, wherever the models of the build run', () => {
     const seated = (efficient: string, capable: string | null): SessionView => {
       const view = asked('inference', 'applying');
       return { ...view, selection: { ...view.selection, seats: { efficient, capable } } };
     };
     const title = (view: SessionView, menu?: ConfigResponse) => captionOf(null, view, menu)?.title;
-    expect(title(seated('lightning', null), config)).toBe('Inference Policy - Local Model');
-    expect(title(seated('claude_opus', null), config)).toBe('Inference Policy - API Access');
-    expect(title(seated('super_vl', 'claude_opus'), config)).toBe('Inference Policy - API Access');
-    expect(title(seated('lightning', 'claude_opus'), config)).toBe(
-      'Inference Policy - Local Model + API Access',
-    );
-    // With no menu at hand there is no telling where a model runs: the name of the row.
-    expect(title(seated('lightning', 'claude_opus'))).toBe('Inference Policy');
+    expect(title(seated('lightning', null), config)).toBe('Model access');
+    expect(title(seated('claude_opus', null), config)).toBe('Model access');
+    expect(title(seated('super_vl', 'claude_opus'), config)).toBe('Model access');
+    expect(title(seated('lightning', 'claude_opus'), config)).toBe('Model access');
+    // With no menu at hand, the same: the name of the row.
+    expect(title(seated('lightning', 'claude_opus'))).toBe('Model access');
   });
 
   test('says nothing once the piece is in, or has failed', () => {
@@ -1241,11 +1242,11 @@ describe("the Berlin demo's five in the room", () => {
 
   test('each goes by the name on its card, and says the host it calls, or that it calls none', () => {
     const said = {
-      wikipedia: ['Wikipedia', 'MCP tool: en.wikipedia.org'],
-      open_library: ['Open Library', 'MCP tool: openlibrary.org'],
-      the_met: ['The Met', 'MCP tool: collectionapi.metmuseum.org'],
-      yahoo_finance: ['Yahoo Finance', 'MCP tool: query1.finance.yahoo.com'],
-      chart: ['Chart', 'MCP tool: draws charts inside'],
+      wikipedia: ['Wikipedia', 'Tool: en.wikipedia.org'],
+      open_library: ['Open Library', 'Tool: openlibrary.org'],
+      the_met: ['The Met', 'Tool: collectionapi.metmuseum.org'],
+      yahoo_finance: ['Yahoo Finance', 'Tool: query1.finance.yahoo.com'],
+      chart: ['Chart', 'Tool: draws charts inside'],
     } as const;
     for (const view of [NO_SHELL, SANDBOX, TOOLS, EVERY]) {
       for (const id of FIVE) {

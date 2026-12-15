@@ -122,7 +122,7 @@ describe('useApiAction', () => {
       await result.current.run(() => Promise.reject(new TypeError('Failed to fetch')));
     });
     expect(pushNotice).toHaveBeenLastCalledWith('Failed to fetch', 'error');
-    expect(toldVisitors('Failed to fetch')).toBe('The kiosk did not answer. Try again in a moment.');
+    expect(toldVisitors('Failed to fetch')).toBe('The lab did not answer. Try again in a moment.');
   });
 
   test('two asks refused with one sentence each keep their own line, and a notice on show keeps the words it came with', async () => {
@@ -140,27 +140,27 @@ describe('useApiAction', () => {
     // The start, sent with a visitor's first pick while the last reset ends; its notice came then.
     await refusedAt(1793311800_000, '/start');
     const came = 1793311800_000 / 1000;
-    expect(toldVisitors(resetting, came)).toBe('One moment: the kiosk is getting ready for you.');
+    expect(toldVisitors(resetting, came)).toBe('One moment: the lab is getting ready.');
     // The reset, pressed two seconds later and refused in the same words.
     await refusedAt(1793311802_000, '/reset');
-    expect(toldVisitors(resetting, came)).toBe('One moment: the kiosk is getting ready for you.');
+    expect(toldVisitors(resetting, came)).toBe('One moment: the lab is getting ready.');
     // Its own notice, had the first been dismissed by then, says its own line.
     expect(toldVisitors(resetting, 1793311802_000 / 1000)).toBe(
-      'One moment: the kiosk is already resetting.',
+      'One moment: the lab is already starting over.',
     );
     // The start again, later: the same ask and the same sentence, noted at its own moment.
     await refusedAt(1793311809_000, '/start');
     expect(toldVisitors(resetting, 1793311809_000 / 1000)).toBe(
-      'One moment: the kiosk is getting ready for you.',
+      'One moment: the lab is getting ready.',
     );
     expect(toldVisitors(resetting, 1793311802_500 / 1000)).toBe(
-      'One moment: the kiosk is already resetting.',
+      'One moment: the lab is already starting over.',
     );
     // Two in one moment: the first is the one whose push made the notice.
     await refusedAt(1793311820_000, '/reset');
     await refusedAt(1793311820_000, '/start');
     expect(toldVisitors(resetting, 1793311820_000 / 1000)).toBe(
-      'One moment: the kiosk is already resetting.',
+      'One moment: the lab is already starting over.',
     );
     clock.mockRestore();
   });
@@ -187,7 +187,7 @@ describe('useApiAction', () => {
       });
     }
     expect(toldVisitors('No card 0')).toBeUndefined();
-    expect(toldVisitors('No card 1')).toBe('That is no longer there: the demo has moved on.');
-    expect(toldVisitors('No card 50')).toBe('That is no longer there: the demo has moved on.');
+    expect(toldVisitors('No card 1')).toBe('That is no longer there: the room has changed since.');
+    expect(toldVisitors('No card 50')).toBe('That is no longer there: the room has changed since.');
   });
 });

@@ -95,11 +95,11 @@ const live = (view: SessionView, routerIn = false) =>
     .map(({ id }) => id);
 
 const BUTTONS = [
-  'Add the sandbox',
-  'Add the inference policy',
-  'Add network policies for tools',
-  'Add the API provider for tools',
-  'Put yourself at the door',
+  'Add Sandbox',
+  'Add Model access',
+  'Add Tool rules',
+  'Add Keys stay outside',
+  'Add You at the door',
 ];
 
 // The five pieces' chips, standing as `states` say, with `pressed` the one that takes a press.

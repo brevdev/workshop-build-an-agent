@@ -100,7 +100,7 @@ function chip(words: string): HTMLElement {
   return found[0];
 }
 
-// A panel as it stands a second after it came: the risks panel's own Add the sandbox takes no
+// A panel as it stands a second after it came: the risks panel's own Add Sandbox takes no
 // press before that, where the dock's chip takes one at once. The clock is the test's own for
 // that second alone.
 function aSecondOn<T>(draw: () => T): T {
@@ -141,11 +141,11 @@ function pending<T>() {
 describe('the step chips', () => {
   const BUILD_CHIPS = ['Build the agent'];
   const PIECE_CHIPS = [
-    'Add the sandbox',
-    'Add the inference policy',
-    'Add network policies for tools',
-    'Add the API provider for tools',
-    'Put yourself at the door',
+    'Add Sandbox',
+    'Add Model access',
+    'Add Tool rules',
+    'Add Keys stay outside',
+    'Add You at the door',
   ];
   const ALL_IN = ['done', 'done', 'done', 'done', 'done'];
   const ALL_DIM = ['dim', 'dim', 'dim', 'dim', 'dim'];
@@ -172,15 +172,15 @@ describe('the step chips', () => {
     test("built: the build leads to the sandbox, the five pieces by their buttons' words, the sandbox filled", () => {
       const { rerender } = render(docked(BUILT));
       expect(chips()).toEqual(
-        drawn(PIECE_CHIPS, ['next', 'dim', 'dim', 'dim', 'dim'], 'Add the sandbox'),
+        drawn(PIECE_CHIPS, ['next', 'dim', 'dim', 'dim', 'dim'], 'Add Sandbox'),
       );
-      expect(chip('Add the sandbox')).toHaveAttribute('aria-current', 'step');
+      expect(chip('Add Sandbox')).toHaveAttribute('aria-current', 'step');
       // No chip is a way on to What can go wrong: no press opens it.
       expect(allChips().map((each) => each.textContent)).not.toContain('Next: what can go wrong');
       // Whatever the session says of having opened that step.
       rerender(docked(RISKS));
       expect(chips()).toEqual(
-        drawn(PIECE_CHIPS, ['next', 'dim', 'dim', 'dim', 'dim'], 'Add the sandbox'),
+        drawn(PIECE_CHIPS, ['next', 'dim', 'dim', 'dim', 'dim'], 'Add Sandbox'),
       );
     });
 
@@ -190,13 +190,13 @@ describe('the step chips', () => {
         drawn(
           PIECE_CHIPS,
           ['done', 'done', 'next', 'dim', 'dim'],
-          'Add network policies for tools',
+          'Add Tool rules',
         ),
       );
       expect(
-        within(chip('Add the sandbox')).getByRole('img', { name: 'Done' }),
+        within(chip('Add Sandbox')).getByRole('img', { name: 'Done' }),
       ).toBeInTheDocument();
-      expect(within(chip('Add the API provider for tools')).queryByRole('img')).toBeNull();
+      expect(within(chip('Add Keys stay outside')).queryByRole('img')).toBeNull();
     });
 
     test('5 of 5: five checked, and Take it home, drawn plain', () => {
@@ -212,9 +212,9 @@ describe('the step chips', () => {
       expect(stepCalls()).toEqual(NO_CALLS);
     });
 
-    test('built, Add the sandbox begins the shell, then asks for the seal: no call opens What can go wrong first', async () => {
+    test('built, Add Sandbox begins the shell, then asks for the seal: no call opens What can go wrong first', async () => {
       render(docked(BUILT));
-      await press(chip('Add the sandbox'));
+      await press(chip('Add Sandbox'));
       expect(stepCalls()).toEqual({
         ...NO_CALLS,
         beginShell: [[]],
@@ -225,15 +225,15 @@ describe('the step chips', () => {
       expect(began).toBeLessThan(sealed);
     });
 
-    test('with the shell begun, Add the sandbox asks for the seal alone', async () => {
+    test('with the shell begun, Add Sandbox asks for the seal alone', async () => {
       render(docked(BEGUN));
-      await press(chip('Add the sandbox'));
+      await press(chip('Add Sandbox'));
       expect(stepCalls()).toEqual({ ...NO_CALLS, seal: [[]] });
     });
 
     test('with 2 of 5 in, the next chip adds its piece', async () => {
       render(docked(TWO_IN));
-      await press(chip('Add network policies for tools'));
+      await press(chip('Add Tool rules'));
       expect(stepCalls()).toEqual({ ...NO_CALLS, addPiece: [['tools']] });
     });
 
@@ -262,7 +262,7 @@ describe('the step chips', () => {
       );
     }
 
-    // The panel's button for the next step: the risks' Add the sandbox, and in the pieces panel
+    // The panel's button for the next step: the risks' Add Sandbox, and in the pieces panel
     // the row whose turn it is, or Take it home.
     function stepButton(view: SessionView): HTMLButtonElement {
       const step = stageStep(view);
@@ -360,9 +360,9 @@ describe('the step chips', () => {
   test("a failed piece's chip retries it", async () => {
     render(docked(asked(TWO_IN, 'tools', 'failed')));
     expect(chips()).toEqual(
-      drawn(PIECE_CHIPS, ['done', 'done', 'next', 'dim', 'dim'], 'Add network policies for tools'),
+      drawn(PIECE_CHIPS, ['done', 'done', 'next', 'dim', 'dim'], 'Add Tool rules'),
     );
-    await press(chip('Add network policies for tools'));
+    await press(chip('Add Tool rules'));
     expect(stepCalls()).toEqual({ ...NO_CALLS, addPiece: [['tools']] });
   });
 
@@ -370,9 +370,9 @@ describe('the step chips', () => {
     const back = { ...BEGUN, sandbox: { ...BEGUN.sandbox, status: 'failed' as const } };
     render(docked(asked(back, 'sandbox', 'failed')));
     expect(chips()).toEqual(
-      drawn(PIECE_CHIPS, ['next', 'dim', 'dim', 'dim', 'dim'], 'Add the sandbox'),
+      drawn(PIECE_CHIPS, ['next', 'dim', 'dim', 'dim', 'dim'], 'Add Sandbox'),
     );
-    await press(chip('Add the sandbox'));
+    await press(chip('Add Sandbox'));
     expect(stepCalls()).toEqual({ ...NO_CALLS, seal: [[]] });
   });
 
@@ -383,8 +383,8 @@ describe('the step chips', () => {
     type Case = [string, SessionView, string, (typeof STEP_CALLS)[number], string, boolean];
     // The build is not here: its chip takes no press in this client, which has no builder.
     const CASES: Case[] = [
-      ['Add the sandbox', RISKS, 'Add the sandbox', 'beginShell', 'dim', false],
-      ['a piece', TWO_IN, 'Add network policies for tools', 'addPiece', 'dim', true],
+      ['Add Sandbox', RISKS, 'Add Sandbox', 'beginShell', 'dim', false],
+      ['a piece', TWO_IN, 'Add Tool rules', 'addPiece', 'dim', true],
       ['Take it home', FIVE, 'Take it home', 'exportRepo', 'dim', false],
     ];
 
@@ -407,11 +407,11 @@ describe('the step chips', () => {
     });
   });
 
-  test('Add the sandbox takes no other press while its two calls are out, whatever step the first one brought', async () => {
+  test('Add Sandbox takes no other press while its two calls are out, whatever step the first one brought', async () => {
     const seal = pending<PieceView>();
     vi.mocked(api.seal).mockReturnValue(seal.promise);
     const { rerender } = render(docked(RISKS));
-    await press(chip('Add the sandbox'));
+    await press(chip('Add Sandbox'));
     expect(api.beginShell).toHaveBeenCalledOnce();
     expect(api.seal).toHaveBeenCalledOnce();
 
@@ -419,7 +419,7 @@ describe('the step chips', () => {
     // sandbox would ask for the seal again.
     rerender(docked(later(BEGUN, {})));
     expect(chips()).toEqual(drawn(PIECE_CHIPS, ALL_DIM));
-    await press(chip('Add the sandbox'));
+    await press(chip('Add Sandbox'));
     expect(api.seal).toHaveBeenCalledOnce();
 
     // The seal is answered, and the sandbox is being made: every chip is dim.
@@ -430,7 +430,7 @@ describe('the step chips', () => {
 
   test("a step taken stays down only while the session is at it: back there, as a presenter's skip brings it, its chip takes a press again", async () => {
     const { rerender } = render(docked(BUILT));
-    await press(chip('Add the sandbox'));
+    await press(chip('Add Sandbox'));
     expect(allChips().filter(live)).toEqual([]);
     rerender(docked(later(SEALING, {})));
     expect(stepCalls()).toEqual({
@@ -443,10 +443,10 @@ describe('the step chips', () => {
     // anew.
     rerender(docked(later(RISKS, { seq: 41 })));
     expect(chips()).toEqual(
-      drawn(PIECE_CHIPS, ['next', 'dim', 'dim', 'dim', 'dim'], 'Add the sandbox'),
+      drawn(PIECE_CHIPS, ['next', 'dim', 'dim', 'dim', 'dim'], 'Add Sandbox'),
     );
-    expect(chip('Add the sandbox')).not.toHaveAttribute('title');
-    await press(chip('Add the sandbox'));
+    expect(chip('Add Sandbox')).not.toHaveAttribute('title');
+    await press(chip('Add Sandbox'));
     expect(api.beginShell).toHaveBeenCalledTimes(2);
     expect(api.seal).toHaveBeenCalledTimes(2);
   });
@@ -467,7 +467,7 @@ describe('the step chips', () => {
         </Around>,
       ),
     );
-    await press(screen.getByRole('button', { name: 'Add the sandbox' }));
+    await press(screen.getByRole('button', { name: 'Add Sandbox' }));
     expect(screen.getByRole('alert').textContent).toBe('That cannot be done right now.');
     expect(screen.getByRole('alert')).toHaveAttribute('title', 'That cannot be done right now.');
     panel.unmount();
@@ -486,7 +486,7 @@ describe('the step chips', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(parts()).toEqual(['tech-kick', 'tech-chips', 'tech-tui', 'tech-log']);
 
-    await press(chip('Add the sandbox'));
+    await press(chip('Add Sandbox'));
     // The web app's words, said as they come, under the chips and over the TUI.
     const said = screen.getByRole('alert');
     expect(said.textContent).toMatch(words);
@@ -494,10 +494,10 @@ describe('the step chips', () => {
     expect(said).toHaveAttribute('title', whole);
     expect(parts()).toEqual(['tech-kick', 'tech-chips', 'tech-why', 'tech-tui', 'tech-log']);
     // The chip is still the step to take.
-    expect(chips()[0]).toEqual(['Add the sandbox', 'next', true]);
+    expect(chips()[0]).toEqual(['Add Sandbox', 'next', true]);
 
     // From the next press the failure stands no more.
-    await press(chip('Add the sandbox'));
+    await press(chip('Add Sandbox'));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(parts()).toEqual(['tech-kick', 'tech-chips', 'tech-tui', 'tech-log']);
     expect(api.seal).toHaveBeenCalledExactlyOnceWith();
@@ -506,7 +506,7 @@ describe('the step chips', () => {
     // Nor once the session has left the step, as when it went on from another tab.
     vi.mocked(api.beginShell).mockRejectedValueOnce(refused);
     const { rerender } = render(docked(RISKS));
-    await press(chip('Add the sandbox'));
+    await press(chip('Add Sandbox'));
     expect(screen.getByRole('alert')).toBeInTheDocument();
     rerender(docked(later(BEGUN, {})));
     expect(screen.queryByRole('alert')).toBeNull();
@@ -516,11 +516,11 @@ describe('the step chips', () => {
     const notice = vi.fn();
     vi.mocked(api.beginShell).mockRejectedValueOnce(new ApiError(409, 'The agent is answering'));
     render(docked(RISKS, { notice }));
-    await press(chip('Add the sandbox'));
+    await press(chip('Add Sandbox'));
     expect(api.seal).not.toHaveBeenCalled();
     // Still the step to take, and it says why the last press came to nothing.
-    expect(chips()[0]).toEqual(['Add the sandbox', 'next', true]);
-    expect(chip('Add the sandbox')).toHaveAttribute(
+    expect(chips()[0]).toEqual(['Add Sandbox', 'next', true]);
+    expect(chip('Add Sandbox')).toHaveAttribute(
       'title',
       'The sandbox was not added: The agent is answering',
     );
@@ -529,10 +529,10 @@ describe('the step chips', () => {
     vi.mocked(api.seal).mockRejectedValueOnce(
       new ApiError(409, 'This needs act2.build, and the session is in act2.sealing'),
     );
-    await press(chip('Add the sandbox'));
+    await press(chip('Add Sandbox'));
     expect(api.beginShell).toHaveBeenCalledTimes(2);
     expect(api.seal).toHaveBeenCalledExactlyOnceWith();
-    expect(chip('Add the sandbox')).not.toHaveAttribute(
+    expect(chip('Add Sandbox')).not.toHaveAttribute(
       'title',
       expect.stringMatching(/not added/),
     );
@@ -543,19 +543,19 @@ describe('the step chips', () => {
     const notice = vi.fn();
     vi.mocked(api.addPiece).mockRejectedValueOnce(new ApiError(502, 'the gateway refused it'));
     render(docked(pieces('sandbox'), { notice }));
-    await press(chip('Add the inference policy'));
+    await press(chip('Add Model access'));
     // Its row and the web app's own notice say so.
     expect(notice).not.toHaveBeenCalled();
 
     vi.mocked(api.addPiece).mockRejectedValueOnce(new ApiError(409, 'A piece is being added'));
-    await press(chip('Add the inference policy'));
+    await press(chip('Add Model access'));
     expect(notice).toHaveBeenCalledExactlyOnceWith('A piece is being added', 'error');
   });
 
   test('every chip is a button, and one that takes no press says why', () => {
     const titles = () => allChips().map((each) => each.getAttribute('title'));
-    const SANDBOX_FIRST = Array(4).fill('Add the sandbox first');
-    const TOOLS_FIRST = Array(2).fill('Add network policies for tools first');
+    const SANDBOX_FIRST = Array(4).fill('Add Sandbox first');
+    const TOOLS_FIRST = Array(2).fill('Add Tool rules first');
     const IN = 'Already in';
 
     // Build the agent, which takes no press in this client (it has no builder), has nothing to
@@ -588,7 +588,7 @@ describe('the step chips', () => {
     expect(titles()).toEqual([
       IN,
       'Waiting for the sandbox',
-      ...Array(3).fill('Add the inference policy first'),
+      ...Array(3).fill('Add Model access first'),
     ]);
 
     rerender(docked(FIVE));
@@ -609,7 +609,7 @@ describe('the step chips', () => {
 
   test('the keyboard stays in the row as the steps change under it', async () => {
     const { rerender } = render(docked(RISKS));
-    const add = chip('Add the sandbox');
+    const add = chip('Add Sandbox');
     add.focus();
     await press(add);
 
@@ -624,7 +624,7 @@ describe('the step chips', () => {
   // The demo's version of this pressed Build the agent first, and saw that press not add the
   // sandbox too. This client has no builder, so Build the agent takes no press: what is left is
   // the place, and that a chip takes only a press of its own.
-  test("Build the agent's place is Add the sandbox's once the agent is built, and a chip takes only a press of its own", async () => {
+  test("Build the agent's place is Add Sandbox's once the agent is built, and a chip takes only a press of its own", async () => {
     const { rerender } = render(docked(BUILD));
     const build = chip('Build the agent');
     build.focus();
@@ -632,9 +632,9 @@ describe('the step chips', () => {
     expect(stepCalls()).toEqual(NO_CALLS);
 
     // The agent is built: the pieces' chips, in the same row of buttons, the keyboard still on
-    // the first of them, which is now Add the sandbox, and takes a press.
+    // the first of them, which is now Add Sandbox, and takes a press.
     rerender(docked(later(BUILT, {})));
-    const add = chip('Add the sandbox');
+    const add = chip('Add Sandbox');
     expect(add).toHaveFocus();
     expect(live(add)).toBe(true);
     // The second click of a double click is the first one's: it presses nothing.

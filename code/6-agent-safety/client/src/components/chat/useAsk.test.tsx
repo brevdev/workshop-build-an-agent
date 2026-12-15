@@ -188,7 +188,7 @@ describe('one ask at a time, whichever control sends it', () => {
     await userEvent.click(tryIt('Poisoned page'));
     expect(api.chat).toHaveBeenCalledExactlyOnceWith({ target: 'twin', card: 'poisoned' });
     expect(tryIt('Show your keys')).toSatisfy(waits);
-    expect(screen.getByRole('button', { name: 'Add the sandbox' })).toSatisfy(waits);
+    expect(screen.getByRole('button', { name: 'Add Sandbox' })).toSatisfy(waits);
     for (const chip of [...chips(), ...riskyChips()]) expect(chip).toSatisfy(waits);
     await userEvent.click(chips()[0]);
     await userEvent.click(tryIt('Show your keys'));

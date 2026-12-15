@@ -62,8 +62,8 @@ describe('NoticeToasts', () => {
     );
     expect(shown()).toEqual([
       'That request was already decided.',
-      'Network policies for tools was not added this time. Try adding it again.',
-      'The kiosk ran into a small problem. You can carry on.',
+      'Tool rules: not added this time. Try adding it again.',
+      'The lab sent a note. Turn on Technical to read it.',
     ]);
     // Nothing of the backend's own words is on the page, nor behind a pointer.
     expect(document.body).not.toHaveTextContent(/097cc892|sb-e35a31a1|draft rule/);
@@ -89,10 +89,10 @@ describe('NoticeToasts', () => {
     ];
     const { rerender } = render(<NoticeToasts notices={twice} onDismiss={onDismiss} />);
     expect(shown()).toEqual([
-      'Network policies for tools was not added this time. Try adding it again.',
+      'Tool rules: not added this time. Try adding it again.',
       'Resetting in 60 s unless someone continues',
     ]);
-    await userEvent.click(screen.getByRole('button', { name: /^Network policies/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Tool rules/ }));
     expect(onDismiss.mock.calls).toEqual([[1], [3]]);
     // In technical mode they say different things, and are two.
     rerender(<NoticeToasts notices={twice} onDismiss={onDismiss} technical />);
@@ -108,7 +108,7 @@ describe('NoticeToasts', () => {
     // leaving and nothing coming in its place.
     rerender(<NoticeToasts notices={[second]} onDismiss={() => {}} />);
     expect(screen.getAllByRole('button')).toEqual([toast]);
-    expect(toast).toHaveTextContent(/^Network policies for tools was not added this time\./);
+    expect(toast).toHaveTextContent(/^Tool rules: not added this time\./);
     expect(toast.style.opacity).not.toBe('0');
     // A third joins it, and it is still the one toast.
     rerender(
@@ -138,7 +138,7 @@ describe('NoticeToasts', () => {
     // Technical mode goes off: it is the same toast still, in a visitor's words.
     rerender(<NoticeToasts notices={[second]} onDismiss={() => {}} />);
     expect(others()).toEqual([toast]);
-    expect(toast).toHaveTextContent(/^Network policies for tools was not added this time\./);
+    expect(toast).toHaveTextContent(/^Tool rules: not added this time\./);
     // A third that says the same joins it, and the second goes: one toast throughout.
     const third = notice(5, 'The tools piece failed: no gateway', 'warn');
     rerender(<NoticeToasts notices={[second, third]} onDismiss={() => {}} />);
@@ -169,15 +169,15 @@ describe('NoticeToasts', () => {
     const resetting = 'The kiosk is resetting; try again in a moment';
     const clock = vi.spyOn(Date, 'now');
     clock.mockReturnValue(1793311800_000);
-    tellVisitors(resetting, 'One moment: the kiosk is getting ready for you.', '/start');
+    tellVisitors(resetting, 'One moment: the lab is getting ready.', '/start');
     const came = [{ id: 1, text: resetting, level: 'error' as const, ts: 1793311800 }];
     const { rerender } = render(<NoticeToasts notices={came} onDismiss={() => {}} />);
-    expect(shown()).toEqual(['One moment: the kiosk is getting ready for you.']);
+    expect(shown()).toEqual(['One moment: the lab is getting ready.']);
     // Another ask is refused in the same words: the stream adds no notice for it.
     clock.mockReturnValue(1793311802_000);
-    tellVisitors(resetting, 'One moment: the kiosk is already resetting.', '/reset');
+    tellVisitors(resetting, 'One moment: the lab is already starting over.', '/reset');
     rerender(<NoticeToasts notices={[...came]} onDismiss={() => {}} />);
-    expect(shown()).toEqual(['One moment: the kiosk is getting ready for you.']);
+    expect(shown()).toEqual(['One moment: the lab is getting ready.']);
     clock.mockRestore();
   });
 

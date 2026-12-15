@@ -76,7 +76,7 @@ function Stage({ view, closed = false }: { view: SessionView; closed?: boolean }
     <Around view={view}>
       <StageLayout
         view={view}
-        title="Add OpenShell, test as you go"
+        title="Build the room, test as you go"
         sub="2 of 5 pieces in"
         hint=""
         technical={technical}
@@ -340,7 +340,7 @@ describe('TechnicalDock', () => {
       <Around view={view}>
         <StageLayout
           view={view}
-          title="Add OpenShell, test as you go"
+          title="Build the room, test as you go"
           sub="1 of 5 pieces in"
           hint=""
           technical
@@ -559,7 +559,7 @@ describe('TechnicalDock', () => {
     // The visitor's stage: plain words, and nothing of an id, a rule or a command.
     expect(toasts()).toEqual([
       'That request was already decided.',
-      'Network policies for tools was not added this time. Try adding it again.',
+      'Tool rules: not added this time. Try adding it again.',
     ]);
     expect(document.body).not.toHaveTextContent(/097cc892|draft rule|sb-e35a31a1|openshell/);
 

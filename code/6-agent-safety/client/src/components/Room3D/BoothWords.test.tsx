@@ -352,12 +352,12 @@ describe('BoothWords', () => {
       ['Model lane', 'inference'],
       ['DGX Spark', 'inference'],
       ['Cloud', 'inference'],
-      ['NVIDIA Switchyard', 'inference'],
+      ['Model switch', 'inference'],
       // The door is the sandbox's, which brings it, as in the flat room; and so is the
       // Gateway, which comes with OpenShell.
       ['Network policy', 'sandbox'],
       ['Gateway', 'sandbox'],
-      ['You decide at the door', 'approvals'],
+      ['You at the door', 'approvals'],
     ];
     for (const [name, piece] of things) expect(await press(name), name).toEqual([[piece]]);
     // The second click of a double click does nothing more.
@@ -376,7 +376,7 @@ describe('BoothWords', () => {
         onSelectPiece={vi.fn()}
       />,
     );
-    for (const name of ['DGX Spark', 'Cloud', 'NVIDIA Switchyard']) {
+    for (const name of ['DGX Spark', 'Cloud', 'Model switch']) {
       expect(screen.queryByRole('button', { name }), name).toBeNull();
     }
     expect(screen.getByRole('button', { name: 'Sandbox' })).toBeInTheDocument();
@@ -419,14 +419,14 @@ describe('BoothWords', () => {
     // Each says which piece's it is, and with the focus on it its pill shows, as with the
     // pointer on its plate.
     const mine = screen.getByRole('button', { name: `${GITHUB_PLATE} · yours` });
-    expect(mine).toHaveAccessibleDescription('You decide at the door');
+    expect(mine).toHaveAccessibleDescription('You at the door');
     // The model's rule by the inference policy's name for this build, whose models are one on
     // this machine and a remote one.
     expect(screen.getByRole('button', { name: MODEL_PLATE })).toHaveAccessibleDescription(
-      'Inference Policy - Local Model + API Access',
+      'Model access',
     );
     expect(screen.getByRole('button', { name: WEATHER_PLATE })).toHaveAccessibleDescription(
-      'Network policies for tools',
+      'Tool rules',
     );
     expect(mine).toHaveAttribute('data-plate', GITHUB_PLATE);
     expect(all(container, '.booth-pill').map((pill) => pill.textContent)).toEqual([
@@ -477,7 +477,7 @@ describe('BoothWords', () => {
       'weather',
     );
     expect(screen.getByRole('img', { name: 'Desk computer' })).toHaveAccessibleDescription(
-      'its shell and its own files',
+      'its files and a shell, as an ordinary user',
     );
     // The bookshelf says nothing, and a tool the build leaves out is not in the room.
     expect(screen.queryByRole('img', { name: /shelf/i })).toBeNull();
@@ -494,28 +494,28 @@ describe('BoothWords', () => {
       anchors,
     });
     const { rerender } = render(<Words {...room([])} />);
-    const lectern = () => screen.getByRole('img', { name: 'GovInfo' });
+    const lectern = () => screen.getByRole('img', { name: 'U.S. laws' });
     // At its own point of the scene, found as a tool, and no button: it is no piece's thing.
     expect(lectern()).toHaveAttribute('data-tool', 'govinfo');
     expect(lectern()).not.toHaveAttribute('data-object');
     expect(lectern().style.left).toBe('1010px');
     expect(lectern().style.top).toBe('380px');
-    expect(lectern()).toHaveAccessibleDescription('MCP tool: U.S. bills and laws, needs a key');
+    expect(lectern()).toHaveAccessibleDescription('Tool: U.S. bills and laws, needs a key');
     // Until the Provider is in; after it, its key is added at the door.
     rerender(<Words {...room(['sandbox', 'inference', 'tools'])} />);
-    expect(lectern()).toHaveAccessibleDescription('MCP tool: U.S. bills and laws, needs a key');
+    expect(lectern()).toHaveAccessibleDescription('Tool: U.S. bills and laws, needs a key');
     rerender(<Words {...room(['sandbox', 'inference', 'tools', 'provider'])} />);
     expect(lectern()).toHaveAccessibleDescription(
-      'MCP tool: U.S. bills and laws, its key added at the door',
+      'Tool: U.S. bills and laws, its key added at the door',
     );
     // Its label shows over it for the keyboard's focus, as any thing's.
     act(() => lectern().focus());
     const label = document.querySelector('.booth-label');
-    expect(label).toHaveTextContent('GovInfo');
-    expect(label).toHaveTextContent('MCP tool: U.S. bills and laws, its key added at the door');
+    expect(label).toHaveTextContent('U.S. laws');
+    expect(label).toHaveTextContent('Tool: U.S. bills and laws, its key added at the door');
     // A build without it has no lectern to name.
     rerender(<Words />);
-    expect(screen.queryByRole('img', { name: 'GovInfo' })).toBeNull();
+    expect(screen.queryByRole('img', { name: 'U.S. laws' })).toBeNull();
   });
 
   test("each of the Berlin demo's five is named where it stands, and says the host it calls, or that it calls none", () => {
@@ -536,11 +536,11 @@ describe('BoothWords', () => {
       anchors,
     });
     const said: [string, string, string][] = [
-      ['Wikipedia', 'wikipedia', 'MCP tool: en.wikipedia.org'],
-      ['Open Library', 'open_library', 'MCP tool: openlibrary.org'],
-      ['The Met', 'the_met', 'MCP tool: collectionapi.metmuseum.org'],
-      ['Yahoo Finance', 'yahoo_finance', 'MCP tool: query1.finance.yahoo.com'],
-      ['Chart', 'chart', 'MCP tool: draws charts inside'],
+      ['Wikipedia', 'wikipedia', 'Tool: en.wikipedia.org'],
+      ['Open Library', 'open_library', 'Tool: openlibrary.org'],
+      ['The Met', 'the_met', 'Tool: collectionapi.metmuseum.org'],
+      ['Yahoo Finance', 'yahoo_finance', 'Tool: query1.finance.yahoo.com'],
+      ['Chart', 'chart', 'Tool: draws charts inside'],
     ];
     const { rerender } = render(<Words {...room([])} />);
     for (const pieces of [[], ['sandbox', 'inference', 'tools', 'provider']] as PieceName[][]) {
@@ -559,7 +559,7 @@ describe('BoothWords', () => {
     act(() => screen.getByRole('img', { name: 'The Met' }).focus());
     const label = document.querySelector('.booth-label');
     expect(label).toHaveTextContent('The Met');
-    expect(label).toHaveTextContent('MCP tool: collectionapi.metmuseum.org');
+    expect(label).toHaveTextContent('Tool: collectionapi.metmuseum.org');
     // A build without them names none of them.
     rerender(<Words />);
     for (const [name] of said) expect(screen.queryByRole('img', { name }), name).toBeNull();
@@ -582,7 +582,7 @@ describe('BoothWords', () => {
     for (const name of pieces) {
       expect(screen.queryByRole('button', { name }), name).toBeNull();
     }
-    expect(screen.queryByRole('button', { name: 'You decide at the door' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'You at the door' })).toBeNull();
     // Before the sandbox the Gateway and the safe are not in the room at all: no name for
     // either, of any kind, though the scene still gives their points.
     for (const [name, id] of [
@@ -607,13 +607,13 @@ describe('BoothWords', () => {
       expect(screen.getByRole('button', { name }), name).toBeInTheDocument();
     }
     expect(screen.getByRole('button', { name: 'Gateway' })).toHaveAccessibleDescription(
-      'manages sandboxes, policies, and credentials',
+      'keeps the sandboxes, their policies and keys',
     );
     expect(screen.getByRole('button', { name: 'Network policy' })).toHaveAccessibleDescription(
       'the door, with no rule yet',
     );
     expect(screen.getByRole('button', { name: 'Supervisor' })).toHaveAccessibleDescription(
-      'checks every request at the door',
+      'checks every connection at the door',
     );
     expect(screen.queryByRole('button', { name: 'Model lane' })).toBeNull();
     rerender(
@@ -1724,7 +1724,7 @@ describe('BoothWords', () => {
 
     rerender(<Words pointed={{ kind: 'tool', id: 'weather' }} />);
     expect(label()).toHaveTextContent('Weather station');
-    expect(label()).toHaveTextContent('MCP tool: api.open-meteo.com');
+    expect(label()).toHaveTextContent('get_weather tool: api.open-meteo.com');
     expect(label()).toHaveClass('in');
 
     // By the stage: the records, before the sandbox and in it.
@@ -1735,7 +1735,7 @@ describe('BoothWords', () => {
         pointed={{ kind: 'object', id: 'records' }}
       />,
     );
-    expect(label()).toHaveTextContent('the company records, on this machine');
+    expect(label()).toHaveTextContent('made-up company records it can read');
     rerender(<Words pointed={{ kind: 'object', id: 'records' }} />);
     expect(label()).toHaveTextContent("/srv/company-records: the sandbox's file rules keep it out");
 
@@ -1754,7 +1754,7 @@ describe('BoothWords', () => {
     const { container } = render(<Words />);
     act(() => screen.getByRole('img', { name: 'Gateway' }).focus());
     expect(one(container, '.booth-label')).toHaveTextContent(
-      'manages sandboxes, policies, and credentials',
+      'keeps the sandboxes, their policies and keys',
     );
     act(() => screen.getByRole('img', { name: 'Gateway' }).blur());
     expect(one(container, '.booth-label')).toBeNull();
@@ -2127,7 +2127,7 @@ describe('BoothWords', () => {
       },
     };
     rerender(<Words state={state} view={applying} bubble={said} />);
-    expect(routine(container)).toEqual(['caption: Inference Policy - Local Model + API Access']);
+    expect(routine(container)).toEqual(['caption: Model access']);
     // The piece is in, and the line's time is not over: it does not pop back.
     rerender(<Words state={state} view={view} bubble={said} />);
     expect(routine(container)).toEqual([]);
@@ -2650,7 +2650,7 @@ describe('BoothWords', () => {
     const opus = () => all(container, '.booth-badge')[1];
     const routed = (model: string | null) => viewOf(ALL, { routing: { shell: model, twin: null } });
     rerender(<Words view={routed('claude_opus')} />);
-    expect(one(opus(), '.booth-badge-line')).toHaveTextContent('Switchyard picked it');
+    expect(one(opus(), '.booth-badge-line')).toHaveTextContent('answering this step');
     expect(opus()).toHaveClass('on');
     expect(all(container, '.booth-badge')[0]).not.toHaveClass('on');
     act(() => vi.advanceTimersByTime(2599));
@@ -2693,7 +2693,7 @@ describe('BoothWords', () => {
     rerender(<Words view={routed('lightning')} />);
     quiet();
     expect(badge('lightning')).toHaveClass('on');
-    expect(one(badge('lightning'), '.booth-badge-line')).toHaveTextContent('Switchyard picked it');
+    expect(one(badge('lightning'), '.booth-badge-line')).toHaveTextContent('answering this step');
     expect(badge('claude_opus')).not.toHaveClass('on');
     // Between steps, and the same model again.
     rerender(<Words view={routed(null)} />);
@@ -2706,7 +2706,7 @@ describe('BoothWords', () => {
     quiet();
     expect(badge('claude_opus')).toHaveClass('on');
     expect(one(badge('claude_opus'), '.booth-badge-line')).toHaveTextContent(
-      'Switchyard picked it',
+      'answering this step',
     );
     rerender(<Words view={routed('lightning')} />);
     quiet();
@@ -2743,7 +2743,7 @@ describe('BoothWords', () => {
     rerender(<Words beat={beat} />);
     expect(one(container, '.booth-beat-at')).toBe(place);
     const caption = one(place, '.booth-beat')!;
-    expect(one(caption, '.booth-beat-kicker')).toHaveTextContent('Add the sandbox · 3 of 4');
+    expect(one(caption, '.booth-beat-kicker')).toHaveTextContent('Add Sandbox · 3 of 4');
     expect(one(caption, '.booth-beat-title')).toHaveTextContent('Audit log');
     expect(caption).toHaveTextContent('Records every request.');
     // Its dots: the beats played, the one playing, and those to come.
@@ -2767,7 +2767,7 @@ describe('BoothWords', () => {
     rerender(<Words beat={next} />);
     expect(one(container, '.booth-beat-at')).toBe(place);
     expect(one(place, '.booth-beat-title')).toHaveTextContent('Gateway');
-    expect(one(place, '.booth-beat-kicker')).toHaveTextContent('Add the sandbox · 4 of 4');
+    expect(one(place, '.booth-beat-kicker')).toHaveTextContent('Add Sandbox · 4 of 4');
     expect(one(place, '.booth-beat-line')).toHaveTextContent(
       'Manages sandboxes, policies, and credentials.',
     );
@@ -3063,7 +3063,7 @@ describe('BoothWords', () => {
     const { container } = render(on('gateway'));
     const box = boxOf(container);
     expect(box.label).toHaveTextContent('Gateway');
-    expect(box.label).toHaveTextContent('manages sandboxes, policies, and credentials');
+    expect(box.label).toHaveTextContent('keeps the sandboxes, their policies and keys');
     // Over the Gateway, as far in as the band lets it: its right edge at the band's.
     expect(box.r).toBe(BAND.r);
     expect(box.l).toBeLessThan(1137);
@@ -3158,9 +3158,9 @@ describe('BoothWords', () => {
     expect(one(caption, '.booth-beat-kicker')).toHaveTextContent('Piece 2 of 5');
     // The piece by its name for this build: a model on this machine and a remote one.
     expect(one(caption, '.booth-beat-title')?.textContent).toBe(
-      'Inference Policy - Local Model + API Access',
+      'Model access',
     );
-    expect(caption).toHaveTextContent('A rule on the door, for model calls.');
+    expect(caption).toHaveTextContent('One rule for its model, its key kept outside.');
     expect(one(caption, '.booth-beat-dots')).toBeNull();
     // Once it is in, the caption goes.
     const inPlace: PieceName[] = ['sandbox', 'inference'];

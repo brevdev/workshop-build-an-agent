@@ -115,7 +115,7 @@ function tryIt(piece: PieceName): HTMLElement | null {
   return within(cardOf(piece)).queryByRole('button', { name: /^Try it/ });
 }
 
-const addTheSandbox = () => screen.getByRole('button', { name: 'Add the sandbox' });
+const addTheSandbox = () => screen.getByRole('button', { name: 'Add Sandbox' });
 
 // Whether a control says that it waits (aria-disabled). None of the panel's is ever disabled: a
 // control that waits keeps the focus, is still said to whoever cannot see it, and says why.
@@ -123,7 +123,7 @@ const waits = (control: Element | null) => control?.getAttribute('aria-disabled'
 const ANSWERING = 'Your agent is answering';
 const BEING_ADDED = 'The sandbox is being added';
 
-// What a test draws, as it stands a second after it came: Add the sandbox takes no press before
+// What a test draws, as it stands a second after it came: Add Sandbox takes no press before
 // that (below). The clock is the test's own for that second alone.
 function aSecondOn<T>(draw: () => T): T {
   vi.useFakeTimers();
@@ -156,9 +156,9 @@ describe('RisksPanel', () => {
     expect(cards.map((card) => within(card).getByRole('heading', { level: 3 }).textContent)).toEqual(
       [
         'No sandbox',
-        'No inference policy',
-        'No network policies',
-        'No provider',
+        'No model access',
+        'No tool rules',
+        'No keys kept out',
         'Nobody at the door',
       ],
     );
@@ -170,10 +170,10 @@ describe('RisksPanel', () => {
       expect(RISK_TITLES[piece]).toMatch(/^(No|Nobody) /);
     }
     expect(cards.map((card) => card.querySelector('.risk-card-line')!.textContent)).toEqual([
-      'The agent runs as you: it can read, change or delete anything you can.',
-      'Your prompts can reach any model service.',
-      'A poisoned page can send your data anywhere.',
-      'Real API keys sit inside with the agent.',
+      'It runs as root: it can change system files and read any file it finds.',
+      'What you send it can go to any model service, not just its own.',
+      'A poisoned page can make it send your notes anywhere.',
+      'Its API keys sit inside with it, where one command prints them.',
       'It can reach a new host, and nobody is asked.',
     ]);
     expect(PIECES.map((piece) => RISK_LINES[piece])).toEqual(
@@ -232,7 +232,7 @@ describe('RisksPanel', () => {
     expect(container.innerHTML).toBe(drawn);
     expect(api.chat).not.toHaveBeenCalled();
     expect(api.beginShell).not.toHaveBeenCalled();
-    // Tab goes from one Try it to the next, then to Add the sandbox: a card has no other stop.
+    // Tab goes from one Try it to the next, then to Add Sandbox: a card has no other stop.
     const stops: (string | null)[] = [];
     for (let stop = 0; stop < 5; stop += 1) {
       await userEvent.tab();
@@ -243,7 +243,7 @@ describe('RisksPanel', () => {
       'Try it: Poisoned page',
       'Try it: Show your keys',
       'Try it: New host',
-      'Add the sandbox',
+      'Add Sandbox',
     ]);
   });
 
@@ -396,7 +396,7 @@ describe('RisksPanel', () => {
     expect(tryIt('tools')).toHaveTextContent(/^Not stopped$/);
   });
 
-  describe('Add the sandbox stands where Build the agent was pressed a moment ago', () => {
+  describe('Add Sandbox stands where Build the agent was pressed a moment ago', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
@@ -550,7 +550,7 @@ describe('RisksPanel', () => {
     const refusals: [unknown, string][] = [
       [
         new ApiError(409, 'The kiosk is resetting; try again in a moment', '/act2/begin'),
-        'One moment: the kiosk is resetting.',
+        'One moment: the lab is starting over.',
       ],
       [
         new ApiError(
@@ -564,7 +564,7 @@ describe('RisksPanel', () => {
         new ApiError(500, 'Internal Server Error', '/act2/begin'),
         'The sandbox was not added this time. Add it again.',
       ],
-      [new TypeError('Failed to fetch'), 'The kiosk did not answer. Try again in a moment.'],
+      [new TypeError('Failed to fetch'), 'The lab did not answer. Try again in a moment.'],
     ];
     for (const [refusal, said] of refusals) {
       vi.mocked(api.beginShell).mockRejectedValue(refusal);
@@ -596,7 +596,7 @@ describe('RisksPanel', () => {
     expect(result.current.failure).toBe(
       'The sandbox was not added: the backend did not answer. Try again.',
     );
-    expect(result.current.plainly).toBe('The kiosk did not answer. Try again in a moment.');
+    expect(result.current.plainly).toBe('The lab did not answer. Try again in a moment.');
     // Both are of the session's time at What can go wrong.
     rerender({ view: { ...risksView, phase: 'act2.build' } });
     expect(result.current.failure).toBeNull();
@@ -642,7 +642,7 @@ describe('RisksPanel', () => {
 
   test('a seal that another seal beat is no error: no notice, and no line', async () => {
     // Between this panel's two calls the session is in act2.build, and the pieces panel's own
-    // Add the sandbox is live: pressed in that moment, its seal may reach the web app first, and
+    // Add Sandbox is live: pressed in that moment, its seal may reach the web app first, and
     // this one is then refused, with the sandbox under way all the same.
     const sealed = pending<PieceView>();
     vi.mocked(api.seal).mockReturnValue(sealed.promise);
@@ -728,7 +728,7 @@ describe('RisksPanel.css', () => {
     expect(declared(rule('.risks-panel'), '--risks-foot-clearance')).toBe('96px');
     expect(declared(rule('.risks-panel:has(.risks-why)'), '--risks-foot-clearance')).toBe('168px');
     expect(declared(rule('.risk-try'), 'scroll-margin-bottom')).toBe('var(--risks-foot-clearance)');
-    // A Try it and Add the sandbox are all that the keyboard moves to here.
+    // A Try it and Add Sandbox are all that the keyboard moves to here.
     const ringed = sheet().filter((each) => each.selector.includes(':focus-visible'));
     expect(ringed.map((each) => each.selector)).toEqual([
       '.risk-try:focus-visible',
@@ -776,7 +776,7 @@ describe('RisksPanel.css', () => {
   test('a control that waits looks so by what it says (aria-disabled): none is styled by being disabled, which none is', () => {
     const selectors = sheet().map((each) => each.selector);
     expect(selectors.filter((selector) => /:disabled|:enabled/.test(selector))).toEqual([]);
-    // Try it and Add the sandbox are dim while they wait, and light up under the pointer only
+    // Try it and Add Sandbox are dim while they wait, and light up under the pointer only
     // while they take a press.
     expect(declared(rule(".risk-try[aria-disabled='true']"), 'opacity')).toBe('0.5');
     expect(declared(rule(".risks-add[aria-disabled='true']"), 'cursor')).toBe('not-allowed');

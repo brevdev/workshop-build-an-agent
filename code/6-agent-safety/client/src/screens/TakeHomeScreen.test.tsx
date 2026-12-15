@@ -243,7 +243,7 @@ describe('TakeHomeScreen once the files are gathered', () => {
     const recap = screen.getByRole('region', { name: 'What you built' });
     const lines = within(within(recap).getByRole('list')).getAllByRole('listitem');
     expect(lines.map((line) => line.textContent)).toEqual([
-      'Pieces: Sandbox · Inference Policy - Local Model · Network policies for tools · API Provider for Tools · You decide at the door',
+      'Pieces: Sandbox · Model access · Tool rules · Keys stay outside · You at the door',
       'Model: Nemotron 3.5 Lightning',
       'Tools: Web Fetch, Weather, GovInfo',
       'Allowed hosts: 6',

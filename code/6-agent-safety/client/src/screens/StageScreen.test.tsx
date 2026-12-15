@@ -244,7 +244,7 @@ describe('StageScreen', () => {
     expect(title).toHaveTextContent(/^What can go wrong$/);
     expect(screen.getByRole('status')).toHaveTextContent(/^Try it, then add the sandbox\.$/);
     rerender(stage(pieces(2)));
-    expect(title).toHaveTextContent(/^Add OpenShell, test as you go$/);
+    expect(title).toHaveTextContent(/^Build the room, test as you go$/);
     expect(screen.getByText('2 of 5 pieces in')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(/^Test it in the chat\.$/);
     rerender(stage(pieces(5)));
@@ -327,7 +327,7 @@ describe('StageScreen', () => {
       expect(hint).toHaveTextContent(/^Blocked by OpenShell: Filesystem policy\.$/);
       act(() => vi.advanceTimersByTime(1));
       // The ask tested the piece: the next one is the step's hint.
-      expect(hint).toHaveTextContent(/^Next: add network policies for tools\.$/);
+      expect(hint).toHaveTextContent(/^Next: add Tool rules\.$/);
       expect(hint).not.toHaveAttribute('data-tone');
     });
 
@@ -356,14 +356,14 @@ describe('StageScreen', () => {
       expect(hint).toHaveTextContent(/^Blocked by OpenShell: Filesystem policy\.$/);
       expect(hint).toHaveAttribute('data-tone', 'red');
       act(() => vi.advanceTimersByTime(8000));
-      expect(hint).toHaveTextContent(/^Next: add network policies for tools\.$/);
+      expect(hint).toHaveTextContent(/^Next: add Tool rules\.$/);
       expect(document.querySelector('.stage-layout')).toHaveAttribute('data-calm');
     });
 
     test('a verdict already there when the stage comes up is not news for the hint', () => {
       render(stage(asking('cancelled')));
       expect(screen.getByRole('status')).toHaveTextContent(
-        /^Next: add network policies for tools\.$/,
+        /^Next: add Tool rules\.$/,
       );
     });
   });

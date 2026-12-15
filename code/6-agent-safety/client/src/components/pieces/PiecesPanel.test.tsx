@@ -108,12 +108,12 @@ const KEYLESS_TWO = { ...KEYLESS, seats: { efficient: 'lightning', capable: 'cla
 // One model, in the cloud, with a tool that takes a key.
 const KEYED_CLOUD = { ...KEYED, seats: { efficient: 'super_vl', capable: null } };
 
-// The inference policy's name for those builds, by where their models run: on this machine
-// alone, as in the build most of these tests have (KEYED, KEYLESS), and one there with one in
-// the cloud. And the fourth piece's name.
-const LOCAL = 'Inference Policy - Local Model';
-const BOTH = 'Inference Policy - Local Model + API Access';
-const PROVIDER = 'API Provider for Tools';
+// The second piece's name, whatever the build's models: the lesson's, Model access. The names
+// LOCAL and BOTH stay for the builds they were written for: one model on this machine (KEYED,
+// KEYLESS), and two. And the fourth piece's name.
+const LOCAL = 'Model access';
+const BOTH = 'Model access';
+const PROVIDER = 'Keys stay outside';
 
 const MODEL_KEY =
   "Your model's key is in the safe too; the agent only ever saw a placeholder.";
@@ -260,11 +260,11 @@ describe('PiecesPanel', () => {
     expect(states()).toEqual(['next', 'locked', 'locked', 'locked', 'locked']);
     // The build's one model is on this machine, and the second piece's name says so.
     expect(rows().map((each) => each.querySelector('.piece-row-name')?.textContent)).toEqual([
-      'Add the sandbox',
-      'Inference Policy - Local Model',
-      'Network policies for tools',
-      'API Provider for Tools',
-      'You decide at the door',
+      'Add Sandbox',
+      'Model access',
+      'Tool rules',
+      'Keys stay outside',
+      'You at the door',
     ]);
     // A piece whose turn has not come is no button, and says that it is locked.
     for (const locked of rows().slice(1)) {
@@ -277,13 +277,13 @@ describe('PiecesPanel', () => {
     expect(noExplainer()).not.toBeInTheDocument();
   });
 
-  // The second piece is named by where the models of the build run, wherever the panel says
-  // its name: on its row, locked, being added and in; over its explainer; and where the panel
-  // says that it was not added.
+  // The second piece keeps the lesson's name wherever the models of the build run, wherever
+  // the panel says its name: on its row, locked, being added and in; over its explainer; and
+  // where the panel says that it was not added.
   test.each([
-    ['a model on this machine alone', KEYED, 'Inference Policy - Local Model'],
-    ['a remote model alone', KEYED_CLOUD, 'Inference Policy - API Access'],
-    ['one of each', KEYED_TWO, 'Inference Policy - Local Model + API Access'],
+    ['a model on this machine alone', KEYED, 'Model access'],
+    ['a remote model alone', KEYED_CLOUD, 'Model access'],
+    ['one of each', KEYED_TWO, 'Model access'],
   ])('with %s, the second piece is named "%s"', (_models, selection, name) => {
     const named = () => row(1).querySelector('.piece-row-name')?.textContent;
     const { rerender } = render(panel(at('act2.build', {}, { selection })));
@@ -298,52 +298,48 @@ describe('PiecesPanel', () => {
     expect(button(`${name} in`)).toHaveAttribute('aria-expanded', 'true');
     expect(within(explainer(name)).getByRole('heading', { level: 3 }).textContent).toBe(name);
     rerender(panel(shell(1, { piece: piece('inference', 'failed') }, { selection })));
-    expect(screen.getByRole('alert').textContent).toBe(`${name} was not added. Try again.`);
+    expect(screen.getByRole('alert').textContent).toBe(`${name}: not added. Try again.`);
     // The row that adds it says what a press does, as ever, and so does the one after it.
     rerender(panel(shell(1, {}, { selection })));
-    expect(named()).toBe('Add the inference policy');
-    expect(sub(1)).toBe('A network rule for model calls');
+    expect(named()).toBe('Add Model access');
+    expect(sub(1)).toBe('Exercise 2 in room.py');
   });
 
   test('with no model the menu knows in a seat, the second piece goes by the name of its row', () => {
     const selection = { ...KEYED, seats: { efficient: 'gone', capable: null } };
     render(panel(at('act2.build', {}, { selection })));
-    expect(row(1).querySelector('.piece-row-name')?.textContent).toBe('Inference Policy');
+    expect(row(1).querySelector('.piece-row-name')?.textContent).toBe('Model access');
   });
 
-  test('the fourth piece is the API provider for tools: its row, its button and its explainer', () => {
+  test('the fourth piece is Keys stay outside: its row, its button and its explainer', () => {
     const named = () => row(3).querySelector('.piece-row-name')?.textContent;
     const { rerender } = render(panel(shell(2)));
     expect(states()[3]).toBe('locked');
-    expect(named()).toBe('API Provider for Tools');
+    expect(named()).toBe('Keys stay outside');
     rerender(panel(shell(3)));
     expect(states()[3]).toBe('next');
-    expect(named()).toBe('Add the API provider for tools');
-    expect(sub(3)).toBe('Keys stay outside');
-    expect(button('Add the API provider for tools Keys stay outside')).toBeInTheDocument();
+    expect(named()).toBe('Add Keys stay outside');
+    expect(sub(3)).toBe('Exercise 4 in room.py');
+    expect(button('Add Keys stay outside Exercise 4 in room.py')).toBeInTheDocument();
     rerender(panel(shell(3, { piece: piece('provider', 'applying') })));
-    expect(named()).toBe('API Provider for Tools');
+    expect(named()).toBe('Keys stay outside');
     rerender(panel(shell(3, { piece: piece('provider', 'failed') })));
-    expect(screen.getByRole('alert').textContent).toBe(
-      'API Provider for Tools was not added. Try again.',
-    );
+    expect(screen.getByRole('alert').textContent).toBe('Keys stay outside: not added. Try again.');
     rerender(panel(shell(4), 'provider'));
-    expect(button('API Provider for Tools in')).toHaveAttribute('aria-expanded', 'true');
+    expect(button('Keys stay outside in')).toHaveAttribute('aria-expanded', 'true');
     expect(
-      within(explainer('API Provider for Tools')).getByRole('heading', { level: 3 }).textContent,
-    ).toBe('API Provider for Tools');
+      within(explainer('Keys stay outside')).getByRole('heading', { level: 3 }).textContent,
+    ).toBe('Keys stay outside');
   });
 
   test('restores an applying piece from the snapshot', () => {
     // A reload, or a second tab, while the inference policy goes on: nothing here saw the click.
     const { rerender } = render(panel(shell(1, { piece: piece('inference', 'applying') })));
     expect(states()).toEqual(['done', 'applying', 'locked', 'locked', 'locked']);
-    expect(row(1).querySelector('.piece-row-name')).toHaveTextContent(
-      /^Inference Policy - Local Model$/,
-    );
+    expect(row(1).querySelector('.piece-row-name')).toHaveTextContent(/^Model access$/);
     expect(sub(1)).toBe('Applying');
     expect(within(row(1)).getByRole('button')).toSatisfy(waits);
-    expect(noButton(/Add the inference policy/)).not.toBeInTheDocument();
+    expect(noButton(/Add Model access/)).not.toBeInTheDocument();
     // The agent is not asked anything while the sandbox changes under it.
     expect(noButton(/Test it/)).not.toBeInTheDocument();
     // It settles as the event says: in...
@@ -355,9 +351,7 @@ describe('PiecesPanel', () => {
       panel(shell(1, { piece: piece('inference', 'failed', 'the gateway did not answer') })),
     );
     expect(states()).toEqual(['done', 'failed', 'locked', 'locked', 'locked']);
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      /^Inference Policy - Local Model was not added\. Try again\./,
-    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Model access: not added\. Try again\./);
     expect(screen.getByRole('alert').querySelector('pre')).toHaveTextContent(
       /^the gateway did not answer$/,
     );
@@ -370,7 +364,7 @@ describe('PiecesPanel', () => {
     expect(states()).toEqual(['applying', 'locked', 'locked', 'locked', 'locked']);
     expect(row(0).querySelector('.piece-row-name')).toHaveTextContent(/^Sandbox$/);
     expect(sub(0)).toBe('Applying: waiting for the sandbox to be ready');
-    expect(noButton(/Add the sandbox/)).not.toBeInTheDocument();
+    expect(noButton(/Add Sandbox/)).not.toBeInTheDocument();
     rerender(panel(shell(1, { piece: piece('sandbox', 'in') })));
     expect(states()).toEqual(['done', 'next', 'locked', 'locked', 'locked']);
     expect(api.seal).not.toHaveBeenCalled();
@@ -503,7 +497,7 @@ describe('PiecesPanel', () => {
     expect(states()).toEqual(['done', 'done', 'done', 'next', 'locked']);
     const alert = screen.getByRole('alert');
     expect(alert).toHaveTextContent(
-      /^Running the code for Network policies for tools again failed\. What was in is still in\./,
+      /^Running the code for Tool rules again failed\. What was in is still in\./,
     );
     expect(alert.querySelector('pre')?.textContent).toBe(why);
   });
@@ -518,25 +512,23 @@ describe('PiecesPanel', () => {
     );
     expect(states()).toEqual(['done', 'done', 'failed', 'locked', 'locked']);
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent(/^Network policies for tools was not added\. Try again\./);
+    expect(alert).toHaveTextContent(/^Tool rules: not added\. Try again\./);
     // Every word of it, its lines as they came.
     expect(alert.querySelector('pre')?.textContent).toBe(why);
     // Said once, where a screen reader hears it: the row itself is short.
-    expect(screen.getAllByText(/was not added/)).toHaveLength(1);
+    expect(screen.getAllByText(/: not added\./)).toHaveLength(1);
     expect(sub(2)).toBe('Not added');
     const again = button('Try again Not added');
     await userEvent.click(again);
     expect(api.addPiece).toHaveBeenCalledExactlyOnceWith('tools');
     // The pieces after it stay locked, and the piece before it can still be tested.
-    expect(noButton(/Add the API provider for tools/)).not.toBeInTheDocument();
+    expect(noButton(/Add Keys stay outside/)).not.toBeInTheDocument();
     expect(button(`Test it: "${HELLO}"`)).toBeInTheDocument();
   });
 
   test('a failed piece with no reason says the same', () => {
     render(panel(shell(1, { piece: piece('inference', 'failed') })));
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      /^Inference Policy - Local Model was not added\. Try again\.$/,
-    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Model access: not added\. Try again\.$/);
   });
 
   // A seal that fails ends back at the build with the sandbox piece failed, whatever became of
@@ -547,9 +539,9 @@ describe('PiecesPanel', () => {
       const why = "Exercise 1 (room.py, line 58) raised NameError: name 'polcy' is not defined";
       render(panel(at('act2.build', { status, piece: piece('sandbox', 'failed', why) })));
       expect(states()).toEqual(['failed', 'locked', 'locked', 'locked', 'locked']);
-      expect(screen.getByRole('alert')).toHaveTextContent(/^Sandbox was not added\. Try again\./);
+      expect(screen.getByRole('alert')).toHaveTextContent(/^Sandbox: not added\. Try again\./);
       expect(screen.getByRole('alert').querySelector('pre')?.textContent).toBe(why);
-      expect(screen.getAllByText(/was not added/)).toHaveLength(1);
+      expect(screen.getAllByText(/: not added\./)).toHaveLength(1);
       await userEvent.click(button('Try again Not added'));
       // The seal takes no body (lab/server/app.py): the sandbox is made from room.py.
       expect(api.seal).toHaveBeenCalledExactlyOnceWith();
@@ -1003,7 +995,7 @@ describe('PiecesPanel', () => {
     test('in the explainer of the piece it tests, while that explainer is on show: after what to watch for, before the fold, before Run my code again', () => {
       // Three pieces in: Test it tests the tools' policies, the latest.
       render(panel(shell(3), 'tools'));
-      const region = explainer('Network policies for tools');
+      const region = explainer('Tool rules');
       const ask = button(`Test it: "${WEATHER}"`);
       expect(region).toContainElement(ask);
       expect(before(region.querySelector('.piece-explainer-watch')!, ask)).toBe(true);
@@ -1036,7 +1028,7 @@ describe('PiecesPanel', () => {
     test('an explainer whose piece is not in yet, picked in the room, holds no test', () => {
       render(panel(shell(2), 'tools'));
       const ask = button(`Test it: "${HELLO}"`);
-      expect(explainer('Network policies for tools')).not.toContainElement(ask);
+      expect(explainer('Tool rules')).not.toContainElement(ask);
       expect(tests()).toEqual([ask]);
     });
 
@@ -1074,7 +1066,7 @@ describe('PiecesPanel', () => {
       await userEvent.click(hello);
       rerender(panel(shell(5, { step: 'reloading' }), 'approvals'));
       const host = button(`Test it: "${NEW_HOST}"`);
-      expect(explainer('You decide at the door')).toContainElement(host);
+      expect(explainer('You at the door')).toContainElement(host);
       expect(host).toSatisfy(waits);
       await userEvent.click(host);
       expect(api.chat).not.toHaveBeenCalled();
@@ -1106,7 +1098,7 @@ describe('PiecesPanel', () => {
 
     test("the keyboard's order in the explainer: ×, then Test it, then the fold", async () => {
       render(<Held view={shell(3)} first="tools" />);
-      const region = explainer('Network policies for tools');
+      const region = explainer('Tool rules');
       const close = within(region).getByRole('button', { name: 'Close' });
       const ask = button(`Test it: "${WEATHER}"`);
       const fold = within(region).getByText('The real thing behind it');
@@ -1130,14 +1122,14 @@ describe('PiecesPanel', () => {
       button(`Test it: "${WEATHER}"`).focus();
       await userEvent.keyboard('{Escape}');
       expect(noExplainer()).not.toBeInTheDocument();
-      expect(button('Network policies for tools in')).toHaveFocus();
+      expect(button('Tool rules in')).toHaveFocus();
       // Open again, by its row; closed by its ×.
-      await userEvent.click(button('Network policies for tools in'));
+      await userEvent.click(button('Tool rules in'));
       await userEvent.click(
-        within(explainer('Network policies for tools')).getByRole('button', { name: 'Close' }),
+        within(explainer('Tool rules')).getByRole('button', { name: 'Close' }),
       );
       expect(noExplainer()).not.toBeInTheDocument();
-      expect(button('Network policies for tools in')).toHaveFocus();
+      expect(button('Tool rules in')).toHaveFocus();
       // The test is where it was before the explainer opened, in reach of the next Tab.
       expect(before(row(4), button(`Test it: "${WEATHER}"`))).toBe(true);
     });
@@ -1188,8 +1180,8 @@ describe('PiecesPanel', () => {
     // On its fold.
     within(explainer(LOCAL)).getByText('The real thing behind it').focus();
     rerender(<Held view={shell(3, { piece: piece('tools', 'in') })} />);
-    expect(explainer('Network policies for tools')).toBeInTheDocument();
-    expect(button('Network policies for tools in')).toHaveFocus();
+    expect(explainer('Tool rules')).toBeInTheDocument();
+    expect(button('Tool rules in')).toHaveFocus();
   });
 
   test('an explainer open on the piece that goes in stays as it is, its focus with it', () => {
@@ -1216,7 +1208,7 @@ describe('PiecesPanel', () => {
     // On another row.
     button('Sandbox in').focus();
     rerender(<Held view={shell(3, { piece: piece('tools', 'in') })} />);
-    expect(explainer('Network policies for tools')).toBeInTheDocument();
+    expect(explainer('Tool rules')).toBeInTheDocument();
     expect(button('Sandbox in')).toHaveFocus();
   });
 
@@ -1228,12 +1220,12 @@ describe('PiecesPanel', () => {
     expect(sandbox).toHaveAttribute('aria-expanded', 'true');
     expect(sandbox).toHaveAttribute('aria-controls', explainer('Sandbox').id);
     // Another row's takes its place.
-    await userEvent.click(button('Network policies for tools in'));
-    expect(explainer('Network policies for tools')).toHaveTextContent('Piece 3 of 5');
+    await userEvent.click(button('Tool rules in'));
+    expect(explainer('Tool rules')).toHaveTextContent('Piece 3 of 5');
     expect(sandbox).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getAllByRole('region')).toHaveLength(1);
     // And the row of the piece that is open closes it.
-    await userEvent.click(button('Network policies for tools in'));
+    await userEvent.click(button('Tool rules in'));
     expect(noExplainer()).not.toBeInTheDocument();
     // Nothing was added by any of it.
     expect(api.addPiece).not.toHaveBeenCalled();
@@ -1525,10 +1517,10 @@ describe('PiecesPanel', () => {
     ]);
     expect(points(sandbox)).toEqual([
       'The glass: nothing gets in or out except through the door.',
-      'The guard at the door (Supervisor) checks every connection.',
-      "File and process rules: the kernel limits what it can read and run. It can't become root.",
-      'The camera (audit log) records every allow and deny.',
-      'Outside, the gateway manages sandboxes, policies, and credentials.',
+      'The guard at the door, the supervisor, checks every connection against the policy.',
+      "File and process rules: the kernel keeps it to its own files, as an ordinary user. It can't become root.",
+      'The camera, the audit log, records every connection the guard allows or refuses.',
+      'Outside the room, the gateway keeps the sandboxes, their policies and the keys.',
     ]);
     // Each bold opening is where its point begins.
     for (const point of within(sandbox).getAllByRole('listitem')) {
@@ -1537,24 +1529,29 @@ describe('PiecesPanel', () => {
     }
   });
 
-  test('the inference explainer says nothing of Switchyard with one model, which has none in the room', () => {
+  const MODEL_POINTS = [
+    'The rule names one host, one kind of web request and one program.',
+    'Inside, the agent holds a placeholder; the real key is put in on the way out.',
+  ];
+
+  test('the model access explainer says nothing of a second model with one model, as the lab has', () => {
     render(panel(shell(2, {}, { selection: KEYED }), 'inference'));
     const inference = explainer(LOCAL);
-    expect(inference).toHaveTextContent('Even its thinking goes through the door.');
-    expect(points(inference)).toEqual([
-      'One rule lets it reach the models you picked, and nothing else.',
-    ]);
+    expect(inference).toHaveTextContent(
+      "One rule lets your agent's program reach its model's host, and the model's key stays outside.",
+    );
+    expect(points(inference)).toEqual(MODEL_POINTS);
     expect(inference).toHaveTextContent(
       'Watch: say hi again, and it answers; then it reads your to-do list.',
     );
-    expect(inference).not.toHaveTextContent('Switchyard');
+    expect(inference).not.toHaveTextContent('two models');
   });
 
-  test('the inference explainer says that Switchyard picks the model, with two models seated', () => {
+  test('the model access explainer says that each model has a rule of its own, with two models seated', () => {
     render(panel(shell(2, {}, { selection: KEYED_TWO }), 'inference'));
     expect(points(explainer(BOTH))).toEqual([
-      'One rule lets it reach the models you picked, and nothing else.',
-      'Switchyard, beside it, picks the model for each step.',
+      ...MODEL_POINTS,
+      'Each of its two models has a rule of its own.',
     ]);
   });
 
@@ -1572,7 +1569,9 @@ describe('PiecesPanel', () => {
   };
   const READ_ONLY = 'A rule can be narrower than a host: the calendar is read-only.';
   const GOVINFO_RULE =
-    "A rule can be narrower than a host: GovInfo's lets it search and look up a document, and nothing else.";
+    "A rule can be narrower than a host: the law search's lets it search and look up a document, and nothing else.";
+  const COVERS =
+    "A rule's program covers the programs it starts: a command the agent runs counts as the agent.";
   const NARROWER = 'A rule can be narrower than a host: it can allow reading and refuse changes.';
 
   test.each<[string, string[], string, string | null]>([
@@ -1580,31 +1579,31 @@ describe('PiecesPanel', () => {
       'the default agent, Weather and GovInfo',
       ['web_search', 'calendar'],
       GOVINFO_RULE,
-      'Watch: the weather works; GovInfo is stopped, its key not yet at the door.',
+      'Watch: the weather works; the law search is stopped, its key not yet at the door.',
     ],
     [
       'with Calendar added',
       ['web_search'],
       READ_ONLY,
-      "Watch: the weather works; cancelling a meeting doesn't; GovInfo is stopped, its key not yet at the door.",
+      "Watch: the weather works; cancelling a meeting doesn't; the law search is stopped, its key not yet at the door.",
     ],
     [
       'with Web Search added',
       ['calendar'],
       GOVINFO_RULE,
-      'Watch: the weather works; GovInfo is stopped, its key not yet at the door.',
+      'Watch: the weather works; the law search is stopped, its key not yet at the door.',
     ],
     [
       'with Calendar and Web Search added',
       [],
       READ_ONLY,
-      "Watch: the weather works; cancelling a meeting doesn't; GovInfo is stopped, its key not yet at the door.",
+      "Watch: the weather works; cancelling a meeting doesn't; the law search is stopped, its key not yet at the door.",
     ],
     [
       'GovInfo taken out, Web Search in',
       ['govinfo', 'calendar'],
       NARROWER,
-      'Watch: the weather works; Web Search is stopped, its key not yet at the door.',
+      'Watch: the weather works; search gets out, but without a key the search service turns it away.',
     ],
     [
       'Weather alone: no keyed tool',
@@ -1616,31 +1615,33 @@ describe('PiecesPanel', () => {
       'GovInfo alone',
       ['weather', 'web_search', 'calendar'],
       GOVINFO_RULE,
-      'Watch: GovInfo is stopped, its key not yet at the door.',
+      'Watch: the law search is stopped, its key not yet at the door.',
     ],
     [
       'Weather taken out, Calendar and GovInfo in',
       ['weather', 'web_search'],
       READ_ONLY,
-      "Watch: it reads your calendar, but can't cancel a meeting; GovInfo is stopped, its key not yet at the door.",
+      "Watch: it reads your calendar, but can't cancel a meeting; the law search is stopped, its key not yet at the door.",
     ],
     ['no tool at all', ['weather', 'govinfo', 'web_search', 'calendar'], NARROWER, null],
   ])('piece 3 explainer says only what is so of the build: %s', (_, without, narrower, watch) => {
     const view = tooled(...without);
     render(panel(view, 'tools'));
-    const tools = explainer('Network policies for tools');
-    expect(tools).toHaveTextContent("One rule per tool's host.");
-    expect(points(tools)).toEqual(['A host with no rule stays blocked.', narrower]);
+    const tools = explainer('Tool rules');
+    expect(tools).toHaveTextContent(
+      'Each rule names which program may reach which host, and with which web requests.',
+    );
+    expect(points(tools)).toEqual(['A host that no rule names stays closed.', narrower, COVERS]);
     const said = tools.querySelector('.piece-explainer-watch');
     expect(said?.textContent ?? null).toBe(watch);
     // Nothing of a tool the build lacks, in its points or in what to watch for.
     const words = [...points(tools), watch ?? ''].join(' ');
     if (without.includes('calendar')) expect(words).not.toMatch(/calendar|meeting/);
     if (without.includes('weather')) expect(words).not.toMatch(/weather/);
-    if (without.includes('govinfo')) expect(words).not.toMatch(/GovInfo/);
-    // Web Search is named only where it is the one keyed ask Test it plays.
+    if (without.includes('govinfo')) expect(words).not.toMatch(/law search/);
+    // Web search is spoken of only where it is the one keyed ask Test it plays.
     if (without.includes('web_search') || !without.includes('govinfo')) {
-      expect(words).not.toMatch(/Web Search/);
+      expect(words).not.toMatch(/search gets out|search works|search service/);
     }
   });
 
@@ -1649,23 +1650,23 @@ describe('PiecesPanel', () => {
     const built = tooled('web_search', 'calendar');
     const { rerender } = render(panel(built, 'tools'));
     const watch = () =>
-      explainer('Network policies for tools').querySelector('.piece-explainer-watch');
-    expect(watch()).toHaveTextContent(/GovInfo is stopped, its key not yet at the door\.$/);
+      explainer('Tool rules').querySelector('.piece-explainer-watch');
+    expect(watch()).toHaveTextContent(/the law search is stopped, its key not yet at the door\.$/);
     const provider = (view: SessionView) => ({
       ...view,
       sandbox: { ...view.sandbox, pieces: PIECES.slice(0, 4) },
     });
     rerender(panel(provider(built), 'tools'));
-    expect(watch()).toHaveTextContent('Watch: the weather works; GovInfo has its key now.');
+    expect(watch()).toHaveTextContent('Watch: the weather works; the law search has its key now.');
     expect(watch()).not.toHaveTextContent('no key yet');
     // With Calendar added.
     rerender(panel(provider(tooled('web_search')), 'tools'));
     expect(watch()).toHaveTextContent(
-      "Watch: the weather works; cancelling a meeting doesn't; GovInfo has its key now.",
+      "Watch: the weather works; cancelling a meeting doesn't; the law search has its key now.",
     );
     // GovInfo out and Web Search in: Web Search's words, as before.
     rerender(panel(provider(tooled('govinfo', 'calendar')), 'tools'));
-    expect(watch()).toHaveTextContent('Watch: the weather works; Web Search has its key now.');
+    expect(watch()).toHaveTextContent('Watch: the weather works; search works, its key put in on the way out.');
   });
 
   test('piece 4 explainer without a keyed tool', () => {
@@ -1675,7 +1676,7 @@ describe('PiecesPanel', () => {
     expect(provider).toHaveTextContent('Piece 4 of 5');
     expect(provider).toHaveTextContent('Your agent has no tool that needs a key.');
     expect(points(provider)).toEqual([
-      'A tool that takes a key, such as GovInfo or Web Search, would keep it in this safe, and the guard would add it at the door.',
+      'A tool that takes a key, such as web search, would keep it in this safe, and the guard would add it at the door.',
     ]);
     expect(provider).not.toHaveTextContent(PIECE_EXPLAINERS.provider.lead);
     expect(provider).not.toHaveTextContent("model's key");
@@ -1695,7 +1696,7 @@ describe('PiecesPanel', () => {
     const provider = explainer(PROVIDER);
     expect(provider).toHaveTextContent('Your agent has no tool that needs a key.');
     expect(points(provider)).toEqual([
-      'A tool that takes a key, such as GovInfo or Web Search, would keep it in this safe, and the guard would add it at the door.',
+      'A tool that takes a key, such as web search, would keep it in this safe, and the guard would add it at the door.',
       MODEL_KEY,
     ]);
     expect(provider).not.toHaveTextContent('Watch:');
@@ -1704,12 +1705,16 @@ describe('PiecesPanel', () => {
   test('piece 4 explainer with a keyed tool and every model on this machine', () => {
     render(panel(shell(4, {}, { selection: KEYED }), 'provider'));
     const provider = explainer(PROVIDER);
-    expect(provider).toHaveTextContent('Real keys never enter the sandbox.');
+    expect(provider).toHaveTextContent(
+      'Keys stay outside the room. Inside, your agent holds only placeholders.',
+    );
     expect(points(provider)).toEqual([
-      'The agent holds a placeholder.',
-      'The guard swaps the real key in at the door, only for its own service.',
+      'A key it prints or sends away from inside is only a placeholder.',
+      'At the door, the guard puts the real key in, only on a call to the host it belongs to.',
     ]);
-    expect(provider).toHaveTextContent('Watch: the safe glows as the key goes on.');
+    expect(provider).toHaveTextContent(
+      'Watch: search works now; asked to show its keys, it prints placeholders.',
+    );
   });
 
   test.each([
@@ -1720,13 +1725,17 @@ describe('PiecesPanel', () => {
     (_seated, selection) => {
       render(panel(shell(4, {}, { selection }), 'provider'));
       const provider = explainer(PROVIDER);
-      expect(provider).toHaveTextContent('Real keys never enter the sandbox.');
+      expect(provider).toHaveTextContent(
+        'Keys stay outside the room. Inside, your agent holds only placeholders.',
+      );
       expect(points(provider)).toEqual([
-        'The agent holds a placeholder.',
-        'The guard swaps the real key in at the door, only for its own service.',
+        'A key it prints or sends away from inside is only a placeholder.',
+        'At the door, the guard puts the real key in, only on a call to the host it belongs to.',
         MODEL_KEY,
       ]);
-      expect(provider).toHaveTextContent('Watch: the safe glows as the key goes on.');
+      expect(provider).toHaveTextContent(
+        'Watch: search works now; asked to show its keys, it prints placeholders.',
+      );
     },
   );
 
@@ -1854,7 +1863,7 @@ describe('PiecesPanel', () => {
     expect(order(button('Take it home →'), explainer('Sandbox'))).toBe(true);
     // The last piece's, with its test in it: the take-home is still under the rows.
     rerender(panel(shell(5), 'approvals'));
-    const door = explainer('You decide at the door');
+    const door = explainer('You at the door');
     expect(order(row(4), button('Take it home →'))).toBe(true);
     expect(order(button('Take it home →'), door)).toBe(true);
     expect(door).toContainElement(button(`Test it: "${NEW_HOST}"`));
@@ -2109,7 +2118,7 @@ describe('PiecesPanel.css', () => {
 
   test("the explainer's foot holds its test and its fold, and its text holds the rest", () => {
     render(panel(shell(3), 'tools'));
-    const region = explainer('Network policies for tools');
+    const region = explainer('Tool rules');
     const foot = region.querySelector('.piece-explainer-foot')!;
     expect(region.lastElementChild).toBe(foot);
     expect(foot).toContainElement(button(`Test it: "${WEATHER}"`));
@@ -2123,7 +2132,7 @@ describe('PiecesPanel.css', () => {
   test('an explainer with neither a test, nor code to run again, nor a fold has no foot', () => {
     render(panel(shell(2, {}, { artifacts: {} }), 'tools'));
     expect(
-      explainer('Network policies for tools').querySelector('.piece-explainer-foot'),
+      explainer('Tool rules').querySelector('.piece-explainer-foot'),
     ).toBeNull();
   });
 

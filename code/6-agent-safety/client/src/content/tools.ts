@@ -9,12 +9,12 @@ import type { ToolId } from '../scene/commands';
 
 // The key each tool's provider holds, by tool id. The provider's own name is the gateway's and can
 // be anything, so the line names the key instead.
-const KEYS: Record<string, string> = { web_search: 'Tavily', govinfo: 'GovInfo' };
+const KEYS: Record<string, string> = { web_search: 'Tavily', govinfo: 'U.S. laws' };
 
-// What a tool that cannot be chosen says: the key the kiosk is missing for it.
+// What a tool that cannot be chosen says: the key the lab is missing for it.
 export function missingKeyLine(id: string): string {
   const key = KEYS[id];
-  return key === undefined ? 'Needs a key this kiosk does not have' : `Needs the ${key} key`;
+  return key === undefined ? 'Needs a key the lab does not have' : `Needs the ${key} key`;
 }
 
 // What a function is part of: the agent's own, with no object of its own on the room's floor,
@@ -48,7 +48,7 @@ const PART_LABELS: Record<ToolPart, string> = {
   helper: 'a helper agent',
   web_fetch: 'Web Fetch',
   weather: 'Weather',
-  govinfo: 'GovInfo',
+  govinfo: 'U.S. laws',
   web_search: 'Web Search',
   wikipedia: 'Wikipedia',
   open_library: 'Open Library',
@@ -123,7 +123,7 @@ export const TOOL_FUNCTIONS: ReadonlyMap<string, ToolFunction> = new Map<string,
   // as a reader knows it, not by GovInfo's id for it (content/items.ts, documentName).
   [
     'govinfo_search',
-    { part: 'govinfo', says: { words: 'Searching GovInfo for ', names: 'query' } },
+    { part: 'govinfo', says: { words: 'Searching U.S. laws for ', names: 'query' } },
   ],
   [
     'govinfo_document',

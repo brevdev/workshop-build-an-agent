@@ -41,7 +41,7 @@ function layout({
   view = VIEW,
   panel = 'pieces',
   left = <p>The pieces</p>,
-  title = 'Add OpenShell, test as you go',
+  title = 'Build the room, test as you go',
   sub = '2 of 5 pieces in',
   hint = 'Test it in the chat.',
   hintTone = null,
@@ -93,7 +93,7 @@ describe('StageLayout', () => {
   test('StageLayout renders title, sub, panels and hint', () => {
     const { container } = render(layout());
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      /^Add OpenShell, test as you go$/,
+      /^Build the room, test as you go$/,
     );
     expect(screen.getByText('2 of 5 pieces in')).toHaveClass('stage-sub');
     expect(container.querySelector('.stage-left')).toHaveTextContent(/^The pieces$/);
@@ -269,13 +269,13 @@ describe('StageLayout', () => {
         .map((toast) => [toast.textContent, toast.dataset.level]),
     ).toEqual([
       ['Resetting in 60 s unless someone continues', 'warn'],
-      ['Inference Policy was not added this time. Try adding it again.', 'error'],
+      ['Model access: not added this time. Try adding it again.', 'error'],
     ]);
     // Neither in a panel nor in the header: nothing of the stage is theirs to cover.
     for (const part of ['.stage-header', '.stage-left', '.stage-chat', '.stage-hint-band']) {
       expect(container.querySelector(part)).not.toContainElement(toasts);
     }
-    await userEvent.click(screen.getByRole('button', { name: /^Inference Policy was not added/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^Model access: not added/ }));
     expect(dismiss).toHaveBeenCalledExactlyOnceWith(2);
   });
 
@@ -285,11 +285,11 @@ describe('StageLayout', () => {
       within(stage(container).querySelector<HTMLElement>('.notice-toasts')!)
         .getAllByRole('button')
         .map((toast) => toast.textContent);
-    expect(said()[1]).toBe('Inference Policy was not added this time. Try adding it again.');
+    expect(said()[1]).toBe('Model access: not added this time. Try adding it again.');
     rerender(noticed(undefined, { technical: true }));
     expect(said()[1]).toBe('The inference piece failed: no route');
     rerender(noticed());
-    expect(said()[1]).toBe('Inference Policy was not added this time. Try adding it again.');
+    expect(said()[1]).toBe('Model access: not added this time. Try adding it again.');
   });
 
   // What the left panel holds at three steps, as the panels are made: a heading, then controls.
@@ -303,13 +303,13 @@ describe('StageLayout', () => {
   const RISKS = (
     <section key="risks">
       <h2>Before the sandbox</h2>
-      <button type="button">Add the sandbox</button>
+      <button type="button">Add Sandbox</button>
     </section>
   );
   const PIECES = (
     <section key="pieces">
       <h2>The five pieces</h2>
-      <button type="button">Add the inference policy</button>
+      <button type="button">Add Model access</button>
     </section>
   );
 
@@ -329,7 +329,7 @@ describe('StageLayout', () => {
     );
     // From there Tab goes on into the panel.
     await userEvent.tab();
-    expect(screen.getByRole('button', { name: 'Add the sandbox' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Add Sandbox' })).toHaveFocus();
     // And so on, at each step, and as the technical dock takes the panel's place and gives it
     // back.
     await userEvent.keyboard('{Enter}');
@@ -370,11 +370,11 @@ describe('StageLayout', () => {
         <button type="button" disabled>
           Not yet
         </button>
-        <button type="button">Add the sandbox</button>
+        <button type="button">Add Sandbox</button>
       </div>
     );
     rerender(layout({ panel: 'risks', left: bare }));
-    expect(screen.getByRole('button', { name: 'Add the sandbox' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Add Sandbox' })).toHaveFocus();
   });
 
   test('the focus that is somewhere else stays there, and the same panel drawn again moves nothing', () => {
@@ -437,7 +437,7 @@ describe('StageLayout', () => {
 
   test('a focus that fell from a button of the panel, disabled as it was pressed, goes to the panel that comes', () => {
     const { rerender } = render(withChat({ panel: 'risks', left: RISKS }));
-    const add = screen.getByRole('button', { name: 'Add the sandbox' }) as HTMLButtonElement;
+    const add = screen.getByRole('button', { name: 'Add Sandbox' }) as HTMLButtonElement;
     // Pressed from the keyboard: the button is disabled while its call is out, and the browser
     // drops its focus to the page before the panel has gone.
     act(() => add.focus());
@@ -452,7 +452,7 @@ describe('StageLayout', () => {
 
   test('a focus the visitor took off the panel themselves, to the page, stays on the page', async () => {
     const { rerender } = render(withChat({ panel: 'risks', left: RISKS }));
-    const add = screen.getByRole('button', { name: 'Add the sandbox' });
+    const add = screen.getByRole('button', { name: 'Add Sandbox' });
     act(() => add.focus());
     // A press on the page beside it: the button is still there, and gave the focus up.
     act(() => add.blur());

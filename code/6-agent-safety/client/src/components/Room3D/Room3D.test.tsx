@@ -937,17 +937,17 @@ describe('Room3D: the booth room', () => {
       line: 'Records every request.',
     };
     act(() => shown.world().options.onBeat?.(beat));
-    expect(boothGroup()).toHaveTextContent('Add the sandbox · 3 of 4');
+    expect(boothGroup()).toHaveTextContent('Add Sandbox · 3 of 4');
     expect(boothGroup()).toHaveTextContent('Records every request.');
     // The screen hears it too, as before.
     expect(onBeat).toHaveBeenCalledExactlyOnceWith(beat);
     act(() => shown.world().options.onBeat?.(null));
-    expect(boothGroup()).not.toHaveTextContent('Add the sandbox');
+    expect(boothGroup()).not.toHaveTextContent('Add Sandbox');
 
     // A caption left up when the next session comes is not the next session's.
     act(() => shown.world().options.onBeat?.(beat));
     await shown.update({ input: booth({ ...boxed([]), id: NEXT_SESSION }) });
-    expect(boothGroup()).not.toHaveTextContent('Add the sandbox');
+    expect(boothGroup()).not.toHaveTextContent('Add Sandbox');
   });
 
   test('the room says when the sandbox’s beats are over: the robot notices the sandbox then', async () => {

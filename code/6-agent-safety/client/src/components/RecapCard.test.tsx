@@ -114,7 +114,7 @@ describe('RecapCard', () => {
     // The pieces first, by the names their rows had in the panel, then what the agent is and what
     // its policy and the visitor let through.
     expect(lines()).toEqual([
-      'Pieces: Sandbox · Inference Policy - Local Model · Network policies for tools · API Provider for Tools · You decide at the door',
+      'Pieces: Sandbox · Model access · Tool rules · Keys stay outside · You at the door',
       'Model: Nemotron 3.5 Lightning',
       'Tools: Web Fetch, Weather, GovInfo',
       'Allowed hosts: 6',
@@ -123,13 +123,13 @@ describe('RecapCard', () => {
   });
 
   test.each([
-    ['a model on this machine alone', 'lightning', null, 'Inference Policy - Local Model'],
-    ['a remote model alone', 'claude_opus', null, 'Inference Policy - API Access'],
+    ['a model on this machine alone', 'lightning', null, 'Model access'],
+    ['a remote model alone', 'claude_opus', null, 'Model access'],
     [
       'one of each',
       'lightning',
       'claude_opus',
-      'Inference Policy - Local Model + API Access',
+      'Model access',
     ],
   ])(
     'with %s, the inference policy is named by where the models run',
@@ -147,7 +147,7 @@ describe('RecapCard', () => {
     // As the recap lists them, not as the panel does.
     show({ ...RECAP, pieces: ['sandbox', 'tools', 'inference'] });
     expect(line('Pieces').textContent).toBe(
-      'Pieces: Sandbox · Network policies for tools · Inference Policy - Local Model',
+      'Pieces: Sandbox · Tool rules · Model access',
     );
   });
 
@@ -163,23 +163,23 @@ describe('RecapCard', () => {
 
   test("keeps each piece's name in a box of its own, with the dot that follows it", () => {
     // A narrow card breaks the line between two pieces, never inside a name, as it would inside
-    // "Network policies for tools", and never before a dot, which would begin a row with it: each
+    // "Tool rules", and never before a dot, which would begin a row with it: each
     // name is one box (RecapCard.css) with the dot after it, and one space stands between two
     // boxes.
     show();
     const boxes = [...line('Pieces').querySelectorAll('.recap-card-piece')];
     expect(boxes.map((box) => box.textContent)).toEqual([
       'Sandbox ·',
-      'Inference Policy - Local Model ·',
-      'Network policies for tools ·',
-      'API Provider for Tools ·',
-      'You decide at the door',
+      'Model access ·',
+      'Tool rules ·',
+      'Keys stay outside ·',
+      'You at the door',
     ]);
     for (const box of boxes) expect(box.previousSibling?.textContent).toBe(' ');
     expect(boxed('.recap-card-piece')).toEqual(['inline-block']);
     // The line reads as it did, one sentence, with nothing in it kept from a screen reader.
     expect(line('Pieces').textContent).toBe(
-      'Pieces: Sandbox · Inference Policy - Local Model · Network policies for tools · API Provider for Tools · You decide at the door',
+      'Pieces: Sandbox · Model access · Tool rules · Keys stay outside · You at the door',
     );
     expect(line('Pieces').querySelector('[aria-hidden]')).toBeNull();
   });
@@ -188,11 +188,11 @@ describe('RecapCard', () => {
     // A recap that names a piece this page has no row for: the line names the others, and the
     // screen stays up.
     show({ ...RECAP, pieces: ['sandbox', 'vault' as PieceName, 'inference'] });
-    expect(line('Pieces').textContent).toBe('Pieces: Sandbox · Inference Policy - Local Model');
+    expect(line('Pieces').textContent).toBe('Pieces: Sandbox · Model access');
     cleanup();
     // A row of its own, not a name every object answers to.
     show({ ...RECAP, pieces: ['toString' as PieceName, 'approvals'] });
-    expect(line('Pieces').textContent).toBe('Pieces: You decide at the door');
+    expect(line('Pieces').textContent).toBe('Pieces: You at the door');
     cleanup();
     // None it has a name for: no line, as for none at all.
     show({ ...RECAP, pieces: ['vault' as PieceName] });

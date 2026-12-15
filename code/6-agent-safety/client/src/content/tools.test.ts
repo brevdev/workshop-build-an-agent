@@ -9,12 +9,12 @@ describe('missingKeyLine', () => {
     expect(missingKeyLine('web_search')).toBe('Needs the Tavily key');
   });
 
-  test('names the key GovInfo needs', () => {
-    expect(missingKeyLine('govinfo')).toBe('Needs the GovInfo key');
+  test('names the key the law search needs', () => {
+    expect(missingKeyLine('govinfo')).toBe('Needs the U.S. laws key');
   });
 
   test('says a key is missing for a tool whose key it does not know', () => {
-    expect(missingKeyLine('calendar')).toBe('Needs a key this kiosk does not have');
+    expect(missingKeyLine('calendar')).toBe('Needs a key the lab does not have');
   });
 });
 
@@ -52,8 +52,8 @@ const FUNCTIONS: [string, string][] = [
   ['fetch_url', 'Web Fetch'],
   ['post_url', 'Web Fetch'],
   ['tavily_search', 'Web Search'],
-  ['govinfo_search', 'GovInfo'],
-  ['govinfo_document', 'GovInfo'],
+  ['govinfo_search', 'U.S. laws'],
+  ['govinfo_document', 'U.S. laws'],
   ['search_wikipedia', 'Wikipedia'],
   ['read_wikipedia', 'Wikipedia'],
   ['search_books', 'Open Library'],
@@ -210,22 +210,22 @@ describe('the one table of the tools\' functions', () => {
     }
   });
 
-  test("GovInfo's two functions: the chat says Used GovInfo, and the bubble what is looked for", () => {
+  test("the law search's two functions: the chat says Used U.S. laws, and the bubble what is looked for", () => {
     const said = (name: string, args: unknown = ARGS[name]) =>
       callWords(call(name, args), config.destinations);
-    expect(chipWords(call('govinfo_search'))).toBe('Used GovInfo');
-    expect(chipWords(call('govinfo_document'))).toBe('Used GovInfo');
-    expect(chipWords(call('govinfo_search', {}, 'streaming'))).toBe('Using GovInfo…');
-    expect(said('govinfo_search')).toBe('Searching GovInfo for artificial intelligence');
+    expect(chipWords(call('govinfo_search'))).toBe('Used U.S. laws');
+    expect(chipWords(call('govinfo_document'))).toBe('Used U.S. laws');
+    expect(chipWords(call('govinfo_search', {}, 'streaming'))).toBe('Using U.S. laws…');
+    expect(said('govinfo_search')).toBe('Searching U.S. laws for artificial intelligence');
     expect(said('govinfo_document')).toBe('Looking up Public Law 117-207');
     // A kind is whatever the model sent, or nothing: the words name the phrase alone.
     for (const kind of ['law', 'Bills', 'federal_register', '', 7, null, ['bills']]) {
       expect(said('govinfo_search', { query: 'data centers', kind }), String(kind)).toBe(
-        'Searching GovInfo for data centers',
+        'Searching U.S. laws for data centers',
       );
     }
     expect(said('govinfo_search', { query: 'data centers' })).toBe(
-      'Searching GovInfo for data centers',
+      'Searching U.S. laws for data centers',
     );
     // After a search the real agent looks each result up by its GovInfo id, one call after
     // another: the bubble says each as a reader knows it, never as the raw id. A bill by its

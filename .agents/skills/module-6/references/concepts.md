@@ -9,8 +9,10 @@ One caution: the pages show real policies and commands, so some ideas below sit 
 
 ## Agent safety: what can go wrong (`why_agents_need_a_room.md`)
 Agent safety is making sure an agent can do only what its task needs, even when it is wrong
-or tricked: limits set from outside it, where no prompt can reach. An agent turns text into
-actions, so a misread page becomes a command. Four real failures, each with a lab card:
+or tricked: limits set from outside it, where no prompt can reach. The page makes it personal:
+an agent launched with nothing around it **runs as you** (your account, files, keys and
+network), so it can do anything you can, useful or harmful, without your judgment. An agent
+turns text into actions, so a misread page becomes a command. Four real failures, each with a lab card:
 - **Too much authority** — July 2025, a coding agent deleted a live production database
   during a code freeze; the fix was a wall between development and production, not a firmer
   instruction. Card: **Go root**.
@@ -23,7 +25,7 @@ actions, so a misread page becomes a command. Four real failures, each with a la
 - **Orders hidden in content** — Brave hid instructions in a Reddit comment; asked only to
   summarise the page, a browser assistant posted the user's email and a one-time code.
   Card: **Poisoned page**.
-None broke through a wall: each used access it already had, and no instruction held it back
+None broke through a wall: each used access it already had (that of the person who ran it), and no instruction held it back
 (the first ignored a code freeze it had been given; in the other three, text or a file planted
 by someone else steered the agent or its tools). What was missing was a limit that held
 whatever the agent had been told, or had decided on its own.

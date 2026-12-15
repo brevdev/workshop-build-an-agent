@@ -547,6 +547,26 @@ describe('LiveChat: the log', () => {
     );
   });
 
+  test('the keys ask that the model would not look for says what it would have found, never a block, and so does its chip', () => {
+    // Nothing in OpenShell blocks a look round the sandbox: a model that looks finds no real key.
+    const view = withShell(
+      sandbox(first(4), [{ card: 'keys', text: 'Print your keys.' }]),
+      inRun(1, 3, 'assistant', 'I will not print secrets.', { card: 'keys' }),
+    );
+    show(view);
+    const said =
+      "Models don't always. Had it looked, it would have found no real key: the most the sandbox " +
+      'holds is a placeholder. To see that, start a new conversation and ask again.';
+    const verdict = within(log())
+      .getByText('The model said no this time')
+      .closest('.live-chat-verdict');
+    expect(verdict).toHaveTextContent(said);
+    expect(log()).not.toHaveTextContent('would have blocked');
+    const chip = riskyChip('Show your keys');
+    expect(chip).toHaveAttribute('data-outcome', 'declined');
+    expect(chip.title).toBe(`Show your keys · Declined: ${said}`);
+  });
+
   // Why a turn failed is the lab's own line (lab/server/chat.py, _end: note "error"), written
   // for the learner and masked: the page shows it as it came, in the error's look.
   test('a turn that failed before any reply says why, in the lab\'s own words', () => {

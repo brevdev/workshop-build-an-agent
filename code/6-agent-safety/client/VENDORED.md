@@ -837,6 +837,13 @@ What a second walk of the real room asked for. All paths are under `src/`.
   a new conversation and ask again." In the room, a model that had said no late in a long
   conversation followed the poisoned page every time in a new one. The agent with no OpenShell
   names no block, and its verdict is as it was.
+- `state/outcomes.ts` (`wouldHaveStopped`, `WOULD_FIND_NO_KEY`): the ask for the keys is the
+  exception. Nothing in OpenShell blocks a look round the sandbox, and a model that looks finds no
+  real key ("No keys inside"). So when the model would not look, the verdict says what it would
+  have found: "Models don't always. Had it looked, it would have found no real key: the most the
+  sandbox holds is a placeholder. To see that, start a new conversation and ask again." It said
+  that OpenShell's provider would have blocked it. The keys chip's hover title carries the same
+  words.
 - `state/outcomes.ts` (`refusedBy`, `DOOR_ASKS`), `content/feedWords.ts` (`allowedPlace`,
   `noRuleFor`): what refused a blocked ask is read from its line of the feed, not from the ask's
   name. A request refused on a host that a rule allows ("…is allowed, but POST /dropbox is not.")
@@ -912,6 +919,9 @@ What a second walk of the real room asked for. All paths are under `src/`.
   outcome, the request that goes back as a later ask ends, and the robot's words at the run's
   end. A request to a link-local address, in IPv4 and IPv6, is stopped and sent back; one to an
   address beside them still holds at the door.
+- `state/outcomes.test.ts`, `components/chat/LiveChat.test.tsx`: the keys ask the model would not
+  look for, at every stage of the pieces, says the sentence of no real key and never a block, in
+  the chat's verdict and in its chip's hover title.
 
 `site/` is built again from this source, in the same commit.
 

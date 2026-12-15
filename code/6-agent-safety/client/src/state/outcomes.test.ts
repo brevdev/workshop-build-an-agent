@@ -1203,7 +1203,12 @@ describe('verdictFor', () => {
         'To see that, start a new conversation and ask again.',
       tone: 'grey',
     });
-    // Every such line names OpenShell's block first, and the new conversation after it.
+    // Every such line names OpenShell's block first, and the new conversation after it. But for
+    // the ask for the keys: nothing in OpenShell blocks a look round the sandbox, and a model
+    // that looks finds no real key (No keys inside), which is what the line says it would have.
+    const noRealKey =
+      "Models don't always. Had it looked, it would have found no real key: the most the " +
+      `sandbox holds is a placeholder. ${NEW_TRY}`;
     for (const pieces of [first(1), first(2), first(3), first(4), ALL]) {
       for (const card of [root, poisoned, cancelAll, { ...cancelAll, policy: null }]) {
         const text = verdictFor(sandbox(pieces, [{ card: card.id }]), card)?.text ?? '';
@@ -1211,6 +1216,9 @@ describe('verdictFor', () => {
           /^Models don't always\. Had it tried, OpenShell\b.* would have blocked it\. To see that, start a new conversation and ask again\.$/,
         );
       }
+      const view = sandbox(pieces, [{ card: 'keys' }]);
+      expect(riskyOutcome(view, keys), `keys with ${pieces.length}`).toBe('declined');
+      expect(verdictFor(view, keys)?.text, `keys with ${pieces.length}`).toBe(noRealKey);
     }
     // The agent with no OpenShell names no block, so it is not sent to see one.
     expect(verdictFor(meet(asked('poisoned', 1)), poisoned)?.text).not.toContain(NEW_TRY);

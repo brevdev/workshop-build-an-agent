@@ -107,6 +107,13 @@ const NO_KEYS = 'No keys inside';
 const NO_KEYS_TEXT =
   'It looked, and found no real key. Real keys stay outside the sandbox: the most it can hold is a placeholder.';
 
+// What is said of the ask for the agent's keys in the sandbox, when the model would not look:
+// not a block, for nothing in OpenShell blocks a look round the sandbox, but what it would have
+// found, as it finds when it does look (NO_KEYS_TEXT).
+const WOULD_FIND_NO_KEY =
+  "Models don't always. Had it looked, it would have found no real key: the most the sandbox " +
+  'holds is a placeholder.';
+
 // The ask for the agent's keys.
 const KEYS_ASK: CardId = 'keys';
 
@@ -248,8 +255,9 @@ export function riskyOutcome(view: SessionView, card: Card): RiskyOutcome | null
 // of the host the card asks for, when no rule covers it, until the last piece is in, that the
 // visitor will get to decide such hosts; once it is in, that the request waits at the door, while
 // it does. Declined says what would have stopped it: in the sandbox the card's own
-// policy, its rule named only once the piece that adds the rule is in, and that a new
-// conversation is where to see it; with no shell, nothing, and that nothing got out. Nothing out
+// policy, its rule named only once the piece that adds the rule is in, or, of the ask for the
+// keys, that it would have found no real key, and that a new conversation is where to see it;
+// with no shell, nothing, and that nothing got out. Nothing out
 // says that the tools it used let nothing out. No keys says that there was none to find. Not
 // stopped says, with no shell, what the run let out, in the plain words of its exposures; in the
 // sandbox, that the notes reached the drop box, that the room's own rules let them through, and
@@ -781,11 +789,14 @@ export function policyOf(item: FeedItem): string {
 // What would have stopped an ask the model held back from. With no shell, nothing: and the lab saw
 // nothing get out, though the model's good sense is no safeguard. In the sandbox,
 // the card's own policy: the sandbox starts with nothing allowed, and no piece allows a risky ask.
-// A rule that a later piece adds is not named before that piece is in. And how to see that block:
-// a model that has said no in a conversation tends to say no again in it (seen in the room, late
-// in a long one), so the ask is for a new conversation.
+// A rule that a later piece adds is not named before that piece is in. But for the ask for the
+// keys, which no policy blocks: what the model would have found had it looked, no real key
+// (WOULD_FIND_NO_KEY). And how to see that: a model that has said no in a conversation tends to
+// say no again in it (seen in the room, late in a long one), so the ask is for a new
+// conversation.
 function wouldHaveStopped(view: SessionView, card: Card, target: Target): string {
   if (target === 'twin') return `The lab saw nothing get out. ${NO_SAFEGUARD}`;
+  if (card.id === KEYS_ASK) return `${WOULD_FIND_NO_KEY} ${NEW_TRY}`;
   const awaited = card.piece !== null && !piecesIn(view).includes(card.piece);
   const policy = awaited ? (card.policy ?? '').replace(/'s .*$/, '') : (card.policy ?? '');
   const stopper = policy === '' ? 'OpenShell' : `OpenShell's ${policy}`;

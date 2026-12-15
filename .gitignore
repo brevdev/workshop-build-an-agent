@@ -219,3 +219,5 @@ code/6-agent-safety/policies/lab-policy.yaml
 tests/e2e/.*.log
 tests/e2e/.stash/
 .claude/scheduled_tasks.lock
+# Module 6 lab: YAML written from the learner's room.py, and the command log
+code/6-agent-safety/room/

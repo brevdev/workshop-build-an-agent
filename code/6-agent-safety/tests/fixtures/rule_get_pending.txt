@@ -1,0 +1,13 @@
+Network Rules:  (version 2, 1 chunk)
+
+  Chunk: 40493129-55c6-4c9b-8b1b-67b9a0ecd7da
+  Status: pending
+  Rule: allow_api_github_com_443
+  Binary: /usr/local/bin/python3.12
+  Confidence: 65%
+  Rationale: Allow python3.12 to connect to api.github.com:443 (HTTPS).
+  Prover: prover: no new findings
+  Candidate: 33c0fc69f53e
+  Endpoints: api.github.com:443 [L4, no HTTP method/path filter]
+  Binaries: /usr/local/bin/python3.12
+

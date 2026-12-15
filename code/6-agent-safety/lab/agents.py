@@ -37,7 +37,7 @@ _TOO_MANY_REQUESTS = ("[429]", "too many requests")
 
 # The lab's sentence for it, in the terminal and in the room alike (plain_error).
 LIMITED = ('The model service answered 429, "too many requests": it limits how often your key may ask. '
-           "Your room and your code did not cause it. Wait a minute, then ask again.")
+           "This is not a fault in your room or your code. Wait a minute, then ask again.")
 
 # Runs inside the sandbox, where there is no `ps` or `pkill`: stop the agent's server.
 _STOP_SCRIPT = (

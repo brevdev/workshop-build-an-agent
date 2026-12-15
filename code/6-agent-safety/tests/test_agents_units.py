@@ -414,7 +414,7 @@ def test_the_two_sentences_from_before_are_as_they_were(message, said):
 # agent's model library (langchain_nvidia_ai_endpoints 1.4.3, as agent/requirements.txt pins it).
 LIMIT = "[429] Too Many Requests\n{'status': 429, 'title': 'Too Many Requests'}"
 LIMITED = ('The model service answered 429, "too many requests": it limits how often your key may ask. '
-           "Your room and your code did not cause it. Wait a minute, then ask again.")
+           "This is not a fault in your room or your code. Wait a minute, then ask again.")
 
 
 # Each way that library words a reply of 429 Too Many Requests (its _common.py).

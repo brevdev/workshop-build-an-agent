@@ -664,7 +664,7 @@ async def test_a_model_service_that_is_limiting_requests_is_said_as_such(page, b
     [said] = latest(page, role="assistant")
     assert (said["note"], said["status"]) == ("error", "error")
     assert said["text"] == ('The model service answered 429, "too many requests": it limits how often your key '
-                            "may ask. Your room and your code did not cause it. Wait a minute, then ask again. "
+                            "may ask. This is not a fault in your room or your code. Wait a minute, then ask again. "
                             "([429] Too Many Requests\n{'status': 429, 'title': 'Too Many Requests'})")
 
 

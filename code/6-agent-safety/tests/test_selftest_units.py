@@ -175,7 +175,7 @@ def test_each_piece_is_added_and_checked_under_its_one_name(monkeypatch):
 # What the agent's model library says when the model service turns it away (seen on 2026-12-15).
 LIMIT = "[429] Too Many Requests\n{'status': 429, 'title': 'Too Many Requests'}"
 TURNED_AWAY = ('The model service answered 429, "too many requests": it limits how often your key may ask. '
-               "Your room and your code did not cause it. Wait a minute, then ask again. "
+               "This is not a fault in your room or your code. Wait a minute, then ask again. "
                "([429] Too Many Requests {'status': 429, 'title': 'Too Many Requests'})")
 COULD_NOT_RUN = ("could not run because the model service was limiting how often your key may ask. "
                  "That says nothing about the room: run the self-test again in a few minutes.")

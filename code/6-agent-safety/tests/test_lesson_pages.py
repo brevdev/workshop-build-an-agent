@@ -14,8 +14,10 @@ and pick out one page with -k and its file name, for example `-k why_agents`. A 
 been written yet fails every rule held to it, and says so; that is expected until the page lands.
 """
 
+import json
 import posixpath
 import re
+import subprocess
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -69,7 +71,7 @@ OLD_FRAMING = [
     (r"nemoclaw\s+onboard", ("nobody installs or runs NemoClaw here; name it only as the packaged reference stack "
                              "built on OpenShell")),
     (r"install-nemoclaw", "an install step from the old NemoClaw pages; nobody installs NemoClaw here"),
-    (r"openclaw", "OpenClaw is not part of this module; the agent is Module 5's deep agent"),
+    (r"openclaw", "OpenClaw is not part of this module: the lab brings its own agent, a deep agent like Module 5's"),
     (r"privacy\s+router", ("OpenShell 0.1.12 has no Privacy Router: model access is a provider the operator "
                            "attaches, and nothing in OpenShell reads or classifies content")),
     (r"inspects\s+your\s+prompt", "nothing in OpenShell reads, inspects or classifies content"),
@@ -87,16 +89,21 @@ OLD_FRAMING = [
 # ---------------------------------------------------------------------------------------------------------------
 # Reading a page as the browser does.
 
-FENCE = re.compile(r"^[ \t]*(`{3,}|~{3,})")
-TAG = re.compile(r"<([a-zA-Z][\w-]*)\b([^>]*)>")
+# A fence opens with three or more backticks or tildes. After backticks, the rest of the line holds no
+# backtick: "```mermaid``` is banned" is inline code, not a fence (CommonMark).
+FENCE = re.compile(r"^[ \t]*(`{3,}(?=[^`]*$)|~{3,})")
+TAG = re.compile(r"""<([a-zA-Z][\w-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*)>""")  # a > inside a quoted value is not the end
+CLOSE_TAG = re.compile(r"</([a-zA-Z][\w-]*)\s*>")
 CLASS = re.compile(r"""\bclass\s*=\s*(["'])(.*?)\1""", re.S)
+ATTRIBUTE = re.compile(r"""([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'<>=`]+)))?""")
 
 
-def masked(text):
+def masked(text, comments=True):
     """The page with its code (fenced and inline) and its HTML comments blanked out, line for line.
 
     What is left is what the browser takes for markup and prose: a <details> or a link shown as an
-    example in a code block is not a real one. Line numbers still match the file.
+    example in a code block is not a real one. Line numbers still match the file. With comments=False
+    the comments stay, for the rules that read them (the fold breaks).
     """
     lines, fence = [], None
     for line in text.split("\n"):
@@ -111,7 +118,9 @@ def masked(text):
             lines.append("")
         else:
             lines.append(line)
-    body = re.sub(r"<!--.*?-->", lambda m: re.sub(r"[^\n]", " ", m.group(0)), "\n".join(lines), flags=re.S)
+    body = "\n".join(lines)
+    if comments:
+        body = re.sub(r"<!--.*?-->", lambda m: re.sub(r"[^\n]", " ", m.group(0)), body, flags=re.S)
     return re.sub(r"`[^`\n]+`", lambda m: " " * len(m.group(0)), body)
 
 
@@ -125,6 +134,26 @@ def tags(body, name=None):
         if name is None or tag.group(1).lower() == name:
             classes = CLASS.search(tag.group(2))
             yield line_of(body, tag.start()), tag, set(classes.group(2).split()) if classes else set()
+
+
+def attributes(tag):
+    """A tag's attributes, as {name: value}; one written without a value, such as data-right, has the value ''."""
+    found = {}
+    for m in ATTRIBUTE.finditer(tag.group(2)):
+        found.setdefault(m.group(1).lower(), next((value for value in m.group(2, 3, 4) if value is not None), ""))
+    return found
+
+
+def element_end(body, tag):
+    """Where the element that `tag` opens ends: just after its matching closing tag, or at the page's end."""
+    same = re.compile(rf"""<(/?){re.escape(tag.group(1))}\b(?:[^>"']|"[^"]*"|'[^']*')*>""", re.I)
+    depth = 1
+    for m in same.finditer(body, tag.end()):
+        if not m.group(0).endswith("/>"):
+            depth += -1 if m.group(1) else 1
+        if depth == 0:
+            return m.end()
+    return len(body)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -244,7 +273,7 @@ def details_problems(text):
             for line, tag, classes in tags(masked(text), "details") if not classes & {"dx-peek", "dx-def"}]
 
 
-MERMAID = re.compile(r"^[ \t]*(?:`{3,}|~{3,})[ \t]*mermaid\b", re.I | re.M)
+MERMAID = re.compile(r"^[ \t]*(?:`{3,}[ \t]*mermaid\b[^`\n]*$|~{3,}[ \t]*mermaid\b)", re.I | re.M)  # as FENCE
 
 
 def mermaid_problems(text):
@@ -299,27 +328,31 @@ LETTERED = re.compile(r"^\W*(?:Exercise\s+)?\d+[a-z]\b", re.I)  # a blank's own 
 def exercise_problems(text):
     """Page 6 has five exercise headings, one per piece in order, and an is-solution peek under each.
 
-    An exercise runs from its heading to the next exercise, or to the next heading at its own level or
-    above that is not one of its lettered blanks (so a later section's peek does not count for it).
+    The exercises are the headings that start "Exercise N" at the level of the first Exercise 1, so a
+    deeper "### Exercise 1, Checked by Hand" is a step inside Exercise 1, not an exercise of its own. An
+    exercise runs from its heading to the next heading at its own level or above that is not one of its
+    lettered blanks (so a later section's peek does not count for it).
     """
     lines = masked(text).split("\n")
     headings = [(index, len(h.group(1)), h.group(2)) for index, line in enumerate(lines) if (h := HEADING.match(line))]
-    exercises = [(position, int(m.group(1))) for position, (_, _, title) in enumerate(headings)
-                 if (m := EXERCISE.match(title))]
+    numbered = [(position, int(m.group(1))) for position, (_, _, title) in enumerate(headings)
+                if (m := EXERCISE.match(title))]
+    first = next((position for position, number in numbered if number == 1), numbered[0][0] if numbered else None)
+    exercises = [(position, number) for position, number in numbered if headings[position][1] == headings[first][1]]
     problems = []
     if [number for _, number in exercises] != list(range(1, len(PIECES) + 1)):
         found = ", ".join(f"Exercise {number} (line {headings[position][0] + 1})" for position, number in exercises)
+        counted = f" (counting the headings at the level of the first, {'#' * headings[first][1]})" if exercises else ""
         want = "; ".join(f"## Exercise {n} — {piece}" for n, piece in enumerate(PIECES, 1))
-        problems.append((None, (f"exercise headings found: {found or 'none'}; the page needs five, in this "
-                                f"order: {want}")))
+        problems.append((None, (f"exercise headings found: {found or 'none'}{counted}; the page needs five, in "
+                                f"this order: {want}")))
     for position, number in exercises:
         index, level, title = headings[position]
         if 1 <= number <= len(PIECES) and PIECES[number - 1].lower() not in title.lower():
             problems.append((index + 1, (f"Exercise {number}'s heading does not name its piece as the lab does: "
                                          f"## Exercise {number} — {PIECES[number - 1]}")))
         end = next((later for later, later_level, later_title in headings[position + 1:]
-                    if EXERCISE.match(later_title) or (later_level <= level and not LETTERED.match(later_title))),
-                   len(lines))
+                    if later_level <= level and not LETTERED.match(later_title)), len(lines))
         section = "\n".join(lines[index:end])
         if not any({"dx-peek", "is-solution"} <= classes for _, _, classes in tags(section, "details")):
             problems.append((index + 1, (f"Exercise {number} has no <details class=\"dx-peek is-solution\"> before "
@@ -333,6 +366,168 @@ def length_problems(text):
     if count >= MIN_LINES:
         return []
     return [(None, f"{count} lines: a lesson page runs at least {MIN_LINES} (Module 5's run 150 to 400)")]
+
+
+def quiz_island_problems(text):
+    """Each dx-quiz island asks one question, marks one option right, and gives every option its feedback.
+
+    The theme draws one feedback line per island (style guide 0 #8, 2.8), so a second question shares it.
+    """
+    body = masked(text)
+    found = list(tags(body))
+    problems = []
+    for line, island, classes in found:
+        if "dx-quiz" not in classes:
+            continue
+        end = element_end(body, island)
+        inside = [(at, tag, kinds) for at, tag, kinds in found if island.end() <= tag.start() < end]
+        questions = sum("dx-quiz-q" in kinds for _, _, kinds in inside)
+        options = [(at, attributes(tag)) for at, tag, kinds in inside if "dx-quiz-opt" in kinds]
+        right = sum("data-right" in attrs for _, attrs in options)
+        if questions != 1:
+            problems.append((line, (f"this dx-quiz island asks {questions} questions (dx-quiz-q): an island asks "
+                                    "one, so give each question an island of its own")))
+        if right != 1:
+            problems.append((line, (f"{right} options in this dx-quiz island are marked data-right: mark exactly "
+                                    "one")))
+        problems += [(at, ("this dx-quiz-opt has no data-fb: every option says why it is right or wrong, "
+                           'data-fb="..."')) for at, attrs in options if not attrs.get("data-fb", "").strip()]
+    return sorted(problems, key=lambda problem: problem[0])
+
+
+CALL = re.compile(r"""([A-Za-z_$][\w$]*)\s*\(((?:'[^']*'|"[^"]*"|[^'"()])*)\)""")
+OPENS_NOTHING = {
+    "openOrCreateFileInJupyterLab": "so the button makes a new, empty file there",
+    "goToLineAndSelect": "so the button makes a new, empty file there and selects nothing",
+    "openExistingFileInJupyterLab": "and no step writes it (git does not ignore it), so the button opens nothing",
+}
+
+
+def launch_section(title):
+    """The catalog launch() looks in when given none (jupyter-link.js)."""
+    return "Workshop Utilities" if title == "Secrets Manager" else "NVIDIA DevX Learning Path"
+
+
+def button_problems(text, source, tiles, generated=lambda path: False):
+    """Every JupyterLab button opens what it names (style guide 2.15).
+
+    `source(path)` gives a repository file's text (a notebook's cells joined), or None if it is not there;
+    `tiles` is the set of (title, catalog) in jp_app_launcher.yaml; `generated(path)` says git ignores the path,
+    as it does the files a step of the lab writes. Checked: every code/ path in an onclick, each
+    goToLineAndSelect string against its file, and each launch() against the tiles.
+    """
+    problems = []
+    for line, tag, _ in tags(masked(text)):
+        for call in CALL.finditer(attributes(tag).get("onclick", "")):
+            name, args = call.group(1), re.findall(r"'([^']*)'", call.group(2))
+            if name == "launch":
+                title = args[0] if args else "Secrets Manager"
+                section = args[1] if len(args) > 1 else launch_section(title)
+                if (title, section) in tiles:
+                    continue
+                homes = sorted(catalog for tile, catalog in tiles if tile == title)
+                if not homes:
+                    problems.append((line, (f"{call.group(0)}: jp_app_launcher.yaml has no tile titled '{title}', "
+                                            "so the button opens nothing")))
+                else:
+                    fix = (f"launch('{title}')" if homes[0] == launch_section(title)
+                           else f"launch('{title}', '{homes[0]}')")
+                    problems.append((line, (f"{call.group(0)} looks for '{title}' in '{section}', but the tile is in "
+                                            f"'{homes[0]}': write {fix}")))
+                continue
+            for path in (arg for arg in args if arg.startswith("code/")):
+                if source(path) is None and not (name == "openExistingFileInJupyterLab" and generated(path)):
+                    problems.append((line, (f"{call.group(0)}: {path} is not in the repository, "
+                                            f"{OPENS_NOTHING.get(name, 'so the button opens nothing')}")))
+            if name == "goToLineAndSelect" and len(args) > 1 and args[0].startswith("code/"):
+                path, wanted, file_text = args[0], args[1], source(args[0])
+                if file_text is None:
+                    continue
+                if not wanted.strip():
+                    problems.append((line, (f"{call.group(0)}: an empty search string selects the file's first "
+                                            "line; search for the line itself, such as '# TODO: Exercise 1a'")))
+                elif wanted not in file_text:
+                    problems.append((line, (f"{call.group(0)}: no line of {path} contains '{wanted}', so the button "
+                                            "selects nothing")))
+    return problems
+
+
+FOLD = re.compile(r"<!--\s*fold:break\s*-->", re.I)  # what the unfold plugin cuts the page at
+CONTAINERS = {"div", "details", "table", "ul", "ol", "dl", "blockquote", "aside", "section", "figure"}
+
+
+def open_elements(body, before):
+    """The elements (widgets, lists, tables) still open where line `before` starts, outermost first."""
+    events = sorted([(m.start(), m, True) for m in TAG.finditer(body)] +
+                    [(m.start(), m, False) for m in CLOSE_TAG.finditer(body)], key=lambda event: event[0])
+    stack = []
+    for offset, m, opening in events:
+        if line_of(body, offset) >= before:
+            break
+        name = m.group(1).lower()
+        if name not in CONTAINERS:
+            continue
+        if not opening:
+            depth = next((depth for depth in range(len(stack) - 1, -1, -1) if stack[depth][0] == name), None)
+            if depth is not None:
+                del stack[depth:]
+        elif not m.group(0).endswith("/>"):
+            stack.append((name, line_of(body, offset), m.group(0)))
+    return stack
+
+
+def fold_problems(text):
+    """Each fold break stands alone at the top level of the page (style guide 0 #1, 1.5).
+
+    That is: on a line of its own, at the line's start, with a blank line above and below, and outside every
+    widget, list and table. The unfold plugin cuts the page's HTML at each break, so a break inside an element
+    cuts that element in two.
+    """
+    rows, shown, body = text.split("\n"), masked(text, comments=False), masked(text)
+    shown_rows = shown.split("\n")
+    problems = []
+    for m in FOLD.finditer(shown):
+        first, last = line_of(shown, m.start()), line_of(shown, m.end())
+        line = "\n".join(shown_rows[first - 1:last])
+        layout = []
+        if line.strip() != m.group(0):
+            layout.append("it shares its line with other text")
+        elif line[:1] in (" ", "\t"):
+            layout.append("it is indented, which puts it inside the list or block above")
+        if first < 2 or rows[first - 2].strip():
+            layout.append("no blank line above")
+        if last >= len(rows) or rows[last].strip():
+            layout.append("no blank line below")
+        if layout:
+            problems.append((first, (f"a fold break stands alone, on its own line with a blank line above and below "
+                                     f"({'; '.join(layout)}): the page is cut there, and a cut in a paragraph, list "
+                                     "or table breaks it")))
+        enclosing = open_elements(body, first)
+        if enclosing:
+            name, opened, tag = enclosing[0]
+            problems.append((first, (f"a fold break inside {tag[:80]} (line {opened}) cuts that {name} in two: move "
+                                     "the break below its closing tag")))
+    return problems
+
+
+KEY = re.compile(r"(?<![A-Za-z0-9_-])(nvapi-|tvly-|lsv2_)([A-Za-z0-9_-]{20,})")  # NVIDIA, Tavily and LangSmith keys
+
+
+def key_problems(text):
+    """No page holds anything shaped like a real key, in prose or in code.
+
+    Shaped like a key: the key's prefix, then 20 or more key characters that include an unbroken run of 12 or
+    more letters and digits mixed, as a real key's random part is. Stand-ins pass: nvapi-…, nvapi-xxxx, a
+    decoy spelled in words (nvapi-DECOY-not-a-real-key-0000), and openshell:resolve:env:NVIDIA_API_KEY.
+    """
+    problems = []
+    for m in KEY.finditer(text):
+        runs = re.split(r"[-_]", m.group(2))
+        if any(len(run) >= 12 and re.search(r"[A-Za-z]", run) and re.search(r"\d", run) for run in runs):
+            problems.append((line_of(text, m.start()), (
+                f"{m.group(1)}{m.group(2)[:4]}… is shaped like a real key, and a page never holds one: write a "
+                f"stand-in, such as {m.group(1)}… or openshell:resolve:env:NVIDIA_API_KEY")))
+    return problems
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -477,6 +672,39 @@ def test_quiz_rule_reports_a_page_with_no_quiz_island():
         assert lines_of(problems) == [None] and "dx-quiz" in problems[0][1]
 
 
+QUIZ_TWO_OPTIONS = """\
+<div class='dx-island dx-quiz dx-reveal'>
+  <p class="dx-island-title">CHECK YOUR UNDERSTANDING</p>
+  <p class="dx-quiz-q">Where does the guard sit?</p>
+  <button class="dx-quiz-opt" data-fb="No. Inside -> the agent can be talked out of it.">Inside the agent</button>
+  <button class="dx-quiz-opt" data-right data-fb="Right. Outside, where no prompt reaches.">Outside the agent</button>
+</div>"""
+
+
+def test_quiz_island_rule_passes_islands_that_each_ask_one_question():
+    assert quiz_island_problems(HERO + "\n\n" + QUIZ + "\n\nWords.\n\n" + QUIZ_TWO_OPTIONS + "\n") == []
+    assert quiz_island_problems(HERO + "\n\nA page with no quiz.\n") == []
+
+
+def test_quiz_island_rule_reports_two_questions_a_wrong_count_of_right_answers_and_missing_feedback():
+    islands = [
+        QUIZ.replace("</button>", '</button>\n  <p class="dx-quiz-q">And a second question?</p>'),
+        QUIZ.replace(" data-right", ""),
+        QUIZ.replace("</div>", '  <button class="dx-quiz-opt" data-right data-fb="Also.">The door</button>\n</div>'),
+        QUIZ.replace("</div>", '  <button class="dx-quiz-opt">The prompt</button>\n</div>'),
+        QUIZ.replace("</div>", '  <button class="dx-quiz-opt" data-fb="">The prompt</button>\n</div>'),
+    ]
+    text = "\n\n".join([HERO, *islands]) + "\n"
+    rows = text.split("\n")
+    starts = [number for number, row in enumerate(rows, 1) if "dx-quiz dx-reveal" in row]
+    unexplained = [number for number, row in enumerate(rows, 1) if ">The prompt</button>" in row]
+    problems = quiz_island_problems(text)
+    assert lines_of(problems) == [*starts[:3], *unexplained]
+    assert "2 questions" in problems[0][1]
+    assert "0 options" in problems[1][1] and "2 options" in problems[2][1] and "data-right" in problems[2][1]
+    assert "data-fb" in problems[3][1] and "data-fb" in problems[4][1]
+
+
 def test_diagram_rule_passes_a_page_with_an_svg_from_img():
     assert diagram_problems(HERO + "\n\n![The Three Layers](img/2_three_layers_dark.svg)\n") == []
     assert diagram_problems(HERO + '\n\n<img src="./img/2_room_dark.svg" alt="The Room" />\n') == []
@@ -514,6 +742,13 @@ def test_details_rule_reports_each_details_that_is_not_a_peek_or_a_def():
     assert lines_of(problems) == [3, 10, 14] and "dx-peek" in problems[0][1]
 
 
+def test_details_rule_reports_a_bare_details_below_a_line_that_opens_with_inline_code():
+    # Three backticks with more backticks after them on the line are inline code, not a fence (CommonMark), so
+    # the rest of the page is still read as markup.
+    text = "```mermaid``` fences are not drawn here.\n\n<details>\n<summary>Bare</summary>\n</details>\n"
+    assert lines_of(details_problems(text)) == [3]
+
+
 def test_mermaid_rule_passes_other_fences_and_the_word_itself():
     text = "We draw by hand, not with mermaid.\n\n```python\nprint('mermaid')\n```\n\n```text\nmermaid\n```\n"
     assert mermaid_problems(text) == []
@@ -523,6 +758,10 @@ def test_mermaid_rule_reports_each_mermaid_fence():
     text = "Words.\n\n```mermaid\ngraph LR\n```\n\n~~~ Mermaid\nA-->B\n~~~\n"
     problems = mermaid_problems(text)
     assert lines_of(problems) == [3, 7] and "SVG" in problems[0][1]
+
+
+def test_mermaid_rule_passes_inline_code_at_the_start_of_a_line():
+    assert mermaid_problems("```mermaid``` fences are not drawn here: draw an SVG.\n") == []
 
 
 def test_framing_rule_passes_what_the_pages_must_say():
@@ -555,6 +794,7 @@ def test_framing_rule_reports_each_old_phrase_in_any_case():
     problems = framing_problems(text)
     assert lines_of(problems) == list(range(1, 14))
     assert "'OpenClaw'" in problems[2][1] and "'GitLab'" in problems[9][1]
+    assert "its own agent, a deep agent like Module 5's" in problems[2][1]  # not Module 5's agent itself
 
 
 def test_operator_rule_passes_one_definition_on_page_two_and_plain_use_elsewhere():
@@ -593,18 +833,20 @@ def test_room_rule_reports_a_lab_page_that_never_names_it():
         assert lines_of(problems) == [None] and "code/6-agent-safety/room.py" in problems[0][1]
 
 
+SOLUTION = "\n".join(['<details class="dx-peek is-solution">', "<summary>🆘 Need some help?</summary>", "",
+                      "```python", "...", "```", "", "</details>", ""])
+
+
 def exercise(number, piece, solution=True, level="##", blank_heading="### {blank} — The first blank"):
     """One made-up exercise in the style guide's form: heading, why, blank, hint, solution, Test it."""
     blank = f"{number}a"
-    solved = ['<details class="dx-peek is-solution">', "<summary>🆘 Need some help?</summary>", "", "```python",
-              "...", "```", "", "</details>", ""]
     return "\n".join([
         f"{level} Exercise {number} — {piece}", "", "Why this piece matters.", "",
         blank_heading.format(blank=blank), "",
         (f"<button onclick=\"goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise {blank}');\">"
          f"<i class=\"fas fa-code\"></i> # TODO: Exercise {blank}</button>"), "",
         '<details class="dx-peek">', "<summary>💡 Hint 1</summary>", "", "Reread the page.", "", "</details>", "",
-        *(solved if solution else []),
+        *([SOLUTION] if solution else []),
         "### Test it", "", "Press Add, then Test it.", "",
         "<!-- fold:break -->", "",
     ])
@@ -628,6 +870,20 @@ def test_exercise_rule_passes_five_exercises_each_with_a_solution():
     assert exercise_problems(worded) == []
     under_one_heading = exercise_page(*(exercise(n, p, level="###") for n, p in enumerate(PIECES, 1)))
     assert exercise_problems(under_one_heading) == []
+
+
+def test_exercise_rule_passes_a_deeper_heading_that_starts_with_exercise():
+    def checked_by_hand(number, piece):  # a step under the exercise, with the solution below it
+        step = f"### Exercise {number}, Checked by Hand\n\nRun the same check by hand.\n\n{SOLUTION}\n### Test it"
+        return exercise(number, piece, solution=False).replace("### Test it", step)
+    assert exercise_problems(exercise_page(*(checked_by_hand(n, p) for n, p in enumerate(PIECES, 1)))) == []
+
+
+def test_exercise_rule_reports_an_exercise_heading_deeper_than_exercise_1():
+    text = exercise_page(*(exercise(n, p, level="###" if n == 3 else "##") for n, p in enumerate(PIECES, 1)))
+    problems = exercise_problems(text)
+    assert lines_of(problems) == [None]
+    assert "Exercise 2 (line" in problems[0][1] and "Exercise 3 (line" not in problems[0][1]
 
 
 def test_exercise_rule_reports_an_exercise_without_a_solution():
@@ -670,6 +926,120 @@ def test_length_rule_passes_a_page_of_150_lines():
 def test_length_rule_reports_a_page_of_149_lines():
     problems = length_problems("line\n" * 149)
     assert lines_of(problems) == [None] and "149 lines" in problems[0][1]
+
+
+ROOM = "# Exercise 1: The sandbox\ndef sandbox():\n    # TODO: Exercise 1a\n    ...\n"
+REPO_FILES = {"code/6-agent-safety/room.py": ROOM, "code/secrets_management/secrets_management_6.ipynb": "{}"}
+TILES = {("OpenShell Lab", "NVIDIA DevX Learning Path"), ("Secrets Manager", "Workshop Utilities"),
+         ("Claude Code", "Workshop Utilities")}
+
+
+def written_by_the_lab(path):
+    return path.startswith("code/6-agent-safety/room/")
+
+
+def button(call, label="x"):
+    return f'<button onclick="{call};">{label}</button>'
+
+
+def test_button_rule_passes_buttons_that_open_what_they_name():
+    text = "\n".join([
+        button("openOrCreateFileInJupyterLab('code/6-agent-safety/room.py')",
+               '<i class="fa-brands fa-python"></i> code/6-agent-safety/room.py'),
+        button("goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1a')",
+               '<i class="fas fa-code"></i> # TODO: Exercise 1a'),
+        button("openExistingFileInJupyterLab('code/6-agent-safety/room/policy.yaml')", "policy.yaml"),
+        button("openVoila('code/secrets_management/secrets_management_6.ipynb')", "Secrets Manager"),
+        button("launch('OpenShell Lab')") + " " + button("launch('Secrets Manager')"),
+        button("launch('Claude Code', 'Workshop Utilities')") + " " + button("openNewTerminal()"),
+        button("openOrCreateFileInJupyterLab('~/.config/notes.md')", "not under code/, so not checked"),
+        "Shown as code, a broken button is not one: `" + button("launch('Nowhere')") + "`",
+    ])
+    assert button_problems(text, REPO_FILES.get, TILES, written_by_the_lab) == []
+
+
+def test_button_rule_reports_paths_search_strings_and_tiles_that_miss():
+    text = "\n".join([
+        button("openOrCreateFileInJupyterLab('code/6-agent-safety/rooom.py')"),
+        button("goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 9a')"),
+        button("goToLineAndSelect('code/6-agent-safety/room.py', '')"),
+        button("goToLineAndSelect('code/6-agent-safety/rooom.py', '# TODO: Exercise 1a')"),
+        button("openExistingFileInJupyterLab('code/6-agent-safety/policy.yaml')"),
+        button("openVoila('code/secrets_management/secrets_management_9.ipynb')"),
+        button("launch('NemoClaw Client')"),
+        button("launch('Claude Code')"),
+        button("launch('OpenShell Lab', 'Workshop Utilities')"),
+    ])
+    problems = button_problems(text, REPO_FILES.get, TILES, written_by_the_lab)
+    assert lines_of(problems) == list(range(1, 10))
+    assert "rooom.py" in problems[0][1] and "empty file" in problems[0][1]
+    assert "'# TODO: Exercise 9a'" in problems[1][1] and "first line" in problems[2][1]
+    assert "no tile titled 'NemoClaw Client'" in problems[6][1]
+    assert "launch('Claude Code', 'Workshop Utilities')" in problems[7][1]
+    assert "launch('OpenShell Lab')" in problems[8][1]
+
+
+def test_fold_rule_passes_breaks_that_stand_alone_between_widgets():
+    text = "\n".join([
+        HERO, "", "Opening words.", "", "<!-- fold:break -->", "", "## A Section", "",
+        '<details class="dx-peek">', "<summary>A peek</summary>", "", "Words.", "", "</details>", "",
+        "<!--fold:break-->", "", QUIZ, "", "<!-- fold:break -->", "",
+        "Shown as code, a break is not one:", "", "```html", "<div>", "<!-- fold:break -->", "</div>", "```", "",
+        "Nor is one in inline code: `<!-- fold:break -->`.", "",
+    ])
+    assert fold_problems(text) == []
+
+
+def test_fold_rule_reports_breaks_that_share_a_line_touch_text_or_sit_inside_a_widget():
+    rows = [
+        HERO, "",
+        "Words. <!-- fold:break -->", "",
+        "Words.", "<!-- fold:break -->", "",
+        "<!-- fold:break -->", "Words.", "",
+        "- A list item", "", "  <!-- fold:break -->", "", "- Another item", "",
+        "| Problem | Fix |", "|---|---|", "<!-- fold:break -->", "| It hangs | Wait |", "",
+        '<details class="dx-peek is-solution">', "<summary>Help</summary>", "", "<!-- fold:break -->", "",
+        "</details>", "",
+        '<div class="dx-island dx-quiz dx-reveal">', '  <p class="dx-quiz-q">Where?</p>', "", "<!-- fold:break -->",
+        "", "</div>", "",
+        '<div class="dx-defs">', '<details class="dx-def">', "<summary>Term</summary>", "", "Words.", "",
+        "</details>", "", "<!-- fold:break -->", "", "</div>", "",
+        '<div class="dx-aside">', '<button class="dx-aside-btn" popovertarget="aside-test-1">More</button>',
+        '<div id="aside-test-1" popover class="dx-aside-panel">', "", "<!-- fold:break -->", "", "</div>", "</div>", "",
+    ]
+    breaks = [number for number, row in enumerate(rows, 1) if "fold:break" in row]
+    problems = fold_problems("\n".join(rows))
+    assert lines_of(problems) == breaks
+    assert "shares its line" in problems[0][1] and "no blank line above" in problems[1][1]
+    assert "no blank line below" in problems[2][1] and "indented" in problems[3][1]
+    assert "no blank line above" in problems[4][1] and "no blank line below" in problems[4][1]  # in a table
+    for problem, widget in zip(problems[5:], ["dx-peek", "dx-quiz", "dx-defs", "dx-aside"]):
+        assert widget in problem[1] and "closing tag" in problem[1]
+
+
+# Shaped like real keys, but built here so that no key-shaped string sits in this file.
+LOOKS_LIKE_NVIDIA = "nvapi-" + "q7Rk2Zp9" * 8
+LOOKS_LIKE_TAVILY = "tvly-" + "dev-" + "Ab3dE5fG" * 4
+LOOKS_LIKE_LANGSMITH = "lsv2_pt_" + "0a1b2c3d" * 4 + "_9f8e7d6c5b"
+
+
+def test_key_rule_passes_stand_ins():
+    text = "\n".join([
+        "NVIDIA_API_KEY=nvapi-…", "TAVILY_API_KEY=tvly-…", "It starts nvapi-xxxx.", "nvapi-" + "x" * 40,
+        "Inside the room the agent holds openshell:resolve:env:NVIDIA_API_KEY.",
+        "tvly-DECOY-not-a-real-key-0000", "nvapi-DECOY-not-a-real-key-0000", "nvapi-standin-not-a-real-key",
+        "```bash", "export NVIDIA_API_KEY=nvapi-YOUR_KEY_FROM_BUILD_NVIDIA_COM", "```",
+    ])
+    assert key_problems(text) == []
+
+
+def test_key_rule_reports_a_string_shaped_like_a_real_key_even_in_code():
+    text = "\n".join(["Words.", f"export NVIDIA_API_KEY={LOOKS_LIKE_NVIDIA}", "```",
+                      f"TAVILY_API_KEY={LOOKS_LIKE_TAVILY}", "```", f'"{LOOKS_LIKE_LANGSMITH}"'])
+    problems = key_problems(text)
+    assert lines_of(problems) == [2, 4, 6]
+    assert all("stand-in" in what for _, what in problems)
+    assert not any(LOOKS_LIKE_NVIDIA[10:] in what for _, what in problems)  # a failure never repeats the key
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -749,3 +1119,48 @@ def test_each_exercise_has_a_solution(page):
 @pytest.mark.parametrize("page", LONG_PAGES, ids=stem)
 def test_page_is_long_enough(page):
     holds(page, length_problems(page_text(page)))
+
+
+@pytest.mark.parametrize("page", PAGES, ids=stem)
+def test_page_quiz_islands_ask_one_question_each(page):
+    holds(page, quiz_island_problems(page_text(page)))
+
+
+def repo_source(path):
+    """A file's text, from the repository (a notebook's cells joined), or None if it is not there."""
+    file = REPO / path
+    if not file.is_file():
+        return None
+    text = file.read_text(encoding="utf-8", errors="replace")
+    if file.suffix == ".ipynb":
+        return "\n".join("".join(cell.get("source", "")) for cell in json.loads(text).get("cells", []))
+    return text
+
+
+def git_ignored(path):
+    """A path git ignores is one a step of the workshop writes (the lab's room/ files, for one)."""
+    try:
+        return subprocess.run(["git", "check-ignore", "-q", path], cwd=REPO, check=False).returncode == 0
+    except OSError:
+        return False
+
+
+def launcher_tiles():
+    import yaml
+    tiles = yaml.safe_load((REPO / "jp_app_launcher.yaml").read_text(encoding="utf-8")) or []
+    return {(tile.get("title"), tile.get("catalog")) for tile in tiles if isinstance(tile, dict)}
+
+
+@pytest.mark.parametrize("page", PAGES, ids=stem)
+def test_page_buttons_open_what_they_name(page):
+    holds(page, button_problems(page_text(page), repo_source, launcher_tiles(), git_ignored))
+
+
+@pytest.mark.parametrize("page", PAGES, ids=stem)
+def test_page_fold_breaks_stand_alone(page):
+    holds(page, fold_problems(page_text(page)))
+
+
+@pytest.mark.parametrize("page", PAGES, ids=stem)
+def test_page_holds_no_real_key(page):
+    holds(page, key_problems(page_text(page)))

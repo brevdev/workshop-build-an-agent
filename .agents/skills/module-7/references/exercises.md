@@ -65,9 +65,10 @@ Always start by asking what they've tried / reading the error or token output wi
 - **Target:** `response = invoke_with_retry(model, messages)`; `messages.append(response)`; `if not response.tool_calls: return response.content`; for each `call` in `response.tool_calls`: `print(f"  🛠️  {call['name']}({json.dumps(call['args'])[:120]})")`, then `try: result = registry[call["name"]].invoke(call["args"])` / `except Exception as exc: result = f"ERROR: {type(exc).__name__}: {str(exc)[:500]}"`, then `messages.append(ToolMessage(content=str(result), tool_call_id=call["id"]))`. Any `"ERROR: ..."` string the model can read is fine.
 
 > After 1a/1b they run `python harness_lab.py --exercise 1` (creates+reads `harness_hello.txt`)
-> and the **same task in Hermes** (or their Module 6 OpenClaw) to *feel* the difference — same
-> model, different car. Setting up Hermes is environment work (see `troubleshooting.md`), not
-> an exercise; the point is *a* full harness, not a specific one.
+> and the **same task in Hermes** (for this comparison only, any full harness pointed at the
+> same Nemotron endpoint works) to *feel* the difference — same model, different car. Setting up
+> Hermes is environment work (see `troubleshooting.md`), not an exercise; the point is *a* full
+> harness, not a specific one. Exercise 3 needs Hermes itself.
 
 ---
 ## Exercise 2 — Measure the Context Tax
@@ -153,14 +154,15 @@ Guide the install → **verify** → run → watch loop; let them run it.
   memory + skills + self-evolution + token efficiency collapsing into one loop.
 - **L1:** "There's a `SKILL_AUTHOR_PROMPT` and a `model` ready. Invoke the model with the
   transcript, then — before you save — what must you check so a malformed skill doesn't break
-  your lazy loader on the next run? (Module 6 lesson.)"
+  your lazy loader on the next run? (The habit from Module 6's door: check before anything goes
+  through.)"
 - **L2:** "Follow the four numbered steps in the `# TODO: Exercise 5` comment: send the
   formatted `SKILL_AUTHOR_PROMPT` through `invoke_with_retry` (as in 1b), then read the reply's
   `.content`. String methods such as `removeprefix`/`removesuffix` handle the fences.
   `skill_target` (from `skill_support.py`) gives the save path from the validated name; that
   folder may not exist yet."
 - **Common mistakes:** saving without `parse_frontmatter` validation (a malformed skill breaks
-  the loader next run — exactly the self-evolution failure M6 warned about); not stripping code
+  the loader next run — the page's reason to check before saving, the habit from Module 6's door); not stripping code
   fences; building the path by hand instead of `skill_target` (wrong directory — the loader globs
   `skills/*/SKILL.md`); not creating the parent folder.
 - **Target:** `prompt = SKILL_AUTHOR_PROMPT.format(transcript=transcript)`; `skill_md = invoke_with_retry(model, prompt).content`, stripped of ```` ``` ````/```` ```markdown ```` fences; `meta = parse_frontmatter(skill_md)` (validate first); `target = skill_target(skills_dir, meta["name"])`; `target.parent.mkdir(parents=True, exist_ok=True)`; `target.write_text(skill_md)`; `return target`.

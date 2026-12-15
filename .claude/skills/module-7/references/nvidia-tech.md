@@ -4,10 +4,11 @@ What each NVIDIA (and adjacent third-party) technology is, its role in *this* mo
 where to learn more. Module 7 is unusually full of **non-NVIDIA** names (seven harnesses) —
 learners conflate them, so be precise. The module's thesis: the harness layer
 changes fast, so it's best practice to build on pieces that work across harnesses — engine
-(Nemotron), safety (NemoClaw), and portable capability (Verified Skills).
+(Nemotron), safety (OpenShell, which NemoClaw packages as a reference stack), and portable
+capability (Verified Skills).
 
 ## NVIDIA
-- **Nemotron** (`nvidia/nemotron-3.5-super-vl-120b-a12b`) — the hosted model for the core lab and the configured optional Hermes track. Resource: https://build.nvidia.com.
+- **Nemotron** (`nvidia/nemotron-3.5-super-vl-120b-a12b`) — the hosted model for the core lab, and for Hermes once it is pointed at the same endpoint (Exercises 1 and 3). Resource: https://build.nvidia.com.
 - **NIM / API Catalog** — hosted inference at `https://integrate.api.nvidia.com/v1`
   (OpenAI-compatible). Used by the core lab; optional coding agents need their own model access.
 - **ChatNVIDIA** (`langchain_nvidia_ai_endpoints`) — NVIDIA's official LangChain integration;
@@ -21,8 +22,10 @@ changes fast, so it's best practice to build on pieces that work across harnesse
 - **cuDF / RAPIDS / CUDA-X** — the GPU DataFrame library behind Exercise 4 (`cudf.pandas`, the
   100K-row gate). NVIDIA's accelerated-computing stack; this is what lights up `nvidia-smi`.
   Docs: https://docs.rapids.ai/api/cudf/stable/.
-- **NemoClaw + the NemoClaw-for-Hermes blueprint** — the Module 6 safety stack; it powers the
-  open harnesses (OpenClaw, Hermes). Blueprint: https://build.nvidia.com/nvidia/nemoclaw-for-hermes-agent.
+- **NemoClaw + the NemoClaw-for-Hermes blueprint** — NVIDIA's packaged reference stack built on
+  OpenShell (the runtime Module 6 built its sandbox with); it runs the open harnesses (OpenClaw,
+  Hermes) inside an OpenShell sandbox. Module 6 names it but nobody installs it there.
+  Blueprint: https://build.nvidia.com/nvidia/nemoclaw-for-hermes-agent.
 
 ## Third-party / open (clarify when asked — NOT NVIDIA)
 - **pi** — the *minimal* open harness (Mario Zechner & Armin Ronacher); sub-1k prompt, four
@@ -30,8 +33,8 @@ changes fast, so it's best practice to build on pieces that work across harnesse
 - **Hermes** — the *curated, self-improving* open harness from **NousResearch**; the one the lab
   drives. Has `NVIDIA/skills` as a built-in tap, but Hermes itself is not NVIDIA.
   hermes-agent.nousresearch.com.
-- **OpenClaw** — the open, config-first autonomous-agent framework (Module 6's harness). NemoClaw
-  *wraps* it; OpenClaw is not NVIDIA.
+- **OpenClaw** — the original open harness: config-first, always-on (`SOUL.md`, `AGENTS.md`,
+  heartbeats). NVIDIA's NemoClaw stack runs it inside an OpenShell sandbox; OpenClaw is not NVIDIA.
 - **OpenCode** — the open "own every layer" harness.
 - **Claude Code** (Anthropic) and **Codex** (OpenAI) — coding agents with separate account access;
   Codex CLI is open source; model/service access is separate. Both consume the skills format (the optional Ex 4 track).
@@ -49,7 +52,7 @@ changes fast, so it's best practice to build on pieces that work across harnesse
 > - *"Are skills an NVIDIA thing?"* The **spec is open** (agentskills.io); NVIDIA contributes
 >   **verified** skills to it. Any harness can read any skill.
 > - *"Is Hermes / pi / OpenClaw NVIDIA?"* No — they're independent open harnesses. NVIDIA's
->   contribution is the engine (Nemotron), the safety stack (NemoClaw), and verified skills that
->   work *with* them.
+>   contribution is the engine (Nemotron), the safety runtime (OpenShell, packaged as the
+>   NemoClaw reference stack), and verified skills that work *with* them.
 > - *"Does my GPU only work in NVIDIA's own harness?"* No — a verified skill drives your GPU in
 >   *any* harness, including Claude Code and Codex (when tool execution has GPU access).

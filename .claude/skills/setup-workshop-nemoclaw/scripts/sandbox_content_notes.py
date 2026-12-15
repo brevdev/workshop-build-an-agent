@@ -59,19 +59,17 @@ NOTES = {
         "inside this existing OpenShell sandbox. Requesting Docker must fail instead of "
         "changing execution modes."
     ),
-    "6-agent-safety/evaluating_safety.md": (
-        "> **🛡️ SANDBOX NOTE:** The Python exercises can use the explicit mock mode here. "
-        "Mock screening and text scores do not establish that the live sandbox enforced a "
-        "policy."
+    "6-agent-safety/lab_meet_your_agent.md": (
+        "> **🛡️ SANDBOX NOTE:** The OpenShell Lab needs Docker and a kernel sandbox of its "
+        "own (Linux 6.2 or newer with Landlock, Docker Engine 28 or newer), so it does not "
+        "run inside this OpenShell sandbox, and its tile is not in this launcher. Read the "
+        "page here; run the lab on a host that meets those requirements."
     ),
-    "6-agent-safety/setup_nemoclaw.md": (
-        "> **🛡️ SANDBOX NOTE:** NemoClaw onboarding needs Docker on the host. Continue with "
-        "the Python evaluation exercises here, and use a host for the live hardening lab."
-    ),
-    "6-agent-safety/setup_openclaw.md": (
-        "> **🛡️ SANDBOX NOTE:** OpenClaw installed here inherits this sandbox’s controls; it"
-        " cannot represent the unsandboxed comparison in this lesson. Use a separate host "
-        "for that comparison."
+    "6-agent-safety/lab_build_the_room.md": (
+        "> **🛡️ SANDBOX NOTE:** The OpenShell Lab does not run inside this sandbox: it needs "
+        "Docker and runs OpenShell sandboxes of its own. You can fill in `room.py` here; "
+        "adding and testing the pieces needs a host with Linux 6.2 or newer and Docker "
+        "Engine 28 or newer."
     ),
     "7-agent-harnesses/agent_skills.md": (
         "> **🛡️ SANDBOX NOTE:** Bundled skills are available locally. Installing the NVIDIA "
@@ -187,18 +185,5 @@ for rel, pairs in LINK_FIXES.items():
         open(path, "w").write(text)
         changed += 1
         print(f"adapted: {rel} (dead link retargeted)")
-
-# /project path fixes in lessons that need no note
-# (evaluating_safety.md moved to NOTES above — the NOTES loop also rewrites paths)
-for rel in ("6-agent-safety/using_nemoclaw.md",):
-    path = os.path.join(REPO, ".devx", rel)
-    if not os.path.exists(path):
-        continue
-    text = open(path).read()
-    new, n = rewrite_project_paths(text)
-    if new != text:
-        open(path, "w").write(new)
-        changed += 1
-        print(f"adapted: {rel} (+{n} /project path fixes)")
 
 print(f"done: {changed} lesson file(s) adapted")

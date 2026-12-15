@@ -51,6 +51,14 @@ If neither holds, stop and use `setup-workshop` instead — do not infer the
 sandbox path from circumstantial evidence (e.g. a sandbox merely existing on
 the host).
 
+**Module 6's lab does not run in the sandbox.** Module 6's OpenShell Lab needs
+Docker and runs OpenShell sandboxes of its own (Linux 6.2+ with Landlock, Docker
+Engine 28+), so it cannot run inside this sandbox, and no policy block here
+changes that. The in-sandbox launcher leaves its tile out and its two lab pages
+carry a SANDBOX NOTE; Module 6's other pages read normally. A learner who wants
+the lab uses the standard `setup-workshop` path on a host that meets those
+requirements.
+
 ## Which side am I on?
 
 **On the host** (use this skill): `docker ps` shows an
@@ -451,7 +459,7 @@ Two verdict patterns that are NOT policy gaps (both observed live):
 - [ ] (only if a key was pre-seeded) `docker exec "$C" ls -l /sandbox/workshop-build-an-agent/secrets.env` → present, mode 600.
 - [ ] Sandbox agent reports JupyterLab up; `docker exec "$C" cat /sandbox/workshop-url.txt` → URL.
 - [ ] Forward running; host `curl …:8888/lab` → 302.
-- [ ] Laptop tunnel up; browser shows 11 launcher tiles; a module-2 rerank cell returns 200.
+- [ ] Laptop tunnel up; browser shows 10 launcher tiles; a module-2 rerank cell returns 200.
 - [ ] Terminal tile opens a shell (`POST /api/terminals` with token → 200) —
       needs the `/dev/pts` grant BOOTED. An auto-hidden tile means the Phase
       1b restart was skipped; on a fresh sandbox run it before setup.

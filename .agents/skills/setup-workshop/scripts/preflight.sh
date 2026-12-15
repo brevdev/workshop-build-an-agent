@@ -22,13 +22,13 @@ case "$arch" in
   *) F "CPU architecture: $arch (unsupported; need x86_64 or aarch64)";;
 esac
 
-# --- GPU (strong WARN: M1-M3 use hosted NIMs; M4 RL + M6 NemoClaw need a local GPU) ---
+# --- GPU (strong WARN: M4's RL training needs a local GPU; the other modules use hosted models) ---
 if command -v nvidia-smi >/dev/null 2>&1; then
   gpu="$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1)"
   [ -n "$gpu" ] && P "NVIDIA GPU: $gpu" \
-    || W "nvidia-smi present but reports no GPU — M4 (RL) and M6 (NemoClaw) will not run"
+    || W "nvidia-smi present but reports no GPU — M4 (RL training) will not run"
 else
-  W "No nvidia-smi / NVIDIA GPU — M1-M3 work via hosted NIMs, but M4/M6 need a local GPU; 'nvwb start' may require --no-gpus"
+  W "No nvidia-smi / NVIDIA GPU — the hosted-model modules work, but M4's training needs a local GPU; 'nvwb start' may require --no-gpus"
 fi
 
 # --- Disk (CUDA toolkit + torch + container images are large) ---
@@ -54,9 +54,30 @@ else
   W "Docker not installed — 'nvwb install --docker' installs it on first run (needs sudo + network)"
 fi
 
-# --- nvidia-ctk (CDI spec for the /run/cdi GPU mount used by M6) ---
+# --- Module 6 (the OpenShell Lab): Linux 6.2+ with Landlock and Docker Engine 28+ on this host ---
+# WARN, not FAIL: only Module 6's lab needs them. A container shares the host's kernel, so only
+# a newer machine image fixes an older kernel; an older Docker Engine can be updated.
+kver="$(uname -r)"; kmaj="${kver%%.*}"; krest="${kver#*.}"; kmin="${krest%%[!0-9]*}"
+if [ "${kmaj:-0}" -gt 6 ] 2>/dev/null || { [ "${kmaj:-0}" -eq 6 ] && [ "${kmin:-0}" -ge 2 ]; } 2>/dev/null; then
+  if [ -r /sys/kernel/security/lsm ] && ! grep -qw landlock /sys/kernel/security/lsm; then
+    W "Linux $kver, but Landlock is not switched on — Module 6's OpenShell Lab needs it (Ubuntu 24.04 or later has it on)"
+  else
+    P "Linux $kver (Module 6's OpenShell Lab needs 6.2 or newer, with Landlock)"
+  fi
+else
+  W "Linux $kver — Module 6's OpenShell Lab needs Linux 6.2 or newer (Landlock); only a newer machine image fixes that (Ubuntu 24.04 or later)"
+fi
+if command -v docker >/dev/null 2>&1; then
+  dver="$(docker version --format '{{.Server.Version}}' 2>/dev/null)"
+  if [ -n "$dver" ]; then
+    [ "${dver%%.*}" -ge 28 ] 2>/dev/null && P "Docker Engine $dver (Module 6's OpenShell Lab needs 28 or newer)" \
+      || W "Docker Engine $dver — Module 6's OpenShell Lab needs Docker Engine 28 or newer; update Docker"
+  fi
+fi
+
+# --- nvidia-ctk (writes the GPU device spec behind the project's /run/cdi mount) ---
 command -v nvidia-ctk >/dev/null 2>&1 && P "nvidia-ctk present (CDI/GPU mount ready)" \
-  || W "nvidia-ctk missing — installed with 'nvwb install --drivers'; needed for the M6 GPU mount"
+  || W "nvidia-ctk missing — installed with 'nvwb install --drivers'; it writes /run/cdi/nvidia.yaml, the GPU device spec behind the project's /run/cdi mount"
 
 # --- Workbench already installed? ---
 [ -x "$HOME/.nvwb/bin/nvwb-cli" ] && P "NVIDIA AI Workbench already installed" \

@@ -107,7 +107,7 @@ fi
 say "Preparing GPU CDI spec and host mounts..."
 sudo mkdir -p /run/cdi
 sudo nvidia-ctk cdi generate --output=/run/cdi/nvidia.yaml 2>/dev/null \
-  || say "WARNING: nvidia-ctk cdi generate failed — M6 GPU attach may not work"
+  || say "WARNING: nvidia-ctk cdi generate failed — /run/cdi exists, so the mount still validates, but it holds no NVIDIA GPU device spec"
 nvwb configure mounts /var/run/:/var/host-run/ --project "$PROJECT_PATH" --context local \
   || say "WARNING: could not configure /var/host-run mount"
 nvwb configure mounts /run/cdi/:/run/cdi/   --project "$PROJECT_PATH" --context local \

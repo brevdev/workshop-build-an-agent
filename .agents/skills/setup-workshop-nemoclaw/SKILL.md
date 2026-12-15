@@ -13,8 +13,10 @@ description: >-
   to get Jupyter kernels past the seccomp AF_NETLINK block, a hand-built
   labextension bridge, launcher path rewrites, %pip-cell neutralization, and
   single-server discipline. Modules 1-3 (CPU) work end-to-end; module 4's
-  training notebooks (GPU: torch/unsloth) do not run here by design, and
-  module 7's optional cudf exercise falls back to CPU.
+  training notebooks (GPU: torch/unsloth) do not run here by design, module
+  6's OpenShell Lab (it needs Docker and runs OpenShell sandboxes of its own)
+  does not run inside this sandbox, and module 7's optional cudf exercise
+  falls back to CPU.
 disable-model-invocation: false
 user-invocable: true
 ---
@@ -153,8 +155,9 @@ the hard way (full rationale + diagnostics in `references/sandbox-internals.md`)
    `$VENV/share/jupyter/labextensions/` — no archive, no build step.
 
 5. **Launcher config + anti-duplication** (`templates/jp_app_launcher.yaml`,
-   11 tiles: 7 modules + Secrets Manager + Simple Agents/Deep Agents/NemoClaw
-   clients). The workshop YAML hardcodes `/project/...` (a Workbench mount
+   10 tiles: 7 modules + Secrets Manager + Simple Agents/Deep Agents clients;
+   Module 6's OpenShell Lab tile is left out, because its lab needs Docker and
+   runs OpenShell sandboxes of its own, which this sandbox cannot provide). The workshop YAML hardcodes `/project/...` (a Workbench mount
    that doesn't exist here; symlinking `/project` fails — no root). The
    template rewrites paths to the repo; it goes in `$REPO/.launcher-config/`
    with `JUPYTER_APP_LAUNCHER_PATH` pointing at it. The extension merges
@@ -208,8 +211,11 @@ the hard way (full rationale + diagnostics in `references/sandbox-internals.md`)
    use the lesson's own PART 2B local server; verified working) and
    `migrate.md` (local NIM needs Docker+GPU), module-4 GPU lessons, module-5
    `experience_deep_agent.md` (skip the `python3.12 -m venv` step — deps are
-   pre-installed; `npm`/Docker unavailable by design), module-6 CLI setup
-   pages (Docker/npm), plus `cd /project/...` path fixes in module-6 lessons.
+   pre-installed; `npm`/Docker unavailable by design), and module-6's two lab
+   pages (`lab_meet_your_agent.md`, `lab_build_the_room.md`): the OpenShell Lab
+   needs Docker and a kernel sandbox of its own (Linux 6.2+ with Landlock,
+   Docker Engine 28+), so it does not run inside this sandbox. Module 6's
+   other pages read normally here.
 
 7. **Single-server discipline** (`scripts/start-jupyter.sh`). Keep exactly
    **one** JupyterLab server on 8888. Stale servers steal the port bind — the
@@ -289,13 +295,13 @@ only inbound path. Details live in the operator skill.
 - `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8888/lab` → `302`
   (auth redirect = alive); with the token appended → `200`.
 - Tile check without a browser: `curl -X POST http://127.0.0.1:8888/jupyterlab-app-launcher?token=… -d '{"method":"init_launcher"}'`
-  → 11 tiles. (GET on that route → 405; `/jupyter_app_launcher/get_config` → 404 — both expected.)
+  → 10 tiles. (GET on that route → 405; `/jupyter_app_launcher/get_config` → 404 — both expected.)
 - Skill propagation: `hermes skills list` shows `module-1`…`module-7`,
   `workshop`, and `setup-workshop-nemoclaw` as `local`/`enabled`.
 - Terminal tile (only when `/dev/pts` is granted): POST `/api/terminals`
   with the token → 200 (spawns a shell; DELETE `/api/terminals/<name>`
   to clean up).
-- In the browser: 11 tiles, no duplicates; module lesson pages load; the
+- In the browser: 10 tiles, no duplicates; module lesson pages load; the
   Secrets Manager tile and in-lesson secrets buttons open Voila Previews (not
   a "Running…" hang); kernels start; a module-2 rerank call returns 200.
 
@@ -337,7 +343,7 @@ only inbound path. Details live in the operator skill.
   setup defect.
 - Module-2 `migrate.md` (local NIM: Docker+GPU) is read-through-only here —
   same category as module-4 `02/03` (GPU), module-5 Docker sandbox/client
-  build, and module-6 CLI installers. `sandbox_content_notes.py` marks all of
+  build, and module-6's OpenShell Lab (Docker plus a kernel sandbox of its own). `sandbox_content_notes.py` marks all of
   them in the lesson pages.
 - Heavy notebooks (module-4 SDG generates 250 records) can rate-limit other
   concurrent LLM work on the same NVIDIA API key (429s) — run heavy modules

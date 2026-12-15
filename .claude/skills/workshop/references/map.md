@@ -36,10 +36,10 @@ Teaching narrative for module N is in `.devx/<N>-<slug>/`; code in `code/<N>-<sl
 - **Prereq:** M1–M2 concepts.  **Time:** 1–2 h.  **Hardware:** Docker (for the sandbox backend); no GPU (hosted inference).
 
 ## Module 6 — Agent Safety  (`/module-6`, `6-agent-safety`)
-- **Build:** harden an OpenClaw agent with NVIDIA NemoClaw — kernel enforcement (Landlock/seccomp/network proxy), operator-controlled inference routing, and a red-team + LLM-judge safety suite.
-- **Concepts:** how approval, container and kernel controls complement each other, the four enforcement layers, the operator role, the Privacy Router (operator routing + credential injection, **not** content classification), defense in depth, safety evaluation.
-- **Code:** `agent_safety.py`, `safety_eval_framework.py`, the NemoClaw wrappers, `policies/*.yaml`, `scripts/`.
-- **Prereq:** M4 (HITL) + M5 (sandboxing) concepts; extends M3's eval framework.  **Time:** 2–2.5 h.  **Hardware:** Docker + a Linux kernel with Landlock enabled for the live stack; no GPU on the main path (the Python eval sidekicks run on the mock agent even if the live control plane is down).
+- **Build:** a room around a deep agent with NVIDIA OpenShell, one piece per exercise: Sandbox, Model access, Tool rules, Keys stay outside, You at the door. First the same agent runs with nothing around it, and its risky requests really happen (decoy keys, behind the lab's own fence).
+- **Concepts:** agent safety as a discipline, prompt injection (indirect), the three layers (prompt, harness, sandbox), measure boundaries not intent, the operator, OpenShell's sandbox/supervisor/gateway, the four questions (network rules, Landlock, seccomp, process identity), fixed-at-start vs live rules, providers and placeholders, proposals at the door, what a sandbox cannot stop (the lethal trifecta).
+- **Code:** `room.py` (15 blanks, 5 exercises; + `room.answers.py`); the **OpenShell Lab** tile, or `python -m lab …` from `code/6-agent-safety` (`lab/`, `agent/`, `world/`, `gate/`).
+- **Prereq:** M1–M5 concepts (the agent is built like M5's deep agent; the lab brings its own, so M5's code isn't needed).  **Time:** 3–3.5 h.  **Hardware:** no GPU (hosted Nemotron); the host needs **Linux 6.2+ with Landlock and Docker Engine 28+**; OpenShell 0.1.12 is pinned and installed by the lab; both NVIDIA and Tavily keys are required. No simulated path on machines below the floors.
 
 ## Module 7 — Agent Harnesses & Skills  (`/module-7`, `7-agent-harnesses`)
 - **Build:** a minimal pi-style harness (4 tools + a loop) around Nemotron, a context-tax meter, a hand-authored portable Agent Skill, a GPU-accelerated NVIDIA Verified Skill (cuDF), and a self-evolving harness.
@@ -49,4 +49,4 @@ Teaching narrative for module N is in `.devx/<N>-<slug>/`; code in `code/<N>-<sl
 
 ## Routing shorthand
 RAG → M2 · evaluation/metrics → M3 · training/GRPO/GPU → M4 · deep agents/planning/sandbox → M5 ·
-safety/NemoClaw/kernel → M6 · harnesses/skills/context-tax/Verified-Skills → M7 · install/launch → setup-workshop · overview/order/connections → this skill.
+agent safety/OpenShell/sandbox policies → M6 · harnesses/skills/context-tax/Verified-Skills → M7 · install/launch → setup-workshop · overview/order/connections → this skill.

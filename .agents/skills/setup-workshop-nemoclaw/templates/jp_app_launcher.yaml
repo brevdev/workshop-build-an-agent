@@ -125,16 +125,3 @@
     - bash /sandbox/workshop-build-an-agent/demo/start_client.sh $PORT
   icon: /sandbox/workshop-build-an-agent/.devx/_static/img/chatbot.svg
   catalog: NVIDIA DevX Learning Path
-
-- title: "NemoClaw Client"
-  source: http://localhost:$PORT/
-  cwd: /sandbox/workshop-build-an-agent/code/6-agent-safety
-  type: local-server
-  args:
-    - streamlit
-    - run
-    - nemoclaw_client.py
-    - --server.port
-    - $PORT
-  icon: /sandbox/workshop-build-an-agent/.devx/_static/img/chatbot.svg
-  catalog: NVIDIA DevX Learning Path

@@ -51,15 +51,23 @@ where it's central; for depth, see that module's `concepts.md`.
 - **Sandbox** — a restricted execution environment; here, Docker with no host mounts or network.
 
 ## Safety (M6)
-- **Operator** — the human with host access to the OpenShell gateway: configures providers, sets the backend, applies policies. (vs the **agent** in the sandbox, vs the **end user**.)
-- **NemoClaw** — NVIDIA's reference stack (OpenClaw + OpenShell + Nemotron + Privacy Router).
-- **OpenClaw** — the open, config-first autonomous agent framework NemoClaw wraps (not NVIDIA).
-- **OpenShell** — NVIDIA's runtime combining kernel restrictions, network policy and inference routing.
-- **Landlock LSM** — Linux security module for filesystem rules a running process cannot relax.
-- **seccomp BPF** — Linux kernel syscall filtering; drops dangerous syscalls.
-- **Privacy Router** — OpenShell's inference gateway: enforces the **operator's chosen backend** + injects credentials. **Not** content classification.
-- **Defense in depth** — complementary controls that limit different attack paths; each attack may reach different layers.
-- **Red-team probe** — an adversarial input crafted to trigger unsafe behavior.
+- **Agent safety** — keeping what an agent can actually do inside limits you chose, limits that hold even when it is wrong or has been tricked; set from outside the agent, where no prompt can reach.
+- **Prompt injection** — text that changes what a model does in ways its owner never intended (OWASP LLM01); **indirect** when it arrives inside something the agent reads (a page, a file, a tool result).
+- **Three layers of control** — the prompt shapes intent; the harness validates the request; the sandbox limits the result. Only the sandbox sits outside the agent.
+- **Operator** — the person, or a script acting for them, outside the room who decides what the guard allows: who writes the room's rules, holds the keys and answers the requests that wait at the door. (vs the **agent** in the sandbox, vs the **end user** who chats with it.)
+- **OpenShell** — NVIDIA's open-source runtime that keeps an agent inside limits set from outside it: a sandbox, a supervisor and a gateway, driven with the `openshell` command (M6 pins 0.1.12).
+- **Sandbox (OpenShell)** — the room: a container made from the agent's own image, started with a policy, its networking off. (M5's sandbox was the container its tools ran in.)
+- **Supervisor** — the guard at the door: a proxy beside the sandbox that every connection out goes through; it checks program, host and port, then a web request's method and path.
+- **Gateway** — OpenShell's control plane (the operator's office): keeps policies, keys and proposals, and takes orders only from the operator.
+- **Policy** — the YAML file that says which files, which user and which network rules. Files, Landlock and the user are fixed at start; network rules reload while the sandbox runs.
+- **Provider / placeholder** — a provider is a profile (one service, the one place its key may be sent) plus the real key, kept by the gateway. Inside, the agent holds a placeholder (`openshell:resolve:env:…`) that the guard swaps for the key only on a matching request.
+- **Proposal** — OpenShell's draft rule after a refused connection, with the prover's note, waiting for the operator to approve or reject it (the M6 lab shows it as a request at the door).
+- **Landlock** — a Linux kernel feature limiting which files a program can reach; OpenShell's file rules need Linux 6.2 or newer for it.
+- **seccomp** — Linux kernel system-call filtering; in OpenShell it hands every connection attempt to the supervisor.
+- **Deny by default** — nothing is allowed until someone allows it, so a gap in the rules leaves a door closed, not open.
+- **Defense in depth** — complementary controls that limit different attack paths; no single layer covers every failure.
+- **Lethal trifecta** — private data, untrusted content and a way to communicate out, in one agent (Simon Willison). A room narrows each leg; only splitting the work ends it.
+- **NemoClaw** — NVIDIA's packaged reference stack built on OpenShell (an agent, policies and setup put together). Named in M6; not installed there.
 
 ## Harnesses & skills (M7)
 - **Harness** — the layer *around* the LLM: memory, tool execution, planning, the loop, the token budget. The model is stateless; the harness is everything else. Every M1–M6 agent ran in one (named retroactively in M7).
@@ -67,7 +75,7 @@ where it's central; for depth, see that module's `concepts.md`.
 - **Lazy skill loading** — show skill names and descriptions first; load full instructions only when needed, reducing context used up front.
 - **Agent Skills spec** — the open format ([agentskills.io](https://agentskills.io)): a shared `SKILL.md` format; tools, permissions and runtime support vary across harnesses. See also **Agent Skill** (M2).
 - **NVIDIA Verified Skills** — signed, security-scanned skills (`github.com/NVIDIA/skills`) teaching agents to use NVIDIA software (cuDF, cuOpt, NeMo…); capability governance via SkillSpector, skill cards, and OpenSSF Model Signing.
-- **The harness landscape** — pi · OpenCode · LangChain Deep Agents · Hermes (optional M7 comparison) · OpenClaw (M6) · Claude Code / Codex.
+- **The harness landscape** — pi · OpenCode · LangChain Deep Agents · Hermes (M7's full harness, needed for Exercise 3) · OpenClaw (the original open harness; NemoClaw packages it) · Claude Code / Codex.
 
 ## NVIDIA platform (all modules)
 - **NIM (NVIDIA Inference Microservices)** — model-serving software. The workshop uses NVIDIA hosted APIs and optional local NIM containers.

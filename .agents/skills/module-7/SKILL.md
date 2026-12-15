@@ -88,8 +88,10 @@ HELP?` accordion under every blank. Either way: a minimal **pi-style** harness
 **context-tax meter** (`tiktoken`), a **lazy skill loader**, a hand-written **portable
 skill**, a **GPU run** through the verified `accelerated-computing-cudf` skill, and a
 **self-evolving** loop that writes its own skill. Model: `nvidia/nemotron-3.5-super-vl-120b-a12b`
-(`ChatNVIDIA`, temp 0.2). The full harness they compare against is **Hermes** (NousResearch;
-OpenClaw from M6 also works).
+(`ChatNVIDIA`, temp 0.2). The full harness they compare against is **Hermes** (NousResearch).
+For Exercise 1's comparison alone, any full harness pointed at the same Nemotron endpoint
+works; Exercise 3's portability test needs Hermes itself (the skill is copied into
+`~/.hermes/skills/`).
 
 ## Key concepts (quick recall)
 Full reference + the workshop's framing in `references/concepts.md`. Essentials:
@@ -132,13 +134,13 @@ Full reference + the workshop's framing in `references/concepts.md`. Essentials:
 
 ## Environment & hardware
 Exercises 1, 2, 3, and 5 use hosted Nemotron and local CPU tools. Exercise 4 can use cuDF on a compatible NVIDIA GPU; without one (or without cuDF) `run_gpu_task` prints a warning and the agent should use pandas. A GPU and a skill do not guarantee that this workload will run faster—measure it.
-The core lab needs `NVIDIA_API_KEY` and network access. Hermes needs a separate installation and endpoint configuration. The optional Claude Code/Codex track needs its own model access. The verified-skill installer needs `git` and `model-signing`; the workshop image includes them.
+The core lab needs `NVIDIA_API_KEY` and network access. Hermes needs a separate installation and endpoint configuration (Exercise 3 needs it; Exercise 1's comparison can use any full harness). The optional Claude Code/Codex track needs its own model access. The verified-skill installer needs `git` and `model-signing`; the workshop image includes them.
 
 ## Handling diagram / NVIDIA-tech / quiz / hardware questions
 - **"What is this diagram showing?"** → `references/diagrams.md` (engine/car, context-tax meter, portability graph, GPU sequence).
 - **"Is Hermes/pi NVIDIA? what are Verified Skills? is cuDF NVIDIA?"** → `references/nvidia-tech.md`.
 - **"Explain this quiz / I want to go deeper"** → `references/quizzes.md`; encourage an attempt first, then deepen.
-- **"Do I need a GPU / a subscription for this module?"** → the Environment & hardware block above (Ex 4 demonstrates GPU execution; the additional harnesses are optional).
+- **"Do I need a GPU / a subscription for this module?"** → the Environment & hardware block above (Ex 4 demonstrates GPU execution; Hermes is needed for Ex 3; the Claude Code/Codex track is optional).
 
 ## Shared workshop resources & cross-cutting help
 This skill is part of the workshop hub (the `workshop` skill). For cross-cutting needs, use

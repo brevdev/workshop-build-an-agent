@@ -73,7 +73,7 @@ fi
 # ---- 4. launcher config with rewritten paths + anti-duplication -------------
 say "4. launcher config"
 mkdir -p "$LAUNCHER_DIR"
-# Install the working 11-tile config (paths already rewritten /project -> $REPO;
+# Install the working 10-tile config (paths already rewritten /project -> $REPO;
 # Secrets Manager tile is type: jupyterlab-commands — see sandbox-internals.md).
 sed "s#/sandbox/workshop-build-an-agent#$REPO#g" \
     "$SKILL_DIR/templates/jp_app_launcher.yaml" > "$LAUNCHER_DIR/jp_app_launcher.yaml"

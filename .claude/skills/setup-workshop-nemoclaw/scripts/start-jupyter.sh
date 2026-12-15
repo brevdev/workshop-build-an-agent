@@ -67,7 +67,7 @@ fi
 #    kernels + spawned voila/streamlit). The SERVER needs it too, not just
 #    kernels — its ZMQ client sockets also call getifaddrs.
 #  - PATH: venv first so the launcher's Popen(["voila"...]) / streamlit resolve.
-#  - JUPYTER_APP_LAUNCHER_PATH: the rewritten 11-tile config.
+#  - JUPYTER_APP_LAUNCHER_PATH: the rewritten 10-tile config.
 #  - JUPYTER_RUNTIME_DIR: short, writable connection-file dir.
 export LD_PRELOAD="$SHIM_SO"
 export JUPYTER_APP_LAUNCHER_PATH="$LAUNCHER_DIR"

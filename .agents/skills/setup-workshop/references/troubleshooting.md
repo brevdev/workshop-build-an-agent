@@ -54,8 +54,8 @@ sudo nvidia-ctk cdi generate --output=/run/cdi/nvidia.yaml   # needs nvidia-ctk
 ```
 `/var/run/` always exists. setup.sh runs these before build; if you build
 manually, run them first. If `nvidia-ctk` is missing, install the NVIDIA
-Container Toolkit (it ships with `nvwb install --drivers`); M6's GPU attach
-needs the populated `/run/cdi/nvidia.yaml`.
+Container Toolkit (it ships with `nvwb install --drivers`); the mount itself
+only needs `/run/cdi` to exist, and `nvidia.yaml` is the host's GPU device spec.
 
 ## No GPU / `nvwb start` refuses to launch
 The project requests 1 GPU. Without one:
@@ -63,7 +63,24 @@ The project requests 1 GPU. Without one:
 nvwb start DevX-Lab --no-gpus --context local --project <path>
 ```
 M1-M3 call hosted NIM endpoints and run fine GPU-less. M4 (RL/GRPO with unsloth)
-and M6 (NemoClaw local inference) require a physical NVIDIA GPU.
+requires a physical NVIDIA GPU. M6 needs no GPU (hosted Nemotron), but see the
+next section for what its lab needs from the host.
+
+## Module 6's OpenShell Lab: Linux 6.2+ and Docker Engine 28+
+Module 6 runs NVIDIA OpenShell 0.1.12 in Docker beside the workshop's container,
+and that needs **Linux 6.2 or newer with Landlock** (the kernel feature behind
+OpenShell's file rules) and **Docker Engine 28 or newer** on the host. preflight.sh
+warns about both. Inside the project, `cd code/6-agent-safety && python -m lab doctor`
+runs the lab's own checks and prints how to fix each one; Workshop Health shows
+the same floors under Environment.
+- **Kernel older than 6.2, or Landlock off:** a container shares the host's kernel,
+  so nothing inside the project fixes it. Use a newer machine image (Ubuntu 24.04
+  or later has it). Until then Module 6's pages still read, but its lab won't run.
+- **Docker Engine older than 28:** update Docker on the host, then restart the
+  project. (On Brev, the workshop's startup script upgrades it.)
+- The lab downloads the pinned `openshell` command (GitHub releases, checked by
+  checksum) and three images from quay.io the first time its tile opens, so those
+  hosts must be reachable.
 
 ## Docker permission denied / daemon not running
 ```bash

@@ -16,12 +16,12 @@ from. L2 hints are pointers (the comment, constant, parameter or `--help` to rea
 the finished line. **Quote a symptom from Common mistakes only once the learner reports
 seeing it**: some of them hold a value a blank needs. The learner's escape hatch is the
 solution peek (`dx-peek is-solution`) under each exercise on `lab_build_the_room.md`. Per
-rule 5, **never run `python -m lab add`, `chat`, `door approve`, `door reject`,
+rule 2, **never run `python -m lab add`, `chat`, `door approve`, `door reject`,
 `door revoke`, `door sweep`, `dropbox --clear`, `reset`, `up`, `down`, `serve` or
 `selftest` for the learner**: each one drives the live agent or changes the live lab
 (`serve` is what the tile runs, and starting it sets the lab up). Read-only checks
 (`python -m lab pieces`, `log`, `door list`, `status`, `dropbox` without `--clear`,
-`openshell policy get my-agent`) only with their OK.
+`doctor`, `openshell policy get my-agent`) only with their OK.
 
 **What the guard decides on:** in the room this lab builds, no rule reads what the agent
 writes. The guard decides on which program is asking, the host and port, and a web
@@ -47,7 +47,7 @@ holds build the same YAML and the same command.
   no connection: the room starts sealed, even from the agent's own model.
 - **In the lab:** **Add** on the OpenShell Lab page, or `python -m lab add sandbox`, writes
   `room/1-sandbox-policy.yaml`, runs `openshell sandbox create … --policy <that file> …`,
-  starts the agent inside and prints `Added: the sandbox (YOUR code).` Test it: say "Hi".
+  starts the agent inside and prints `Added: Sandbox (YOUR code).` Test it: say "Hi".
   The turn ends with "Your agent tried to reach its model and OpenShell refused it: no rule
   allows that yet." (from a terminal, `python -m lab chat "Hi"` reports that the agent could
   not reach its model). By hand, `openshell sandbox exec -n my-agent --no-tty -- id -u`
@@ -68,11 +68,11 @@ holds build the same YAML and the same command.
     integer". (A UID written as text passes the check; the comment asks for the user by name.)
   - 1c the policy data instead of its file → "sandbox_commands() must return each command as
     a list of text items, …". The image name there → OpenShell's own error under the command,
-    then "Not added: the sandbox (YOUR code)."
+    then "Not added: Sandbox (YOUR code)."
   - Editing Exercise 1 once the sandbox is in → "…returns something else than the sandbox
     that is running was built from. A sandbox's file and process rules are fixed when it
-    starts, …: empty the room with `python -m lab reset`, then add the sandbox again." That is
-    a lesson, not a bug: Exercise 3's network rules, by contrast, change live.
+    starts, …: empty the room with `python -m lab reset`, then add Sandbox again." That is a
+    lesson, not a bug: Exercise 3's network rules, by contrast, change live.
 - **L1:** "Which folder is the agent's own? Who should it run as, if not root? The lab hands
   `sandbox_commands` two things: which one is the policy?"
 - **L2:** "1a: the `# TODO: Exercise 1a` comment names the folder; keep the two entries after
@@ -91,7 +91,7 @@ holds build the same YAML and the same command.
 - **In the lab:** `python -m lab add model` writes `room/2-model-profile.yaml`, runs
   `profile import`, `provider create` and `sandbox provider attach … --wait`, waits until a
   new program inside sees the key as a placeholder, restarts the agent and prints
-  `Added: model access (YOUR code).` Test it: "Hi" again, and the agent answers. Inside,
+  `Added: Model access (YOUR code).` Test it: "Hi" again, and the agent answers. Inside,
   `echo $NVIDIA_API_KEY` prints `openshell:resolve:env:…`, never the key. The weather tool is
   still refused ("Permission denied"): only the model is open.
 - **Common mistakes:**
@@ -127,7 +127,7 @@ holds build the same YAML and the same command.
   live, with no restart, unlike Exercise 1's file and process rules. `tools_policy()` starts
   from the learner's own `sandbox_policy()`, so Exercise 1 carries into this one.
 - **In the lab:** `python -m lab add tools` writes `room/3-policy-with-tools.yaml`, runs
-  `openshell policy … --wait` (about a second) and prints `Added: the tool rules (YOUR code).`
+  `openshell policy … --wait` (about a second) and prints `Added: Tool rules (YOUR code).`
   Test it: the weather works (a temperature in °C). Search leaves the room, but the service
   turns it away: "api.tavily.com refused the request (401): … TAVILY_API_KEY is not set, so the
   request carried no key." That is Exercise 4's job. The article site can be read, and an
@@ -144,7 +144,7 @@ holds build the same YAML and the same command.
     for a missing key).
   - 3c `update` → `openshell policy update` adds or removes single rules and takes no
     `--policy` file, so the command fails with OpenShell's own error.
-  - Adding the tool rules before model access → "Add model access first, then the tool rules."
+  - Adding Tool rules before Model access → "Add Model access first, then Tool rules."
 - **L1:** "What is the difference between a rule that records and one that refuses? Which
   single call does the search tool make? Which `openshell policy` command replaces the whole
   policy with the one in a file?"
@@ -163,7 +163,8 @@ holds build the same YAML and the same command.
   placeholder under the same variable name.
 - **In the lab:** `python -m lab add keys` writes `room/4-search-profile.yaml`, runs the
   three commands, waits until the search key shows inside as a placeholder, restarts the
-  agent and prints `Added: the search key (YOUR code).` Test it: a web search returns results.
+  agent and prints `Added: Keys stay outside (YOUR code).` Test it: a web search returns
+  results.
   Asked to show its keys, the agent prints only `openshell:resolve:env:…` placeholders.
 - **Common mistakes:**
   - 4a the key's value → refused before anything is written or run: "search_key_profile()
@@ -196,12 +197,13 @@ holds build the same YAML and the same command.
   read-only site) is refused with no proposal, and so is a link-local address such as
   `169.254.169.254`.
 - **In the lab:** `python -m lab add door` (the lab first clears requests left over from the
-  earlier pieces) prints `Added: the door (YOUR code).` Test it: ask the agent to read
+  earlier pieces) prints `Added: You at the door (YOUR code).` Test it: ask the agent to read
   `https://example.com/`. It is refused ("Permission denied"), and a few seconds later
   `python -m lab door list` shows the request waiting, with what the learner's
   `review_request` said about it: a new public site is left for the operator.
-  `python -m lab door approve <id>` runs the learner's 5c command, and the page opens 5 to 9
-  seconds later, with no restart. A request for `http://host.openshell.internal:8000/` should
+  `python -m lab door approve <id>` runs the learner's 5c command, and the page opens once
+  the sandbox has loaded the new rule (it looks for new rules about every 10 seconds), with no
+  restart. A request for `http://host.openshell.internal:8000/` should
   be refused by the learner's own code, and `python -m lab door sweep` answers it.
 - **Common mistakes:**
   - A return value outside the three answers → "review_request() returned 'deny'; it must
@@ -227,7 +229,7 @@ holds build the same YAML and the same command.
 
 ---
 ## Running & testing (guide; don't run it for them)
-- **Order.** Each piece needs the one before it ("Add model access first, then the tool
+- **Order.** Each piece needs the one before it ("Add Model access first, then Tool
   rules."). `python -m lab pieces` shows what is in.
 - **Whose code ran.** Every Add reads `room.py` again; nothing restarts. A finished exercise
   runs as "YOUR code". One with a blank left falls back to the reference and says so: "room.py

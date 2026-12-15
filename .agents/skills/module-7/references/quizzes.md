@@ -24,7 +24,7 @@ is *tempting* but wrong, and how to go deeper.
 - **Why:** pi is the minimal pole of the context-tax axis: a system prompt under 1,000 tokens, four core tools, and lazy skills.
 - **Distractors:**
   - *Claude Code* → an integrated coding workflow with much more built in.
-  - *OpenClaw* → the always-on agent from Module 6; the page flags its maximal context tax.
+  - *OpenClaw* → built for always-on agents; the page lists maximal context tax as the thing to watch for with it.
   - *OpenCode* → the context tax is in your hands; a fully loaded config approaches the maximal harnesses.
 - **Principle:** the context-tax axis — minimal harnesses load capability when a task needs it;
   maximal ones bake it in up front. (Every token precious → pi.)

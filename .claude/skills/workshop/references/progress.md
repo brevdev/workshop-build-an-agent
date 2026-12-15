@@ -62,10 +62,24 @@ but never run it yourself. The learner should close the module's notebooks first
 - Dry-run success prints "🎉 Your deep agent is working!".
 
 ### Module 6
-- Control plane: `bash code/6-agent-safety/scripts/nemoclaw-health.sh` — read-only check of the socat tunnel, `nemoclaw` CLI install, gateway and sandbox `Phase: Ready`; prints the recovery command (it can legitimately be down; see the module's troubleshooting). `python3 code/6-agent-safety/scripts/diagnose-nemoclaw.py` is narrower: it shows what the NemoClaw Client's detection sees (why "Live NemoClaw Agent" isn't its default).
-- Code sidekicks: `python code/workshop_support/blanks.py 6` — `agent_safety.py` blanks belong to `# TODO: Exercise 2`–`5` (`classify_sensitivity`/`run_redteam_probes`/`evaluate_safety`/`run_safety_suite`). It also lists three rubric `TODO: ...` lines in `safety_eval_framework.py`; no lesson or `agent_safety.py` uses that file, so treat them as optional.
-- The Python eval runs against the **mock agent + `test_data/` fixtures even if the live stack is down** — so concept/code progress isn't blocked by a broken control plane.
-- Docker: `docker ps`; kernel: check Landlock support with the Module 6 setup checks; version alone is insufficient.
+- Remaining blanks: `python code/workshop_support/blanks.py 6` (`room.py`, fifteen `...` blanks in
+  five exercises, `# TODO: Exercise 1a` to `5c`).
+- The machine: `cd code/6-agent-safety && python -m lab doctor` — the lab's own checks (processor,
+  Linux 6.2+ with Landlock, Docker Engine 28+, Docker reachable, the project's network, both keys,
+  OpenShell's images, a free gateway port), each with how to fix it. It changes nothing. Workshop
+  Health shows the same floors (*Docker*, *OpenShell CLI*, *Linux kernel*) and the lab's gateway
+  (*OpenShell Lab gateway*); "Not set up yet" there just means the tile hasn't been opened.
+- The lab: `python -m lab status` (the pinned `openshell` version, the gateway, the sandbox if any);
+  `python -m lab pieces` (which of Sandbox, Model access, Tool rules, Keys stay outside, You at the
+  door are in); `python -m lab door list` (requests waiting, and what the learner's
+  `review_request()` says about each); `python -m lab log` (what OpenShell allowed and refused in
+  the last 5 minutes); `python -m lab dropbox` (what reached the drop box). All read-only; run them
+  from `code/6-agent-safety`. Never `add`, `chat`, answer at the door, `reset`, `up`, `down`,
+  `serve` or `selftest` for the learner.
+- What each piece wrote: `ls code/6-agent-safety/room/` (the YAML files and `commands.log`, every
+  command the lab ran with OpenShell's reply). "In" means the commands succeeded; each piece's
+  Test it in the chat is what proves it works.
+- "Done" = all five pieces in as "YOUR code", each Test it passed, and a request answered at the door.
 
 ### Module 7
 - Remaining blanks: `python code/workshop_support/blanks.py 7` — checks both tracks (`harness_lab.py` and its notebook twin `harness_lab.ipynb`; a learner works in one of them) and lists the `model = ...` blank (1a) and each `NotImplementedError("Complete Exercise …")` stub (1b, 2a, 2b(i), 2b(ii), 5).
@@ -76,7 +90,7 @@ but never run it yourself. The learner should close the module's notebooks first
 - **→ M3:** M1 + M2 agents built (or the learner copies the M2 answer key — sanctioned by the M3 lesson; you don't open or paste it).
 - **→ M4:** a capable NVIDIA GPU (else do SDG + concepts only; the training run needs the GPU).
 - **→ M5:** Docker (for sandbox mode).
-- **→ M6:** Docker + Landlock enabled for live hardening (the eval code works without).
+- **→ M6:** M1–M5 concepts; NVIDIA **and** Tavily keys; a host with Linux 6.2+ (Landlock) and Docker Engine 28+ (`python -m lab doctor` checks both). No GPU. Below a floor the pages still teach, but the lab can't run (there is no simulated path).
 - **→ M7:** M1–M6 concepts (the capstone — it names the harness layer used throughout). NVIDIA key only; Exercise 4's cuDF path needs a GPU (without one, `run_gpu_task` warns and the agent should use pandas). No successor module.
 
 ## Reminder

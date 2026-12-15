@@ -125,10 +125,10 @@ copy (`/project` → `$REPO`) into `$REPO/.launcher-config/` and set
 that file, pre-rewritten for `/sandbox/workshop-build-an-agent`; setup.sh
 re-sed's if `$REPO` differs.
 
-**Duplicate tiles (22 instead of 11).** The `jupyter-app-launcher` extension
+**Duplicate tiles (20 instead of 10).** The `jupyter-app-launcher` extension
 merges configs from BOTH `os.getcwd()` AND `JUPYTER_APP_LAUNCHER_PATH`
 (source: its `handlers.py`; it also scans `<jupyter_data_path>/jupyter_app_launcher/`).
-Signature: a second set of tiles with letter icons (1A, 2A, … SM, SA, DA, NC)
+Signature: a second set of tiles with letter icons (1A, 2A, … SM, SA, DA)
 because the duplicate set's `/project/...` icon paths are broken. Fix, all
 three layers (belt & braces): move the repo-root `jp_app_launcher.yaml` to
 `/sandbox/original-root-jp_app_launcher.yaml.bak`, delete
@@ -161,7 +161,7 @@ Three designs were tried; two fail:
    command path the in-lesson buttons use (`@voila-dashboards/jupyterlab-preview`).
    This is what the template ships.
 
-**Client tiles.** "Simple Agents Client" / "NemoClaw Client" are
+**Client tiles.** "Simple Agents Client" is
 `type: local-server` running `streamlit run … --server.port $PORT`; without
 `streamlit` installed the child dies instantly and the tile "loads" forever
 (the launcher polls the port forever). Install `streamlit` + `langgraph-sdk`
@@ -169,7 +169,10 @@ Three designs were tried; two fail:
 env — venv-first PATH and LD_PRELOAD both matter here. Note: Simple Agents
 Client renders but needs a separate LangGraph backend (module exercise) to be
 interactive; Deep Agents Client (`demo/start_client.sh`) deliberately serves
-a "setup required" page until its backend exists.
+a "setup required" page until its backend exists. Module 6's "OpenShell Lab"
+tile is not in the template: the lab runs OpenShell sandboxes of its own in
+Docker (Linux 6.2+ with Landlock, Docker Engine 28+), and this sandbox has no
+Docker, so its lab pages get a SANDBOX NOTE instead.
 
 ## Bridge labextension (window.jupyterapp)
 
@@ -235,7 +238,7 @@ Teleport troubleshooting: operator skill.
 ## Verification without a browser
 
 - Tiles: `curl -X POST 'http://127.0.0.1:8888/jupyterlab-app-launcher?token=…' -d '{"method":"init_launcher"}'`
-  → JSON with 11 tiles. GET → 405 Method Not Allowed;
+  → JSON with 10 tiles. GET → 405 Method Not Allowed;
   `/jupyter_app_launcher/get_config` → 404. Both are normal, not breakage.
 - voila: `curl -m 20 'http://127.0.0.1:8888/voila/render/code/secrets_management/secrets_management_master.ipynb?token=…'`
   → 200 with `voila_process(6, 6)` / `window.voila_finish()` in the body.
@@ -302,8 +305,10 @@ this does not establish a new end-to-end test of a particular sandbox deployment
 The starter agents, hosted calls and Python exercises can run here when their
 packages and egress rules are available. Full GPU training, local NIM and nested
 Docker sandboxing are unavailable. Choose local execution explicitly for Module 5;
-a requested Docker session fails. Module 6 mock screening does not test the live
-kernel controls, and OpenClaw installed here inherits the existing sandbox.
+a requested Docker session fails. Module 6's OpenShell Lab needs Docker and a kernel
+sandbox of its own, so it does not run inside this sandbox; its concept pages read
+normally, and `room.py` can be filled in, but adding and testing the pieces needs a
+host that meets the lab's requirements.
 
 ## Environment quirks
 

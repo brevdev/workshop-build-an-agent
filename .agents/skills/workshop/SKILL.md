@@ -32,7 +32,7 @@ Each module adds a capability *and* a matching discipline. Detailed version in `
 | 3 | Agent Evaluation | an eval pipeline (RAGAS + LLM-judge) | `$module-3` | **M1 + M2 agents built** | 2–3 h | none (cloud) |
 | 4 | Agent Customization | a GRPO-trained LangGraph-CLI agent | `$module-4` | M1–M3 concepts | 3–4 h | **GPU required** |
 | 5 | Deep Agents | a sandboxed deep agent | `$module-5` | M1–M2 concepts | 1–2 h | Docker (no GPU) |
-| 6 | Agent Safety | a NemoClaw-hardened OpenClaw agent | `$module-6` | M4–M5 concepts; extends M3 | 2–2.5 h | Docker + Landlock enabled |
+| 6 | Agent Safety | an OpenShell sandbox (a room) around a deep agent, built piece by piece | `$module-6` | M1–M5 concepts (builds on M5's sandbox) | 3–3.5 h | Linux 6.2+ and Docker Engine 28+ (no GPU) |
 | 7 | Harnesses & Skills | a pi-style harness + portable skills | `$module-7` | M1–M6 | 2–3 h | none main; opt. GPU (Ex4) |
 
 > **Hard prerequisite:** Module 3 *evaluates the M1 and M2 agents*, so those must be built
@@ -47,7 +47,7 @@ Map the learner's intent to the right skill, then hand off (or invoke it):
 - "evaluate, RAGAS, faithfulness, LLM-as-judge, metrics, datasets" → **module-3**
 - "train, fine-tune, GRPO, synthetic data, reward, GPU/OOM" → **module-4**
 - "deep agent, planning, sub-agents, sandboxing, deepagents" → **module-5**
-- "safety, NemoClaw, OpenShell, Landlock, Privacy Router, red-team" → **module-6**
+- "agent safety, prompt injection, OpenShell, sandbox policies, providers and keys, approvals at the door, Landlock, NemoClaw" → **module-6**
 - "harness, context tax, lazy skills, pi/Hermes/Claude Code, Verified Skills, GPU skills" → **module-7**
 - "install / set up / spin up the workshop, can't open DevX-Lab" → the **setup-workshop** skill
 - overview / order / prerequisites / "how do X and Y connect" / "what's next" → **stay here**

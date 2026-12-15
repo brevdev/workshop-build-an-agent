@@ -2,7 +2,7 @@
 
 **Triage first.** Environment/runtime (give direct fixes), exercise blank (guide — see
 `exercises.md`), or a concept/behavior question (teaching — see `concepts.md`)? The lab is
-light on infrastructure — most issues are an unfilled blank, a missing key, or the optional
+light on infrastructure — most issues are an unfilled blank, a missing key, or the
 Hermes/verified-skill/GPU setup. Runtime fixes below are fair to give directly.
 
 ## Unfilled exercise blanks (the #1 cause)
@@ -25,9 +25,9 @@ signal of an untouched blank (guide via `exercises.md`), **not** a bug to fix fo
   the `cl100k_base` encoding — it downloads the encoding file on first use (needs network once).
 - The lab is **CPU + hosted** for Ex 1/2/3/5; no Docker, no GPU needed there.
 
-## Hermes (Exercise 1's "full harness" comparison — optional)
-Hermes is one option; the **Module 6 OpenClaw** agent works too — the point is *a* full
-harness, not a specific one.
+## Hermes (Exercise 1's full-harness comparison; needed for Exercise 3)
+For Exercise 1's comparison alone, any full harness pointed at the same Nemotron endpoint works —
+the point is *a* full harness, not a specific one. Exercise 3's portability test needs Hermes itself.
 - **Install:** `curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash`, then
   `hermes setup` → choose **Custom OpenAI-compatible endpoint**.
 - **Point it at Nemotron** (`~/.hermes/config.yaml`): `provider: custom`,
@@ -66,8 +66,9 @@ harness, not a specific one.
 ## Self-evolution (Exercise 5)
 - **The second run breaks the loader** → the agent wrote a malformed `SKILL.md`. The fix the
   exercise teaches: `parse_frontmatter()` to **validate before saving** (a bad frontmatter
-  breaks the next `load_skills_lazily` glob). This is the self-evolution failure mode Module 6
-  warned about — in production NemoClaw write-policies the skills directory.
+  breaks the next `load_skills_lazily` glob). The page ties it to the habit from Module 6's door:
+  check before anything goes through. In production, a sandbox policy also decides which folders
+  an agent may write at all, as the Sandbox piece did in Module 6.
 - **Skill written but not picked up next run** → it landed outside `skills/<name>/SKILL.md`
   (the loader globs `skills/*/SKILL.md`), or the body still has ``` fences breaking the parse.
 

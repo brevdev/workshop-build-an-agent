@@ -72,7 +72,7 @@ Measure workload speed rather than treating a row-count rule as a universal thre
 | 2. Context tax + lazy loading | pi's lazy skills; deferred tool loading in maximal harnesses |
 | 3. Portable skill | the open Agent Skills spec powering every skill hub |
 | 4. Verified skill + GPU | NVIDIA Verified Skills (SkillSpector, skill cards, OpenSSF signing) |
-| 5. Self-evolving skill | pi's self-extension; Hermes self-authored skills; OpenClaw memory evolution (+ NemoClaw write-policies) |
+| 5. Self-evolving skill | pi's self-extension; Hermes self-authored skills; OpenClaw memory evolution; and the sandbox write rules, like Module 6's Sandbox piece, that decide which folders an agent may change at all |
 
 ## Source map
 - Concepts → `intro_agent_harnesses.md` (harness/tax), `harness_landscape.md` (the seven), `agent_skills.md` (spec + verified), `gpu_skills.md` (local GPU)

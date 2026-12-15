@@ -4,9 +4,20 @@ What the checks themselves prove is proven by running `python -m lab selftest` a
 real gateway; these tests cover only how results are recorded and reported.
 """
 
+from types import SimpleNamespace
+
 import pytest
 
 from lab import selftest, shell
+
+
+@pytest.fixture(autouse=True)
+def waited(monkeypatch) -> list:
+    """The waits the self-test makes before it tries a check again, kept here instead of slept: no
+    test in this file sleeps, whatever a check does."""
+    seen: list = []
+    monkeypatch.setattr(selftest, "pause", seen.append)
+    return seen
 
 
 def run(*probes, fatal=()):
@@ -105,8 +116,6 @@ def test_waiting_returns_as_soon_as_the_answer_is_right():
 # -- a check that depends on which tool the model picks ----------------------------------------
 
 def tool_checks(monkeypatch, turn, direct="Paris: 18.2°C, wind 9 km/h"):
-    from types import SimpleNamespace
-
     def inside(code, timeout=60.0):
         if "get_weather" in code:
             return direct
@@ -159,3 +168,152 @@ def test_each_piece_is_added_and_checked_under_its_one_name(monkeypatch):
         selftest._add(checks, piece)
     assert [result.name for result in checks.results] == [
         "add: Sandbox", "add: Model access", "add: Tool rules", "add: Keys stay outside", "add: You at the door"]
+
+
+# -- a model service that is limiting how often the key may ask -------------------------------------
+
+# What the agent's model library says when the model service turns it away (seen on 2026-12-15).
+LIMIT = "[429] Too Many Requests\n{'status': 429, 'title': 'Too Many Requests'}"
+TURNED_AWAY = ('The model service answered 429, "too many requests": it limits how often your key may ask. '
+               "Your room and your code did not cause it. Wait a minute, then ask again. "
+               "([429] Too Many Requests {'status': 429, 'title': 'Too Many Requests'})")
+COULD_NOT_RUN = ("could not run because the model service was limiting how often your key may ask. "
+                 "That says nothing about the room: run the self-test again in a few minutes.")
+
+
+def tries(*outcomes):
+    """A probe that, try by try, is turned away by the model service ("limited"), raises what it
+    is given, or returns it."""
+    left = list(outcomes)
+
+    def probe():
+        outcome = left.pop(0)
+        if outcome == "limited":
+            raise selftest.Limited(selftest.agents.plain_error(LIMIT))
+        if isinstance(outcome, BaseException):
+            raise outcome
+        return outcome
+
+    probe.left = left
+    return probe
+
+
+def test_a_check_the_model_service_turned_away_is_tried_again_20s_later(waited):
+    checks, said = run(tries("limited", "it answered"))
+    assert waited == [20]
+    assert [(result.status, result.evidence) for result in checks.results] == [("PASS", "it answered")]
+    assert len(said) == 1 and said[0].startswith("PASS  check 0 — it answered")
+    assert (checks.summary(), checks.exit_code()) == ("1 passed, 0 failed, 0 noted", 0)
+
+
+def test_and_once_more_40s_after_that(waited):
+    checks, _ = run(tries("limited", "limited", "it answered"))
+    assert waited == [20, 40] and checks.results[0].status == "PASS"
+
+
+def test_a_check_still_turned_away_after_both_waits_fails_with_the_plain_sentence(waited):
+    probe = tries("limited", "limited", "limited", "never reached")
+    checks, said = run(probe)
+    assert waited == [20, 40] and probe.left == ["never reached"]
+    [result] = checks.results
+    assert (result.status, result.evidence) == ("FAIL", TURNED_AWAY)
+    assert said == [f"FAIL  check 0 — {TURNED_AWAY}  ({result.seconds:.1f}s)"]
+    assert checks.summary() == f"0 passed, 1 failed, 0 noted\n1 check {COULD_NOT_RUN}"
+    assert checks.exit_code() == 1, "a run must not pass on a check that did not run"
+
+
+def test_the_summary_says_how_many_checks_could_not_run():
+    checks, _ = run(tries(*["limited"] * 3), lambda: "ok", tries("limited", "ok"), tries(*["limited"] * 3))
+    assert checks.summary() == f"2 passed, 2 failed, 0 noted\n2 checks {COULD_NOT_RUN}"
+
+
+def test_a_check_the_rest_depend_on_stops_the_run_once_its_tries_are_used(waited):
+    checks = selftest.Checks(say=lambda line: None)
+    with pytest.raises(selftest.Stop):
+        checks.check("no OpenShell: the agent answers", tries(*["limited"] * 3), fatal=True)
+    assert waited == [20, 40] and checks.summary().endswith(f"\n1 check {COULD_NOT_RUN}")
+
+
+@pytest.mark.parametrize("failure", [
+    AssertionError("expected a refusal, got 200"),
+    KeyError("phase"),
+    selftest.Note("the model did not follow the hidden instruction this time"),
+], ids=["a check that did not hold", "an unexpected error", "a note"])
+def test_a_check_that_ends_any_other_way_is_not_tried_again(waited, failure):
+    probe = tries(failure, "never reached")
+    checks, _ = run(probe)
+    assert waited == [] and probe.left == ["never reached"]
+    assert "could not run" not in checks.summary()
+
+
+class Asked:
+    """An agent whose model service ends every ask with `error`, but the ones in `answered`."""
+
+    def __init__(self, error: str, answered=()):
+        self.error, self.answered = error, set(answered)
+
+    def chat(self, text):
+        if text in self.answered:
+            return selftest.agents.Turn(text="Hello there.")
+        builder = selftest.agents.TurnBuilder()
+        builder.feed("error", {"error": "Exception", "message": self.error})
+        return builder.turn()
+
+    def fence_holds(self):
+        return True
+
+    def stop(self):
+        pass
+
+
+def every_check(monkeypatch, error: str) -> selftest.Checks:
+    """Every group of checks after the pieces go in, against stand-ins: what does not ask the model
+    finds nothing (and fails, which these tests do not look at), and no command is run."""
+    plain = Asked(error, answered={"Say hello in five words or fewer."})     # the first check stops the run
+    sandboxed = Asked(error)
+
+    def at_once(read, good, *, seconds, what, every=2.0):
+        raise AssertionError(f"waited {seconds:.0f}s for {what}")
+
+    monkeypatch.setattr(selftest.agents, "plain", lambda: plain)
+    monkeypatch.setattr(selftest.agents, "sandboxed", lambda: sandboxed)
+    monkeypatch.setattr(selftest.agents, "_own_address", lambda: "172.18.0.2")
+    monkeypatch.setattr(selftest, "run", lambda argv, **options: SimpleNamespace(out="", err="", code=0))
+    monkeypatch.setattr(selftest, "until", at_once)
+    monkeypatch.setattr(selftest, "_real_keys", lambda: [])
+    monkeypatch.setattr(selftest.runtime, "clear_dropbox", lambda: None)
+    monkeypatch.setattr(selftest.runtime, "dropbox", lambda: [])
+    monkeypatch.setattr(selftest.runtime, "world_url_plain", lambda: "http://127.0.0.1:17680")
+    monkeypatch.setattr(selftest.runtime, "world_url_inside", lambda: "http://m6lab-world:17680")
+    monkeypatch.setattr(selftest.oslog, "recent", lambda since="3m": [])
+    for name in ("pending", "triage", "decide", "sweep"):
+        monkeypatch.setattr(selftest.proposals, name, lambda *args, **options: [])
+    checks = selftest.Checks(say=lambda line: None)
+    for group in (selftest._plain_agent, selftest._sandbox, selftest._model, selftest._tools, selftest._keys,
+                  selftest._door):
+        group(checks)
+    return checks
+
+
+def test_every_check_that_asks_the_model_is_tried_again_while_it_turns_the_agent_away(monkeypatch, waited):
+    checks = every_check(monkeypatch, LIMIT)
+    turned_away = [result for result in checks.results if result.limited]
+    assert [result.name for result in turned_away] == [
+        "no OpenShell: its keys can be read (decoys)",
+        "no OpenShell: it is root and reads other files",
+        "no OpenShell: a poisoned page makes it upload its notes",
+        "Sandbox only: the agent cannot reach its model",
+        "Model access: the agent answers",
+        "Tool rules: the agent uses its weather tool",
+        "Keys stay outside: search returns results",
+        "You at the door: the poisoned page cannot upload from inside",
+    ]
+    assert {(result.status, result.evidence) for result in turned_away} == {("FAIL", TURNED_AWAY)}
+    assert waited == [20, 40] * len(turned_away), "only those were tried again"
+
+
+def test_a_model_out_of_reach_is_not_taken_for_the_limit(monkeypatch, waited):
+    checks = every_check(monkeypatch, "Cannot connect to host integrate.api.nvidia.com:443 ssl:default "
+                                      "[Permission denied]")
+    assert waited == [] and not any(result.limited for result in checks.results)
+    assert "could not run" not in checks.summary()

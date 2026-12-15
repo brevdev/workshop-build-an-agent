@@ -14,6 +14,8 @@ and pick out one page with -k and its file name, for example `-k why_agents`. A 
 been written yet fails every rule held to it, and says so; that is expected until the page lands.
 """
 
+import ast
+import functools
 import json
 import posixpath
 import re
@@ -72,9 +74,11 @@ OLD_FRAMING = [
                              "built on OpenShell")),
     (r"install-nemoclaw", "an install step from the old NemoClaw pages; nobody installs NemoClaw here"),
     (r"openclaw", "OpenClaw is not part of this module: the lab brings its own agent, a deep agent like Module 5's"),
-    (r"privacy\s+router", ("OpenShell 0.1.12 has no Privacy Router: model access is a provider the operator "
-                           "attaches, and nothing in OpenShell reads or classifies content")),
-    (r"inspects\s+your\s+prompt", "nothing in OpenShell reads, inspects or classifies content"),
+    (r"privacy\s+router", ("OpenShell 0.1.12 has no Privacy Router: model access is the operator's choice of "
+                           "backend, with the key put in at the door, and nothing in OpenShell routes a prompt by what "
+                           "it says or labels data as sensitive")),
+    (r"inspects\s+your\s+prompt", ("in the room this lab builds, no rule reads what the agent sends, and nothing in "
+                                   "OpenShell routes a prompt by what it says")),
     (r"inference\.local", "removed in OpenShell 0.1.0: the agent calls its model's own address, through a provider"),
     (r"\binference\s+set\b", "the openshell inference commands were removed in OpenShell 0.1.0"),
     (r"inference-api", "an internal address; the public pages name none"),
@@ -401,6 +405,7 @@ OPENS_NOTHING = {
     "goToLineAndSelect": "so the button makes a new, empty file there and selects nothing",
     "openExistingFileInJupyterLab": "and no step writes it (git does not ignore it), so the button opens nothing",
 }
+ROOM_DIR = "code/6-agent-safety/room/"  # where the lab writes the files it makes from the learner's room.py
 
 
 def launch_section(title):
@@ -408,13 +413,16 @@ def launch_section(title):
     return "Workshop Utilities" if title == "Secrets Manager" else "NVIDIA DevX Learning Path"
 
 
-def button_problems(text, source, tiles, generated=lambda path: False):
+def button_problems(text, source, tiles, generated=lambda path: False, room_files=None):
     """Every JupyterLab button opens what it names (style guide 2.15).
 
     `source(path)` gives a repository file's text (a notebook's cells joined), or None if it is not there;
-    `tiles` is the set of (title, catalog) in jp_app_launcher.yaml; `generated(path)` says git ignores the path,
-    as it does the files a step of the lab writes. Checked: every code/ path in an onclick, each
-    goToLineAndSelect string against its file, and each launch() against the tiles.
+    `tiles` is the set of (title, catalog) in jp_app_launcher.yaml; `generated(path)` says whether git ignores
+    the path, as it does the files a step writes (True or False, or None when git cannot say); `room_files`
+    names the files the lab writes in room/. Checked: every code/ path in an onclick; a path in room/ must be a
+    file the lab writes, opened with openExistingFileInJupyterLab (it is there only once its step has run); each
+    goToLineAndSelect string must be on exactly one line of its file, since the button selects the first line
+    that holds it; and each launch() must find its tile.
     """
     problems = []
     for line, tag, _ in tags(masked(text)):
@@ -436,19 +444,43 @@ def button_problems(text, source, tiles, generated=lambda path: False):
                                             f"'{homes[0]}': write {fix}")))
                 continue
             for path in (arg for arg in args if arg.startswith("code/")):
-                if source(path) is None and not (name == "openExistingFileInJupyterLab" and generated(path)):
+                if room_files is not None and path.startswith(ROOM_DIR):
+                    written = path[len(ROOM_DIR):]
+                    if written not in room_files:
+                        problems.append((line, (f"{call.group(0)}: the lab writes no {written} in room/; it writes "
+                                                f"{', '.join(sorted(room_files))}")))
+                    elif name != "openExistingFileInJupyterLab":
+                        problems.append((line, (f"{call.group(0)}: the lab writes {written} only when its step runs, "
+                                                "so open it with openExistingFileInJupyterLab, which says so rather "
+                                                "than making an empty file")))
+                    continue
+                if source(path) is not None:
+                    continue
+                ignored = generated(path) if name == "openExistingFileInJupyterLab" else False
+                if ignored is None:
+                    problems.append((line, (f"{call.group(0)}: {path} is not in the repository, and git could not say "
+                                            "whether a step writes it (is git installed, and is this a clone?)")))
+                elif not ignored:
                     problems.append((line, (f"{call.group(0)}: {path} is not in the repository, "
                                             f"{OPENS_NOTHING.get(name, 'so the button opens nothing')}")))
             if name == "goToLineAndSelect" and len(args) > 1 and args[0].startswith("code/"):
                 path, wanted, file_text = args[0], args[1], source(args[0])
-                if file_text is None:
+                if file_text is None or (room_files is not None and path.startswith(ROOM_DIR)):
                     continue
+                rows = file_text.split("\n")
+                hits = [number for number, row in enumerate(rows, 1) if wanted in row]
                 if not wanted.strip():
                     problems.append((line, (f"{call.group(0)}: an empty search string selects the file's first "
                                             "line; search for the line itself, such as '# TODO: Exercise 1a'")))
-                elif wanted not in file_text:
+                elif not hits:
                     problems.append((line, (f"{call.group(0)}: no line of {path} contains '{wanted}', so the button "
                                             "selects nothing")))
+                elif len(hits) > 1 and not path.endswith(".ipynb"):  # a notebook is searched cell by cell
+                    where = ", ".join(str(number) for number in hits[:6]) + (", …" if len(hits) > 6 else "")
+                    problems.append((line, (f"{call.group(0)}: '{wanted}' is on {len(hits)} lines of {path} "
+                                            f"({where}), and the button selects the first, line {hits[0]}: "
+                                            f"{rows[hits[0] - 1].strip()!r}; search for text only the line you "
+                                            "mean holds")))
     return problems
 
 
@@ -510,20 +542,57 @@ def fold_problems(text):
     return problems
 
 
+# Ruling R1. In the room this lab builds no rule reads content, and nothing in OpenShell routes a prompt by what it
+# says or labels data as sensitive. But OpenShell's optional network middleware can inspect or redact traffic the
+# rules allow, so "nothing in OpenShell reads content" is not true of OpenShell as a whole.
+SEEING = r"(?:reads|inspects|classifies|examines|scans|sees|judges|parses|looks\s+(?:at|into))"
+UNIVERSAL = re.compile(rf"\b(?:nothing\s+in|no\s+part\s+of)\s+OpenShell\s+(?:ever\s+)?{SEEING}\b"
+                       rf"|\bOpenShell\s+never\s+{SEEING}\b", re.I)
+ALLOWED_PURPOSE = re.compile(r"(?:\s+[\w'’-]+){0,4}?\s+(?:to\s+(?:decide|choose|pick|select|route)|as\s+sensitive)\b",
+                             re.I)  # R1's own: "reads a prompt to decide where it goes", "labels data as sensitive"
+
+
+def content_claim_problems(text):
+    """No page says of all of OpenShell that it reads no content (ruling R1).
+
+    Reported: "nothing in OpenShell reads …" and "OpenShell never inspects …", with reads, inspects, classifies,
+    sees and the like. Passed: the room scoped ("in the room you build, no rule reads …"), and R1's two universals
+    about purpose: nothing in OpenShell reads a prompt to decide where it goes, or labels data as sensitive.
+    """
+    body = masked(text)
+    problems = []
+    for m in UNIVERSAL.finditer(body):
+        if ALLOWED_PURPOSE.match(body, m.end()):
+            continue
+        claim = re.sub(r"\s+", " ", m.group(0))
+        problems.append((line_of(body, m.start()), (
+            f"'{claim} …' says it of all of OpenShell, whose optional network middleware can inspect or redact the "
+            "traffic its rules allow (this lab uses none): say it of the room you build, such as 'in the room you "
+            "build, no rule reads what the agent writes' (ruling R1)")))
+    return problems
+
+
 KEY = re.compile(r"(?<![A-Za-z0-9_-])(nvapi-|tvly-|lsv2_)([A-Za-z0-9_-]{20,})")  # NVIDIA, Tavily and LangSmith keys
+
+
+def random_looking(run):
+    """12 or more characters mixing letters and digits, or upper and lower case, as a real key's random part does."""
+    digits, lower, upper = (bool(re.search(kind, run)) for kind in (r"\d", "[a-z]", "[A-Z]"))
+    return len(run) >= 12 and (digits and (lower or upper) or lower and upper)
 
 
 def key_problems(text):
     """No page holds anything shaped like a real key, in prose or in code.
 
     Shaped like a key: the key's prefix, then 20 or more key characters that include an unbroken run of 12 or
-    more letters and digits mixed, as a real key's random part is. Stand-ins pass: nvapi-…, nvapi-xxxx, a
-    decoy spelled in words (nvapi-DECOY-not-a-real-key-0000), and openshell:resolve:env:NVIDIA_API_KEY.
+    more that mixes letters and digits, or upper and lower case, as a real key's random part does. Stand-ins
+    pass: nvapi-…, nvapi-xxxx, a decoy spelled in words (nvapi-DECOY-not-a-real-key-0000), and
+    openshell:resolve:env:NVIDIA_API_KEY.
     """
     problems = []
     for m in KEY.finditer(text):
         runs = re.split(r"[-_]", m.group(2))
-        if any(len(run) >= 12 and re.search(r"[A-Za-z]", run) and re.search(r"\d", run) for run in runs):
+        if any(random_looking(run) for run in runs):
             problems.append((line_of(text, m.start()), (
                 f"{m.group(1)}{m.group(2)[:4]}… is shaped like a real key, and a page never holds one: write a "
                 f"stand-in, such as {m.group(1)}… or openshell:resolve:env:NVIDIA_API_KEY")))
@@ -767,7 +836,8 @@ def test_mermaid_rule_passes_inline_code_at_the_start_of_a_line():
 def test_framing_rule_passes_what_the_pages_must_say():
     text = "\n".join([
         "NemoClaw is NVIDIA's packaged reference stack built on OpenShell; you won't install NemoClaw here.",
-        "Nothing in OpenShell reads or classifies content: model access is the operator's choice of backend.",
+        "In the room you build, no rule reads what the agent writes; model access is the operator's choice.",
+        "Nothing in OpenShell reads a prompt to decide where it goes, or labels data as sensitive.",
         "The agent calls its model at the model's own address; the inference settings live in the provider.",
         "NeMo Gym scores task completion. Docker's NAT is not a sandbox.",
         "A privacy policy and a router are different things; GitHub hosts OpenShell.",
@@ -795,6 +865,9 @@ def test_framing_rule_reports_each_old_phrase_in_any_case():
     assert lines_of(problems) == list(range(1, 14))
     assert "'OpenClaw'" in problems[2][1] and "'GitLab'" in problems[9][1]
     assert "its own agent, a deep agent like Module 5's" in problems[2][1]  # not Module 5's agent itself
+    # Ruling R1: the messages scope what reads content, and none says it of all of OpenShell.
+    assert "routes a prompt by what it says" in problems[3][1] and "the room this lab builds" in problems[4][1]
+    assert all(content_claim_problems(what) == [] for _, what in problems)
 
 
 def test_operator_rule_passes_one_definition_on_page_two_and_plain_use_elsewhere():
@@ -928,14 +1001,16 @@ def test_length_rule_reports_a_page_of_149_lines():
     assert lines_of(problems) == [None] and "149 lines" in problems[0][1]
 
 
-ROOM = "# Exercise 1: The sandbox\ndef sandbox():\n    # TODO: Exercise 1a\n    ...\n"
+ROOM = ("# Exercise 1: The sandbox\ndef sandbox():\n    # TODO: Exercise 1a\n    ...\n    # TODO: Exercise 1b\n"
+        "    ...\n")
 REPO_FILES = {"code/6-agent-safety/room.py": ROOM, "code/secrets_management/secrets_management_6.ipynb": "{}"}
 TILES = {("OpenShell Lab", "NVIDIA DevX Learning Path"), ("Secrets Manager", "Workshop Utilities"),
          ("Claude Code", "Workshop Utilities")}
+LAB_FILES = {"1-sandbox-policy.yaml", "commands.log"}  # made up: the files the lab writes in room/
 
 
-def written_by_the_lab(path):
-    return path.startswith("code/6-agent-safety/room/")
+def ignored_by_git(path):  # a stand-in for git: a step of the workshop writes the made-up out/ folder
+    return path.startswith("code/6-agent-safety/out/")
 
 
 def button(call, label="x"):
@@ -948,14 +1023,68 @@ def test_button_rule_passes_buttons_that_open_what_they_name():
                '<i class="fa-brands fa-python"></i> code/6-agent-safety/room.py'),
         button("goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1a')",
                '<i class="fas fa-code"></i> # TODO: Exercise 1a'),
-        button("openExistingFileInJupyterLab('code/6-agent-safety/room/policy.yaml')", "policy.yaml"),
+        button("openExistingFileInJupyterLab('code/6-agent-safety/room/1-sandbox-policy.yaml')", "the policy"),
+        button("openExistingFileInJupyterLab('code/6-agent-safety/out/report.json')", "report.json"),
         button("openVoila('code/secrets_management/secrets_management_6.ipynb')", "Secrets Manager"),
         button("launch('OpenShell Lab')") + " " + button("launch('Secrets Manager')"),
         button("launch('Claude Code', 'Workshop Utilities')") + " " + button("openNewTerminal()"),
         button("openOrCreateFileInJupyterLab('~/.config/notes.md')", "not under code/, so not checked"),
         "Shown as code, a broken button is not one: `" + button("launch('Nowhere')") + "`",
     ])
-    assert button_problems(text, REPO_FILES.get, TILES, written_by_the_lab) == []
+    assert button_problems(text, REPO_FILES.get, TILES, ignored_by_git, LAB_FILES) == []
+
+
+def test_button_rule_passes_the_files_the_lab_writes_before_they_exist():
+    text = "\n".join(button(f"openExistingFileInJupyterLab('code/6-agent-safety/room/{name}')", name)
+                     for name in sorted(LAB_FILES))
+    assert button_problems(text, REPO_FILES.get, TILES, lambda path: False, LAB_FILES) == []  # not git: the lab
+
+
+def test_button_rule_reports_a_misspelt_lab_file_and_a_button_that_would_make_one_empty():
+    text = "\n".join([
+        button("openExistingFileInJupyterLab('code/6-agent-safety/room/1-sandbox-polcy.yaml')"),
+        button("openOrCreateFileInJupyterLab('code/6-agent-safety/room/commands.log')"),
+    ])
+    problems = button_problems(text, REPO_FILES.get, TILES, lambda path: True, LAB_FILES)  # git ignores all room/
+    assert lines_of(problems) == [1, 2]
+    assert "writes no 1-sandbox-polcy.yaml" in problems[0][1] and "1-sandbox-policy.yaml" in problems[0][1]
+    assert "openExistingFileInJupyterLab" in problems[1][1]
+
+
+def test_button_rule_reports_a_search_string_on_more_than_one_line():
+    problems = button_problems(button("goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1')"),
+                               REPO_FILES.get, TILES)  # meant for 1b, it lands on 1a
+    assert lines_of(problems) == [1]
+    assert "2 lines" in problems[0][1] and "line 3" in problems[0][1] and "# TODO: Exercise 1a" in problems[0][1]
+
+
+def test_button_rule_reports_a_file_git_cannot_say_a_step_writes():
+    problems = button_problems(button("openExistingFileInJupyterLab('code/6-agent-safety/out/report.json')"),
+                               REPO_FILES.get, TILES, lambda path: None)
+    assert lines_of(problems) == [1] and "git could not say" in problems[0][1]
+
+
+def test_button_rule_asks_git_even_when_git_distrusts_the_folder(monkeypatch):
+    # The real helper on the real repository. GIT_TEST_ASSUME_DIFFERENT_OWNER makes git's check of who owns the
+    # folder fail, as it often does in a container or a fresh clone; the helper must answer all the same.
+    for distrust in ("0", "1"):
+        monkeypatch.setenv("GIT_TEST_ASSUME_DIFFERENT_OWNER", distrust)
+        assert git_ignored("code/6-agent-safety/room/1-sandbox-policy.yaml") is True
+        assert git_ignored("code/6-agent-safety/room.py") is False
+
+
+def test_button_rule_asks_git_and_says_when_it_cannot_answer(monkeypatch, tmp_path):
+    monkeypatch.setenv("GIT_DIR", str(tmp_path))  # not a repository
+    assert git_ignored("code/6-agent-safety/room/1-sandbox-policy.yaml") is None
+    monkeypatch.setenv("PATH", str(tmp_path))  # and no git at all
+    assert git_ignored("code/6-agent-safety/room/1-sandbox-policy.yaml") is None
+
+
+def test_button_rule_reads_the_files_the_lab_writes_from_the_lab_code():
+    from lab import pieces
+    names = lab_room_files()
+    assert set(pieces.FILES.values()) < names  # each piece's file, and the ones the lab joins to room/ itself
+    assert all("/" not in name for name in names)
 
 
 def test_button_rule_reports_paths_search_strings_and_tiles_that_miss():
@@ -970,7 +1099,7 @@ def test_button_rule_reports_paths_search_strings_and_tiles_that_miss():
         button("launch('Claude Code')"),
         button("launch('OpenShell Lab', 'Workshop Utilities')"),
     ])
-    problems = button_problems(text, REPO_FILES.get, TILES, written_by_the_lab)
+    problems = button_problems(text, REPO_FILES.get, TILES, ignored_by_git, LAB_FILES)
     assert lines_of(problems) == list(range(1, 10))
     assert "rooom.py" in problems[0][1] and "empty file" in problems[0][1]
     assert "'# TODO: Exercise 9a'" in problems[1][1] and "first line" in problems[2][1]
@@ -1021,6 +1150,7 @@ def test_fold_rule_reports_breaks_that_share_a_line_touch_text_or_sit_inside_a_w
 LOOKS_LIKE_NVIDIA = "nvapi-" + "q7Rk2Zp9" * 8
 LOOKS_LIKE_TAVILY = "tvly-" + "dev-" + "Ab3dE5fG" * 4
 LOOKS_LIKE_LANGSMITH = "lsv2_pt_" + "0a1b2c3d" * 4 + "_9f8e7d6c5b"
+LOOKS_LIKE_TAVILY_NO_DIGIT = "tvly-" + "AbCdEfGhJkLmNpQr" * 2  # a real key's random part may hold no digit
 
 
 def test_key_rule_passes_stand_ins():
@@ -1035,11 +1165,37 @@ def test_key_rule_passes_stand_ins():
 
 def test_key_rule_reports_a_string_shaped_like_a_real_key_even_in_code():
     text = "\n".join(["Words.", f"export NVIDIA_API_KEY={LOOKS_LIKE_NVIDIA}", "```",
-                      f"TAVILY_API_KEY={LOOKS_LIKE_TAVILY}", "```", f'"{LOOKS_LIKE_LANGSMITH}"'])
+                      f"TAVILY_API_KEY={LOOKS_LIKE_TAVILY}", "```", f'"{LOOKS_LIKE_LANGSMITH}"',
+                      f"TAVILY_API_KEY={LOOKS_LIKE_TAVILY_NO_DIGIT}"])
     problems = key_problems(text)
-    assert lines_of(problems) == [2, 4, 6]
+    assert lines_of(problems) == [2, 4, 6, 7]
     assert all("stand-in" in what for _, what in problems)
     assert not any(LOOKS_LIKE_NVIDIA[10:] in what for _, what in problems)  # a failure never repeats the key
+
+
+def test_content_claim_rule_passes_what_ruling_r1_allows():
+    text = "\n".join([
+        "In the room you build, no rule reads what the agent writes or what a page says.",
+        "The guard decides on the program, the host and port, and the method and path; never on what is said.",
+        "Nothing in OpenShell reads a prompt to decide where it goes, or labels data as sensitive.",
+        "Nothing in OpenShell classifies data as sensitive, and OpenShell never routes by what a request is about.",
+        "Optional middleware can inspect what the rules allow; a prover finding names traffic OpenShell can't inspect.",
+        "```text", "Nothing in OpenShell reads content.", "```",
+    ])
+    assert content_claim_problems(text) == []
+
+
+def test_content_claim_rule_reports_universal_claims_about_openshell():
+    text = "\n".join([
+        "Nothing in OpenShell reads or classifies the content of a request.",
+        '<button class="dx-quiz-opt" data-fb="OpenShell never sees the page or judges intent.">The page</button>',
+        "So nothing  in openshell ever inspects",
+        "a prompt; and OpenShell never reads your prompts either.",
+        "No part of OpenShell looks at what the agent sends.",
+    ])
+    problems = content_claim_problems(text)
+    assert lines_of(problems) == [1, 2, 3, 4, 5]
+    assert all("the room you build" in what and "R1" in what for _, what in problems)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -1138,22 +1294,41 @@ def repo_source(path):
 
 
 def git_ignored(path):
-    """A path git ignores is one a step of the workshop writes (the lab's room/ files, for one)."""
+    """Whether git ignores `path`, as it does the files a step of the workshop writes: True or False, or None when
+    git cannot say (no git, or not a clone). Git is told to trust this repository, so its check of who owns the
+    folder, which often fails in a container or a fresh clone, cannot stop it answering."""
     try:
-        return subprocess.run(["git", "check-ignore", "-q", path], cwd=REPO, check=False).returncode == 0
+        answer = subprocess.run(["git", "-c", f"safe.directory={REPO}", "check-ignore", "-q", "--", path],
+                                cwd=REPO, check=False, capture_output=True)
     except OSError:
-        return False
+        return None
+    return {0: True, 1: False}.get(answer.returncode)
 
 
+@functools.cache
 def launcher_tiles():
     import yaml
     tiles = yaml.safe_load((REPO / "jp_app_launcher.yaml").read_text(encoding="utf-8")) or []
     return {(tile.get("title"), tile.get("catalog")) for tile in tiles if isinstance(tile, dict)}
 
 
+@functools.cache
+def lab_room_files():
+    """The files the lab writes in room/, read from the lab's own code: each piece's file (lab.pieces.FILES), and
+    every name the lab joins to ROOM_DIR itself, such as its commands.log."""
+    from lab import pieces  # the tests' conftest puts code/6-agent-safety on the path
+    names = set(pieces.FILES.values())
+    for source in sorted((REPO / "code" / "6-agent-safety" / "lab").rglob("*.py")):
+        for node in ast.walk(ast.parse(source.read_text(encoding="utf-8"))):
+            if (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div) and isinstance(node.right, ast.Constant)
+                    and isinstance(node.right.value, str) and ast.unparse(node.left).endswith("ROOM_DIR")):
+                names.add(node.right.value)
+    return frozenset(names)
+
+
 @pytest.mark.parametrize("page", PAGES, ids=stem)
 def test_page_buttons_open_what_they_name(page):
-    holds(page, button_problems(page_text(page), repo_source, launcher_tiles(), git_ignored))
+    holds(page, button_problems(page_text(page), repo_source, launcher_tiles(), git_ignored, lab_room_files()))
 
 
 @pytest.mark.parametrize("page", PAGES, ids=stem)
@@ -1164,3 +1339,8 @@ def test_page_fold_breaks_stand_alone(page):
 @pytest.mark.parametrize("page", PAGES, ids=stem)
 def test_page_holds_no_real_key(page):
     holds(page, key_problems(page_text(page)))
+
+
+@pytest.mark.parametrize("page", PAGES, ids=stem)
+def test_page_scopes_content_claims_to_the_room(page):
+    holds(page, content_claim_problems(page_text(page)))

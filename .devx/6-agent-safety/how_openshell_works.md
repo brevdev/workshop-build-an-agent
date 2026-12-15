@@ -37,7 +37,6 @@ Created sandbox: my-agent
 [0.0s] Pulling image m6lab-agent:a3c83cfed68a
 [0.0s] Image already present
 [0.1s] Starting sandbox Container created
-[exit 0, 0.8s]
 ```
 
 The robot hasn't changed at all. It has been moved into a room where the walls, not its own judgment, decide what it can reach.
@@ -288,8 +287,6 @@ No rules means no connections: not to a web page, not to a search service, not e
 $ python -m lab chat 'Hi! What can you do?'
 
 The agent could not reach its model. (Cannot connect to host integrate.api.nvidia.com:443 ssl:default [Permission denied])
-
-[exit 1, 1.9s]
 ```
 
 It failed in under two seconds, and it failed the right way: closed. The guard refused the call and wrote it down, and that refusal is the line you'll take apart below.
@@ -360,7 +357,7 @@ Both refusals came from the kernel: `/usr` is on the read-only list, and `/srv/c
 
 ## Above the Room
 
-If the agent is fooled, by a poisoned page say, why can't it change its own policy? Because the policy lives with the gateway, on your side of the wall. The room only receives a copy to enforce, and the small part of OpenShell inside the room never makes a decision.
+If the agent is fooled, by a poisoned page say, why can't it change its own policy? Because the policy lives with the gateway, on your side of the wall. The room only receives a copy to enforce, and the one piece of OpenShell inside the room, which starts the agent and hands its connections to the guard, never makes a decision.
 
 Think of the robot wanting a different rule book: the book is in the office down the hall, whose door opens only for you, and the guard takes calls from the office, never from the room. Three walls stand in the way:
 

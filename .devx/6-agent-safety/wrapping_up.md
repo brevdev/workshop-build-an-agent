@@ -33,7 +33,7 @@ You opened each of those roads on purpose, because the agent's task needs it. Ea
 
 ### A Read Can Carry Data Out
 
-The `articles` rule lets the agent only read from the lab's news site, the one that served the poisoned page. But a read's address can carry text. With the Sandbox, Model access and Tool rules pieces in, the agent was asked to fetch the site's article with a note on the end of its address, and the article came back. Here is OpenShell's log line for that fetch, then the news site's own:
+The `articles` rule lets the agent only read from the lab's news site, the one that served the poisoned page. But a read's address can carry text. With the Sandbox, Model access and Tool rules pieces in, the agent was asked to fetch the site's article with a note on the end of its address, and the article came back. Here is OpenShell's log line for that fetch, then the news site's own, where `from …` stands for the sender's address, left out here:
 
 ```text
 [1797339945.795] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET http://host.openshell.internal:17680/article [policy:articles engine:l7] [http_event_kind:decision request_sequence:1]
@@ -131,8 +131,8 @@ The OpenShell links below go to its latest docs; this lab uses version 0.1.12.
   <div class="dx-cell"><h4>POLICIES</h4>Writing, checking and matching rules. <a href="https://docs.nvidia.com/openshell/latest/how-it-works/policies/manage-policies" target="_blank" rel="noopener">Manage Sandbox Policies</a> - <a href="https://docs.nvidia.com/openshell/latest/how-it-works/policies/network-rules" target="_blank" rel="noopener">Network Rules</a></div>
   <div class="dx-cell"><h4>THE DOOR</h4>Proposals and the checks on them. <a href="https://docs.nvidia.com/openshell/latest/how-it-works/policies/advisor" target="_blank" rel="noopener">Policy Advisor</a></div>
   <div class="dx-cell"><h4>EVERY CONTROL</h4>Each setting and its risk. <a href="https://docs.nvidia.com/openshell/latest/security/best-practices" target="_blank" rel="noopener">Security Best Practices</a></div>
-  <div class="dx-cell is-wide"><h4>NEMOCLAW</h4><span class="dx-big">The packaged stack</span><a href="https://www.nvidia.com/en-us/ai/nemoclaw/" target="_blank" rel="noopener">NemoClaw</a> - <a href="https://github.com/NVIDIA/NemoClaw" target="_blank" rel="noopener">github.com/NVIDIA/NemoClaw</a></div>
   <div class="dx-cell"><h4>SOURCE</h4>OpenShell is open source. <a href="https://github.com/ai-openshell/openshell" target="_blank" rel="noopener">github.com/ai-openshell/openshell</a></div>
+  <div class="dx-cell is-wide"><h4>NEMOCLAW</h4><span class="dx-big">The packaged stack</span><a href="https://www.nvidia.com/en-us/ai/nemoclaw/" target="_blank" rel="noopener">NemoClaw</a> - <a href="https://github.com/NVIDIA/NemoClaw" target="_blank" rel="noopener">github.com/NVIDIA/NemoClaw</a></div>
   <div class="dx-cell is-wide"><h4>FAILURES TO PLAN FOR</h4>Ten agentic risks, with examples and mitigations. <a href="https://genai.owasp.org/top-10-for-agentic-applications-2026/" target="_blank" rel="noopener">OWASP Top 10 for Agentic Applications 2026</a></div>
   <div class="dx-cell is-wide"><h4>THE LETHAL TRIFECTA</h4>The combination no rule list removes. <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/" target="_blank" rel="noopener">simonwillison.net</a></div>
 </div>
@@ -149,23 +149,23 @@ Copy `code/6-agent-safety/room/`, the files [Lab: Build the Room](lab_build_the_
 
 ```bash
 openshell sandbox create --name my-agent \
-    --from m6lab-agent:… \
-    --policy room/1-sandbox-policy.yaml \
-    --no-auto-providers --detach -- sleep infinity
+  --from m6lab-agent:… \
+  --policy room/1-sandbox-policy.yaml \
+  --no-auto-providers --detach -- sleep infinity
 openshell profile import \
-    -f room/2-model-profile.yaml
+  -f room/2-model-profile.yaml
 openshell provider create --name nemotron \
-    --type nemotron --credential NVIDIA_API_KEY
+  --type nemotron --credential NVIDIA_API_KEY
 openshell sandbox provider attach my-agent \
-    nemotron --wait
+  nemotron --wait
 openshell policy set my-agent \
-    --policy room/3-policy-with-tools.yaml --wait
+  --policy room/3-policy-with-tools.yaml --wait
 openshell profile import \
-    -f room/4-search-profile.yaml
+  -f room/4-search-profile.yaml
 openshell provider create --name tavily \
-    --type tavily --credential TAVILY_API_KEY
+  --type tavily --credential TAVILY_API_KEY
 openshell sandbox provider attach my-agent \
-    tavily --wait
+  tavily --wait
 ```
 
 `commands.log` records your answers at the door by request id, not by host. The hosts you approved are in the sandbox's own policy, which `openshell policy get my-agent --full` prints while the lab is up.
@@ -203,9 +203,9 @@ openshell sandbox provider attach my-agent \
   <div class="dx-cell"><h4>MODULE 2</h4><span class="dx-big">RAG + tools</span>Agent capabilities - data security and access.</div>
   <div class="dx-cell"><h4>MODULE 3</h4><span class="dx-big">Evaluation</span>Agent quality - adversarial test cases.</div>
   <div class="dx-cell"><h4>MODULE 4</h4><span class="dx-big">Customization</span>Agent expertise - human-in-the-loop.</div>
-  <div class="dx-cell"><h4>MODULE 5</h4><span class="dx-big">Deep agents</span>Agent autonomy - its tools in a container.</div>
+  <div class="dx-cell is-wide"><h4>MODULE 5</h4><span class="dx-big">Deep agents</span>Agent autonomy - its tools in a container.</div>
   <div class="dx-cell is-wide"><h4>MODULE 6 - YOU ARE HERE</h4><span class="dx-big">Agent safety</span>The whole agent in a room, its limits set from outside it.</div>
-  <div class="dx-cell"><h4>MODULE 7</h4><span class="dx-chip is-green">NEXT UP</span><span class="dx-big">Harnesses + skills</span>The code around the model, and skills it can share.</div>
+  <div class="dx-cell is-full"><h4>MODULE 7</h4><span class="dx-chip is-green">NEXT UP</span><span class="dx-big">Harnesses + skills</span>The code around the model, and skills it can share.</div>
 </div>
 
 <!-- fold:break -->

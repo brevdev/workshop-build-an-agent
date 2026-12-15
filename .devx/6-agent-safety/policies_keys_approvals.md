@@ -377,7 +377,7 @@ A placeholder has a precise edge:
 
 Deny by default has a cost: the agent will meet walls you didn't plan for. Within about 10 seconds of refusing a connection to a place no rule covers, OpenShell drafts a proposal: the rule that would let that one program reach that one host and port. The lab's screen shows it as a request waiting at the door, for your answer.
 
-In the lab, ask the agent to read `https://example.com/`: its page tool is refused, so it tries `curl` through its shell, and that's refused too. Two programs tried, so two proposals wait. `python -m lab door list` shows them:
+In the lab, ask the agent to read `https://example.com/`: its page tool is refused; in this run it then tried `curl` through its shell, which was refused too. Two programs tried, so two proposals wait. `python -m lab door list` shows them:
 
 ```text
 09d59ef1  curl wants to reach example.com:443, tried 2 times

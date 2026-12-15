@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 336" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
+  <!-- Hand-authored dark diagram for the DevX dark theme: one real OpenShell 0.1.12 audit-log line
+       (the agent's first call to its model, with only the sandbox in place), split into its fields,
+       each labelled with what it tells you. Amber = the refused verdict. -->
+
+  <text x="470" y="16" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">one line from openshell logs my-agent, split into three rows</text>
+
+  <!-- ===== row 1 ===== -->
+  <rect x="64" y="40" width="145" height="34" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="136.5" y="57" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">[1797321977.028]</text>
+  <text x="136.5" y="92" fill="#8fcb2b" font-size="11.5" text-anchor="middle" dominant-baseline="central">when</text>
+  <text x="136.5" y="108" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">a timestamp</text>
+
+  <rect x="257" y="40" width="90" height="34" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="302" y="57" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">[sandbox]</text>
+  <text x="302" y="92" fill="#8fcb2b" font-size="11.5" text-anchor="middle" dominant-baseline="central">who wrote it</text>
+  <text x="302" y="108" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">sandbox or gateway</text>
+
+  <rect x="395" y="40" width="129" height="34" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="459.5" y="57" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">[OCSF ] [ocsf]</text>
+  <text x="459.5" y="92" fill="#8fcb2b" font-size="11.5" text-anchor="middle" dominant-baseline="central">format</text>
+  <text x="459.5" y="108" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">an OCSF event</text>
+
+  <rect x="572" y="40" width="82" height="34" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="613" y="57" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">NET:OPEN</text>
+  <text x="613" y="92" fill="#8fcb2b" font-size="11.5" text-anchor="middle" dominant-baseline="central">what happened</text>
+  <text x="613" y="108" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">a connection</text>
+
+  <rect x="702" y="40" width="59" height="34" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="731.5" y="57" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">[MED]</text>
+  <text x="731.5" y="92" fill="#8fcb2b" font-size="11.5" text-anchor="middle" dominant-baseline="central">how serious</text>
+  <text x="731.5" y="108" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">INFO, MED, HIGH</text>
+
+  <rect x="819" y="40" width="67" height="34" rx="6" fill="#161616" stroke="#e8a33d" stroke-width="1.6"/>
+  <text x="852.5" y="57" fill="#e8a33d" font-size="13" text-anchor="middle" dominant-baseline="central">DENIED</text>
+  <text x="852.5" y="92" fill="#8fcb2b" font-size="11.5" text-anchor="middle" dominant-baseline="central">verdict</text>
+  <text x="852.5" y="108" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">ALLOWED or DENIED</text>
+
+  <!-- ===== row 2 ===== -->
+  <rect x="192" y="132" width="246" height="34" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="315" y="149" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">/usr/local/bin/python3.12(87)</text>
+  <text x="315" y="184" fill="#8fcb2b" font-size="11.5" text-anchor="middle" dominant-baseline="central">which program</text>
+  <text x="315" y="200" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">its real path, process id 87</text>
+
+  <rect x="486" y="132" width="262" height="34" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="617" y="149" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">-&gt; integrate.api.nvidia.com:443</text>
+  <text x="617" y="184" fill="#8fcb2b" font-size="11.5" text-anchor="middle" dominant-baseline="central">where to</text>
+  <text x="617" y="200" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">host and port</text>
+
+  <!-- ===== row 3 ===== -->
+  <rect x="196" y="224" width="184" height="34" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="288" y="241" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">[policy:- engine:opa]</text>
+  <text x="288" y="276" fill="#8fcb2b" font-size="11.5" text-anchor="middle" dominant-baseline="central">which rule, which check</text>
+  <text x="288" y="292" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">none matched; connection check</text>
+
+  <rect x="428" y="224" width="316" height="34" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="586" y="241" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">[reason:transparent_tcp_policy_denied]</text>
+  <text x="586" y="276" fill="#8fcb2b" font-size="11.5" text-anchor="middle" dominant-baseline="central">why</text>
+  <text x="586" y="292" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">refused by the policy</text>
+
+  <text x="470" y="324" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">the agent's first call to its model, with only the sandbox in place</text>
+</svg>

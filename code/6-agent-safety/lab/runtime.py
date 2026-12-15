@@ -17,6 +17,7 @@ import os
 import platform
 import shutil
 import tarfile
+import tempfile
 import threading
 import time
 from contextlib import contextmanager
@@ -461,11 +462,21 @@ def registered() -> dict | None:
     return None
 
 
+EARLIER_GATEWAY = ("The openshell command's saved certificate is from an earlier gateway. "
+                   "Registering the gateway again.")
+
+
 def _register(port: int, tls: bool, data: str, log: Log) -> None:
+    """Tell the openshell command where the lab's gateway is, unless it knows already: the same
+    address and, over TLS, the running gateway's own certificate."""
     url = gateway_url(port, tls)
     known = registered()
     if known and known.get("endpoint", "").rstrip("/") == url and (not tls or _client_bundle_ready()):
-        return
+        if not tls or _saved_certificate_is_the_gateways(data):
+            return
+        # A gateway made again (its volume, with its keys, lost) answers at the same address with new
+        # keys: the saved entry looks right, and no TLS handshake with it can succeed.
+        log(EARLIER_GATEWAY)
     if known:
         osh("gateway", "remove", settings.GATEWAY, timeout=30)
     shutil.rmtree(_cli_gateway_dir(), ignore_errors=True)      # a certificate from an earlier gateway
@@ -488,6 +499,26 @@ def _cli_gateway_dir() -> Path:
 
 def _client_bundle_ready() -> bool:
     return (_cli_gateway_dir() / "mtls" / "tls.key").is_file()
+
+
+def _saved_certificate_is_the_gateways(data: str) -> bool:
+    """Whether the CA certificate the openshell command saved for the lab's gateway is the running
+    gateway's own. False when the two cannot be compared."""
+    with tempfile.TemporaryDirectory() as folder:
+        theirs = Path(folder) / "ca.crt"
+        copied = run(["docker", "cp", f"{settings.GATEWAY_CONTAINER}:{data}/tls/ca.crt", str(theirs)],
+                     timeout=30, record=False)
+        if not copied.ok:
+            return False
+        try:
+            return _same_certificate((_cli_gateway_dir() / "mtls" / "ca.crt").read_bytes(), theirs.read_bytes())
+        except OSError:
+            return False
+
+
+def _same_certificate(one: bytes, other: bytes) -> bool:
+    """The same certificate file, however its lines are broken or ended."""
+    return b"".join(one.split()) == b"".join(other.split())
 
 
 def connected(record: bool = True) -> bool:

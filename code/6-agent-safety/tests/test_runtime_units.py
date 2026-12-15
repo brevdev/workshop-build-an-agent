@@ -2,8 +2,10 @@
 
 import hashlib
 import io
+import json
 import tarfile
 import tomllib
+from pathlib import Path
 
 import pytest
 
@@ -492,3 +494,170 @@ def test_looking_at_what_is_running_can_leave_no_command_behind(state, monkeypat
     asked.clear()
     runtime.status()
     assert any(record for _, record in asked), "a look a person asked for is shown, as before"
+
+
+# -- the openshell command's saved entry for an earlier gateway ----------------------------------
+
+EARLIER = "The openshell command's saved certificate is from an earlier gateway. Registering the gateway again."
+
+
+def _certificate(made_by: str) -> bytes:
+    """A made-up certificate, in the file form the gateway writes it."""
+    body = hashlib.sha256(made_by.encode()).hexdigest() * 2
+    return (b"-----BEGIN CERTIFICATE-----\n" + body[:64].encode() + b"\n" + body[64:].encode()
+            + b"\n-----END CERTIFICATE-----\n")
+
+
+class _GatewayAndCommand:
+    """The lab's gateway and the openshell command, as `_register` sees them.
+
+    The gateway holds the certificates it was made with. The command keeps what it knows of the lab's
+    gateway in its own folder (runtime._cli_gateway_dir(), under the test's own settings folder), and
+    `gateway add` copies the client bundle there, as the real one does. Any other command fails the
+    test instead of running."""
+
+    def __init__(self, data: str = "/data") -> None:
+        self.data, self.endpoint, self.calls = data, None, []
+        self.make("the earlier gateway")
+
+    def make(self, made_by: str) -> None:
+        """The gateway is made (again), with keys of its own, at the same address."""
+        self.tls = {"ca.crt": _certificate(made_by), "client/tls.crt": _certificate(f"{made_by}'s client"),
+                    "client/tls.key": f"made-up client key of {made_by}\n".encode()}
+
+    def handshake(self) -> bool:
+        """Whether the command, as it is set up now, gets through the gateway's TLS handshake."""
+        saved = runtime._cli_gateway_dir() / "mtls" / "ca.crt"
+        return bool(self.endpoint) and saved.is_file() and saved.read_bytes() == self.tls["ca.crt"]
+
+    def added(self) -> int:
+        return [call[:3] for call in self.calls].count(["openshell", "gateway", "add"])
+
+    def run(self, argv, **options):
+        argv = [str(part) for part in argv]
+        self.calls.append(argv)
+        ran = self._answer(argv, options)
+        if options.get("check") and not ran.ok:
+            raise shell.CommandFailed(ran)
+        return ran
+
+    def _answer(self, argv: list[str], options: dict) -> shell.Ran:
+        def answered(code: int = 0, out: str = "", err: str = "") -> shell.Ran:
+            return shell.Ran(tuple(argv), code, out, err, 0.0, 0.0)
+
+        if argv[:2] == ["docker", "cp"]:
+            inside = f"{settings.GATEWAY_CONTAINER}:{self.data}/tls/"
+            assert argv[2].startswith(inside), argv
+            name = argv[2][len(inside):]
+            if name not in self.tls:
+                return answered(1, err=f"Error: Could not find the file {self.data}/tls/{name} in container")
+            Path(argv[3]).write_bytes(self.tls[name])
+            return answered()
+        if argv == ["openshell", "gateway", "list", "-o", "json"]:
+            entries = [{"name": settings.GATEWAY, "endpoint": self.endpoint}] if self.endpoint else []
+            return answered(out=json.dumps(entries))
+        if argv == ["openshell", "gateway", "remove", settings.GATEWAY]:
+            self.endpoint = None                    # it leaves the client key behind, as the real one does
+            return answered()
+        if argv[:3] == ["openshell", "gateway", "add"] and argv[4:] == ["--local", "--name", settings.GATEWAY]:
+            bundle = (options.get("env") or {}).get("OPENSHELL_LOCAL_TLS_DIR")
+            if bundle:
+                saved = runtime._cli_gateway_dir() / "mtls"
+                saved.mkdir(parents=True, exist_ok=True)
+                for theirs, ours in (("ca.crt", "ca.crt"), ("client/tls.crt", "tls.crt"),
+                                     ("client/tls.key", "tls.key")):
+                    (saved / ours).write_bytes((Path(bundle) / theirs).read_bytes())
+            self.endpoint = argv[3]
+            return answered()
+        if argv == ["openshell", "gateway", "select", settings.GATEWAY]:
+            return answered()
+        if argv[:2] == ["docker", "logs"]:
+            return answered(err="ERROR openshell_server: TLS handshake failed error=received fatal alert: "
+                                "DecryptError client=172.18.0.3:54496\n")
+        if argv == ["docker", "rm", "-f", settings.GATEWAY_CONTAINER]:
+            return answered()
+        raise AssertionError(f"a command this test does not know, so it is not run: {argv}")
+
+
+@pytest.fixture
+def gateway(state, monkeypatch):
+    """A made-up gateway and openshell command; the command's folder is the test's own."""
+    assert Path.home() / ".config" not in runtime._cli_gateway_dir().parents
+    made_up = _GatewayAndCommand()
+    monkeypatch.setattr(runtime, "run", made_up.run)
+    return made_up
+
+
+def test_a_saved_certificate_from_an_earlier_gateway_is_registered_again(gateway):
+    first: list[str] = []
+    runtime._register(17670, True, "/data", first.append)          # the earlier gateway, as up registered it
+    assert first == ["Telling the openshell command where the gateway is: https://m6lab-gateway:17670"]
+    gateway.make("a gateway made again after its volume was lost")
+    gateway.calls.clear()
+    said: list[str] = []
+    runtime._register(17670, True, "/data", said.append)
+    assert said[0] == EARLIER and said.count(EARLIER) == 1
+    assert ["openshell", "gateway", "remove", settings.GATEWAY] in gateway.calls
+    assert gateway.added() == 1
+    assert gateway.handshake(), "the command now holds the running gateway's certificate"
+
+
+@pytest.mark.parametrize("kept", ["as the gateway wrote it", "with its lines ended another way"])
+def test_a_saved_certificate_that_is_the_running_gateways_is_trusted(gateway, kept):
+    runtime._register(17670, True, "/data", lambda line: None)
+    if kept != "as the gateway wrote it":
+        saved = runtime._cli_gateway_dir() / "mtls" / "ca.crt"
+        saved.write_bytes(saved.read_bytes().replace(b"\n", b"\r\n").rstrip())
+    gateway.calls.clear()
+    said: list[str] = []
+    runtime._register(17670, True, "/data", said.append)          # an ordinary second `up`
+    assert said == []
+    assert [call[:3] for call in gateway.calls if call[:2] == ["openshell", "gateway"]] == [
+        ["openshell", "gateway", "list"]], "nothing registered again"
+
+
+def test_a_gateway_without_tls_is_known_by_its_address_alone(gateway):
+    runtime._register(17670, False, "/data", lambda line: None)
+    gateway.make("a gateway made again after its volume was lost")
+    gateway.calls.clear()
+    said: list[str] = []
+    runtime._register(17670, False, "/data", said.append)
+    assert said == [] and gateway.added() == 0
+    assert not [call for call in gateway.calls if call[:2] == ["docker", "cp"]], "no certificate to compare"
+
+
+def test_a_saved_entry_whose_certificate_is_missing_is_registered_again(gateway):
+    runtime._register(17670, True, "/data", lambda line: None)
+    (runtime._cli_gateway_dir() / "mtls" / "ca.crt").unlink()       # its key is still there
+    gateway.calls.clear()
+    said: list[str] = []
+    runtime._register(17670, True, "/data", said.append)
+    assert said.count(EARLIER) == 1 and gateway.added() == 1 and gateway.handshake()
+
+
+def test_a_saved_entry_is_not_trusted_when_the_gateways_certificate_cannot_be_read(gateway):
+    runtime._register(17670, True, "/data", lambda line: None)
+    del gateway.tls["ca.crt"]
+    gateway.calls.clear()
+    said: list[str] = []
+    with pytest.raises(shell.CommandFailed, match="ca.crt"):
+        runtime._register(17670, True, "/data", said.append)
+    assert said.count(EARLIER) == 1 and gateway.added() == 0
+
+
+def test_up_gets_past_a_saved_certificate_from_an_earlier_gateway(gateway, monkeypatch):
+    """Found live: the gateway's volume, with its keys, was gone; the command's saved entry was not.
+    Each attempt trusted the entry, and no TLS handshake could get through."""
+    runtime._register(17670, True, "/data", lambda line: None)
+    gateway.make("a gateway made again after its volume was lost")
+    register = runtime._register
+    did: list[str] = []
+    _nothing_real(monkeypatch, did)
+    monkeypatch.setattr(runtime, "_register", register)
+    monkeypatch.setattr(runtime, "_wait_until_connected", lambda seconds=60.0: gateway.handshake())
+    gateway.calls.clear()
+    said: list[str] = []
+    runtime.up(log=said.append, checks=[])
+    assert said.count(EARLIER) == 1 and gateway.added() == 1
+    assert "The gateway is running but does not answer; starting a fresh one" not in said
+    assert "did start_world" in did

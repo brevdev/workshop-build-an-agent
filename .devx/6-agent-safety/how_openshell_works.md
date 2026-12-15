@@ -250,19 +250,19 @@ Think of a switchboard that every call from the room passes through: calls to th
 **The question:** how much power does this process start with, and can it get more? **The mechanism:** the process identity, the user the policy says the agent runs as. OpenShell refuses root, and from then on the kernel holds the agent to what an ordinary user may do. **A refusal** is `Permission denied` again. **Set in:** Exercise 1b. The lab's self-test checks three things:
 
 <div class="dx-defs">
-<details class="dx-def">
+<details class="dx-def is-wide">
 <summary>Not root</summary>
 
 The agent runs as user `1000`, and a numeric user id in a policy must be 1 or higher, so root is ruled out.
 
 </details>
-<details class="dx-def">
+<details class="dx-def is-wide">
 <summary>No capabilities</summary>
 
 Root's special powers come in separate pieces called **capabilities**. The agent holds none: its `CapEff` line in `/proc/self/status` is all zeros.
 
 </details>
-<details class="dx-def is-wide">
+<details class="dx-def is-full">
 <summary>No new privileges</summary>
 
 The kernel's `NoNewPrivs` flag is `1` for the agent's process: neither it nor anything it starts can gain privileges it doesn't already have.
@@ -332,7 +332,13 @@ The second line worth learning comes from the lab's practice news site. One of i
 [1797322099.528] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://host.openshell.internal:17680/dropbox [policy:- engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny POST host.openshell.internal:17680/dropbox reason=POST /dropbox not permitted by policy]
 ```
 
-The first line passed the connection check: `curl` was started by the agent's Python, which the `articles` rule names. The second failed the request check: read-only allows only `GET`, `HEAD` and `OPTIONS`, so `engine:l7` refused the `POST`. The tool got a `403` reply saying the same (`{"error":"policy_denied","policy":"articles","rule":"POST /dropbox",…}`), and the drop box stayed empty. No proposal came of it, either: only a refused connection comes to the door, never a web request refused inside an allowed site.
+The first line passed the connection check: `curl` was started by the agent's Python, which the `articles` rule names. The second failed the request check: read-only allows only `GET`, `HEAD` and `OPTIONS`, so `engine:l7` refused the `POST`. The tool got a `403` reply saying the same, which begins:
+
+```text
+{"error":"policy_denied","policy":"articles","rule":"POST /dropbox",…}
+```
+
+The drop box stayed empty. No proposal came of it, either: only a refused connection comes to the door, never a web request refused inside an allowed site.
 
 <!-- fold:break -->
 

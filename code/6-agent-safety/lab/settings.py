@@ -67,5 +67,21 @@ def _state_dir() -> Path:
 STATE_DIR = _state_dir()
 
 # --- The model the agent uses -----------------------------------------------------
-MODEL = os.environ.get("LAB_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
+_FALLBACK_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
+
+
+def workshop_chat_model(env) -> str:
+    """The agent's model: the workshop's chat model, unless one is named in the environment."""
+    for name in ("LAB_MODEL", "WORKSHOP_CHAT_MODEL"):
+        if env.get(name):
+            return env[name]
+    try:
+        import json
+        models = json.loads((REPO_ROOT / "code" / "workshop_support" / "models.json").read_text())
+        return models["chat"]["id"]
+    except (OSError, KeyError, ValueError):
+        return _FALLBACK_MODEL
+
+
+MODEL = workshop_chat_model(os.environ)
 MODEL_BASE_URL = os.environ.get("LAB_MODEL_BASE_URL", "https://integrate.api.nvidia.com/v1")

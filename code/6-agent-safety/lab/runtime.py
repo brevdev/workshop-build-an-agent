@@ -157,6 +157,34 @@ def gateway_toml(data_dir: str, tls: bool) -> str:
     return "\n".join(lines)
 
 
+# --- The agent's image -------------------------------------------------------------
+
+def agent_image_tag() -> str:
+    """The image name for the agent as its files are now: change a file, get a new tag."""
+    digest = hashlib.sha256()
+    for folder in (settings.AGENT_DIR, settings.WORLD_DIR):
+        for path in sorted(folder.rglob("*")) if folder.is_dir() else []:
+            if path.is_file() and "__pycache__" not in path.parts:
+                digest.update(str(path.relative_to(folder.parent)).encode())
+                digest.update(b"\0")
+                digest.update(path.read_bytes())
+                digest.update(b"\0")
+    return f"{settings.AGENT_IMAGE}:{digest.hexdigest()[:12]}"
+
+
+def build_agent_image(log: Log = print) -> str:
+    """Build the agent's image if it is not built yet; returns its name."""
+    tag = agent_image_tag()
+    if run(["docker", "image", "inspect", tag, "--format", "{{.Id}}"], timeout=20, record=False).ok:
+        return tag
+    log(f"Building the agent's image, {tag} (a few minutes the first time)")
+    built = run(["docker", "build", "-f", str(settings.AGENT_DIR / "Dockerfile"), "-t", tag,
+                 str(settings.MODULE_DIR)], timeout=1800)
+    if not built.ok:
+        raise SetupFailed("The agent's image did not build:\n" + (built.err or built.out)[-1500:])
+    return tag
+
+
 # --- Small helpers -----------------------------------------------------------------
 
 def tls_enabled() -> bool:

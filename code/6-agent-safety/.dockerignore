@@ -1,0 +1,5 @@
+# The agent image is built from this folder; only these two folders go into it.
+*
+!agent/
+!world/
+**/__pycache__

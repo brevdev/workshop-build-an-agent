@@ -125,3 +125,47 @@ def test_remembering_the_tls_mode_leaves_room_for_the_certificate_folder(state):
     (state / "tls" / "client").mkdir(parents=True)          # where the client certificate goes
     assert runtime.saved_port() == 17670
     assert runtime.saved_tls() is True
+
+
+@pytest.fixture
+def sources(tmp_path, monkeypatch):
+    agent, world = tmp_path / "agent", tmp_path / "world"
+    agent.mkdir()
+    (agent / "agent.py").write_text("graph = None\n")
+    monkeypatch.setattr(settings, "AGENT_DIR", agent)
+    monkeypatch.setattr(settings, "WORLD_DIR", world)       # not there yet: must not matter
+    return agent, world
+
+
+def test_the_agent_image_tag_follows_the_files_it_is_built_from(sources):
+    agent, world = sources
+    first = runtime.agent_image_tag()
+    assert first.startswith("m6lab-agent:") and len(first.split(":")[1]) == 12
+    assert runtime.agent_image_tag() == first
+
+    (agent / "__pycache__").mkdir()
+    (agent / "__pycache__" / "agent.cpython-312.pyc").write_bytes(b"\x00")
+    assert runtime.agent_image_tag() == first, "compiled files are not part of the image"
+
+    (agent / "agent.py").write_text("graph = 1\n")
+    changed = runtime.agent_image_tag()
+    assert changed != first
+
+    world.mkdir()
+    (world / "server.py").write_text("print('hi')\n")
+    assert runtime.agent_image_tag() != changed
+
+
+def test_renaming_a_file_changes_the_tag(sources):
+    agent, _ = sources
+    first = runtime.agent_image_tag()
+    (agent / "agent.py").rename(agent / "other.py")
+    assert runtime.agent_image_tag() != first
+
+
+def test_the_agents_model_is_the_workshops_chat_model():
+    import json
+    configured = json.loads((settings.REPO_ROOT / "code/workshop_support/models.json").read_text())
+    assert settings.workshop_chat_model({}) == configured["chat"]["id"]
+    assert settings.workshop_chat_model({"WORKSHOP_CHAT_MODEL": "org/other"}) == "org/other"
+    assert settings.workshop_chat_model({"LAB_MODEL": "org/lab", "WORKSHOP_CHAT_MODEL": "org/other"}) == "org/lab"

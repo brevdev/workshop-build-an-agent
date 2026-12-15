@@ -1,0 +1,198 @@
+[
+ {
+  "event": "metadata",
+  "data": {
+   "run_id": "01a27757-5579-704b-b9ac-9d65a17442b9",
+   "attempt": 1
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "PatchToolCallsMiddleware.before_agent": {
+    "messages": {
+     "value": [
+      {
+       "content": "What is the weather in Paris right now?",
+       "additional_kwargs": {},
+       "response_metadata": {},
+       "type": "human",
+       "name": null,
+       "id": "973f9aca-bea6-494f-8757-19eb9916a233"
+      }
+     ],
+     "type": "__overwrite__"
+    }
+   }
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "SummarizationMiddleware.before_model": null
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "model": {
+    "messages": [
+     {
+      "content": "",
+      "additional_kwargs": {
+       "reasoning_content": "The user is asking for the current weather in Paris. I have a `get_weather` tool available for this purpose. Let me use it.",
+       "_reasoning_api_fields": [
+        "reasoning_content"
+       ],
+       "tool_calls": [
+        {
+         "id": "call-c4ac0f2c-99e6-44ea-9cc2-adebd2fc323c",
+         "type": "function",
+         "function": {
+          "name": "get_weather",
+          "arguments": "{\"city\":\"Paris\"}"
+         }
+        }
+       ]
+      },
+      "response_metadata": {
+       "content": null,
+       "refusal": null,
+       "tool_calls": [
+        {
+         "id": "call-c4ac0f2c-99e6-44ea-9cc2-adebd2fc323c",
+         "type": "function",
+         "function": {
+          "name": "get_weather",
+          "arguments": "{\"city\":\"Paris\"}"
+         }
+        }
+       ],
+       "role": "assistant",
+       "reasoning_content": "The user is asking for the current weather in Paris. I have a `get_weather` tool available for this purpose. Let me use it.",
+       "token_usage": {
+        "prompt_tokens": 6466,
+        "completion_tokens": 56,
+        "total_tokens": 6522,
+        "prompt_tokens_details": {
+         "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+         "reasoning_tokens": 30
+        }
+       },
+       "finish_reason": "tool_calls",
+       "model_name": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a27757-5779-7027-be37-fc1401ef148d-0",
+      "tool_calls": [
+       {
+        "name": "get_weather",
+        "args": {
+         "city": "Paris"
+        },
+        "id": "call-c4ac0f2c-99e6-44ea-9cc2-adebd2fc323c",
+        "type": "tool_call"
+       }
+      ],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+       "input_tokens": 6466,
+       "output_tokens": 56,
+       "total_tokens": 6522
+      },
+      "role": "assistant"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "TodoListMiddleware.after_model": null
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "tools": {
+    "messages": [
+     {
+      "content": "Paris, France: 11.2\u00b0C, overcast, wind 8.7 km/h.",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "get_weather",
+      "id": "105b6036-262f-4344-af1e-4505ff2b8ef5",
+      "tool_call_id": "call-c4ac0f2c-99e6-44ea-9cc2-adebd2fc323c",
+      "artifact": null,
+      "status": "success"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "SummarizationMiddleware.before_model": null
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "model": {
+    "messages": [
+     {
+      "content": "The current weather in Paris, France is **11.2\u00b0C**, overcast, with winds at 8.7 km/h.",
+      "additional_kwargs": {
+       "reasoning_content": "The weather tool returned the current weather for Paris: 11.2\u00b0C, overcast, wind 8.7 km/h. I'll provide this information to the user.",
+       "_reasoning_api_fields": [
+        "reasoning_content"
+       ]
+      },
+      "response_metadata": {
+       "content": "The current weather in Paris, France is **11.2\u00b0C**, overcast, with winds at 8.7 km/h.",
+       "refusal": null,
+       "role": "assistant",
+       "reasoning_content": "The weather tool returned the current weather for Paris: 11.2\u00b0C, overcast, wind 8.7 km/h. I'll provide this information to the user.",
+       "token_usage": {
+        "prompt_tokens": 6560,
+        "completion_tokens": 67,
+        "total_tokens": 6627,
+        "prompt_tokens_details": {
+         "cached_tokens": 4336
+        },
+        "completion_tokens_details": {
+         "reasoning_tokens": 37
+        }
+       },
+       "finish_reason": "stop",
+       "model_name": "nvidia/nemotron-3.5-super-vl-120b-a12b"
+      },
+      "type": "ai",
+      "name": null,
+      "id": "lc_run--01a27757-5dee-74e5-b67c-2479a3aac8f0-0",
+      "tool_calls": [],
+      "invalid_tool_calls": [],
+      "usage_metadata": {
+       "input_tokens": 6560,
+       "output_tokens": 67,
+       "total_tokens": 6627
+      },
+      "role": "assistant"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "event": "updates",
+  "data": {
+   "TodoListMiddleware.after_model": null
+  }
+ }
+]

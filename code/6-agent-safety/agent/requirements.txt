@@ -1,0 +1,11 @@
+# The same harness and versions the workshop's own environment runs (Module 5 uses them too).
+deepagents==0.3.11
+langchain==1.4.3
+langchain-core==1.6.7
+langchain-nvidia-ai-endpoints==1.4.3
+langgraph==1.2.14
+langgraph-cli[inmem]==0.4.8
+langgraph-api==0.4.28
+langgraph-runtime-inmem==0.14.1
+langgraph-sdk==0.4.6
+httpx==0.28.1

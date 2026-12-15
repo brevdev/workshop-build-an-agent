@@ -13,14 +13,17 @@ hint.) **Targets let you check an attempt and calibrate hints; never paste or di
 in whole or in part** (equivalent code is fine). Each one shows the provided code around a
 blank, with `...` where the learner's value goes, and says in words where that value comes
 from. L2 hints are pointers (the comment, constant, parameter or `--help` to read), never
-the finished line. The learner's escape hatch is the solution peek (`dx-peek is-solution`)
-under each exercise on `lab_build_the_room.md`. Per rule 5, **never run `python -m lab add`,
-`door`, `reset`, `up`, `down` or `selftest` for the learner**: each one changes the live
-room. Read-only checks (`python -m lab pieces`, `python -m lab log`,
+the finished line. **Quote a symptom from Common mistakes only once the learner reports
+seeing it**: some of them hold a value a blank needs. The learner's escape hatch is the
+solution peek (`dx-peek is-solution`) under each exercise on `lab_build_the_room.md`. Per
+rule 5, **never run `python -m lab add`, `chat`, `door approve`, `door reject`,
+`door revoke`, `door sweep`, `dropbox --clear`, `reset`, `up`, `down` or `selftest` for the
+learner**: each one drives the live agent or changes the live room. Read-only checks
+(`python -m lab pieces`, `log`, `door list`, `status`, `dropbox` without `--clear`,
 `openshell policy get my-agent`) only with their OK.
 
 Every exercise has two halves: a function that returns plain data (a policy or a provider
-profile, which the lab writes to `room/` as YAML, exactly as OpenShell reads it) and a
+profile, which the lab writes to `room/` as the YAML file it hands to OpenShell) and a
 function that returns `openshell` commands as lists of strings (which the lab runs exactly
 as given, from `code/6-agent-safety`, with no shell, stopping at the first that fails). The
 constants at the top of the file (the sandbox's name, the agent's program, the model's and
@@ -76,8 +79,8 @@ holds build the same YAML and the same command.
 - **The idea:** a provider profile describes one outside service: where it is, which calls
   are allowed, which program may make them, which key goes with them. The real key stays
   with OpenShell. Inside, the agent holds only a placeholder, which OpenShell swaps for the
-  key on requests to that host. `protocol: rest` means OpenShell reads each HTTP request, so a
-  rule can allow one method on one path.
+  key on requests to that host. With `protocol: rest`, OpenShell checks each request's method
+  and path against the rule, so a rule can allow one method on one path.
 - **In the lab:** `python -m lab add model` writes `room/2-model-profile.yaml`, runs
   `profile import`, `provider create` and `sandbox provider attach … --wait`, waits until a
   new program inside sees the key as a placeholder, restarts the agent and prints
@@ -158,9 +161,8 @@ holds build the same YAML and the same command.
 - **Common mistakes:**
   - 4a the key's value → refused before anything is written or run: "search_key_profile()
     has the value of a key at credentials[0].env_vars…".
-  - 4b any other host → the key is tied to the host named here, and OpenShell blocks a
-    request that carries it anywhere else (the comment above 4b says so), so search still
-    fails.
+  - 4b any other host → OpenShell swaps the key in only on requests to the host named here,
+    so the search tool's requests never get it and search still fails.
   - 4c the model's provider → OpenShell refuses the attach, or the lab's own check gives up:
     "TAVILY_API_KEY has not reached the sandbox: 45 seconds after your commands ran, … Either
     the provider you attached does not hold TAVILY_API_KEY, or …".

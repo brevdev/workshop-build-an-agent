@@ -449,20 +449,46 @@ def module_6():
     lab = CODE / "6-agent-safety"
     # The lab reads this file in place of room.py, so every piece is the answer key's, as "your code".
     answers = {"M6LAB_ROOM_FILE": str(lab / "room.answers.py")}
+    limit = 1800  # seconds for one self-test, which takes about two minutes
 
     def doctor():
         run_script([sys.executable, "-m", "lab", "doctor"], lab, timeout=300)
 
+    def no_lab_in_use():
+        # `pieces` only reads. It prints "in  <piece>" for each piece that is in.
+        out = run_script([sys.executable, "-m", "lab", "pieces"], lab, timeout=300)
+        found = [line[3:].strip() for line in out.splitlines() if line.startswith("in ")]
+        assert not found, (
+            f"A lab is in use on this machine ({', '.join(found)} in), so the self-test was not run: it would "
+            "take every piece out and bring the whole lab down. To run it, empty the room first with "
+            "`python -m lab reset` from code/6-agent-safety (it takes every piece out and deletes room/), "
+            "then run this again.")
+
     def selftest():
-        # Real containers, about two minutes; it starts from an empty room and removes all it made.
-        out = run_script([sys.executable, "-m", "lab", "selftest"], lab, timeout=1800, env=answers)
+        # Real containers. It takes every piece out first and, at the end, brings the whole lab down: its
+        # gateway, containers, network and volumes. Opening the OpenShell Lab tile brings the lab back up.
+        try:
+            out = run_script([sys.executable, "-m", "lab", "selftest"], lab, timeout=limit, env=answers)
+        except subprocess.TimeoutExpired:
+            # Killed before its own `down` could run. `down` removes only what the lab created.
+            print(f"  the self-test did not finish within {limit // 60} minutes; running `python -m lab down`")
+            run_script([sys.executable, "-m", "lab", "down"], lab, timeout=600)
+            raise AssertionError("The self-test timed out and was stopped; `python -m lab down` removed "
+                                 "what the lab had created.") from None
         assert "from the reference" not in out, "A piece did not run from the answer key.\n" + out[-3000:]
         summary = re.search(r"\d+ passed, \d+ failed, \d+ noted", out)
         assert summary, out[-3000:]
         print(f"  self-test: {summary.group(0)}")
 
-    step("M6 lab doctor: this machine can run the OpenShell lab", doctor, attempts=1)
-    with preserved(lab / "room"):  # the policy files and command log a learner's own Adds wrote
+    if step("M6 lab doctor: this machine can run the OpenShell lab", doctor, attempts=1) is False:
+        return  # (None means --only left doctor out)
+    if not step("M6 lab selftest: no lab is in use here (it empties the room and takes the lab down)",
+                no_lab_in_use, attempts=1):
+        return  # a lab is in use, or --only left this look out: the self-test never runs without it
+    # No piece is in, yet room/ can still hold a learner's policy files and command log (after `lab down`,
+    # or an Add that failed). The self-test deletes room/, and one that stops early leaves the answer key's
+    # policies there, so room/ is set aside and put back.
+    with preserved(lab / "room"):
         step("M6 lab selftest (answer key): the five pieces, for real", selftest)
 
 

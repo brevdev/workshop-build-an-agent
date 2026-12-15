@@ -21,7 +21,7 @@ module's own test suite passes.
 ```bash
 python tests/e2e/run_e2e.py                 # Modules 1, 2, 3, 5, 6, 7
 python tests/e2e/run_e2e.py 4 --gpu         # Module 4, including GRPO training (about 40 minutes on an A100)
-python tests/e2e/run_e2e.py 6               # the OpenShell Lab's doctor and self-test (about 2 minutes)
+python tests/e2e/run_e2e.py 6               # the OpenShell Lab's doctor and self-test (about 2 minutes; ends with the lab down)
 python tests/e2e/run_e2e.py 7 --gpu         # adds the cuDF skill exercise
 python tests/e2e/run_e2e.py 3 --only evaluate_rag   # rerun one step
 ```
@@ -29,15 +29,28 @@ python tests/e2e/run_e2e.py 3 --only evaluate_rag   # rerun one step
 Exercise files are never edited. Notebooks run from their answer keys (Module 1
 uses each notebook's own "NEED SOME HELP" solutions), input prompts are answered
 like a learner would, and generated files are removed afterwards. Module 5 needs
-the backend venv the lesson creates (`demo/backend/.venv`). Module 6 runs
-`python -m lab doctor` and `python -m lab selftest` in `code/6-agent-safety`, with
-`room.answers.py` read in place of `room.py`: the self-test creates real `m6lab-*`
-containers, so the host needs Linux 6.2 or newer and Docker Engine 28 or newer. It
-starts from an empty room and removes everything it created; a learner's `room/`
-folder is set aside and put back. Each step retries
+the backend venv the lesson creates (`demo/backend/.venv`). Each step retries
 once, because hosted endpoints and DNS fail transiently; a step that passes on
 its second attempt is reported as such. HTTP 429 rate limits are expected if
 several runs share one key: wait and rerun the step.
+
+**Module 6** runs the OpenShell Lab's own commands in `code/6-agent-safety`, with
+`room.answers.py` read in place of `room.py`. The host needs Linux 6.2 or newer and
+Docker Engine 28 or newer.
+
+1. `python -m lab doctor` checks the machine. If it fails, nothing else runs.
+2. `python -m lab pieces` looks for a lab in use. If any piece is in, that step
+   fails and the self-test does not run. To run it, empty the room with
+   `python -m lab reset` (this takes every piece out and deletes `room/`), then
+   run again.
+3. `python -m lab selftest` builds the room with real `m6lab-*` containers. It
+   takes every piece out first and, at the end, brings the whole lab down: its
+   gateway, containers, network and volumes. Opening the OpenShell Lab tile again
+   brings the lab back up, with no pieces in. A learner's `room/` folder (the
+   policy files and command log their Adds wrote) is set aside during the run and
+   put back. After a self-test that times out (and so is stopped before its own
+   end), the runner runs `python -m lab down` once, which removes only what the
+   lab created.
 
 ## 3. The OpenShell Lab and the local NIM (manual, on a fresh workshop machine)
 
@@ -67,9 +80,8 @@ python code/2-agentic-rag/nim_setup.py --teardown
 ```
 
 **Workshop Health.** Open the Workshop Health tile and run the endpoint checks;
-the GPU, Disk, Network and Local NIM rows, and Module 6's rows (Docker Engine,
-the Linux kernel, the OpenShell CLI and the lab's gateway), should describe the
-machine correctly.
+the GPU, Disk, Network and Local NIM rows, and Module 6's Docker, OpenShell CLI,
+Linux kernel and OpenShell Lab gateway rows, should describe the machine correctly.
 
 Record the wall-clock time of each module and the Module 4 held-out result
 (`code/4-agent-customization/outputs/grpo_langgraph_cli/held_out_comparison.json`)

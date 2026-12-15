@@ -24,6 +24,9 @@ ANSWER_KEYS = {
         "code/3-agent-evaluation/evaluate_report_agent.answers.ipynb"],
     4: sorted(str(p.relative_to(ROOT)) for p in (ROOT / "code/4-agent-customization/answer_key").glob("*.ipynb")),
     5: ["code/5-deep-agents/deep_agent.answers.py"],
+    # Module 6's tutor Targets quote only the provided code around each blank (every blank is one token, and
+    # the guide may hold no finished answer), so they match room.py too and a green Target check says nothing
+    # about the answers. code/6-agent-safety/tests/test_room_answers.py is what checks the answers.
     6: ["code/6-agent-safety/room.answers.py"],
     7: ["code/7-agent-harnesses/harness_lab.answers.py"],
 }

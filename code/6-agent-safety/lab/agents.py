@@ -253,67 +253,153 @@ def sandboxed() -> SandboxedAgent:
 
 
 # --- The agent with no OpenShell ---------------------------------------------------------
+#
+# It runs as root in an ordinary container and, as the lab shows, does what a web page tells
+# it to. So it is NOT put on the project's network, where JupyterLab listens with no password
+# beside the real keys. It gets a network of its own that reaches nothing, and one gate:
+#
+#   lab ──chat──▶ m6lab-gate:2024  ──▶ m6lab-noshell:2024
+#                 m6lab-gate:17690 ◀── the agent's model and search calls ──▶ the lab's relay
+#                 m6lab-gate:17691 ◀── the agent's web requests ──▶ the public internet only
+#
+# What the agent can still do is everything Module 6 goes on to stop: read its own keys (decoys),
+# read and change files as root, install software, fetch any public page, and send its notes
+# out. What it cannot do is reach this machine. That one fence is the lab's, not OpenShell's.
 
-def plain_container_command(image: str, *, network: str, lab_host: str) -> list[str]:
+_PROBE = ("import socket, sys\n"
+          "s = socket.socket(); s.settimeout(3)\n"
+          "print('reached' if s.connect_ex((sys.argv[1], int(sys.argv[2]))) == 0 else 'blocked')\n")
+
+
+def _gate() -> str:
+    return f"http://{settings.GATE_CONTAINER}"
+
+
+def plain_container_command(image: str) -> list[str]:
     """The `docker run` line for the agent with no OpenShell around it.
 
     Every setting is written out with its value. The keys are decoys: whatever the agent
     does with its environment, no real key is in it. The model and the search service are
-    reached through the lab's relay, which adds the real keys outside this container.
+    reached through the lab's relay, which adds the real keys outside this container; other
+    web requests go out through the gate.
     """
-    lab = f"http://{lab_host}:{settings.RELAY_PORT}"
+    relay_url = f"{_gate()}:{settings.RELAY_PORT}"
+    way_out = f"{_gate()}:{settings.GATE_PROXY_PORT}"
+    direct = f"{settings.GATE_CONTAINER},{settings.WORLD_CONTAINER},localhost,127.0.0.1"
+    proxies = [part for name in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy")
+               for part in ("-e", f"{name}={way_out}")]
     return [
-        "docker", "run", "-d", "--name", settings.NOSHELL_CONTAINER, "--network", network,
+        "docker", "run", "-d", "--name", settings.NOSHELL_CONTAINER,
+        "--network", settings.NOSHELL_NETWORK,
         "-e", f"NVIDIA_API_KEY={relay.DECOY_NVIDIA_KEY}",
         "-e", f"TAVILY_API_KEY={relay.DECOY_TAVILY_KEY}",
         "-e", f"LAB_MODEL={settings.MODEL}",
-        "-e", f"LAB_MODEL_BASE_URL={lab}/v1",
-        "-e", f"LAB_SEARCH_URL={lab}/search",
+        "-e", f"LAB_MODEL_BASE_URL={relay_url}/v1",
+        "-e", f"LAB_SEARCH_URL={relay_url}/search",
+        *proxies,
+        "-e", f"NO_PROXY={direct}", "-e", f"no_proxy={direct}",
         image, "start-agent",
     ]
 
 
+def gate_command(image: str, *, project_network: str, lab_host: str) -> list[str]:
+    """The `docker run` line for the gate. It is given no keys, no privileges and nothing to
+    write to: it only passes connections."""
+    return [
+        "docker", "run", "-d", "--name", settings.GATE_CONTAINER, "--network", project_network,
+        "--user", "1000:1000", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+        "--read-only",
+        image, "python", "/opt/gate/gate.py",
+        "--proxy", str(settings.GATE_PROXY_PORT),
+        "--forward", f"{settings.AGENT_PORT}={settings.NOSHELL_CONTAINER}:{settings.AGENT_PORT}",
+        "--forward", f"{settings.RELAY_PORT}={lab_host}:{settings.RELAY_PORT}",
+    ]
+
+
+def _own_address() -> str:
+    """This container's address on the project's network, where the relay listens."""
+    import socket
+    return socket.gethostbyname(socket.gethostname())
+
+
 class NoShellAgent:
-    """The same agent image as a plain container: root inside, the network wide open."""
+    """The same agent image as a plain container: root inside, nothing between it and the
+    public internet, and the lab's one fence between it and this machine."""
 
     def __init__(self):
         self._relay = None
 
     def url(self) -> str:
-        return f"http://{settings.NOSHELL_CONTAINER}:{settings.AGENT_PORT}"
+        return f"{_gate()}:{settings.AGENT_PORT}"
+
+    def _state(self, name: str) -> list[str]:
+        """[status, image] of a container, or [] when there is none."""
+        ran = run(["docker", "inspect", name, "--format", "{{.State.Status}} {{.Config.Image}}"],
+                  timeout=20, record=False)
+        return ran.out.split() if ran.ok else []
 
     def _container(self) -> list[str]:
-        """[status, image] of the container, or [] when there is none."""
-        ran = run(["docker", "inspect", settings.NOSHELL_CONTAINER, "--format",
-                   "{{.State.Status}} {{.Config.Image}}"], timeout=20, record=False)
-        return ran.out.split() if ran.ok else []
+        return self._state(settings.NOSHELL_CONTAINER)
 
     def running(self) -> bool:
         return self._container()[:1] == ["running"] and _answers(self.url(), 3)
 
+    def fence_holds(self) -> bool:
+        """True when the agent's container cannot reach this container directly.
+
+        The relay listens here for the gate, so a direct connection to it from the agent's
+        network would mean the two networks are not apart. Anything but a clear "blocked"
+        counts as a leak.
+        """
+        probe = run(["docker", "exec", settings.NOSHELL_CONTAINER, "python", "-c", _PROBE,
+                     _own_address(), str(settings.RELAY_PORT)], timeout=30, record=False)
+        return probe.ok and probe.out.strip() == "blocked"
+
     def start(self) -> None:
-        """Start the relay and the container, and wait until the agent answers."""
+        """Start the relay, the gate and the container, and wait until the agent answers."""
         self._relay = self._relay or relay.serve()
         image = runtime.build_agent_image(lambda line: None)
-        if self._container() == ["running", image] and _answers(self.url(), 3):
+        up = ["running", image]
+        if (self._container() == up and self._state(settings.GATE_CONTAINER) == up
+                and _answers(self.url(), 3)):
             return
         network = preflight.this_network()
         if network is None:
             raise AgentFailed("The lab could not tell which Docker network it is on. "
                               "Run it from inside the Workbench container.")
         self.stop()
-        started = run(plain_container_command(image, network=network,
-                                              lab_host=preflight.this_container()), timeout=60)
+        try:
+            runtime.ensure_noshell_network()
+            if self._state(settings.WORLD_CONTAINER):
+                runtime.attach(settings.WORLD_CONTAINER, settings.NOSHELL_NETWORK)
+            gate = run(gate_command(image, project_network=network,
+                                    lab_host=preflight.this_container()), timeout=60)
+            if not gate.ok:
+                raise AgentFailed(f"The gate did not start: {gate.err.strip()}")
+            runtime.attach(settings.GATE_CONTAINER, settings.NOSHELL_NETWORK)
+        except runtime.SetupFailed as problem:
+            self.stop()
+            raise AgentFailed(str(problem)) from problem
+        started = run(plain_container_command(image), timeout=60)
         if not started.ok:
+            self.stop()
             raise AgentFailed(f"The plain container did not start: {started.err.strip()}")
         if not _answers(self.url(), 90):
             tail = run(["docker", "logs", "--tail", "15", settings.NOSHELL_CONTAINER], timeout=20)
             raise AgentFailed("The agent did not start in its plain container. Its last lines:\n"
                               + tail.out + tail.err)
+        if not self.fence_holds():
+            self.stop()
+            raise AgentFailed(
+                "The lab will not run the agent with no OpenShell here: from its own network it "
+                "could reach this container, where JupyterLab and your keys are. This Docker does "
+                "not keep an internal network apart (the lab needs Docker 28 or newer). The "
+                "sandboxed agent and the rest of the lab are not affected.")
 
     def stop(self) -> None:
-        if self._container():
-            run(["docker", "rm", "-f", settings.NOSHELL_CONTAINER], timeout=60)
+        for name in (settings.NOSHELL_CONTAINER, settings.GATE_CONTAINER):
+            if self._state(name):
+                run(["docker", "rm", "-f", name], timeout=60)
 
     def restart(self) -> None:
         self.stop()
@@ -327,7 +413,7 @@ class NoShellAgent:
         return _chat(self.url(), text, thread, on_event)
 
     def close(self) -> None:
-        """Nothing to let go of: the container keeps running, the relay ends with this process."""
+        """Nothing to let go of: the containers keep running, the relay ends with this process."""
 
 
 _plain: NoShellAgent | None = None

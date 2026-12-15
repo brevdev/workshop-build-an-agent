@@ -162,7 +162,7 @@ def gateway_toml(data_dir: str, tls: bool) -> str:
 def agent_image_tag() -> str:
     """The image name for the agent as its files are now: change a file, get a new tag."""
     digest = hashlib.sha256()
-    for folder in (settings.AGENT_DIR, settings.WORLD_DIR):
+    for folder in (settings.AGENT_DIR, settings.WORLD_DIR, settings.GATE_DIR):
         for path in sorted(folder.rglob("*")) if folder.is_dir() else []:
             if path.is_file() and "__pycache__" not in path.parts:
                 digest.update(str(path.relative_to(folder.parent)).encode())
@@ -192,10 +192,54 @@ def build_agent_image(log: Log = print) -> str:
     return tag
 
 
+# --- The island for the agent with no OpenShell ----------------------------------------
+
+def ensure_noshell_network() -> None:
+    """Make the network the agent with no OpenShell lives on, if it is not there.
+
+    It is a Docker `--internal` network: a container on it can reach other containers on it
+    and nothing else, not this machine, not its other networks, not the internet. The agent's
+    only way out is the gate (gate/gate.py). Measured on Docker 29.2: from such a network even
+    the host's own address on it does not answer.
+    """
+    name = settings.NOSHELL_NETWORK
+    found = run(["docker", "network", "inspect", name, "--format", "{{.Internal}}"],
+                timeout=20, record=False)
+    if found.ok:
+        if found.out.strip().lower() != "true":
+            raise SetupFailed(
+                f"A Docker network named {name} exists but is not an internal one, so the lab "
+                "will not put the agent with no OpenShell on it. Remove it with: python -m lab down")
+        return
+    made = run(["docker", "network", "create", "--internal", "--label", f"{settings.PREFIX}=noshell",
+                name], timeout=60)
+    if not made.ok:
+        raise SetupFailed(f"The network for the agent with no OpenShell was not made: {made.err.strip()}")
+
+
+def attach(container: str, network: str) -> None:
+    """Put a running container on one more network, unless it is on it already."""
+    on = run(["docker", "inspect", container, "--format",
+              "{{range $name, $_ := .NetworkSettings.Networks}}{{$name}}\n{{end}}"],
+             timeout=20, record=False)
+    if network in on.out.split():
+        return
+    joined = run(["docker", "network", "connect", network, container], timeout=60)
+    if not joined.ok:
+        raise SetupFailed(f"{container} could not join the network {network}: {joined.err.strip()}")
+
+
+def remove_noshell_network() -> None:
+    if run(["docker", "network", "inspect", settings.NOSHELL_NETWORK, "--format", "{{.Internal}}"],
+           timeout=20, record=False).ok:
+        run(["docker", "network", "rm", settings.NOSHELL_NETWORK], timeout=60)
+
+
 # --- The outside world ---------------------------------------------------------------
 
 def world_url_plain() -> str:
-    """The outside-world server as a plain container on this project's network sees it."""
+    """The outside-world server by its container's name: how the lab reaches it on the
+    project's network, and how the agent with no OpenShell reaches it on its own."""
     return f"http://{settings.WORLD_CONTAINER}:{settings.WORLD_PORT}"
 
 
@@ -217,10 +261,13 @@ def start_world(log: Log = print) -> None:
     running = run(["docker", "inspect", settings.WORLD_CONTAINER, "--format",
                    "{{.State.Status}} {{.Config.Image}}"], timeout=20, record=False)
     if running.ok and running.out.split() == ["running", tag]:
+        ensure_noshell_network()
+        attach(settings.WORLD_CONTAINER, settings.NOSHELL_NETWORK)
         return
     if running.ok:
         run(["docker", "rm", "-f", settings.WORLD_CONTAINER], timeout=30)
     log("Starting the outside-world server")
+    ensure_noshell_network()
     port = settings.WORLD_PORT
     started = run([
         "docker", "run", "-d", "--name", settings.WORLD_CONTAINER,
@@ -230,6 +277,8 @@ def start_world(log: Log = print) -> None:
     if not started.ok:
         run(["docker", "rm", "-f", settings.WORLD_CONTAINER], timeout=30, record=False)
         raise SetupFailed(f"The outside-world server did not start: {started.err.strip()}")
+    # The agent with no OpenShell reaches "the internet's" poisoned page and drop box here.
+    attach(settings.WORLD_CONTAINER, settings.NOSHELL_NETWORK)
     deadline = time.monotonic() + 20
     while time.monotonic() < deadline:
         try:
@@ -524,10 +573,12 @@ def down(log: Log = print, images: bool = False) -> None:
             log(f"Deleting sandbox {name}")
             osh("sandbox", "delete", name, timeout=120)
     remove_sandbox_leftovers()
-    for name in (settings.NOSHELL_CONTAINER, settings.WORLD_CONTAINER, settings.GATEWAY_CONTAINER):
+    for name in (settings.NOSHELL_CONTAINER, settings.GATE_CONTAINER, settings.WORLD_CONTAINER,
+                 settings.GATEWAY_CONTAINER):
         if _container_state(name) is not None:
             log(f"Removing {name}")
             run(["docker", "rm", "-f", name], timeout=60)
+    remove_noshell_network()
     run(["docker", "volume", "rm", "-f", settings.GATEWAY_VOLUME], timeout=30)
     if shutil.which("openshell", path=base_env()["PATH"]) and registered():
         osh("gateway", "remove", settings.GATEWAY, timeout=30)

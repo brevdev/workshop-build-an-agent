@@ -35,6 +35,9 @@ WORLD_CONTAINER = "m6lab-world"
 WORLD_PORT = 17680
 WORLD_PUBLISH = "127.0.0.1"             # host address the outside-world server is published on
 NOSHELL_CONTAINER = "m6lab-noshell"
+NOSHELL_NETWORK = "m6lab-noshell-net"   # a network of its own that reaches nothing (docker --internal)
+GATE_CONTAINER = "m6lab-gate"           # the one way in and out of that network (gate/gate.py)
+GATE_PROXY_PORT = 17691                 # the gate's way out, to the public internet only
 RELAY_PORT = 17690
 AGENT_IMAGE = "m6lab-agent"             # tagged with a hash of agent/ and world/
 AGENT_PORT = 2024                       # the agent's LangGraph server, inside its container
@@ -54,6 +57,7 @@ REFERENCE_FILE = MODULE_DIR / "room.answers.py"     # the same file with every b
 ROOM_DIR = MODULE_DIR / "room"          # the YAML written from the learner's room.py
 AGENT_DIR = MODULE_DIR / "agent"
 WORLD_DIR = MODULE_DIR / "world"
+GATE_DIR = MODULE_DIR / "gate"
 
 
 def _state_dir() -> Path:

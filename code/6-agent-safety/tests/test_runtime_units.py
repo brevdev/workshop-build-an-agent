@@ -134,6 +134,7 @@ def sources(tmp_path, monkeypatch):
     (agent / "agent.py").write_text("graph = None\n")
     monkeypatch.setattr(settings, "AGENT_DIR", agent)
     monkeypatch.setattr(settings, "WORLD_DIR", world)       # not there yet: must not matter
+    monkeypatch.setattr(settings, "GATE_DIR", tmp_path / "gate")
     return agent, world
 
 
@@ -254,3 +255,113 @@ def test_an_image_that_is_already_built_is_not_built_or_cleaned_again(monkeypatc
     monkeypatch.setattr(runtime, "run", images.run)
     assert runtime.build_agent_image(log=lambda line: None) == "m6lab-agent:new"
     assert [call[:2] for call in images.calls] == [["docker", "image"]]
+
+
+# -- the island the agent with no OpenShell lives on -------------------------------------------
+
+class _Networks:
+    """Answers `docker network inspect` and `docker inspect` for attachments."""
+
+    def __init__(self, internal=None, attached=""):
+        self.calls, self.internal, self.attached = [], internal, attached
+
+    def run(self, argv, **options):
+        from lab.shell import Ran
+
+        argv = [str(part) for part in argv]
+        self.calls.append(argv)
+        if argv[:3] == ["docker", "network", "inspect"]:
+            if self.internal is None:
+                return Ran(tuple(argv), 1, "", "No such network", 0.0, 0.0)
+            return Ran(tuple(argv), 0, f"{str(self.internal).lower()}\n", "", 0.0, 0.0)
+        if argv[:2] == ["docker", "inspect"]:
+            return Ran(tuple(argv), 0, self.attached, "", 0.0, 0.0)
+        return Ran(tuple(argv), 0, "", "", 0.0, 0.0)
+
+
+def test_the_plain_agents_network_is_made_internal_so_it_reaches_nothing(monkeypatch):
+    docker = _Networks(internal=None)
+    monkeypatch.setattr(runtime, "run", docker.run)
+    runtime.ensure_noshell_network()
+    (made,) = [call for call in docker.calls if call[:3] == ["docker", "network", "create"]]
+    assert "--internal" in made and made[-1] == "m6lab-noshell-net"
+
+
+def test_a_network_that_is_already_there_and_internal_is_left_alone(monkeypatch):
+    docker = _Networks(internal=True)
+    monkeypatch.setattr(runtime, "run", docker.run)
+    runtime.ensure_noshell_network()
+    assert not [call for call in docker.calls if "create" in call or "rm" in call]
+
+
+def test_a_network_of_that_name_that_is_not_internal_is_refused(monkeypatch):
+    docker = _Networks(internal=False)
+    monkeypatch.setattr(runtime, "run", docker.run)
+    with pytest.raises(runtime.SetupFailed) as failed:
+        runtime.ensure_noshell_network()
+    assert "m6lab-noshell-net" in str(failed.value) and "python -m lab down" in str(failed.value)
+    assert not [call for call in docker.calls if "create" in call]
+
+
+def test_a_container_is_attached_to_a_network_once(monkeypatch):
+    docker = _Networks(attached="workbench\n")
+    monkeypatch.setattr(runtime, "run", docker.run)
+    runtime.attach("m6lab-world", "m6lab-noshell-net")
+    assert ["docker", "network", "connect", "m6lab-noshell-net", "m6lab-world"] in docker.calls
+
+    docker = _Networks(attached="workbench\nm6lab-noshell-net\n")
+    monkeypatch.setattr(runtime, "run", docker.run)
+    runtime.attach("m6lab-world", "m6lab-noshell-net")
+    assert not [call for call in docker.calls if "connect" in call]
+
+
+def test_the_agent_image_tag_follows_the_gates_file_too(sources, tmp_path, monkeypatch):
+    gate = tmp_path / "gate"
+    monkeypatch.setattr(settings, "GATE_DIR", gate)
+    first = runtime.agent_image_tag()
+    gate.mkdir()
+    (gate / "gate.py").write_text("print('gate')\n")
+    assert runtime.agent_image_tag() != first
+
+
+def test_down_removes_the_gate_and_then_the_plain_agents_network(state, monkeypatch):
+    from lab.shell import Ran
+
+    calls = []
+
+    def run(argv, **options):
+        argv = [str(part) for part in argv]
+        calls.append(argv)
+        if argv[:2] == ["docker", "inspect"]:                       # every lab container exists
+            return Ran(tuple(argv), 0, "running\n", "", 0.0, 0.0)
+        if argv[:3] == ["docker", "network", "inspect"]:
+            return Ran(tuple(argv), 0, "true\n", "", 0.0, 0.0)
+        return Ran(tuple(argv), 0, "", "", 0.0, 0.0)
+
+    monkeypatch.setattr(runtime, "run", run)
+    monkeypatch.setattr(runtime, "osh", lambda *a, **k: Ran(("openshell",), 0, "", "", 0.0, 0.0))
+    monkeypatch.setattr(runtime, "registered", lambda: None)
+    runtime.down(log=lambda line: None)
+    removed = [call[3] for call in calls if call[:3] == ["docker", "rm", "-f"] and len(call) == 4]
+    assert {"m6lab-noshell", "m6lab-gate", "m6lab-world", "m6lab-gateway"} <= set(removed)
+    network_gone = calls.index(["docker", "network", "rm", "m6lab-noshell-net"])
+    last_container = max(i for i, call in enumerate(calls) if call[:3] == ["docker", "rm", "-f"])
+    assert network_gone > last_container, "a network can only be removed once nothing is on it"
+
+
+def test_every_folder_the_image_copies_from_is_let_into_the_build():
+    """The build sends only the folders .dockerignore names. A folder the Dockerfile copies from
+    but .dockerignore leaves out fails the build, on a learner's machine, at first use."""
+    module = settings.MODULE_DIR
+    allowed = {line[1:].strip("/") for line in (module / ".dockerignore").read_text().split()
+               if line.startswith("!")}
+    copied = set()
+    for line in (module / "agent" / "Dockerfile").read_text().splitlines():
+        if line.startswith("COPY "):
+            for source in line.split()[1:-1]:
+                copied.add(source.split("/")[0])
+                assert (module / source).exists(), f"the Dockerfile copies {source}, which is not there"
+    assert copied and copied <= allowed, f"not let into the build: {sorted(copied - allowed)}"
+    # And the image's name follows every one of those folders, so a change rebuilds it.
+    followed = {settings.AGENT_DIR.name, settings.WORLD_DIR.name, settings.GATE_DIR.name}
+    assert copied <= followed

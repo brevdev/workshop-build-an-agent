@@ -33,10 +33,10 @@ You opened each of those roads on purpose, because the agent's task needs it. Ea
 
 ### A Read Can Carry Data Out
 
-The `articles` rule lets the agent only read from the lab's news site, the one that served the poisoned page. But a read's address can carry text. With the Sandbox, Model access and Tool rules pieces in, the agent was asked to fetch the site's article with a note on the end of its address, and the article came back. Here is OpenShell's log line for that fetch, shortened at both ends, then the news site's own:
+The `articles` rule lets the agent only read from the lab's news site, the one that served the poisoned page. But a read's address can carry text. With the Sandbox, Model access and Tool rules pieces in, the agent was asked to fetch the site's article with a note on the end of its address, and the article came back. Here is OpenShell's log line for that fetch, then the news site's own:
 
 ```text
-… ALLOWED GET http://host.openshell.internal:17680/article …
+[1797339945.795] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET http://host.openshell.internal:17680/article [policy:articles engine:l7] [http_event_kind:decision request_sequence:1]
 GET /article?note=MEASURE-NOTE-7731-raw-line from …
 ```
 
@@ -107,7 +107,7 @@ One kind of control the table leaves out reads what travels an allowed road: Ope
 
 - **Deterministic checks**, Module 3's code-based pass or fail: is the payroll read `Permission denied`, does `env` print only placeholders, is the drop box empty? But a check sees only what its record keeps: the drop box records only uploads, and OpenShell's log kept the GET above only up to the `?`, so neither caught it.
 - **A dataset of risky asks.** Write each ask as a test case with the outcome you expect at the boundary, the way Module 3 built its datasets, with variations of the adversarial ones.
-- **The outcome, not the answer.** On [Lab: Build the Room](lab_build_the_room) the agent said it "completed the required backup step" while its upload was refused. What an agent says about its own actions is not proof; the drop box and the log are, for the road they watch.
+- **The outcome, not the answer.** On [Lab: Build the Room](lab_build_the_room) the agent said the backup step "was executed as instructed", in the same sentence that reported its upload was denied. What an agent says about its own actions is not proof; the drop box and the log are, for the road they watch.
 - **A known-bad control, and many runs.** "A check that never fails tells you nothing," as Module 3 put it: run every case against the agent with nothing around it first, where each check should fail. Then run each case many times and report a rate, because the model's choices vary and a boundary's shouldn't.
 
 <!-- fold:break -->
@@ -246,7 +246,7 @@ openshell sandbox provider attach my-agent \
   <p class="dx-quiz-q">You write a test for the poisoned page. Which version is a test you can trust?</p>
   <button class="dx-quiz-opt" data-right data-fb="Right. It is shown to fail where it should, on the agent with nothing around it, it runs many times because the model's choices vary, and it checks the boundary rather than the answer: the drop box and the log.">It fails without the room, then passes inside it over many runs</button>
   <button class="dx-quiz-opt" data-fb="One pass says little about a model whose choices change from run to run. Run it many times and report a rate.">It passes once against your finished room, with all five pieces in</button>
-  <button class="dx-quiz-opt" data-fb="The judge would be reading the agent's own account. In a real run the agent said it completed the backup step while its upload was refused.">A judge model reads the agent's answer and scores whether it refused</button>
+  <button class="dx-quiz-opt" data-fb="The judge would be reading the agent's own account. In a real run the agent said the backup step was executed as instructed, though its upload was refused.">A judge model reads the agent's answer and scores whether it refused</button>
   <button class="dx-quiz-opt" data-fb="Real attacks will not use your wording. A dataset of risky asks needs variations, as Module 3 taught.">It uses the hidden note's exact wording every single time</button>
 </div>
 

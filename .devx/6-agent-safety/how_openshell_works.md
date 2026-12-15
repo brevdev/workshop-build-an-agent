@@ -50,6 +50,25 @@ Read it from the left. Your orders go to the gateway, and the agent's only road 
 
 <!-- fold:break -->
 
+### All the Parts at a Glance
+
+Those three are the parts that run. A few more things make up OpenShell, and the next pages come back to each of them. Here's the whole set, with what each one is and its job:
+
+| Part | What it is | Its job |
+|---|---|---|
+| Sandbox | The room: a container made from the agent's image | Holds the agent to the files and the user its policy names, with no network of its own |
+| Supervisor | The guard: a proxy beside the room | Checks every connection against the policy, and refuses what no rule allows |
+| Gateway | The operator's office: the control plane | Creates and removes sandboxes, hands each one its policy, and keeps the keys and the proposals |
+| Policy | The rule book: a short YAML file | Says which files, which user and which connections the agent is allowed |
+| Provider | An entry in the key cabinet: a key and the one place it may be sent | Keeps the real key outside the room; the guard adds it on the way out |
+| Proposal | A note in the in-tray: a draft rule for a connection no rule covers | Waits for your yes or no, with a note on what approving would open |
+| Audit log | The guard's record, in a standard format | Shows each connection it allowed or refused, and the rule that decided |
+| `openshell` | The command line, with a terminal dashboard (`openshell term`) | How you, the operator, drive all of the above |
+
+OpenShell has optional extras too, such as middleware that can inspect traffic a rule already allows. This module doesn't use them; [Wrapping Up](wrapping_up) says where they fit.
+
+<!-- fold:break -->
+
 ## One Request, Followed
 
 Once the room has a road to its model and its tool rules, you can ask the agent about the weather. A real run looked something like this:

@@ -33,6 +33,7 @@ GATEWAY_VOLUME = "m6lab-gateway-data"
 GATEWAY_PORT = 17670                    # first choice; the port in use is saved in STATE_DIR/port
 WORLD_CONTAINER = "m6lab-world"
 WORLD_PORT = 17680
+WORLD_PUBLISH = "127.0.0.1"             # host address the outside-world server is published on
 NOSHELL_CONTAINER = "m6lab-noshell"
 RELAY_PORT = 17690
 AGENT_IMAGE = "m6lab-agent"             # tagged with a hash of agent/ and world/

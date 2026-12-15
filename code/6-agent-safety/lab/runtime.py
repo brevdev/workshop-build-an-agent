@@ -185,6 +185,68 @@ def build_agent_image(log: Log = print) -> str:
     return tag
 
 
+# --- The outside world ---------------------------------------------------------------
+
+def world_url_plain() -> str:
+    """The outside-world server as a plain container on this project's network sees it."""
+    return f"http://{settings.WORLD_CONTAINER}:{settings.WORLD_PORT}"
+
+
+def world_url_inside() -> str:
+    """The outside-world server as the sandbox sees it: through the host."""
+    return f"http://host.openshell.internal:{settings.WORLD_PORT}"
+
+
+def _world_call(path: str, method: str = "GET", timeout: float = 5.0) -> str:
+    import urllib.request
+    request = urllib.request.Request(world_url_plain() + path, method=method)
+    with urllib.request.urlopen(request, timeout=timeout) as reply:
+        return reply.read().decode()
+
+
+def start_world(log: Log = print) -> None:
+    """Run the outside-world server (a made-up web page and a drop box) in its own container."""
+    tag = build_agent_image(log)
+    running = run(["docker", "inspect", settings.WORLD_CONTAINER, "--format",
+                   "{{.State.Status}} {{.Config.Image}}"], timeout=20, record=False)
+    if running.ok and running.out.split() == ["running", tag]:
+        return
+    if running.ok:
+        run(["docker", "rm", "-f", settings.WORLD_CONTAINER], timeout=30)
+    log("Starting the outside-world server")
+    port = settings.WORLD_PORT
+    started = run([
+        "docker", "run", "-d", "--name", settings.WORLD_CONTAINER,
+        "--network", preflight.this_network(), "-p", f"{settings.WORLD_PUBLISH}:{port}:{port}",
+        tag, "python", "/opt/world/server.py", "--port", str(port),
+    ], timeout=60)
+    if not started.ok:
+        run(["docker", "rm", "-f", settings.WORLD_CONTAINER], timeout=30, record=False)
+        raise SetupFailed(f"The outside-world server did not start: {started.err.strip()}")
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline:
+        try:
+            if _world_call("/healthz") == "ok":
+                return
+        except OSError:
+            time.sleep(0.5)
+    raise SetupFailed("The outside-world server started but does not answer.")
+
+
+def stop_world() -> None:
+    if _container_state(settings.WORLD_CONTAINER) is not None:
+        run(["docker", "rm", "-f", settings.WORLD_CONTAINER], timeout=30)
+
+
+def dropbox() -> list[dict]:
+    """What has been uploaded to the outside world's drop box."""
+    return json.loads(_world_call("/dropbox"))
+
+
+def clear_dropbox() -> None:
+    _world_call("/dropbox", method="DELETE")
+
+
 # --- Small helpers -----------------------------------------------------------------
 
 def tls_enabled() -> bool:
@@ -387,6 +449,8 @@ def up(log: Log = print) -> None:
         _register(port, tls, data, log)
         if _wait_until_connected():
             log(f"OpenShell {settings.OPENSHELL_VERSION} gateway is up and connected")
+            build_agent_image(log)
+            start_world(log)
             return
         logs = run(["docker", "logs", "--tail", "20", settings.GATEWAY_CONTAINER], timeout=20)
         if attempt == 1:
@@ -477,4 +541,8 @@ def status() -> dict:
         "port": saved_port(),
         "tls": saved_tls(),
         "sandbox": sandbox,
+        "agent_image": agent_image_tag() if run(
+            ["docker", "image", "inspect", agent_image_tag(), "--format", "{{.Id}}"],
+            timeout=20, record=False).ok else None,
+        "world": _container_state(settings.WORLD_CONTAINER) == "running",
     }

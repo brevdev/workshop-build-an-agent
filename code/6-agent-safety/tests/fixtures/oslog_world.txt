@@ -1,0 +1,10 @@
+[1797298680.503] [sandbox] [OCSF ] [ocsf] NET:LISTEN [INFO] 127.0.0.1:3128
+[1797298680.534] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] 127.0.0.1:17670
+[1797298680.550] [sandbox] [OCSF ] [ocsf] CONFIG:LOADED [INFO] Acknowledged initial policy revision as loaded [version:1] [hash:c27523f07cef640cf20dc25d8af82778d4f509a89d34efac201d87658aa9c4f5]
+[1797298684.578] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay open (channel_id=6d24fe67-a9e5-40f7-ae68-258fc3f40491, target=unix:/run/openshell/ssh.sock)
+[1797298684.602] [sandbox] [OCSF ] [ocsf] CONFIG:PUBLISHED [INFO] Policy DNS mapped host.openshell.internal resolved=127.0.0.1 synthetic=198.18.0.2 ports=17680 mapping_id=81a5f7d8-3440-47fd-ae69-e7c39d1ba42c
+[1797298684.605] [sandbox] [OCSF ] [ocsf] EVENT [INFO] ssh relay closed (channel_id=6d24fe67-a9e5-40f7-ae68-258fc3f40491, target=unix:/run/openshell/ssh.sock)
+[1797298684.673] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/bin/curl(92) -> host.openshell.internal:17680 [policy:world engine:opa]
+[1797298684.675] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET http://host.openshell.internal:17680/healthz [policy:world engine:l7] [http_event_kind:decision request_sequence:1]
+[1797298684.750] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/bin/curl(98) -> host.openshell.internal:17680 [policy:world engine:opa]
+[1797298684.752] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://host.openshell.internal:17680/dropbox [policy:- engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny POST host.openshell.internal:17680/dropbox reason=POST /dropbox not permitted by policy]

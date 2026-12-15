@@ -454,19 +454,60 @@ def module_6():
     def doctor():
         run_script([sys.executable, "-m", "lab", "doctor"], lab, timeout=300)
 
+    unknown = (" So the run cannot tell whether a lab is in use, and the self-test was not run. Open the "
+               "OpenShell Lab tile (or set the lab up again from its page) so the lab can be read, then run this "
+               "again; or, to throw that lab away, run `python -m lab down` from code/6-agent-safety yourself.")
+
     def no_lab_in_use():
-        # `pieces` only reads. It prints "in  <piece>" for each piece that is in.
-        out = run_script([sys.executable, "-m", "lab", "pieces"], lab, timeout=300)
-        found = [line[3:].strip() for line in out.splitlines() if line.startswith("in ")]
-        assert not found, (
-            f"A lab is in use on this machine ({', '.join(found)} in), so the self-test was not run: it would "
-            "take every piece out and bring the whole lab down. To run it, empty the room first with "
-            "`python -m lab reset` from code/6-agent-safety (it takes every piece out and deletes room/), "
-            "then run this again.")
+        # Fails closed: the self-test starts only when the lab's own read-only reports show that no lab is
+        # here. `status` says what the gateway is; with --show it also lists each command it ran and how it ended.
+        import runpy
+        settings = runpy.run_path(str(lab / "lab/settings.py"))  # the names the lab itself uses
+        try:
+            out = run_script([sys.executable, "-m", "lab", "--show", "status"], lab, timeout=300)
+            ran = [line.strip() for line in out.splitlines() if line.startswith("    $ ")]
+            status = json.loads("\n".join(line for line in out.splitlines() if not line.startswith("    $ ")))
+            gateway, sandbox = status["gateway"], status["sandbox"]
+        except (AssertionError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError) as problem:
+            raise AssertionError(f"`python -m lab status` could not be read ({str(problem).strip()[-300:]})."
+                                 + unknown) from None
+        if gateway == "absent":
+            # `up` would start a new gateway on the old data volume, so the lab is gone only when that is too.
+            volume = settings["GATEWAY_VOLUME"]
+            try:
+                volumes = run_script(["docker", "volume", "ls", "--format", "{{.Name}}"], lab, timeout=60).split()
+            except (AssertionError, subprocess.TimeoutExpired) as problem:
+                raise AssertionError(f"Docker could not list its volumes ({str(problem).strip()[-300:]})."
+                                     + unknown) from None
+            assert volume not in volumes, (f"The lab's gateway is gone, but its data (the Docker volume {volume}) "
+                                           "is still here, and the self-test would start that lab again and empty "
+                                           "it." + unknown)
+            return
+        assert gateway == "connected", {
+            "stopped": "The lab's gateway is stopped (as after a reboot or a Docker restart), with its data kept.",
+            "unreachable": ("The lab's gateway is running, but the openshell command here cannot reach it (as "
+                            "after this container was restarted or rebuilt)."),
+        }.get(gateway, f"`python -m lab status` says the lab's gateway is {gateway!r}.") + unknown
+        assert any(re.fullmatch(r"\$ openshell sandbox list --names\s+\[ok\]", line) for line in ran), (
+            "The lab's gateway answered, but listing its sandboxes failed." + unknown)
+        try:  # each line is "in  <piece>" or "-   <piece>"
+            rows = [re.fullmatch(r"(in |-  ) (\S.*)", line) for line in
+                    run_script([sys.executable, "-m", "lab", "pieces"], lab, timeout=300).splitlines()]
+        except (AssertionError, subprocess.TimeoutExpired):
+            rows = [None]
+        found = [row.group(2) for row in rows if row and row.group(1) == "in "]
+        what = f"{', '.join(found)} in" if found else f"its sandbox {sandbox} is there"
+        assert not found and sandbox is None, (
+            f"A lab is in use on this machine ({what}), so the self-test was not run: it would take every piece "
+            "out and bring the whole lab down. To run it, empty the room first with `python -m lab reset` from "
+            "code/6-agent-safety (it takes every piece out and deletes room/), then run this again.")
+        assert len(rows) == len(settings["PIECES"]) and all(rows), (
+            "`python -m lab pieces` did not print the lines this run knows, one for each piece." + unknown)
 
     def selftest():
         # Real containers. It takes every piece out first and, at the end, brings the whole lab down: its
-        # gateway, containers, network and volumes. Opening the OpenShell Lab tile brings the lab back up.
+        # gateway, containers, network and volumes. Opening the OpenShell Lab tile again (or setting the lab
+        # up again from its page) brings it back up.
         try:
             out = run_script([sys.executable, "-m", "lab", "selftest"], lab, timeout=limit, env=answers)
         except subprocess.TimeoutExpired:
@@ -485,7 +526,7 @@ def module_6():
     if not step("M6 lab selftest: no lab is in use here (it empties the room and takes the lab down)",
                 no_lab_in_use, attempts=1):
         return  # a lab is in use, or --only left this look out: the self-test never runs without it
-    # No piece is in, yet room/ can still hold a learner's policy files and command log (after `lab down`,
+    # No lab is in use, yet room/ can still hold a learner's policy files and command log (after `lab down`,
     # or an Add that failed). The self-test deletes room/, and one that stops early leaves the answer key's
     # policies there, so room/ is set aside and put back.
     with preserved(lab / "room"):

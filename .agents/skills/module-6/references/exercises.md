@@ -17,10 +17,17 @@ the finished line. **Quote a symptom from Common mistakes only once the learner 
 seeing it**: some of them hold a value a blank needs. The learner's escape hatch is the
 solution peek (`dx-peek is-solution`) under each exercise on `lab_build_the_room.md`. Per
 rule 5, **never run `python -m lab add`, `chat`, `door approve`, `door reject`,
-`door revoke`, `door sweep`, `dropbox --clear`, `reset`, `up`, `down` or `selftest` for the
-learner**: each one drives the live agent or changes the live room. Read-only checks
+`door revoke`, `door sweep`, `dropbox --clear`, `reset`, `up`, `down`, `serve` or
+`selftest` for the learner**: each one drives the live agent or changes the live lab
+(`serve` is what the tile runs, and starting it sets the lab up). Read-only checks
 (`python -m lab pieces`, `log`, `door list`, `status`, `dropbox` without `--clear`,
 `openshell policy get my-agent`) only with their OK.
+
+**What the guard decides on:** in the room this lab builds, no rule reads what the agent
+writes. The guard decides on which program is asking, the host and port, and a web
+request's method and path. Nothing in OpenShell routes prompts by content or labels data
+sensitive. Never tell a learner that OpenShell inspects prompts, and never tell them it
+cannot inspect anything at all.
 
 Every exercise has two halves: a function that returns plain data (a policy or a provider
 profile, which the lab writes to `room/` as the YAML file it hands to OpenShell) and a
@@ -161,8 +168,12 @@ holds build the same YAML and the same command.
 - **Common mistakes:**
   - 4a the key's value → refused before anything is written or run: "search_key_profile()
     has the value of a key at credentials[0].env_vars…".
-  - 4b any other host → OpenShell swaps the key in only on requests to the host named here,
-    so the search tool's requests never get it and search still fails.
+  - 4b any other host → the key is bound to that host instead, so OpenShell refuses the
+    search tool's request, even though a rule allows it: an endpoint check, since the request
+    is not going where the key may be sent. The tool reports a 403 whose body says
+    `credential_endpoint_mismatch` ("Credential is not authorized for this request
+    endpoint"), and the sandbox log records a high-severity finding, "Provider credential
+    used at an unauthorized endpoint".
   - 4c the model's provider → OpenShell refuses the attach, or the lab's own check gives up:
     "TAVILY_API_KEY has not reached the sandbox: 45 seconds after your commands ran, … Either
     the provider you attached does not hold TAVILY_API_KEY, or …".

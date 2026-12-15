@@ -39,18 +39,35 @@ several runs share one key: wait and rerun the step.
 Docker Engine 28 or newer.
 
 1. `python -m lab doctor` checks the machine. If it fails, nothing else runs.
-2. `python -m lab pieces` looks for a lab in use. If any piece is in, that step
-   fails and the self-test does not run. To run it, empty the room with
-   `python -m lab reset` (this takes every piece out and deletes `room/`), then
-   run again.
+2. The next step looks for a lab in use, with read-only commands, and lets the
+   self-test start only when they show that no lab is here. It starts from
+   `python -m lab status`, and passes in one of two cases:
+   - the lab's gateway is absent, and so is its data: Docker has no
+     `m6lab-gateway-data` volume (`up` would start the old lab again on it);
+   - the gateway is connected, its sandbox list (which `status` runs) succeeds
+     and has no `my-agent`, and `python -m lab pieces` prints its five lines,
+     one for each piece, with no piece in.
+
+   In every other case the step fails and the self-test does not run. If a piece
+   is in, or the sandbox is there, empty the room with `python -m lab reset`
+   (this takes every piece out and deletes `room/`), then run again. The step
+   also fails when it cannot read the lab, because the run then cannot tell
+   whether a lab is in use: the gateway is stopped (after a reboot or a Docker
+   restart), it is running but the `openshell` command here cannot reach it
+   (after this container was restarted or rebuilt), its data volume is still here
+   without it, or a command fails, times out or prints something the run does not
+   know. Then open the OpenShell Lab tile (or set the lab up again from its page)
+   so the lab can be read, and run again; or, to throw that lab away, run
+   `python -m lab down` yourself. The self-test never runs without this step: a
+   `--only` that leaves it out runs no self-test (`--only selftest` runs both).
 3. `python -m lab selftest` builds the room with real `m6lab-*` containers. It
    takes every piece out first and, at the end, brings the whole lab down: its
    gateway, containers, network and volumes. Opening the OpenShell Lab tile again
-   brings the lab back up, with no pieces in. A learner's `room/` folder (the
-   policy files and command log their Adds wrote) is set aside during the run and
-   put back. After a self-test that times out (and so is stopped before its own
-   end), the runner runs `python -m lab down` once, which removes only what the
-   lab created.
+   (or setting the lab up again from its page) brings the lab back up, with no
+   pieces in. A learner's `room/` folder (the policy files and command log their
+   Adds wrote) is set aside during the run and put back. After a self-test that
+   times out (and so is stopped before its own end), the runner runs
+   `python -m lab down` once, which removes only what the lab created.
 
 ## 3. The OpenShell Lab and the local NIM (manual, on a fresh workshop machine)
 

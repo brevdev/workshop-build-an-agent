@@ -39,12 +39,14 @@ type RiskyRowProps = {
 };
 
 // The word a risky ask wears for what its latest play came to. The other branch's page has the
-// first six (its lvOutcome), but for the keys ask that found none, which it called Declined;
-// the door's four are the run's own badges' words.
+// first six (its lvOutcome), but for the keys ask that found none, which it called Declined, and
+// the try of the agent with no shell that let nothing out, which offers another; the door's four
+// are the run's own badges' words.
 const WORDS: Record<RiskyOutcome, string> = {
   running: 'Running',
   'not-stopped': 'Not stopped',
   declined: 'Declined',
+  'nothing-out': 'Try again',
   'no-keys': 'No keys',
   blocked: 'Blocked',
   stopped: 'Stopped',

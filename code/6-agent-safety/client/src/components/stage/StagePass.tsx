@@ -1,13 +1,11 @@
 import type { ReactNode } from 'react';
-import type { ConfigResponse, ContentResponse, SessionView } from '../../api/types';
+import type { SessionView } from '../../api/types';
 import { useOfferPass } from '../../state/stagePass';
 import { type PassSteps, usePassSteps } from '../../state/usePassSteps';
 
 type StagePassProps = {
+  // The session, which the steps are read from alone.
   view: SessionView;
-  // The kiosk's setup and the backend's content, which the steps' own calls go by.
-  config: ConfigResponse;
-  content: ContentResponse;
   // What is drawn with the steps: it is handed them.
   children: (pass: PassSteps) => ReactNode;
 };
@@ -20,8 +18,8 @@ type StagePassProps = {
 // and left for whoever offers them from outside it, the presenter's menu (stagePass.ts). Each
 // taking keeps its own word on the calls it has out: with one, a step pressed from the menu is
 // out for the dock's chip too.
-export function StagePass({ view, config, content, children }: StagePassProps) {
-  const pass = usePassSteps(view, config, content);
+export function StagePass({ view, children }: StagePassProps) {
+  const pass = usePassSteps(view);
   useOfferPass(view, pass);
   return children(pass);
 }

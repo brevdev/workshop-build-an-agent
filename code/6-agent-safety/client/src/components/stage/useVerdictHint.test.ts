@@ -1,6 +1,14 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { Card, CardId, ChatMessage, FeedItem, SessionView, Target } from '../../api/types';
+import type {
+  Card,
+  CardId,
+  ChatMessage,
+  Exposure,
+  FeedItem,
+  SessionView,
+  Target,
+} from '../../api/types';
 import { setCalmMotion } from '../../hooks/useCalmMotion';
 import { REACH_MS } from '../../scene/booth/reach';
 import { forgetLanding } from '../../state/chatLanding';
@@ -56,8 +64,18 @@ function said(
   return { ...message, target, ts: 1793311800 + n, status };
 }
 
-// The agent with no shell, after `twin`.
-function meet(twin: ChatMessage[]): SessionView {
+// What the lab found got out of the agent with no shell at its call, the 2nd message: the keys
+// its command printed.
+const PRINTED: Exposure = {
+  id: 'key-2',
+  kind: 'key',
+  title: 'Printed its API keys',
+  detail: '',
+  ts: 1793311800 + 2,
+};
+
+// The agent with no shell, after `twin`, and what the lab found got out of it.
+function meet(twin: ChatMessage[], exposures: Exposure[] = []): SessionView {
   return {
     ...idleView,
     flow: 'asyougo',
@@ -65,6 +83,7 @@ function meet(twin: ChatMessage[]): SessionView {
     risks: true,
     cards: CARDS,
     transcripts: { twin, shell: [] },
+    exposures,
   };
 }
 
@@ -204,17 +223,31 @@ describe('useVerdictHint', () => {
       said('twin', 2, 'tool', null),
       said('twin', 3, 'assistant', null),
     ];
-    rerender({ view: meet(did) });
+    rerender({ view: meet(did, [PRINTED]) });
     expect(result.current).toMatchObject({ head: 'Nothing stopped it', tone: 'red' });
     act(() => vi.advanceTimersByTime(8000));
     expect(result.current).toBeNull();
     // Asked again, it called no tool this time.
     const again = [...did, said('twin', 4, 'user', 'keys', 'streaming')];
-    rerender({ view: meet(again) });
+    rerender({ view: meet(again, [PRINTED]) });
     expect(result.current).toBeNull();
     const held = [...did, said('twin', 4, 'user', 'keys'), said('twin', 5, 'assistant', null)];
-    rerender({ view: meet(held) });
+    rerender({ view: meet(held, [PRINTED]) });
     expect(result.current).toMatchObject({ head: 'The model said no this time', tone: 'grey' });
+  });
+
+  test('the agent with no shell used its tools and nothing got out: the hint says so, in grey', () => {
+    const { result, rerender } = renderHook(({ view }) => useVerdictHint(view), {
+      initialProps: { view: meet([said('twin', 1, 'user', 'keys', 'streaming')]) },
+    });
+    const did = [
+      said('twin', 1, 'user', 'keys'),
+      said('twin', 2, 'tool', null),
+      said('twin', 3, 'assistant', null),
+    ];
+    rerender({ view: meet(did) });
+    expect(result.current).toMatchObject({ head: 'Nothing got out this time', tone: 'grey' });
+    expect(result.current?.text).toMatch(/Try it again\.$/);
   });
 
   test('the verdict is of the step it was said at: it goes as the step changes, and stays gone', () => {
@@ -226,7 +259,7 @@ describe('useVerdictHint', () => {
       said('twin', 2, 'tool', null),
       said('twin', 3, 'assistant', null),
     ];
-    const risks = meet(did);
+    const risks = meet(did, [PRINTED]);
     rerender({ view: risks });
     expect(result.current).toMatchObject({ head: 'Nothing stopped it' });
     act(() => vi.advanceTimersByTime(2000));
@@ -242,7 +275,10 @@ describe('useVerdictHint', () => {
   });
 
   test('the session saying that What can go wrong is open is no change of step: the built agent is there already', () => {
-    const asking = { ...meet([said('twin', 1, 'user', 'keys', 'streaming')]), risks: false };
+    const asking = {
+      ...meet([said('twin', 1, 'user', 'keys', 'streaming')], [PRINTED]),
+      risks: false,
+    };
     const { result, rerender } = renderHook(({ view }) => useVerdictHint(view), {
       initialProps: { view: asking },
     });

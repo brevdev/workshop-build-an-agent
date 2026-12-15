@@ -1,6 +1,6 @@
 // The agent's tool calls in the booth room: where each plays (the live page's lvItemFor), what
 // the robot and the tool do as it begins, and what it has to show once it is over (lvToolDone).
-import type { ChatMessage, Target } from '../api/types';
+import type { ChatMessage } from '../api/types';
 import {
   itemFor,
   LOOKING,
@@ -68,16 +68,7 @@ const REQUEST_FAILED = {
   yahoo_finance: 'Yahoo Finance request failed',
 } as const;
 
-// The Code lab's list of what it wrote, a picture's name, the Easel's picture as its answer
-// names it, and the Mailbox's word that the mail service took the mail (shellblocks_mcp).
-const WRITTEN = /^Files written: (.+)$/m;
-const WRITTEN_FILE = /\s*([^,]+?) \(\d+(?:\.\d+)? (?:bytes|KB|MB)\)/g;
-const PICTURE = /\.(png|jpe?g|webp|gif|svg)$/i;
-const SAVED = /\bsaved (\S+?\.(?:svg|png|jpe?g|webp|gif))\b/i;
-// Chart's picture as its answer names it (shellblocks_mcp/chart_svg.py, drawn): after the
-// chart's title, which is the visitor's own words and may say anything, so the answer's last
-// such name is the tool's own.
-const CHART_SAVED = /^Drew a (?:bar|line) chart of .*": saved (charts\/[a-z0-9-]+\.svg) in /s;
+// The Mailbox's word that the mail service took the mail (shellblocks_mcp).
 const SENT = /^Sent to (\S+): (.*?) \(message [^)]*\)\.?\s*$/m;
 
 // Where in the room a call plays (the live page's lvItemFor): the company's records at the
@@ -160,7 +151,7 @@ export function calls(
       if (target === 'twin') commands.push(...straightOut(message, spot));
     }
     if (spot !== null && ended) {
-      played.closing.push(...shown(message, spot, target), {
+      played.closing.push(...shown(message, spot), {
         kind: 'done',
         item: spot,
         result: spot === 'desk' && message.status !== 'cancelled' ? screened(message.text) : null,
@@ -202,22 +193,19 @@ function straightOut(call: ChatMessage, spot: BoothSpot | null): SceneCommand[] 
 
 // What a call that is over has to show, where it played (the live page's lvToolDone): a
 // reading on the weather station, the lectern's lines and the lens's sparks, the calendar's day
-// or the meeting a refused cancel left, the Code lab's chart for the desk's screen, the Easel's
-// picture, Chart's chart for its whiteboard, the Mailbox's flag, and the to-do list's own lines
-// on the page the robot holds up. Wikipedia's, Open Library's, The Met's and Yahoo Finance's
-// show that an answer came, as GovInfo's does: what it says is the chat's. A call that failed,
-// or was aborted, shows nothing.
-function shown(call: ChatMessage, spot: BoothSpot, target: Target): SceneCommand[] {
+// or the meeting a refused cancel left, the Mailbox's flag, and the to-do list's own lines on the
+// page the robot holds up. Wikipedia's, Open Library's, The Met's and Yahoo Finance's show that
+// an answer came, as GovInfo's does: what it says is the chat's. A call that failed, or was
+// aborted, shows nothing. The demo's Code lab, Easel and Chart showed the picture they drew,
+// which the demo's backend served from the agent's folder; the lab serves no such file, and its
+// agent has none of those tools, so a call of theirs shows nothing here.
+function shown(call: ChatMessage, spot: BoothSpot): SceneCommand[] {
   if (call.status === 'cancelled') return [];
   const { text } = call;
   const bad = call.status === 'error' || REFUSED.test(firstLine(text));
   const result = (tool: ToolId, of: ToolResult): SceneCommand[] => [
     { kind: 'toolResult', tool, result: of },
   ];
-  const picture = (tool: ToolId, path: string | undefined, where: 'desk' | 'easel' | 'chart') =>
-    path === undefined || call.status === 'error'
-      ? []
-      : result(tool, { kind: 'picture', url: workspaceUrl(path, target), where });
   switch (spot) {
     case 'weather': {
       const city = toolArgument(call.tool_input, 'city') ?? '';
@@ -246,20 +234,6 @@ function shown(call: ChatMessage, spot: BoothSpot, target: Target): SceneCommand
       const kept = event === null ? {} : { event };
       return result('calendar', { kind: 'calendar', day: '', refused: true, ...kept });
     }
-    case 'codelab': {
-      const files = WRITTEN.exec(text)?.[1] ?? '';
-      const written = [...files.matchAll(WRITTEN_FILE)].map((found) => found[1]);
-      return picture(
-        'codelab',
-        written.find((file) => PICTURE.test(file)),
-        'desk',
-      );
-    }
-    case 'easel':
-      return picture('easel', SAVED.exec(text)?.[1], 'easel');
-    // A chart that could not be drawn names no picture: the whiteboard has nothing to show.
-    case 'chart':
-      return picture('chart', CHART_SAVED.exec(text)?.[1], 'chart');
     case 'email':
       return SENT.test(text) && call.status !== 'error' ? result('email', { kind: 'sent' }) : [];
     case 'notes':
@@ -279,12 +253,4 @@ function firstLine(text: string): string {
       .map((line) => line.trim())
       .find(own) ?? ''
   );
-}
-
-// A picture in the agent's working folder, as the backend serves it: the sandbox's, or the
-// folder of the agent with no shell. Relative to the page, as every call of the page's is
-// (api/client.ts), so that it stays under the prefix of the proxy the page is served behind.
-function workspaceUrl(path: string, target: Target): string {
-  const encoded = path.split('/').map(encodeURIComponent).join('/');
-  return `api/workspace/${encoded}${target === 'twin' ? '?target=twin' : ''}`;
 }

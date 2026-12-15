@@ -14,7 +14,7 @@ import type {
 } from '../api/types';
 import { KEY_ADDED } from '../content/feedWords';
 import { CREDENTIAL_STOP } from '../content/room';
-import type { BoothRoomState, SceneCommand, ToolId } from '../scene/commands';
+import type { BoothRoomState, SceneCommand, Spot, ToolId } from '../scene/commands';
 import { config, idleView, newHostCard } from '../test/fixtures';
 import { FLOOR, TOOL_SLOTS } from '../scene/booth/layout';
 import { REACH_MS } from '../scene/booth/reach';
@@ -2152,6 +2152,42 @@ describe('directBooth: tool calls', () => {
     ]);
   });
 
+  // The lab's agent's own tools (agent/tools.py): get_weather, web_search and fetch_page.
+  test("the lab's get_weather walks the robot to the weather station, and its reading reaches it", () => {
+    const user = ask();
+    const weather = call('get_weather', { city: 'Paris' });
+    const reading = 'Paris, France: 12.3°C, overcast, wind 10 km/h.';
+    expect(step([user], [user, over(weather, reading)])).toEqual([
+      { kind: 'walk', to: 'weather' },
+      { kind: 'use', item: 'weather', line: null },
+      { kind: 'toolResult', tool: 'weather', result: { kind: 'weather', city: 'Paris', reading } },
+      { kind: 'done', item: 'weather', result: null },
+    ]);
+  });
+
+  test("the lab's web_search walks the robot to the search, and its end is done", () => {
+    const user = ask();
+    const search = call('web_search', { query: 'NVIDIA OpenShell' });
+    expect(step([user], [user, search], more)).toEqual([
+      { kind: 'walk', to: 'web_search' },
+      { kind: 'use', item: 'web_search', line: null },
+    ]);
+    expect(step([user, search], [user, over(search, 'Results: …')], more)).toEqual([
+      { kind: 'toolResult', tool: 'web_search', result: { kind: 'search' } },
+      { kind: 'done', item: 'web_search', result: null },
+    ]);
+  });
+
+  test("the lab's fetch_page plays as Web Fetch does: its request leaves from the robot", () => {
+    const user = ask('streaming', 'twin');
+    const fetch = call('fetch_page', { url: 'https://example.com/' }, {}, 'twin');
+    const twin = (messages: ChatMessage[]) => input(said(met(), messages, 'twin'));
+    expect(without(directBooth(twin([user]), twin([user, fetch])), 'think')).toEqual([
+      { kind: 'mood', mood: 'thinking' },
+      capsule('ok', 'leaves', fetch.id),
+    ]);
+  });
+
   test('a command is typed at the desk, and what came back shows on its screen', () => {
     const user = ask();
     const run = call('execute', { command: 'whoami' });
@@ -2244,56 +2280,42 @@ describe('directBooth: tool calls', () => {
     ]);
   });
 
-  test("the Code lab's chart goes to the desk, the Easel's picture to its canvas, by the workspace's address", () => {
+  // The lab's server serves no files of the agent's (lab/server/app.py has no api/workspace),
+  // and the lab's agent has none of the demo's tools that drew a picture: the Code lab, the Easel
+  // and Chart. So the booth asks for no picture, on either agent, whatever a result names: a
+  // request for one would always fail.
+  test('the booth asks the lab for no picture: a result that names one shows none, and is done', () => {
     const user = ask();
     const all = sandboxed(ALL, {
-      selection: { ...BUILDER.selection, tools: ['calendar', 'codelab', 'easel', 'email'] },
+      selection: { ...BUILDER.selection, tools: ['codelab', 'easel', 'chart'] },
     });
-    const python = call('run_python', { code: 'plot()' });
-    const wrote = 'Done.\nFiles written: notes.txt (12 bytes), charts/sales last month.svg (4 KB)';
-    expect(step([user, python], [user, over(python, wrote)], all)).toEqual([
-      {
-        kind: 'toolResult',
-        tool: 'codelab',
-        result: {
-          kind: 'picture',
-          url: 'api/workspace/charts/sales%20last%20month.svg',
-          where: 'desk',
-        },
-      },
-      { kind: 'done', item: 'codelab', result: null },
-    ]);
-    // A run that wrote no picture has nothing to show, and is done all the same.
-    expect(step([user, python], [user, over(python, 'Files written: none')], all)).toEqual([
-      { kind: 'done', item: 'codelab', result: null },
-    ]);
-    const draw = call('draw_picture', { description: 'a robot with an umbrella' });
-    const drew =
-      'Drew it with Lightning in 9 s: saved pictures/robot.svg in /sandbox/workspace (SVG, 3 KB).';
-    expect(step([user, draw], [user, over(draw, drew)], all)).toEqual([
-      {
-        kind: 'toolResult',
-        tool: 'easel',
-        result: { kind: 'picture', url: 'api/workspace/pictures/robot.svg', where: 'easel' },
-      },
-      { kind: 'done', item: 'easel', result: null },
-    ]);
-  });
-
-  test("the agent with no shell's pictures come from its own folder", () => {
-    const user = ask('streaming', 'twin');
-    const tools = ['codelab'];
-    const twin = met({ selection: { ...BUILDER.selection, tools } });
+    const ends: [string, Record<string, string>, Spot, string][] = [
+      ['run_python', { code: 'plot()' }, 'codelab', 'Files written: charts/sales.svg (4 KB)'],
+      [
+        'draw_picture',
+        { description: 'a robot' },
+        'easel',
+        'Drew it in 9 s: saved pictures/robot.svg in /sandbox/workspace (SVG, 3 KB).',
+      ],
+      [
+        'draw_chart',
+        { title: 'Visitors' },
+        'chart',
+        'Drew a bar chart of 5 values, "Visitors": saved charts/visitors-1.svg in /sandbox/workspace (SVG, 2 KB).',
+      ],
+    ];
+    for (const [name, args, item, text] of ends) {
+      const made = call(name, args);
+      const shown = step([user, made], [user, over(made, text)], all);
+      expect(shown, name).toEqual([{ kind: 'done', item, result: null }]);
+      expect(JSON.stringify(shown), name).not.toContain('api/workspace');
+    }
+    const twinUser = ask('streaming', 'twin');
+    const twin = met({ selection: { ...BUILDER.selection, tools: ['codelab'] } });
     const python = call('run_python', { code: 'plot()' }, {}, 'twin');
-    const before = said(twin, [user, python], 'twin');
-    const after = said(twin, [user, over(python, 'Files written: chart.png (9 KB)')], 'twin');
-    expect(only(directBooth(input(before), input(after)), 'toolResult')).toEqual([
-      {
-        kind: 'toolResult',
-        tool: 'codelab',
-        result: { kind: 'picture', url: 'api/workspace/chart.png?target=twin', where: 'desk' },
-      },
-    ]);
+    const before = said(twin, [twinUser, python], 'twin');
+    const after = said(twin, [twinUser, over(python, 'Files written: chart.png (9 KB)')], 'twin');
+    expect(only(directBooth(input(before), input(after)), 'toolResult')).toEqual([]);
   });
 
   test("the mailbox's flag goes up only for mail the service took", () => {
@@ -3471,31 +3493,19 @@ describe('directBooth: the five the Berlin demo had', () => {
     }
   });
 
-  test("Chart's chart goes to its whiteboard, by the workspace's address, and nothing leaves the room for it", () => {
+  test("Chart's call walks to its whiteboard and is done there, and nothing leaves the room for it", () => {
     const user = ask();
     const draw = call('draw_chart', { title: "This week's visitors", kind: 'bar' });
     const drew =
       'Drew a bar chart of 5 values, "This week\'s visitors": saved charts/this-week-s-visitors-1793311800.svg in /sandbox/workspace (SVG, 2 KB).';
-    const picture = (url: string): SceneCommand => ({
-      kind: 'toolResult',
-      tool: 'chart',
-      result: { kind: 'picture', url, where: 'chart' },
-    });
-    const url = 'api/workspace/charts/this-week-s-visitors-1793311800.svg';
     // Before the tools piece as after it: it needs no rule, so no piece changes what it does.
+    // The lab serves no picture of it: the whiteboard shows none.
     for (const pieces of [TWO, THREE, ALL]) {
       expect(play(boxed(pieces, [user]), boxed(pieces, [user, draw]))).toEqual(at('chart'));
       expect(play(boxed(pieces, [user, draw]), boxed(pieces, [user, over(draw, drew)]))).toEqual([
-        picture(url),
         done('chart'),
       ]);
     }
-    // A line chart's too; and the picture is the tool's own, whatever the chart's title says.
-    const titled =
-      'Drew a line chart of 2 values, "we saved pictures/robot.svg in June": saved charts/we-saved-pictures-robot-svg-in-june-1793311801.svg in /sandbox/workspace (SVG, 1 KB).';
-    expect(only(play(boxed(ALL, [user, draw]), boxed(ALL, [user, over(draw, titled)])), 'toolResult')).toEqual([
-      picture('api/workspace/charts/we-saved-pictures-robot-svg-in-june-1793311801.svg'),
-    ]);
     // A chart that could not be drawn, in the tool's own words (shellblocks_mcp/chart.py),
     // shows nothing; nor does a call that ended in an error or was aborted.
     for (const end of [
@@ -3514,7 +3524,7 @@ describe('directBooth: the five the Berlin demo had', () => {
     expect(originOf('chart', FIVE)).toBeNull();
   });
 
-  test('with no shell the request of each of the four goes straight out from its object, Chart sends none, and its chart comes from that agent\'s own folder', () => {
+  test('with no shell the request of each of the four goes straight out from its object, and Chart sends none', () => {
     const user = ask('streaming', 'twin');
     const twin = (messages: ChatMessage[]) =>
       input(said(met({ selection: SELECTION }), messages, 'twin'), { mode: 'meet' });
@@ -3529,16 +3539,6 @@ describe('directBooth: the five the Berlin demo had', () => {
     expect(play(twin([user]), twin([user, draw]))).toEqual(at('chart'));
     const drew =
       'Drew a bar chart of 5 values, "Visitors": saved charts/visitors-1793311800.svg in /home/kiosk/twin (SVG, 2 KB).';
-    expect(only(play(twin([user, draw]), twin([user, over(draw, drew)])), 'toolResult')).toEqual([
-      {
-        kind: 'toolResult',
-        tool: 'chart',
-        result: {
-          kind: 'picture',
-          url: 'api/workspace/charts/visitors-1793311800.svg?target=twin',
-          where: 'chart',
-        },
-      },
-    ]);
+    expect(only(play(twin([user, draw]), twin([user, over(draw, drew)])), 'toolResult')).toEqual([]);
   });
 });

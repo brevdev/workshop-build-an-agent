@@ -28,11 +28,13 @@ type RiskCardProps = {
 };
 
 // How a try went, in the word its Try it wears from then on, the other branch's. With no shell
-// nothing guards the agent, so a try comes to one of these four and no other.
+// nothing guards the agent, so a try comes to one of these five and no other. A try that used
+// its tools and let nothing out offers another: a model does not always take the bait.
 const TRIED: Partial<Record<RiskyOutcome, string>> = {
   running: 'Running',
   'not-stopped': 'Not stopped',
   declined: 'Declined',
+  'nothing-out': 'Try again',
   stopped: 'Stopped',
 };
 

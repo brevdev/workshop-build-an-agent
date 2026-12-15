@@ -1,7 +1,7 @@
 // What the dock's tests stand on (TechnicalDock.test.tsx, StepChips.test.tsx): what GET /api/tui
 // answers, the piece flow's session at each step of the stage, and what a test says of the stage
 // round the dock (testStage.tsx).
-import type { ConfigResponse, PieceName, PieceView, Selection, SessionView } from '../api/types';
+import type { PieceName, PieceView, Selection, SessionView } from '../api/types';
 import { stageStep } from '../components/stage/stageStep';
 import type { PushNotice } from '../hooks/useApiAction';
 import { idleView, runView, shellMessage } from '../test/fixtures';
@@ -43,11 +43,16 @@ export const SEALING: SessionView = {
   phase: 'act2.sealing',
   sandbox: { ...RISKS.sandbox, name: 'sb-e35a31a1', status: 'sealing', step: 'create' },
 };
-// What lab/server/behind.py writes behind the sandbox once it is in.
+// What lab/server/behind.py writes behind the sandbox once the page added it from the learner's
+// room.py: whose code built it, the file it wrote (shortened here to its first rule), and the
+// command that ran, each part after a blank line. A command that failed would end in its exit.
 const BEHIND =
-  '# YOUR code (room.py, Exercise 1) built this piece.\n' +
-  '$ openshell sandbox create --name my-agent --from m6lab-agent:latest --policy room/sandbox.yaml\n' +
-  '[exit 0]';
+  '# YOUR code (room.py, Exercise 1) built this piece.\n\n' +
+  '# room/1-sandbox-policy.yaml\n' +
+  '# Written by the lab from sandbox_policy(): your code in room.py.\n' +
+  'version: 1\nfilesystem_policy:\n  read_only:\n  - /usr\n\n' +
+  '$ openshell sandbox create --name my-agent --from m6lab-agent:5f2c9a1e7b30 --policy ' +
+  'room/1-sandbox-policy.yaml --no-auto-providers --detach -- sleep infinity';
 
 export function pieces(...names: PieceName[]): SessionView {
   return {
@@ -106,6 +111,4 @@ export const nothing = () => {};
 export type Shown = {
   // Where a failed call says so.
   notice?: PushNotice;
-  // The kiosk's setup as the page loaded it, where it is not the fixtures' own.
-  setup?: ConfigResponse;
 };

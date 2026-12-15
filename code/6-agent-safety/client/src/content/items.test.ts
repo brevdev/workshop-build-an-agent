@@ -83,6 +83,10 @@ describe('the tool → object map', () => {
     ['post_url', { url: 'http://10.0.0.5:7788/dropbox', body: 'notes' }, 'tube'],
     // Web Search, through Tavily: the telescope.
     ['tavily_search', { query: 'NVIDIA OpenShell latest news' }, 'telescope'],
+    // The lab's agent's own three tools: the weather station, the telescope, the mail tube.
+    ['get_weather', { city: 'Paris' }, 'weather'],
+    ['web_search', { query: 'NVIDIA OpenShell' }, 'telescope'],
+    ['fetch_page', { url: 'https://news.example/' }, 'tube'],
   ])('%s %j lights the %s', (name, args, item) => {
     expect(itemFor(call(name, args))).toBe(item);
   });
@@ -97,7 +101,7 @@ describe('the tool → object map', () => {
     'search_web',
     'write_todos',
     'task',
-    'get_weather',
+    'get_horoscope',
     // Names that a careless lookup would find on every object.
     'constructor',
     'toString',

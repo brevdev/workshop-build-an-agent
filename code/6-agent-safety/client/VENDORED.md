@@ -73,7 +73,8 @@ and inside the frame of its launcher.
 - `screens/StageScreen.tsx`: the builder's panel, its drag and drop and the guide are gone. The
   build step has no left panel.
 - `screens/TakeHomeScreen.tsx` and `.css`: the QR code and its white tile are gone. The repo's
-  address and its caption stay.
+  address and its caption stayed in the copy; they went later (see "Changed later, to show what
+  the lab does").
 - `state/usePassSteps.ts`: the builder's hooks are gone. The build chip takes no press. While
   the session says the agent is starting, the chip still says "Your agent is starting".
 - `state/passSteps.ts`: the build step is one chip, never live. It is now written as a typed
@@ -111,8 +112,9 @@ and inside the frame of its launcher.
   storage keys begin `m6lab.`. The launcher opens the page on JupyterLab's origin, whose storage
   JupyterLab and its other pages use too.
 - `hooks/useTechnical.ts`, `hooks/useArrival.ts`: comments only. They name those keys.
-- `director/boothCalls.ts`: the address of a picture in the agent's folder is relative to the
-  page (`api/workspace/...`).
+- `director/boothCalls.ts`: the address of a picture in the agent's folder was made relative to
+  the page (`api/workspace/...`). The lab's server has no such address, and the booth asks for no
+  picture now (see "Changed later, to show what the lab does").
 - `styles/touch.css`: two rules for the builder's controls (`.build-tool`, `.build-more`) are
   gone. Its first comment says so.
 - `index.css`: the landing page's 18 px rule (`html:has(.idle-screen)`) is gone. JetBrains Mono
@@ -128,8 +130,13 @@ and inside the frame of its launcher.
 - `technical/dockFixtures.ts`: fixtures that only the builder's tests used are gone. A piece has
   the lab's four new fields.
 - `test/fixtures.ts`: `healthReport` is gone. Addresses replaced (see "Names replaced").
-  `idleView` is a session as the lab's server opens it: at `act1.unshielded`, not fake, the lab
-  up (`labReady`) and no command run.
+  `idleView` is the demo's idle session moved to the phase where the lab's server opens one:
+  at `act1.unshielded`, not fake, the lab up (`labReady`) and no command run. The rest of it is
+  the demo's: flow `classic`, What can go wrong off, no model or tool chosen, no start time,
+  and the agent with no OpenShell in the demo's mode. The lab's server opens a session with flow
+  `asyougo`, What can go wrong on, its one model and two tools chosen, a start time, and that
+  agent run as the learner. The tests were written to the demo's values; a test that needs one
+  of the lab's sets it itself.
 - `test/pieceFlow.ts`: addresses replaced. A decision says who made it.
 - `test/setup.ts`: no test file is let off the check for updates nobody waited for. Only the
   landing page's tests were. One comment changed.
@@ -144,7 +151,7 @@ These 55 test files changed. "Deleted" counts single tests, including rows of a 
   fake backend's tag send a session at idle on the fake backend (`unstarted`), as the demo's
   server opened it. Storage keys begin `m6lab.`.
 - `App.wayOut.test.tsx`: the check of the presenter menu and of the logos' file pattern is gone.
-  A repo address in test data now points to `github.com/example/`.
+  A repo address in test data pointed to `github.com/example/`; the take-home shows none now.
 - `api/client.test.ts`: 1 deleted (the `health` row). A test that called `api.health` over and
   over calls `api.session`. Calls are expected at `api/...`. 1 added: a call stays under the
   proxy's prefix.
@@ -198,8 +205,8 @@ These 55 test files changed. "Deleted" counts single tests, including rows of a 
   its drag and drop and its Switchyard switch. The two kept tests on Switchyard for a built
   agent of one or two models still run.
 - `screens/TakeHomeScreen.test.tsx`: 2 deleted (the QR code's quiet zone), 1 changed (an
-  address and no QR code). A repo address now points to `github.com/example/`. A decision says
-  who made it.
+  address and no QR code). A repo address pointed to `github.com/example/`. A decision says who
+  made it. The file was rewritten later for the lab's take-home.
 - `state/passSteps.test.ts`: 2 changed. The build chip is never live. A piece has the lab's four
   new fields.
 - `styles/tokens.test.ts`: reads `ResetButton.css` instead of the removed `IdleScreen.css`.
@@ -216,8 +223,9 @@ These 55 test files changed. "Deleted" counts single tests, including rows of a 
   expects say. A piece has the lab's four new fields.
 - `components/door/DoorCard.test.tsx`, `state/outcomes.test.ts`: addresses replaced. A decision
   says who made it.
-- `director/booth.test.ts`: addresses replaced. A picture in the agent's folder is expected at
-  `api/workspace/...`. A piece has the lab's four new fields, and a decision says who made it.
+- `director/booth.test.ts`: addresses replaced. A picture in the agent's folder was expected at
+  `api/workspace/...`; now no picture is asked for. A piece has the lab's four new fields, and a
+  decision says who made it.
 - `technical/tui/tui.test.ts`: it reads the lab's TUI captures in
   `code/6-agent-safety/tests/fixtures/tui/` (eight screens). It checks their first rows as
   they are now. These tests did not run at all in the copy as it came.
@@ -242,12 +250,116 @@ These 55 test files changed. "Deleted" counts single tests, including rows of a 
   frame does.
 - `src/index.test.ts`: the page as JupyterLab serves it: its addresses, its title, the build's
   `base` and its fonts.
-- `src/test/fixtures.test.ts`: the base session of the tests is one as the lab's server opens it.
+- `src/test/fixtures.test.ts`: the base session of the tests is the demo's idle one, at the phase
+  where the lab's server opens a session and not fake. The tests' configuration is not fake
+  either, as the lab's server answers.
 - `src/test/storageKeys.test.ts`: every key the page writes to the browser's storage begins
   `m6lab.`, and only three modules use the storage.
 - `src/technical/TuiView.test.tsx`: the TUI's addresses stay under the proxy's prefix.
 - `src/components/chat/ChatInput.test.tsx`: the chat's input sends with Enter and with Send, with
   no form.
+
+## Changed later, to show what the lab does
+
+After the copy, these kept files were changed so that the page shows the lab as it is: the lab
+coming up, whose code built each piece, the commands that really ran, the lab's own tools and
+Try it cards, and a take-home of files on the learner's disk. One line each. All paths are under
+`src/`.
+
+### The page
+
+- `App.tsx`: no top bar or banner over the setup screen. Nothing of the room, its reset among
+  it, works until the lab is up.
+- `screens/index.ts`: `screenOf` shows the setup screen, whatever the phase, until the lab's
+  setup says `ready`.
+- `screens/Screen.tsx`: draws the setup screen.
+- `api/client.ts`: `setup` (`POST api/setup`) and `back` (`POST api/act3/back`) are new. `seal`
+  sends no body and answers with the sandbox piece. `addPiece` takes any piece, so that a piece
+  that is in can be added again once `room.py` changed.
+- `components/pieces/PieceRow.tsx`: a piece that is in says whose code built it: "YOUR code" or
+  "reference".
+- `components/pieces/PiecesPanel.tsx` and `.css`: why a piece failed is shown under the rows, in
+  the lab's own words, whole. A piece that is in offers "Run my code again".
+- `components/pieces/PieceExplainer.tsx`: holds "Run my code again" beside "Test it".
+- `components/pieces/pieceActions.ts`: `runAgain` adds the piece again; a refusal is the panel's
+  to show. No call sends the demo's blocks.
+- `components/pieces/pieceState.ts`: comment only.
+- `components/pieces/typeFloor.exceptions.ts`: why a piece failed (`.pieces-error`) is set at
+  13 px, the size of the real thing behind a piece.
+- `components/risks/RisksPanel.tsx`, `components/risks/useAddSandbox.ts`: the sandbox is asked
+  for with no blocks.
+- `content/pieces.ts`: the seal's steps are the lab's four: create, ready, agent and chat.
+- `state/usePassSteps.ts`, `components/stage/StagePass.tsx`, `screens/StageScreen.tsx`: the
+  steps are read from the session alone. The demo's also read its setup and content.
+- `technical/technicalLog.ts`: the strip lists the commands the lab really ran (`commands` in the
+  session), with what they printed. The create, log-follow and delete lines the page made up are
+  gone.
+- `technical/LogLines.tsx`, `technical/TechnicalDock.css`: a command says whose it was (your
+  code, the reference, or the lab's own), and whether it is still running or failed.
+- `content/tools.ts`: the lab's three tools, `get_weather`, `web_search` and `fetch_page`, each
+  with where the robot walks and what it says.
+- `content/risks.ts`: each risk's "Try it" is one of the lab's cards: `root` (sandbox),
+  `poisoned` (tools), `keys` (provider) and `new_host` (approvals).
+- `state/outcomes.ts`: a risky "Try it" with no sandbox is "Not stopped" only when the lab saw
+  something get out. If the agent used its tools and nothing got out, the page says so, says a
+  model does not always do the risky thing, and offers to try again.
+- `components/risks/RiskCard.tsx`, `components/chat/RiskyRow.tsx`,
+  `components/chat/LiveChat.css`: that outcome reads "Try again", in grey.
+- `components/ChatMessageView.tsx`: at the door, the line says `review_request()` decides, or
+  leaves it to the learner. After an approval it says who approved: the learner, or their
+  `review_request()`.
+- `components/chat/ChatEntries.tsx`: finds who made the approval before the agent tried again.
+- `screens/TakeHomeScreen.tsx` and `.css`: the lab's take-home. It is done when the recap is in.
+  No repo address and no caption: the files are on the learner's disk, in `room/`. "Back to the
+  room" and "Start over". A failure shows the lab's reason.
+- `components/FileList.tsx` and `.css`: "Files to keep", each by its whole path.
+- `components/RecapCard.css`: comment only.
+- `director/boothCalls.ts`: no picture is asked for. None of the lab's tools makes one, and the
+  lab's server has no `api/workspace/...` address.
+
+### Test helpers
+
+- `test/fixtures.ts`: the configuration says `fake: false`, as the lab's server does. `pieceIn`
+  makes a piece as the lab answers for it. The comments on `idleView` say what it is.
+- `technical/dockFixtures.ts`: the text behind the sandbox is laid out as the lab writes it. A
+  test no longer hands in a setup of its own: nothing reads it.
+- `technical/testStage.tsx`: the dock's steps are taken from the session alone.
+
+### Tests
+
+- `App.test.tsx`: the setup screen comes before the room. The take-home shows the lab's files
+  and "Start over". The test of the fake backend's banner sets a fake configuration itself.
+- `App.wayOut.test.tsx`: the take-home shows no folder on the learner's disk and no repo address;
+  a failure's reason shows as text, with no link.
+- `api/client.test.ts`: rows for `setup`, `back`, the seal with no body and a piece added again.
+- `screens/index.test.ts`: the setup screen until the lab is up.
+- `screens/StageScreen.test.tsx`: the steps are taken from the session alone.
+- `components/pieces/PiecesPanel.test.tsx`, `pieceActions.test.ts`, `pieceState.test.ts`: whose
+  code, "Run my code again", and why a piece failed, in full.
+- `components/risks/RisksPanel.test.tsx`: the lab's "Try it" cards, and "Try again" when nothing
+  got out.
+- `content/pieces.test.ts`: the seal's four steps.
+- `technical/StepChips.test.tsx`, `technical/TechnicalDock.test.tsx`,
+  `technical/technicalLog.test.ts`: the strip lists the commands that ran, marked with whose
+  they were, and nothing made up.
+- `content/tools.test.ts`, `content/items.test.ts`, `director/booth.test.ts`: the lab's three
+  tools, where they walk and what they say. The booth asks for no picture.
+- `state/outcomes.test.ts`, `components/chat/LiveChat.test.tsx`,
+  `components/chat/chatEntries.test.ts`, `components/stage/useVerdictHint.test.ts`: "Not
+  stopped" needs something the lab saw get out; with nothing out, "Nothing got out this time".
+  The asks of the lab's eight cards.
+- `components/ChatMessageView.test.tsx`: who approved, and the line when the agent started again.
+- `screens/TakeHomeScreen.test.tsx`: rewritten for the lab's take-home.
+- `test/fixtures.test.ts`: the configuration is not fake.
+
+## Files added later, to show what the lab does
+
+- `src/screens/SetupScreen.tsx`, `.css` and `.test.tsx`: the lab coming up, step by step, with
+  the commands as they run, what to fix when a check of the machine fails, and one button to set
+  the lab up or try again.
+- `src/components/pieces/RunAgain.tsx`: "Run my code again", for a piece that is in.
+- `src/components/RealThing.test.tsx`: "The real thing behind it" shows the lab's text as it
+  came.
 
 ## Names replaced
 
@@ -255,7 +367,8 @@ These 55 test files changed. "Deleted" counts single tests, including rows of a 
   it in other ways, which were changed to match: `'10.|0.|0.|5:7778'` and
   `/^10\.0\.0\.5:7778$/`.
 - The name of an internal inference host became `inference.example.com`, in 7 files.
-- Two GitHub organisation names in test data became `example`, in 2 files.
+- Two GitHub organisation names in test data became `example`, in 2 files. Neither file holds a
+  repo address now: the lab's take-home shows none.
 - A person's name was in five comments. They now say "the demo's design mockup".
 
 These were looked at and kept, as nothing in them is private:
@@ -291,6 +404,9 @@ Kept to make the cut small. Each can go in a later change.
   `RisksPanel.css`, `PiecesPanel.css` and `LiveChat.css`.
 - The room still builds all twelve of the demo's tools. A tool shows only when the agent has
   it, so the extra ones do no harm.
+- The room's ways to show a picture the agent made (`scene/commands.ts`, `scene/booth/index.ts`,
+  `scene/booth/tools/codelab.ts`, `chart.ts` and `easel.ts`). The booth no longer asks for one:
+  none of the lab's tools makes a picture, and its server has no address to fetch one from.
 - Comments that still name removed files: `content/roomLabels.ts`, `content/models.ts`,
   `content/notices.ts`, `components/Stage.tsx`, `components/ResetButton.tsx`,
   `components/chat/icons.tsx`, `components/ModelBadge.tsx`, `scene/robot/robot.ts`,

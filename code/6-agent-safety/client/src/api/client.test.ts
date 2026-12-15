@@ -204,6 +204,7 @@ describe('api', () => {
       () => api.reject('c 2', 'Not part of this task'),
     ],
     ['exportRepo', 'POST', 'api/act3/export', undefined, 202, () => api.exportRepo()],
+    ['back', 'POST', 'api/act3/back', undefined, 200, () => api.back()],
     ['reset', 'POST', 'api/reset', undefined, 200, () => api.reset()],
     [
       'presenterFreeText',

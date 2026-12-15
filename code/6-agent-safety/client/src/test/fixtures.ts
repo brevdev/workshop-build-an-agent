@@ -1,6 +1,7 @@
 // What the server answers, as tests need it: the views of a session as it opens and in the run, and
 // the answers of GET api/config and GET api/content. Most were the demo's fake backend's; the
-// view a session opens with is the lab's.
+// view a session opens with is the demo's idle one at the phase where the lab's opens, and the
+// configuration is not fake, as the lab's says.
 import type {
   Card,
   ChatMessage,
@@ -31,8 +32,12 @@ export const labReady: SetupView = {
   error: null,
 };
 
-// A session as the lab's server opens it (lab/server/session.py): at the agent with no OpenShell
-// around it, nothing simulated, the lab up, and no command run yet.
+// The demo's idle view, moved to the phase where the lab's server opens a session
+// (lab/server/session.py): at the agent with no OpenShell around it, nothing simulated, the lab
+// up, and no command run yet. Its flow, its What can go wrong, its seats and tools, its start
+// time and how its agent with no OpenShell runs are the demo's, which the tests were written to:
+// a session of the lab's opens with others (lab/server/views.py), and a test that reads one of
+// them sets it itself (fixtures.test.ts).
 export const idleView: SessionView = {
   id: '4d7cd626b796458198e7938ec8be5adb',
   seq: 0,
@@ -496,7 +501,9 @@ export const config: ConfigResponse = {
   ports: { web: 8018, demo_site: 7787, dropbox: 7788, twin: 2034, forward: 2035 },
   twin: { mode: 'same-user', user: 'nvidia' },
   export_mode: 'local',
-  fake: true,
+  // As the lab's server answers (lab/server/content.py, config): no backend of the lab's is a
+  // fake. The rest of this configuration is the demo's menu, which the tests were written to.
+  fake: false,
   idle_reset_s: 600,
   // As a fake backend at 10.0.0.5 names them, on the ports above.
   destinations: [

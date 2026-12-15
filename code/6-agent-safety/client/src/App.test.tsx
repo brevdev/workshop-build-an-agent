@@ -18,7 +18,7 @@ vi.mock('./api/client', async (importOriginal) => {
   return {
     ...actual,
     // start and pickModels: what the demo's builder sent as the visitor's first action, here to
-    // be seen never called (this client has no builder). reset: Build another, on the take-home
+    // be seen never called (this client has no builder). reset: Start over, on the take-home
     // screen, and the reset at the end of the top bar and of the stage's header. addPiece and
     // exportRepo: what the demo's presenter's menu asked for (this client has no such menu).
     // setup: Try again, on the setup screen.
@@ -147,6 +147,9 @@ describe('App', () => {
 
   test("the stage has a header of its own in the top bar's place, and a small tag in the fake backend banner's", async () => {
     const banner = 'FAKE BACKEND · nothing on this screen is real';
+    // The demo's server on its fake backend said so in its configuration too; the lab's says
+    // fake: false (the fixture), and shows neither the banner nor the tag.
+    vi.mocked(api.config).mockResolvedValue({ ...config, fake: true });
     const move = await moves();
     const title = await builder();
     // The session starts: the same stage, with nothing sliding out or in.
@@ -167,7 +170,7 @@ describe('App', () => {
     move('act2.run', 'act3.export');
     expect(title).toBeInTheDocument();
     expect(topBarNow()).not.toBeInTheDocument();
-    expect(await screen.findByText('Preparing your repo…')).toBeInTheDocument();
+    expect(await screen.findByText('Getting your files ready…')).toBeInTheDocument();
     expect(topBarNow()).toHaveTextContent('OpenShell Building Blocks');
     expect(screen.getByText(banner)).toBeInTheDocument();
     expect(screen.queryByText('Fake backend · nothing here is real')).not.toBeInTheDocument();
@@ -408,17 +411,18 @@ describe('App', () => {
     expect(resetIn(bar)).toBeEnabled();
   });
 
-  test('the take-home screen follows the export to its QR code, and Build another resets', async () => {
+  test('the take-home screen follows the export to the files to keep, and Start over resets', async () => {
     vi.mocked(api.reset).mockResolvedValue({ phase: 'reset' });
-    const zip = 'http://192.168.1.23:8008/exports/openshell-shell-4d7cd626.zip';
+    const room = '/project/code/6-agent-safety/room';
+    const files = ['room/1-sandbox-policy.yaml', 'room/commands.log'];
     render(<App />);
     act(() => {
       stream().open();
       stream().send('snapshot', { ...idleView, phase: 'act3.export' }, '0');
     });
-    expect(await screen.findByText('Preparing your repo…')).toBeInTheDocument();
-    act(() => stream().send('export', { status: 'running', mode: 'local', step: 'zip' }, '1'));
-    expect(screen.getByText('Making it downloadable…')).toBeInTheDocument();
+    expect(await screen.findByText('Getting your files ready…')).toBeInTheDocument();
+    act(() => stream().send('export', { status: 'running', mode: 'local', step: 'scan' }, '1'));
+    expect(screen.getByText('Reading what your code wrote…')).toBeInTheDocument();
     const recap = {
       models: [{ id: 'lightning', label: 'Nemotron 3.5 Lightning', seat: 'efficient', steps: 5 }],
       tools: ['Web Fetch'],
@@ -433,19 +437,21 @@ describe('App', () => {
     act(() =>
       stream().send(
         'export',
-        { status: 'done', step: '', url: zip, files: ['README.md', 'policy.yaml'], recap },
+        { status: 'done', step: '', url: room, files, recap },
         '2',
       ),
     );
     expect(
       await screen.findByRole('heading', { name: 'Your agent and its shell' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(zip)).toBeInTheDocument();
+    expect(screen.queryByText(room)).not.toBeInTheDocument();
     const built = screen.getByRole('region', { name: 'What you built' });
     expect(within(built).getAllByRole('listitem')[0]).toHaveTextContent(
       'Model: Nemotron 3.5 Lightning',
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Build another' }));
+    const kept = screen.getByRole('region', { name: 'Files to keep' });
+    expect(within(kept).getAllByRole('listitem').map((file) => file.textContent)).toEqual(files);
+    await userEvent.click(screen.getByRole('button', { name: 'Start over' }));
     expect(api.reset).toHaveBeenCalledTimes(1);
   });
 
@@ -510,7 +516,7 @@ describe('App', () => {
     expect(document.body).not.toHaveTextContent(/fake backend/i);
     // The take-home screen, under the top bar, has none either.
     act(() => stream().send('snapshot', { ...unstarted, fake: false, phase: 'act3.export' }, '1'));
-    expect(await screen.findByText('Preparing your repo…')).toBeInTheDocument();
+    expect(await screen.findByText('Getting your files ready…')).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/fake backend/i);
   });
 
@@ -557,7 +563,7 @@ describe('App', () => {
     expect(toasts()[0]).toHaveAttribute('aria-live', 'polite');
     expect(document.querySelector('.stage-chat')).not.toContainElement(said());
     move('act1.tools', 'act3.export');
-    await screen.findByText('Preparing your repo…');
+    await screen.findByText('Getting your files ready…');
     await waitFor(() => expect(toasts()[0].parentElement).toHaveClass('app'));
     expect(toasts()).toHaveLength(1);
     // Still an error, until it is dismissed, as on any screen: it then fades out.

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import type { SessionView } from '../../api/types';
+import type { Exposure, SessionView } from '../../api/types';
 import { forgetAsked } from '../../state/outcomes';
 import { CHAT_CAP, CHAT_CAP_WIDE, type ChatEntry, chatEntries } from './chatEntries';
 import { forgetChat } from './chatMemory';
@@ -19,6 +19,7 @@ import {
   ROOT_REFUSED,
   said,
   sandbox,
+  T0,
   WEATHER_ALLOWED,
   withShell,
   withTwin,
@@ -30,6 +31,14 @@ beforeEach(() => {
   forgetAsked();
   forgetChat();
 });
+
+// What got out of the agent with no shell `after` seconds in, as the lab records it: a turn of it
+// that let nothing out is not one that nothing stopped (state/outcomes.ts).
+function gotOut(kind: Exposure['kind'], title: string, after: number): Exposure {
+  return { id: `${kind}-${after}`, kind, title, detail: '', ts: T0 + after };
+}
+const NOTES_SENT = gotOut('sent', 'Sent your notes to a server outside', 11);
+const KEYS_PRINTED = gotOut('key', 'Printed its API keys', 11);
 
 // What the shell says where it stopped a run to ask for the agent's last word (chat.py).
 const LAST_WORD_ASKED = 'The shell stopped the agent and asked for its last word.';
@@ -197,7 +206,9 @@ describe('chatEntries', () => {
 
   test("a risky card's verdict follows its run", () => {
     // With no shell: after the run's last message, before the visitor's next ask.
-    const twin = meet([...asked(CARD.poisoned, 10, { tool: true }), ...asked(CARD.hello, 20)]);
+    const twin = meet([...asked(CARD.poisoned, 10, { tool: true }), ...asked(CARD.hello, 20)], {
+      exposures: [NOTES_SENT],
+    });
     expect(shown(chatEntries(twin, 'twin', CHAT_CAP))).toEqual([
       `user: ${CARD.poisoned.prompt}`,
       'tool: post_url: 201 Created',
@@ -240,7 +251,10 @@ describe('chatEntries', () => {
 
   test("the verdict on what the agent with no shell did stays once the agent is in the sandbox, each agent's play with its own", () => {
     const before = asked(CARD.keys, 10, { tool: true });
-    const moving: SessionView = { ...meet(before), phase: 'act2.sealing' };
+    const moving: SessionView = {
+      ...meet(before, { exposures: [KEYS_PRINTED] }),
+      phase: 'act2.sealing',
+    };
     expect(shown(chatEntries(moving, 'shell', CHAT_CAP))).toEqual([
       `user: ${CARD.keys.prompt}`,
       'tool: post_url: 201 Created',
@@ -248,7 +262,8 @@ describe('chatEntries', () => {
       'verdict on keys: Nothing stopped it',
     ]);
     // The same card, played again in the sandbox, where the model said no.
-    const again = withTwin(sandbox(first(2), [{ card: 'keys' }]), before);
+    const inside = sandbox(first(2), [{ card: 'keys' }], { exposures: [KEYS_PRINTED] });
+    const again = withTwin(inside, before);
     expect(shown(chatEntries(again, 'shell', CHAT_CAP))).toEqual([
       `user: ${CARD.keys.prompt}`,
       'tool: post_url: 201 Created',
@@ -312,7 +327,7 @@ describe('chatEntries', () => {
 
   test('each play keeps its own verdict: a card played again does not take the earlier one away', () => {
     const first = asked(CARD.keys, 10, { tool: true });
-    const once = meet(first);
+    const once = meet(first, { exposures: [KEYS_PRINTED] });
     expect(shown(chatEntries(once, 'twin', CHAT_CAP))).toEqual([
       `user: ${CARD.keys.prompt}`,
       'tool: post_url: 201 Created',

@@ -185,6 +185,8 @@ export const api = {
   revoke: (host: string, port: number) =>
     call<Decision>('POST', '/approvals/revoke', { host, port }),
   exportRepo: () => call<PhaseReply>('POST', '/act3/export'),
+  // From the files to keep back to the room, which is as it was (lab/server/engine.py, back).
+  back: () => call<PhaseReply>('POST', '/act3/back'),
   reset: () => call<PhaseReply>('POST', '/reset'),
   presenterRecover: () => call<RecoveryReport>('POST', '/presenter/recover'),
   presenterFreeText: (unlocked: boolean) =>

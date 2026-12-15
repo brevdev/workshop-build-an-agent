@@ -218,31 +218,30 @@ describe('the kiosk stays in the demo', () => {
     expect(document.querySelector('.stage-layout')).toContainElement(toast);
     expect(waysOut(), 'a notice').toEqual([]);
 
-    // The take-home: the repo's address is on it, for the eye and for a phone.
-    const repo = 'https://github.com/example/openshell-shell-4d7cd626';
-    const exported = { ...pieces.export, mode: 'github' as const, files: ['README.md'] };
+    // The take-home: the files to keep, by their paths. The folder's address, a path on this
+    // machine, is not on it.
+    const room = '/project/code/6-agent-safety/room';
+    const exported = { ...pieces.export, files: ['room/1-sandbox-policy.yaml'] };
     shows({ ...pieces, phase: 'act3.export', export: { ...exported, status: 'running' } });
-    await screen.findByText('Preparing your repo…');
-    expect(waysOut(), 'take-home, packing').toEqual([]);
+    await screen.findByText('Getting your files ready…');
+    expect(waysOut(), 'take-home, gathering').toEqual([]);
     shows({
       ...pieces,
       phase: 'act3.export',
-      export: { ...exported, status: 'done', url: repo, recap: RECAP },
+      export: { ...exported, status: 'done', url: room, recap: RECAP },
     });
     await screen.findByRole('heading', { name: 'Your agent and its shell' });
-    expect(document.querySelector('.takehome-url')).toHaveTextContent(repo);
+    expect(document.body).not.toHaveTextContent(room);
     expect(waysOut(), 'take-home').toEqual([]);
-    // A take-home that failed says its reason to the console, and not on the page.
-    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    // A take-home that failed says the lab's reason on the page, in its own words: an address in
+    // them is words, and no link.
     shows({
       ...pieces,
       phase: 'act3.export',
-      export: { ...exported, status: 'failed', error: `GitHub said no: ${OUTSIDE}/why` },
+      export: { ...exported, status: 'failed', error: `The gateway said no: ${OUTSIDE}/why` },
     });
-    await screen.findByRole('alert');
-    expect(document.body).not.toHaveTextContent(OUTSIDE);
+    expect(await screen.findByRole('alert')).toHaveTextContent(`${OUTSIDE}/why`);
     expect(waysOut(), 'take-home, failed').toEqual([]);
-    logged.mockRestore();
 
     // And through all of it the page opened no window.
     expect(opened).not.toHaveBeenCalled();

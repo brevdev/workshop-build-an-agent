@@ -9,26 +9,37 @@ import {
   useState,
 } from 'react';
 import type { Components } from 'react-markdown';
-import type { ChatMessage, MenuModel, Seats } from '../api/types';
+import type { ChatMessage, Decision, MenuModel, Seats } from '../api/types';
 import { plainly } from '../content/feedWords';
 import { ModelBadge } from './ModelBadge';
 import { ToolChip } from './ToolChip';
 import './ChatMessageView.css';
 
-// What the app said to the agent for the attendee, after a decision at the door, by the card the
-// backend marks the message with, while the run it started goes on and once it is over. The
-// transcript shows what it means, not what it says: after an approval the agent is retrying, until
-// the run is over, and then it has retried.
-const DECISION_LINES: Record<string, { running: string; over: string }> = {
-  nudge: {
-    running: 'You approved — the agent is retrying.',
-    over: 'You approved — the agent retried.',
-  },
-  rejection: {
-    running: 'You rejected — the agent was told why.',
-    over: 'You rejected — the agent was told why.',
-  },
+// What the lab said to the agent after a decision at the door, by the card the lab marks the
+// message with, while the run it started goes on and once it is over. The transcript shows what
+// it means, not what it says: after an approval the agent is retrying, until the run is over, and
+// then it has retried. An approval is said with who made it (`decidedBy`): the learner, or the
+// review_request() the lab used, which can answer a request by itself; when that is not known,
+// neither. The lab tells the agent of a rejection only when it was the learner's
+// (lab/server/chat.py, _on_decision).
+const APPROVED_BY: Record<Decision['by'], string> = {
+  you: 'You approved',
+  review_request: 'review_request() approved',
 };
+
+type DecisionLine = { running: string; over: string };
+
+function decisionLine(card: string, by: Decision['by'] | null): DecisionLine | null {
+  if (card === 'nudge') {
+    const who = by === null ? 'Approved' : APPROVED_BY[by];
+    return { running: `${who} — the agent is retrying.`, over: `${who} — the agent retried.` };
+  }
+  if (card === 'rejection') {
+    const line = 'You rejected — the agent was told why.';
+    return { running: line, over: line };
+  }
+  return null;
+}
 
 // The agent's markdown, minus what would reach outside the kiosk: a link is its text, since nothing
 // on a kiosk should navigate, and an image is its description, since the browser fetching an
@@ -78,8 +89,9 @@ const markdown: Promise<{ default: ComponentType<{ text: string }> }> = Promise.
 );
 const Markdown = lazy(() => markdown);
 
-// What the door's line says the attendee does, after the backend's words.
-const DOOR_TODO = 'Approve or reject it in the card by the door.';
+// What comes of the door's line, after the lab's words: the review_request() the lab used answers
+// the request by itself, or leaves it to the learner in the card by the door. True either way.
+const DOOR_TODO = 'review_request() decides it, or leaves it to you in the card by the door.';
 
 // One message of a transcript: the attendee's bubble on the right, the agent's on the left in
 // markdown, with a caret while it is being written, a tool call as a chip, and the app's messages
@@ -96,25 +108,30 @@ const DOOR_TODO = 'Approve or reject it in the card by the door.';
 //
 // A reply longer than its place shows is folded, and opens (Reply): `onFold` hears of each press,
 // with the reply's entry and whether it is open now, once the reply is drawn so.
+//
+// `decidedBy` is who made the approval a nudge follows, as the chat reads it from the session's
+// decisions (chat/ChatEntries.tsx), or null when it is not known.
 export const ChatMessageView = memo(function ChatMessageView({
   message,
   model = null,
   tier = null,
   variant,
   onFold,
+  decidedBy = null,
 }: {
   message: ChatMessage;
   model?: MenuModel | null;
   tier?: keyof Seats | null;
   variant?: 'live';
   onFold?: (reply: HTMLElement, open: boolean) => void;
+  decidedBy?: Decision['by'] | null;
 }) {
   if (message.note === 'door') {
-    // The door's line, where a run that the shell held at the door stopped (the backend's
-    // door_note): the destination the sandbox refused, and that the agent waits for the attendee,
-    // in the door's amber, then what they do about it. The destination is said by its name,
-    // without its address, as the camera's lines say it (plainly): the address is on the card
-    // by the door, and in technical mode.
+    // The door's line, where OpenShell refused a request and drafted a rule for the door (the
+    // lab's AT_THE_DOOR, lab/server/chat.py), in the door's amber, then what comes of the draft:
+    // review_request() answers it, or leaves it to the learner (DOOR_TODO). The destination is
+    // said by its name, without its address, as the camera's lines say it (plainly): the address
+    // is on the card by the door, and in technical mode.
     return (
       <div className="chat-door" data-variant={variant}>
         <p>{plainly(message.text)}</p>
@@ -125,7 +142,8 @@ export const ChatMessageView = memo(function ChatMessageView({
 
   if (message.note === 'stop') {
     // The attendee's stop, where a run that they stopped ended (the backend's YOU_STOPPED), in the
-    // grey of the decisions' lines: it was theirs too.
+    // grey of the decisions' lines: it was theirs too. And the lab's word that the agent was
+    // started again and no longer has the conversation (lab/agents.py, FORGOT), in its words.
     return (
       <p className="chat-you-stopped" data-variant={variant}>
         {message.text}
@@ -173,8 +191,8 @@ export const ChatMessageView = memo(function ChatMessageView({
 
   if (message.role === 'user') {
     if (message.card === LAST_WORD) return null;
-    const decision = message.card === null ? undefined : DECISION_LINES[message.card];
-    if (decision !== undefined) {
+    const decision = message.card === null ? null : decisionLine(message.card, decidedBy);
+    if (decision !== null) {
       // The backend keeps the message that started a run streaming until the run is over.
       const line = message.status === 'streaming' ? decision.running : decision.over;
       return (

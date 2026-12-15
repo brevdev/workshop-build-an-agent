@@ -58,9 +58,9 @@
   }
 }
 
-/* The repo is made: the heading over three columns, the QR code with Build another under it on
-   the left, the recap in the middle, and the repo's files with the note on the right, as the
-   approved mockup has them (bookends.html, home-recap). */
+/* The files are gathered: the heading over two columns, the recap on the left, and the files to
+   keep on the right, with the note under them and Start over at the foot. (The demo's left
+   column held a QR code of a download; the lab's files are on this machine already.) */
 .takehome-done {
   margin: auto;
   display: flex;
@@ -77,10 +77,11 @@
   text-align: center;
 }
 
-/* The recap is about 600px of room inside its card. */
+/* The recap is about 600px of room inside its card. The files' column holds the longest of
+   room/'s paths, room/3-policy-with-tools.yaml, on one line. */
 .takehome-columns {
   display: grid;
-  grid-template-columns: 320px minmax(0, 650px) 320px;
+  grid-template-columns: minmax(0, 650px) 360px;
   gap: var(--space-10);
 }
 
@@ -90,45 +91,19 @@
   gap: var(--space-5);
 }
 
-.takehome-qr {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.takehome-qr-caption {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-/* A LAN address as long as http://192.168.100.123:8008/exports/… takes three lines at this size,
-   which still fit at 1366 x 768: there the left column sets the row's height. */
-.takehome-url {
-  font-family: var(--font-family-mono);
-  font-variant-ligatures: none;
-  font-size: var(--text-md);
-  line-height: var(--leading-normal);
-  color: var(--text-secondary);
-  overflow-wrap: anywhere;
-}
-
-.takehome-scan {
-  font-size: var(--text-ml);
-  font-weight: var(--font-semibold);
-  line-height: var(--leading-tight);
-  color: var(--text-primary);
-}
-
-.takehome-note {
+/* The note on the hosts approved at the door, and the one on what Start over takes away. */
+.takehome-note,
+.takehome-reset-note {
   font-size: var(--text-md);
   line-height: var(--leading-normal);
   color: var(--text-secondary);
 }
 
-/* Build another sits at the foot of its column, level with the bottom of the recap. */
-.takehome-side > .takehome-button {
+/* Back to the room and Start over sit at the foot of their column, level with the bottom of the
+   recap. */
+.takehome-side > .takehome-actions {
   margin-top: auto;
+  justify-content: flex-start;
 }
 
 .takehome-button {
@@ -177,7 +152,7 @@
   opacity: 0.6;
 }
 
-/* The export failed: why, and the two ways on. */
+/* The export failed: that it did, the lab's own words for why, and the two ways on. */
 .takehome-failed {
   margin: auto;
   max-width: 900px;
@@ -189,11 +164,35 @@
 }
 
 .takehome-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
   font-size: var(--text-lg);
   font-weight: var(--font-semibold);
   line-height: var(--leading-normal);
   color: var(--text-primary);
   overflow-wrap: anywhere;
+}
+
+/* The lab's words, as it said them: a real line, in the type of what a command prints. */
+.takehome-reason {
+  max-width: 100%;
+  max-height: 12rem;
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  font-family: var(--font-family-mono);
+  font-variant-ligatures: none;
+  font-size: var(--text-md);
+  font-weight: var(--font-regular);
+  line-height: var(--leading-normal);
+  color: var(--text-secondary);
+  text-align: left;
+  white-space: pre-wrap;
 }
 
 .takehome-actions {
@@ -204,7 +203,7 @@
 }
 
 /* A short window, such as 1366 x 768, packs the screen closer, so that all of it shows without
-   scrolling, Build another included: narrower margins, the title a size down, and the columns
+   scrolling, Start over included: narrower margins, the title a size down, and the columns
    closer. RecapCard.css and FileList.css pack their cards for the same window. */
 @media (max-height: 800px) {
   .takehome-screen {

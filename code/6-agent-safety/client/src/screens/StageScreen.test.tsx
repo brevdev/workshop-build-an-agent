@@ -383,17 +383,19 @@ describe('StageScreen', () => {
     expect(given.door()).toMatchObject({ view: run, decision: { busy: false } });
   });
 
-  test('the stage takes the steps of the pass once, with the setup and the content', () => {
+  // The demo's steps also read its setup and content: its build step the one, its seal the
+  // other's blocks. The lab makes the sandbox from room.py, and the steps read the session alone.
+  test('the stage takes the steps of the pass once, from the session alone', () => {
     const run = pieces(2);
     const { rerender } = render(stage(run));
     // One taking for the whole stage, whatever its left panel holds: the dock and the presenter's
     // menu press the same steps, and a press made through one is out for the other.
     expect(usePassSteps).toHaveBeenCalledTimes(1);
-    expect(usePassSteps).toHaveBeenLastCalledWith(run, config, content);
+    expect(usePassSteps).toHaveBeenLastCalledWith(run);
     const build = at('act1.tools');
     rerender(stage(build));
     expect(usePassSteps).toHaveBeenCalledTimes(2);
-    expect(usePassSteps).toHaveBeenLastCalledWith(build, config, content);
+    expect(usePassSteps).toHaveBeenLastCalledWith(build);
   });
 
   test('the dock is handed the steps the stage took, with the session', async () => {

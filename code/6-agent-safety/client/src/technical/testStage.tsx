@@ -1,9 +1,8 @@
 // For this folder's tests: the dock where the stage puts it.
 import type { ReactNode } from 'react';
-import type { ConfigResponse, SessionView } from '../api/types';
+import type { SessionView } from '../api/types';
 import { StagePass } from '../components/stage/StagePass';
 import { PushNoticeContext } from '../hooks/useApiAction';
-import { config, content } from '../test/fixtures';
 import { type Shown, nothing } from './dockFixtures';
 import { TechnicalDock } from './TechnicalDock';
 
@@ -17,11 +16,11 @@ export function Around({ shown = {}, children }: AroundProps) {
   return <PushNoticeContext value={notice}>{children}</PushNoticeContext>;
 }
 
-// The dock with the steps of the pass, taken as the stage takes them: once, by the kiosk's setup
-// and the backend's content (StagePass).
-export function TheDock({ view, setup = config }: { view: SessionView; setup?: ConfigResponse }) {
+// The dock with the steps of the pass, taken as the stage takes them: once, from the session
+// (StagePass).
+export function TheDock({ view }: { view: SessionView }) {
   return (
-    <StagePass view={view} config={setup} content={content}>
+    <StagePass view={view}>
       {(pass) => <TechnicalDock view={view} pass={pass} />}
     </StagePass>
   );
@@ -31,7 +30,7 @@ export function TheDock({ view, setup = config }: { view: SessionView; setup?: C
 export function Docked({ view, shown = {} }: { view: SessionView; shown?: Shown }) {
   return (
     <Around view={view} shown={shown}>
-      <TheDock view={view} setup={shown.setup} />
+      <TheDock view={view} />
     </Around>
   );
 }

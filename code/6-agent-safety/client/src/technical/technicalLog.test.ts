@@ -23,12 +23,16 @@ const RELOADED =
   '[version:v2]';
 const HEAD = '[1793311760.027] [sandbox] [OCSF ] [ocsf] ';
 
-// What lab/server/behind.py writes behind the sandbox piece once it is in: whose code built it,
-// and the commands that ran. Text for the explainer's fold, not a command to show again.
+// What lab/server/behind.py writes behind the sandbox piece once the page added it: whose code
+// built it, the file it wrote (shortened here to its first rule), and the command that ran. Text
+// for the explainer's fold, not a command to show again.
 const BEHIND =
-  '# YOUR code (room.py, Exercise 1) built this piece.\n' +
-  '$ openshell sandbox create --name my-agent --from m6lab-agent:latest --policy room/sandbox.yaml\n' +
-  '[exit 0]';
+  '# YOUR code (room.py, Exercise 1) built this piece.\n\n' +
+  '# room/1-sandbox-policy.yaml\n' +
+  '# Written by the lab from sandbox_policy(): your code in room.py.\n' +
+  'version: 1\nfilesystem_policy:\n  read_only:\n  - /usr\n\n' +
+  '$ openshell sandbox create --name my-agent --from m6lab-agent:5f2c9a1e7b30 --policy ' +
+  'room/1-sandbox-policy.yaml --no-auto-providers --detach -- sleep infinity';
 
 const FAKE =
   " (its fake: no openshell command runs; a command shown is the one the real backend runs, with the fake's values)";
@@ -58,7 +62,9 @@ function ran(at: number, fields: Partial<CommandView> = {}): CommandView {
   return {
     id: `cmd-${at}`,
     ts: T0 + at,
-    text: 'openshell sandbox create --name my-agent --from m6lab-agent:latest --policy room/sandbox.yaml',
+    text:
+      'openshell sandbox create --name my-agent --from m6lab-agent:5f2c9a1e7b30 --policy ' +
+      'room/1-sandbox-policy.yaml --no-auto-providers --detach -- sleep infinity',
     exit: 0,
     output: 'Created sandbox my-agent\nPolicy v1 loaded.',
     seconds: 6.31,
@@ -241,7 +247,7 @@ describe('technicalRows, from the view', () => {
     const running = ran(1, { exit: null, seconds: null, output: '' });
     const failed = ran(2, {
       id: 'cmd-10',
-      text: 'openshell policy set my-agent --policy room/tools.yaml --wait',
+      text: 'openshell policy set my-agent --policy room/3-policy-with-tools.yaml --wait',
       exit: 1,
       output: "Error: status: Unavailable, message: 'the gateway did not answer'",
       by: 'reference',
@@ -289,13 +295,13 @@ describe('technicalRows, from the view', () => {
   // The lab's own words for why a piece failed, every one of them (PieceView.error).
   test('a piece that failed says why, in full, a row for each line', () => {
     const error =
-      "openshell policy set my-agent --policy room/tools.yaml failed (exit 1):\nError: status: Unavailable, message: 'the gateway did not answer'";
+      "openshell policy set my-agent --policy room/3-policy-with-tools.yaml failed (exit 1):\nError: status: Unavailable, message: 'the gateway did not answer'";
     const view = sandbox({
       piece: piece({ name: 'tools', status: 'failed', detail: 'openshell policy set failed.', error }),
     });
     expect(derived(view).slice(-3)).toEqual([
       note('piece tools: failed, openshell policy set failed.'),
-      note('openshell policy set my-agent --policy room/tools.yaml failed (exit 1):'),
+      note('openshell policy set my-agent --policy room/3-policy-with-tools.yaml failed (exit 1):'),
       note("Error: status: Unavailable, message: 'the gateway did not answer'"),
     ]);
   });

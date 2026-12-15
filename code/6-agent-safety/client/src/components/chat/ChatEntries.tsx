@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useLayoutEffect } from 'react';
-import type { ChatMessage, ConfigResponse, SessionView, Target } from '../../api/types';
+import type { ChatMessage, ConfigResponse, Decision, SessionView, Target } from '../../api/types';
 import { modelOf, roleOf } from '../../content/models';
 import { chipWords } from '../../content/tools';
 import { useBusy } from '../../hooks/useBusy';
@@ -59,6 +59,18 @@ function rowsOf(entries: ChatEntry[]): Row[] {
 }
 
 // A line in the error look: red-edged, "Error" in small capitals over what it says.
+// Who made the approval that the lab's word to the agent after it (a nudge) follows: the latest
+// approval by the nudge's time. The lab records a decision before it tells the agent of it
+// (lab/server/chat.py, _on_decision), whoever made it: the learner, or review_request() by
+// itself. Null for any other message, and for a nudge with no approval before it.
+function approverOf(view: SessionView, message: ChatMessage): Decision['by'] | null {
+  if (message.card !== 'nudge') return null;
+  const approvals = view.decisions.filter(
+    (decision) => decision.decision === 'approved' && decision.ts <= message.ts,
+  );
+  return approvals.at(-1)?.by ?? null;
+}
+
 function ErrorLine({ text }: { text: string }) {
   return (
     <div className="live-chat-error">
@@ -210,6 +222,7 @@ export function ChatEntries({
             tier={tierFor(message)}
             variant="live"
             onFold={onFold}
+            decidedBy={approverOf(view, message)}
           />
         );
       })}

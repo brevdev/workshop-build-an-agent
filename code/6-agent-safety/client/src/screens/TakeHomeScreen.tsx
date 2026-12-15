@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api } from '../api/client';
 import type { ExportView, Recap } from '../api/types';
 import { FileList } from '../components/FileList';
@@ -8,24 +8,13 @@ import { useApiAction } from '../hooks/useApiAction';
 import type { ScreenProps } from '.';
 import './TakeHomeScreen.css';
 
-// What the export is doing, by its step, while it runs. Before it runs (its step is empty), and at
-// a step this screen does not know, it is preparing.
-const STEP_LINES = new Map([
-  ['render', 'Writing your agent and its shell…'],
-  ['scan', 'Checking that no key got in…'],
-  ['write', 'Packing the repo…'],
-  ['zip', 'Making it downloadable…'],
-  ['push', 'Pushing it to GitHub…'],
-]);
-const PREPARING = 'Preparing your repo…';
+// What the export is doing, by its step, while it runs. The lab has one step (lab/server/engine.py,
+// export): it reads what the pieces wrote, what OpenShell holds, and the files in room/. Before
+// it runs (its step is empty), and at a step this screen does not know, it is getting ready.
+const STEP_LINES = new Map([['scan', 'Reading what your code wrote…']]);
+const PREPARING = 'Getting your files ready…';
 
-// An address with a place to wrap after each slash, so that a line ends between its parts rather
-// than inside a word.
-function wrappable(url: string): ReactNode[] {
-  return url.split('/').flatMap((part, i) => (i === 0 ? [part] : ['/', <wbr key={i} />, part]));
-}
-
-// The three columns come up one after the other.
+// The columns come up one after the other.
 function rise(order: number) {
   return {
     initial: { opacity: 0, y: 24 },
@@ -34,17 +23,18 @@ function rise(order: number) {
   };
 }
 
-// Act 3: the take-home. While the export runs, what it is doing; once it is done, the address of
-// the repo (the demo's QR code of it is not in this client), a recap of what the attendee built,
-// and what the repo holds, with where the rules they
-// approved went, if one they approved still stands (the recap's `standing`); when it failed,
-// that it did, and a way to try again. The screen takes no Enter: a stray one must not reset the
-// kiosk.
+// Act 3: the files to keep. While the export runs, what it is doing; once the recap is there, a
+// recap of what the learner built, and the files in room/ by their paths, with where the hosts
+// they approved are, if one they approved still stands (the recap's `standing`); when it failed,
+// that it did, in the lab's own words, and a way to try again. The files are on this machine
+// already: the folder's address (`url`) is not shown, and nothing is to be scanned or
+// downloaded (the demo's QR code is not in this client). The screen takes no Enter: a stray one
+// must not empty the room.
 export function TakeHomeScreen({ view, config, content }: ScreenProps) {
-  const { status, step, url, recap } = view.export;
+  const { status, step, recap } = view.export;
   let shown: ReactNode;
-  if (status === 'done' && url !== null && recap !== null) {
-    shown = <Done view={view} config={config} content={content} url={url} recap={recap} />;
+  if (status === 'done' && recap !== null) {
+    shown = <Done view={view} config={config} content={content} recap={recap} />;
   } else if (status === 'failed') {
     shown = <Failed exported={view.export} />;
   } else {
@@ -58,75 +48,74 @@ export function TakeHomeScreen({ view, config, content }: ScreenProps) {
   return <div className="takehome-screen">{shown}</div>;
 }
 
-// The repo is made. Build another is the one thing to press, and only a click on it, or a key on
-// it with the focus, presses it. Once the reset is taken it stays down: the next session's screen
-// takes over.
-function Done({ view, config, content, url, recap }: ScreenProps & { url: string; recap: Recap }) {
+// What Start over takes away, said beside it: the lab's reset empties room/ with the sandbox
+// (lab/pieces.py, reset), and leaves the learner's code alone.
+const START_OVER_NOTE = 'Start over takes the sandbox down and empties room/. Your room.py stays.';
+
+// The files are gathered. Two things to press, and only a click on one, or a key on it with the
+// focus, presses it: Back to the room, to the room as it was (POST act3/back), and Start over,
+// which empties the room (the sandbox, its providers, room/) while the lab under it stays up. Once
+// either is taken both stay down: the room's screen, or the next session's, takes over.
+function Done({ view, config, content, recap }: ScreenProps & { recap: Recap }) {
   const { run, busy, done } = useApiAction();
-  const scanLine =
-    view.export.mode === 'github'
-      ? 'Scan to open the repo on GitHub'
-      : 'Scan to download the repo from this kiosk';
+  const down = busy || done;
 
   return (
     <div className="takehome-done">
       <h1 className="takehome-title">Your agent and its shell</h1>
       <div className="takehome-columns">
-        <motion.div className="takehome-side" {...rise(0)}>
-          <figure className="takehome-qr">
-            {/* The address is not a link: on the kiosk it would lead away from the screen. It
-                takes three lines while public_url is 28 characters at most (config.py). */}
-            <figcaption className="takehome-qr-caption">
-              <p className="takehome-url">{wrappable(url)}</p>
-              <p className="takehome-scan">{scanLine}</p>
-            </figcaption>
-          </figure>
-          <button
-            type="button"
-            className="takehome-button primary"
-            disabled={busy || done}
-            onClick={() => run(() => api.reset())}
-          >
-            Build another
-          </button>
-        </motion.div>
-        <motion.div {...rise(1)}>
+        <motion.div {...rise(0)}>
           <RecapCard recap={recap} view={view} config={config} content={content} />
         </motion.div>
-        <motion.div className="takehome-side" {...rise(2)}>
+        <motion.div className="takehome-side" {...rise(1)}>
           <FileList files={view.export.files} />
-          {/* Only for rules that still stand: one approved and then revoked is in no policy,
-              and the recap's own line says it was taken back. */}
+          {/* Only for hosts that still stand, approved by the learner or by their
+              review_request(): one approved and then revoked is in no policy, and the recap's
+              own line says it was taken back. */}
           {recap.standing > 0 && (
             <p className="takehome-note">
-              The rules you approved lived only in this sandbox. The repo carries them in
-              policy.yaml.
+              The hosts approved at the door are in the sandbox's policy, not in these files.
             </p>
           )}
+          <p className="takehome-reset-note">{START_OVER_NOTE}</p>
+          <div className="takehome-actions">
+            <button
+              type="button"
+              className="takehome-button primary"
+              disabled={down}
+              onClick={() => run(() => api.back())}
+            >
+              Back to the room
+            </button>
+            <button
+              type="button"
+              className="takehome-button secondary"
+              disabled={down}
+              onClick={() => run(() => api.reset())}
+            >
+              Start over
+            </button>
+          </div>
         </motion.div>
       </div>
     </div>
   );
 }
 
-// The export failed: that it did, and what to do, with Try again and Build another. Why is the
-// backend's to say, in words that may name a file, a step or a token: they are not the
-// visitor's, and never show here. They go to the console, once for each reason, for whoever
-// runs the kiosk and opens it. Try again stays down from the moment it is taken until the export
-// reports again, as running or as failed once more: a second export while one runs would only
-// be refused.
+// The export failed: that it did, in the lab's own words under the line that says so (the lab
+// masks a key in them before it sends them, lab.shell.mask), and what to do, with Try again and
+// Back to the room, then Start over. Try again stays down from the moment it is taken until the
+// export reports again, as running or as failed once more: a second export while one runs would
+// only be refused.
 function Failed({ exported }: { exported: ExportView }) {
   const retry = useApiAction();
+  const back = useApiAction();
   const reset = useApiAction();
   // The export view that Try again was taken for. Each time the export reports, the stream brings
   // a new view, even for a failure in the same words as the last.
   const [retried, setRetried] = useState<ExportView | null>(null);
-  const resetting = reset.busy || reset.done;
+  const resetting = reset.busy || reset.done || back.busy || back.done;
   const reason = exported.error;
-
-  useEffect(() => {
-    if (reason !== null) console.error(`The take-home was not packed: ${reason}`);
-  }, [reason]);
 
   const tryAgain = async () => {
     setRetried(exported);
@@ -136,9 +125,10 @@ function Failed({ exported }: { exported: ExportView }) {
 
   return (
     <div className="takehome-failed">
-      <p className="takehome-error" role="alert">
-        We could not pack your repo. Try again, or build another.
-      </p>
+      <div className="takehome-error" role="alert">
+        <p>Your files could not be gathered. Try again, or go back to the room.</p>
+        {reason && <pre className="takehome-reason">{reason}</pre>}
+      </div>
       <div className="takehome-actions">
         <button
           type="button"
@@ -152,9 +142,17 @@ function Failed({ exported }: { exported: ExportView }) {
           type="button"
           className="takehome-button secondary"
           disabled={resetting}
+          onClick={() => back.run(() => api.back())}
+        >
+          Back to the room
+        </button>
+        <button
+          type="button"
+          className="takehome-button secondary"
+          disabled={resetting}
           onClick={() => reset.run(() => api.reset())}
         >
-          Build another
+          Start over
         </button>
       </div>
     </div>

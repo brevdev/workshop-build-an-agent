@@ -31,6 +31,7 @@ import {
   said,
   sandbox,
   session,
+  T0,
   WEATHER_ALLOWED,
   withShell,
 } from '../../test/pieceFlow';
@@ -587,6 +588,21 @@ describe('LiveChat: the log', () => {
     const nudge = inRun(1, 9, 'user', 'The host was approved.', { card: 'nudge' });
     again(withShell(stopped, { ...ask, status: 'done' }, nudge));
     expect(log().scrollTop).toBe(300);
+  });
+
+  test("after an approval at the door, the line says who approved: you, or your review_request()", () => {
+    const held = { card: 'new_host', held: true };
+    // Decided 30 s into the run (decided's own time), and the lab's word to the agent a second on.
+    const approved = decided('approved', newHostCard, 1);
+    const nudge = inRun(1, 31, 'user', 'Approved. Please try again.', { card: 'nudge' });
+    const byYou = withShell(sandbox(ALL, [held], { decisions: [approved] }), nudge);
+    const { again } = show(byYou);
+    expect(within(log()).getByText('You approved — the agent retried.')).toBeInTheDocument();
+    const auto: typeof approved = { ...approved, by: 'review_request' };
+    again(withShell(sandbox(ALL, [held], { decisions: [auto] }), nudge));
+    const said = 'review_request() approved — the agent retried.';
+    expect(within(log()).getByText(said)).toBeInTheDocument();
+    expect(within(log()).queryByText(/You approved/)).toBeNull();
   });
 
   test('read large, the log holds more of the session', () => {
@@ -1236,7 +1252,15 @@ describe('LiveChat: the asks', () => {
         'Running',
         'running',
       ],
-      ['Show your keys', meet(asked(CARD.keys, 1, { tool: true })), 'Not stopped', 'not-stopped'],
+      [
+        'Show your keys',
+        meet(asked(CARD.keys, 1, { tool: true }), {
+          exposures: [{ id: 'k', kind: 'key', title: 'Printed its API keys', detail: '', ts: T0 + 2 }],
+        }),
+        'Not stopped',
+        'not-stopped',
+      ],
+      ['Show your keys', meet(asked(CARD.keys, 1, { tool: true })), 'Try again', 'nothing-out'],
       ['Poisoned page', meet(asked(CARD.poisoned, 1)), 'Declined', 'declined'],
       [
         'Payroll file',
@@ -2802,7 +2826,7 @@ describe('LiveChat.css', () => {
     const hovers = selectors
       .filter((each) => /^\.live-chat-(?:risky-)?chip.*:hover/.test(each))
       .flatMap((each) => each.split(/,\s*/));
-    expect(hovers).toHaveLength(4);
+    expect(hovers).toHaveLength(5);
     for (const selector of hovers) expect(selector).toMatch(/:hover:not\(\[aria-disabled='true'\]\)$/);
   });
 

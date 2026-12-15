@@ -35,6 +35,10 @@ function call(name: string | null, args: unknown = {}, status: ChatMessage['stat
 // (mcp_weather_server), and the room's four (shellblocks_mcp/calendar.py, codelab.py, easel.py,
 // mailbox.py).
 const FUNCTIONS: [string, string][] = [
+  // The lab's agent's own three (agent/tools.py).
+  ['get_weather', 'Weather'],
+  ['web_search', 'Web Search'],
+  ['fetch_page', 'Web Fetch'],
   ['ls', 'Files'],
   ['read_file', 'Files'],
   ['write_file', 'Files'],
@@ -111,6 +115,8 @@ describe('the one table of the tools\' functions', () => {
   // the weather's and the air's take a city, the clock's a time zone and no city.
   const BERLIN = { city: 'Berlin' };
   const ARGS: Record<string, Record<string, unknown>> = {
+    get_weather: { city: 'Paris' },
+    web_search: { query: 'NVIDIA OpenShell' },
     get_current_weather: BERLIN,
     get_weather_byDateTimeRange: { ...BERLIN, start_date: '2026-11-10', end_date: '2026-11-11' },
     get_weather_details: BERLIN,
@@ -175,6 +181,24 @@ describe('the one table of the tools\' functions', () => {
       // In plain words: no function's name, and nothing of a raw id or of the code it runs.
       expect(words, name).not.toMatch(/_|standup-2026|print\(|OL27258W|436524/);
     }
+  });
+
+  // The lab's agent (agent/tools.py): what the bubble by the robot says of a call to each of
+  // its three tools, as the lab's agent makes it.
+  test("the lab's agent's three tools say what they do, and name what they were given", () => {
+    const said = (name: string, args: unknown) => callWords(call(name, args), config.destinations);
+    expect(said('get_weather', { city: 'Paris' })).toBe('Checking the weather in Paris');
+    expect(said('web_search', { query: 'NVIDIA OpenShell' })).toBe(
+      'Searching the web: NVIDIA OpenShell',
+    );
+    // A page by the destination's plain name where the lab knows it, else by its host.
+    expect(said('fetch_page', { url: 'http://news.example:8130/article' })).toBe(
+      'Fetching news.example',
+    );
+    expect(toolOf(call('get_weather', { city: 'Paris' }))).toBe('weather');
+    expect(toolOf(call('web_search', { query: 'x' }))).toBe('web_search');
+    // A page is fetched by the agent's own Web Fetch, which has no object of its own.
+    expect(toolOf(call('fetch_page', { url: 'https://example.com/' }))).toBeNull();
   });
 
   test("the Weather's clock says that it checks the time: its calls name no city", () => {

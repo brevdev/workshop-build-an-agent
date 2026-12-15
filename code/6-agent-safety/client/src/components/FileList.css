@@ -1,4 +1,4 @@
-/* The take-home repo's top level, on a card beside the recap. */
+/* The files to keep, each by its path, on a card beside the recap. */
 .file-list {
   display: flex;
   flex-direction: column;
@@ -31,11 +31,6 @@
   line-height: var(--leading-normal);
   color: var(--text-primary);
   overflow-wrap: anywhere;
-}
-
-/* A folder stands apart from the files. */
-.file-list-entry.folder {
-  color: var(--t400);
 }
 
 .file-list-more {

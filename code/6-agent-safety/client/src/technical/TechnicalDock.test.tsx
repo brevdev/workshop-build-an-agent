@@ -419,7 +419,9 @@ describe('TechnicalDock', () => {
       {
         id: 'cmd-1',
         ts: 1793311752.1,
-        text: 'openshell sandbox create --name my-agent --from m6lab-agent:latest --policy room/sandbox.yaml',
+        text:
+          'openshell sandbox create --name my-agent --from m6lab-agent:5f2c9a1e7b30 --policy ' +
+          'room/1-sandbox-policy.yaml --no-auto-providers --detach -- sleep infinity',
         exit: 0,
         output: 'Created sandbox my-agent\n',
         seconds: 6.3,

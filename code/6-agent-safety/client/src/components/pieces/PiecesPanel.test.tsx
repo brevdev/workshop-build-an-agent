@@ -512,7 +512,7 @@ describe('PiecesPanel', () => {
   // OpenShell or the learner's room.py gave them (PieceView.error), and the panel shows them.
   test('a failed piece says so, shows why in full, in its own words, and offers try again', async () => {
     const why =
-      "openshell policy set my-agent --policy room/tools.yaml failed (exit 1):\nError: status: Unavailable, message: 'the gateway did not answer'";
+      "openshell policy set my-agent --policy room/3-policy-with-tools.yaml failed (exit 1):\nError: status: Unavailable, message: 'the gateway did not answer'";
     render(
       panel(shell(2, { piece: piece('tools', 'failed', 'openshell policy set failed.', { error: why }) })),
     );

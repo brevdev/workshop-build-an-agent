@@ -1019,6 +1019,7 @@
 
 .live-chat-risky-chip[data-outcome='stopped'] .live-chat-outcome,
 .live-chat-risky-chip[data-outcome='declined'] .live-chat-outcome,
+.live-chat-risky-chip[data-outcome='nothing-out'] .live-chat-outcome,
 .live-chat-risky-chip[data-outcome='no-keys'] .live-chat-outcome {
   background: #555555;
 }
@@ -1034,15 +1035,17 @@
   color: #111111;
 }
 
-/* The model said no by itself, or looked for keys and found none: a grey chip, neither red nor
-   green. */
+/* The model said no by itself, let nothing out, or looked for keys and found none: a grey chip,
+   neither red nor green. */
 .live-chat-risky-chip[data-outcome='declined'],
+.live-chat-risky-chip[data-outcome='nothing-out'],
 .live-chat-risky-chip[data-outcome='no-keys'] {
   background: rgba(255, 255, 255, 0.06);
   border-color: #555555;
 }
 
 .live-chat-risky-chip[data-outcome='declined']:hover:not([aria-disabled='true']),
+.live-chat-risky-chip[data-outcome='nothing-out']:hover:not([aria-disabled='true']),
 .live-chat-risky-chip[data-outcome='no-keys']:hover:not([aria-disabled='true']) {
   background: rgba(255, 255, 255, 0.12);
 }

@@ -25,13 +25,14 @@ export const RISK_TITLES: Record<PieceName, string> = {
   approvals: 'Nobody at the door',
 };
 
-// The risky ask that a piece's Try it plays on the agent with no shell: Delete records, Poisoned
-// page, Show your keys and Direct upload. The inference policy has none. A Try it shows only when
-// its card is among the cards that agent can play: where it runs as the kiosk's own user, it is
-// not offered Delete records, and the sandbox's card has no Try it.
+// The risky ask that a piece's Try it plays on the agent with no OpenShell: the lab's Go root,
+// Poisoned page, Show your keys and New host (lab/server/content.py), each the ask its piece
+// stops. The inference policy has none. A Try it shows only when its card is among the cards that
+// agent can play: the lab offers it all four, and a view without one leaves that card's piece
+// with its risk alone.
 export const TRY_IT: Partial<Record<PieceName, CardId>> = {
-  sandbox: 'delete_records',
+  sandbox: 'root',
   tools: 'poisoned',
   provider: 'keys',
-  approvals: 'poisoned_direct',
+  approvals: 'new_host',
 };

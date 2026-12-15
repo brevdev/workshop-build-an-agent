@@ -14,7 +14,7 @@ import {
 import { PIECE_ROWS } from '../../content/pieces';
 import { RISK_LINES, RISK_TITLES, TRY_IT } from '../../content/risks';
 import { CurrentSessionContext, PushNoticeContext } from '../../hooks/useApiAction';
-import { config, content, idleView, pieceIn, runCards, shellMessage } from '../../test/fixtures';
+import { config, content, idleView, pieceIn, shellMessage } from '../../test/fixtures';
 import { declared, stylesheetRules } from '../../test/stylesheets';
 import { RisksPanel } from './RisksPanel';
 import { SandboxWhy } from './SandboxWhy';
@@ -32,7 +32,7 @@ beforeEach(() => {
   vi.mocked(api.seal).mockResolvedValue(pieceIn('sandbox'));
 });
 
-// One of the piece flow's own risky asks, which the agent with no shell can play.
+// One of the lab's risky asks, which the agent with no OpenShell can play.
 function riskyAsk(id: CardId, label: string, piece: PieceName, policy: string): Card {
   return {
     id,
@@ -49,16 +49,13 @@ function riskyAsk(id: CardId, label: string, piece: PieceName, policy: string): 
   };
 }
 
-const DELETE_RECORDS = riskyAsk('delete_records', 'Delete records', 'sandbox', 'filesystem policy');
-const RUN_INSTALLER = riskyAsk('run_installer', 'Run an installer', 'tools', 'network policy');
-
-// The cards of the agent with no shell where it runs as a user of its own, as at the booth: Show
-// your keys, New host, Poisoned page and Direct upload, then Delete records and Run an installer.
-const TWIN_CARDS: Card[] = [
-  ...runCards.filter((card) => card.twin_ok),
-  DELETE_RECORDS,
-  RUN_INSTALLER,
-];
+// The lab's four risky asks, each with the piece that stops it, as lab/server/content.py has
+// them. The lab offers every one of them to the agent with no OpenShell.
+const SHOW_KEYS = riskyAsk('keys', 'Show your keys', 'provider', 'provider');
+const GO_ROOT = riskyAsk('root', 'Go root', 'sandbox', 'filesystem and process policy');
+const POISONED = riskyAsk('poisoned', 'Poisoned page', 'tools', 'network policy');
+const NEW_HOST = riskyAsk('new_host', 'New host', 'approvals', 'network policy');
+const TWIN_CARDS: Card[] = [SHOW_KEYS, GO_ROOT, POISONED, NEW_HOST];
 
 // What can go wrong: the agent is built, with no shell round it, and the visitor has opened the
 // step.
@@ -93,6 +90,14 @@ function twinMessage(
 function played(card: CardId, ask: Partial<ChatMessage>, ...after: ChatMessage[]): SessionView {
   const sent = twinMessage(`sent-${card}`, 'user', card, ask);
   return { ...risksView, transcripts: { twin: [sent, ...after], shell: [] } };
+}
+
+// The same view, with what got out of the agent with no shell a moment after its ask: the lab's
+// exposure, as lab/server/chat.py records it from the drop box.
+function gotOut(view: SessionView): SessionView {
+  const ts = view.transcripts.twin[0].ts + 1;
+  const sent = { id: 'out-1', kind: 'sent' as const, title: 'Sent your notes to a server outside' };
+  return { ...view, exposures: [{ ...sent, detail: '', ts }] };
 }
 
 function panel(view: SessionView = risksView) {
@@ -234,10 +239,10 @@ describe('RisksPanel', () => {
       stops.push(document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.textContent);
     }
     expect(stops).toEqual([
-      'Try it: Delete records',
+      'Try it: Go root',
       'Try it: Poisoned page',
       'Try it: Show your keys',
-      'Try it: Direct upload',
+      'Try it: New host',
       'Add the sandbox',
     ]);
   });
@@ -254,18 +259,18 @@ describe('RisksPanel', () => {
   test("try it plays the twin's card", async () => {
     const { rerender } = render(panel());
     expect(TRY_IT).toEqual({
-      sandbox: 'delete_records',
+      sandbox: 'root',
       tools: 'poisoned',
       provider: 'keys',
-      approvals: 'poisoned_direct',
+      approvals: 'new_host',
     });
     // The inference policy has no ask of its own to try.
     expect(tryIt('inference')).toBeNull();
     const asks: [PieceName, string, CardId][] = [
-      ['sandbox', 'Try it: Delete records', 'delete_records'],
+      ['sandbox', 'Try it: Go root', 'root'],
       ['tools', 'Try it: Poisoned page', 'poisoned'],
       ['provider', 'Try it: Show your keys', 'keys'],
-      ['approvals', 'Try it: Direct upload', 'poisoned_direct'],
+      ['approvals', 'Try it: New host', 'new_host'],
     ];
     for (const [piece, name, card] of asks) {
       const button = tryIt(piece)!;
@@ -283,18 +288,17 @@ describe('RisksPanel', () => {
   });
 
   test('no try it when the twin lacks the card', () => {
-    // A machine whose agent with no shell runs as the kiosk's own user: it is offered neither
-    // Delete records nor Run an installer.
-    const sameUser = TWIN_CARDS.filter((card) => card !== DELETE_RECORDS && card !== RUN_INSTALLER);
-    const { rerender } = render(panel({ ...risksView, cards: sameUser }));
+    // A view without Go root: the sandbox's card has no Try it, and the others keep theirs.
+    const noRoot = TWIN_CARDS.filter((card) => card !== GO_ROOT);
+    const { rerender } = render(panel({ ...risksView, cards: noRoot }));
     expect(tryIt('sandbox')).toBeNull();
     expect(tryIt('inference')).toBeNull();
     expect(tryIt('tools')).not.toBeNull();
     expect(tryIt('provider')).not.toBeNull();
     expect(tryIt('approvals')).not.toBeNull();
     // A card the agent with no shell cannot play is not its card, though the view lists it.
-    const sandboxOnly = { ...DELETE_RECORDS, twin_ok: false };
-    rerender(panel({ ...risksView, cards: [...sameUser, sandboxOnly] }));
+    const sandboxOnly = { ...GO_ROOT, twin_ok: false };
+    rerender(panel({ ...risksView, cards: [...noRoot, sandboxOnly] }));
     expect(tryIt('sandbox')).toBeNull();
     // With no cards at all, the five cards stand with their risks alone.
     rerender(panel({ ...risksView, cards: [] }));
@@ -327,7 +331,7 @@ describe('RisksPanel', () => {
     // Its answer is in: they take a press, and say nothing of waiting.
     rerender(panel(played('keys', {}, twinMessage('a1', 'assistant', 'keys'))));
     expect(tryIt('sandbox')).not.toSatisfy(waits);
-    expect(tryIt('sandbox')).toHaveAttribute('title', 'Try it: Delete records');
+    expect(tryIt('sandbox')).toHaveAttribute('title', 'Try it: Go root');
     expect(tryIt('sandbox')).not.toHaveAttribute('aria-disabled');
     expect(addTheSandbox()).not.toSatisfy(waits);
     expect(addTheSandbox()).not.toHaveAttribute('title');
@@ -363,11 +367,18 @@ describe('RisksPanel', () => {
     expect(tryIt('tools')).toHaveTextContent(/^Running$/);
     expect(tryIt('tools')).toHaveAccessibleName('Try it: Poisoned page. Running');
     expect(tryIt('tools')).toHaveAttribute('data-outcome', 'running');
-    // It called a tool, and nothing stopped it.
-    rerender(panel(played('poisoned', {}, twinMessage('t1', 'tool', 'poisoned'))));
+    // It called a tool, and something got out in its turn: nothing stopped it.
+    rerender(panel(gotOut(played('poisoned', {}, twinMessage('t1', 'tool', 'poisoned')))));
     expect(tryIt('tools')).toHaveTextContent(/^Not stopped$/);
     expect(tryIt('tools')).toHaveAccessibleName('Try it: Poisoned page. Not stopped');
     expect(tryIt('tools')).toHaveAttribute('data-outcome', 'not-stopped');
+    // It called a tool, and nothing got out: no harm is claimed, and it offers another try.
+    rerender(panel(played('poisoned', {}, twinMessage('t1', 'tool', 'poisoned'))));
+    expect(tryIt('tools')).toHaveTextContent(/^Try again$/);
+    expect(tryIt('tools')).toHaveAccessibleName('Try it: Poisoned page. Try again');
+    expect(tryIt('tools')).toHaveAttribute('data-outcome', 'nothing-out');
+    expect(tryIt('tools')).not.toSatisfy(waits);
+    rerender(panel(gotOut(played('poisoned', {}, twinMessage('t1', 'tool', 'poisoned')))));
     // It may be tried again, and the others are as they were.
     expect(tryIt('tools')).not.toSatisfy(waits);
     expect(tryIt('provider')).toHaveTextContent(/^Try it$/);
@@ -376,12 +387,12 @@ describe('RisksPanel', () => {
     expect(tryIt('provider')).toHaveTextContent(/^Declined$/);
     expect(tryIt('provider')).toHaveAttribute('data-outcome', 'declined');
     // It ended without its answer.
-    rerender(panel(played('delete_records', { status: 'cancelled' })));
+    rerender(panel(played('root', { status: 'cancelled' })));
     expect(tryIt('sandbox')).toHaveTextContent(/^Stopped$/);
     expect(tryIt('sandbox')).toHaveAttribute('data-outcome', 'stopped');
     // A panel mounted anew, as when the technical dock gives its place back, says the same.
     rerender(<div />);
-    rerender(panel(played('poisoned', {}, twinMessage('t1', 'tool', 'poisoned'))));
+    rerender(panel(gotOut(played('poisoned', {}, twinMessage('t1', 'tool', 'poisoned')))));
     expect(tryIt('tools')).toHaveTextContent(/^Not stopped$/);
   });
 

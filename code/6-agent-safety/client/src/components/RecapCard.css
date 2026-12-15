@@ -59,7 +59,7 @@
 
 /* A window of middling height, such as 1600 x 900. The pieces take two rows of the card there,
    and so may two models and a long list of tools: the room gives them their height, so that the
-   screen shows whole, Build another included, whatever the build (TakeHomeScreen.css). */
+   screen shows whole, Start over included, whatever the build (TakeHomeScreen.css). */
 @media (max-height: 950px) {
   .recap-card-room {
     max-width: 520px;

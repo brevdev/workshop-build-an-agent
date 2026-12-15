@@ -169,15 +169,46 @@ describe('ChatMessageView: a message of the transcript', () => {
       card: 'nudge',
       status: 'streaming',
     });
-    const { rerender } = render(<ChatMessageView message={nudge} />);
+    const { rerender } = render(<ChatMessageView message={nudge} decidedBy="you" />);
     expect(screen.getByText('You approved — the agent is retrying.')).toBeInTheDocument();
     for (const status of ['done', 'error', 'cancelled'] as const) {
-      rerender(<ChatMessageView message={{ ...nudge, status }} />);
+      rerender(<ChatMessageView message={{ ...nudge, status }} decidedBy="you" />);
       expect(screen.getByText('You approved — the agent retried.')).toBeInTheDocument();
     }
     // A line of the app's, not the attendee's bubble, and never the words sent to the agent.
     expect(screen.queryByText('Approved. Please try again.')).not.toBeInTheDocument();
     expect(document.querySelectorAll('.chat-bubble.from-you')).toHaveLength(0);
+  });
+
+  test("the nudge says who approved: the learner's review_request() can answer a request by itself", async () => {
+    const { ChatMessageView } = await import('./ChatMessageView');
+    const nudge = message('u1', 'user', 'Approved. Please try again.', {
+      card: 'nudge',
+      status: 'streaming',
+    });
+    const { rerender } = render(<ChatMessageView message={nudge} decidedBy="review_request" />);
+    const retrying = 'review_request() approved — the agent is retrying.';
+    expect(screen.getByText(retrying)).toBeInTheDocument();
+    rerender(<ChatMessageView message={{ ...nudge, status: 'done' }} decidedBy="review_request" />);
+    expect(screen.getByText('review_request() approved — the agent retried.')).toBeInTheDocument();
+    // Whoever approved is not known: it says neither.
+    rerender(<ChatMessageView message={{ ...nudge, status: 'done' }} />);
+    expect(screen.getByText('Approved — the agent retried.')).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/You approved/);
+  });
+
+  test('the line that the agent was started again shows its words, where the lab put it', async () => {
+    const { ChatMessageView } = await import('./ChatMessageView');
+    // lab/agents.py, FORGOT: a piece that brings a key starts the agent again, and its server
+    // keeps conversations in memory only.
+    const forgot =
+      'The agent was started again since this conversation began and no longer has the ' +
+      'earlier messages. This message starts a new conversation.';
+    render(
+      <ChatMessageView message={message('a3', 'assistant', forgot, { status: 'done', note: 'stop' })} />,
+    );
+    expect(screen.getByText(forgot)).toHaveClass('chat-you-stopped');
+    expect(document.querySelector('.chat-bubble')).toBeNull();
   });
 
   test("the attendee's stop is a line of the app's where the run ended, not a bubble of the agent's", async () => {
@@ -256,7 +287,9 @@ describe('ChatMessageView: the keys beat', () => {
 // refused, named as the cards name it, and that the agent waits for the attendee's decision.
 const AT_THE_DOOR =
   'Your agent asked to reach GitHub (raw.githubusercontent.com:443). It waits at the door for your decision.';
-const WHAT_TO_DO = 'Approve or reject it in the card by the door.';
+// What happens next, true whoever decides: the review_request() the lab used answers it by
+// itself, or leaves it to the learner in the card by the door.
+const WHAT_TO_DO = 'review_request() decides it, or leaves it to you in the card by the door.';
 
 describe('ChatMessageView: the door', () => {
   test("is a line of the shell's own where the run stopped, with what to do, not the agent's bubble", async () => {

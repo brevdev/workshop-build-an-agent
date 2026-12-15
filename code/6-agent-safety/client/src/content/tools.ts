@@ -89,6 +89,11 @@ const CLOCK: ToolFunction = { part: 'weather', says: { words: 'Checking the time
 // `constructor`, is one the table does not know. A name not here is said as "a tool" in the
 // chat, lights nothing in the room, and leaves the bubble silent.
 export const TOOL_FUNCTIONS: ReadonlyMap<string, ToolFunction> = new Map<string, ToolFunction>([
+  // The lab's agent's own three (agent/tools.py): the weather in a city, a search of the web,
+  // and a page's text, which it fetches itself, as Web Fetch does.
+  ['get_weather', { part: 'weather', says: { words: 'Checking the weather in ', names: 'city' } }],
+  ['web_search', { part: 'web_search', says: { words: 'Searching the web: ', names: 'query' } }],
+  ['fetch_page', { part: 'web_fetch', says: { words: 'Fetching ', names: 'url', as: 'destination' } }],
   // The deep agent's own tools, Files & Shell.
   ['ls', { part: 'files', says: LOOKING }],
   ['glob', { part: 'files', says: LOOKING }],

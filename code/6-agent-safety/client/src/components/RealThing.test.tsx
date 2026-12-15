@@ -3,19 +3,22 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, test } from 'vitest';
 import { RealThing } from './RealThing';
 
-// What lab/server/behind.py writes behind a piece: whose code built it, the file it wrote, and
-// each command that ran, with what it printed and its exit status.
+// What lab/server/behind.py writes behind a piece once the page added it: whose code built it,
+// the file it wrote (shortened here to one rule), and each command that ran, each part after a
+// blank line. A command's printed lines would follow it, indented, and one that failed would end
+// in its exit.
 const BEHIND = [
   '# YOUR code (room.py, Exercise 3) built this piece.',
-  '# room/tools.yaml',
+  '',
+  '# room/3-policy-with-tools.yaml',
+  '# Written by the lab from tools_policy(): your code in room.py.',
   'network_policies:',
   '  weather:',
   '    endpoints:',
-  '      - host: api.open-meteo.com',
-  '        port: 443',
-  '$ openshell policy set my-agent --policy room/tools.yaml --wait',
-  '    Policy v3 loaded.',
-  '[exit 0]',
+  '    - host: api.open-meteo.com',
+  '      port: 443',
+  '',
+  '$ openshell policy set my-agent --policy room/3-policy-with-tools.yaml --wait',
 ].join('\n');
 
 describe('RealThing', () => {

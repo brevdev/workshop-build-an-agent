@@ -30,13 +30,7 @@
 // The panels' own buttons stand on hooks of their own, beside this one: a panel and this do not
 // know of each other's calls. A step asked for twice so, as from two tabs, is the web app's to
 // refuse, and the session shows where it is.
-import {
-  PIECES,
-  type ConfigResponse,
-  type ContentResponse,
-  type PieceName,
-  type SessionView,
-} from '../api/types';
+import { PIECES, type PieceName, type SessionView } from '../api/types';
 import { useAddPiece, useTakeHome } from '../components/pieces/pieceActions';
 import { answering, piecesIn, rowState } from '../components/pieces/pieceState';
 import { useAddSandbox } from '../components/risks/useAddSandbox';
@@ -72,14 +66,10 @@ function waits(says: string): Pick<PassStep, 'press' | 'says'> {
   return { press: null, says };
 }
 
-// The steps for a session. The kiosk's setup and content as the page loaded them are still
-// handed in, and read by nothing now: the demo's build step read the one, and its seal the
-// blocks of the other, where the lab makes the sandbox from room.py.
-export function usePassSteps(
-  view: SessionView,
-  _config: ConfigResponse,
-  _content: ContentResponse,
-): PassSteps {
+// The steps for a session, read from it alone. The demo's also read the kiosk's setup and
+// content: its build step the one, and its seal the blocks of the other, where the lab makes
+// the sandbox from room.py.
+export function usePassSteps(view: SessionView): PassSteps {
   // Switchyard is never brought in: that was the demo's builder's.
   const routerIn = false;
   const sandbox = useAddSandbox(view);

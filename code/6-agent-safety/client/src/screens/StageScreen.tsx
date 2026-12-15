@@ -129,7 +129,7 @@ export function StageScreen({ view, config, content }: ScreenProps) {
 
   return (
     <>
-      <StagePass view={view} config={config} content={content}>
+      <StagePass view={view}>
         {(pass) => (
           <div className="stage-screen">
             <StageWords view={view} routerIn={routerIn} verdict={verdict}>

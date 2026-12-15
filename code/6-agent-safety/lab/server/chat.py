@@ -67,6 +67,11 @@ TEXT_MAX = 4000
 CANCEL_TIMEOUT_S = 5.0          # the request to cancel a run on its server
 LET_GO_AFTER_S = 3.0            # a cancelled run saying so, before its stream is let go of
 OWN_WAIT_S = 180.0              # the lab's own word, waiting for an answer under way
+# How far OpenShell's own time for a refusal may fall outside a turn, for the refusal still to be
+# the turn's when its line in the sandbox's log reaches the lab after the turn ended. The turn's
+# times hold any refusal of its own between them, and OpenShell and the lab read one machine's
+# clock: this is a margin for a time written a moment after the refusal, or a clock a little off.
+TURN_SLACK_S = 2.0
 
 # --- The words -----------------------------------------------------------------------------------
 ANSWERING = "Your agent is answering: wait for it to finish, or stop it."
@@ -159,6 +164,7 @@ class _Turn:
     stopped_with: tuple[Note, str] | None = None    # the line a stop ends the turn with
     cutting: bool = False
     ended: bool = False
+    ended_at: float | None = None       # when it ended, by time.time() as `user.ts` is when it began
     at_door: set[door.Place] = field(default_factory=set)
     # What the drop box held when the turn began (None when it could not be read), what was
     # said to have got out, and what its commands showed so far.
@@ -472,7 +478,7 @@ class ChatBroker:
         itself, and close the learner's message, which the page reads the turn's end from."""
         if turn.ended:
             return
-        turn.ended = True
+        turn.ended, turn.ended_at = True, time.time()
         stopped = turn.stopped_with
         if stopped is not None:
             # A turn the lab stopped for want of a model failed; one the learner stopped did not.
@@ -530,13 +536,16 @@ class ChatBroker:
     # --- What the engine tells -------------------------------------------------------------------
 
     def _on_log(self, event: LogEvent, item: FeedItem) -> None:
-        """A line of the sandbox's log, as it is shown. A refusal during a turn is the turn's."""
+        """A line of the sandbox's log, as it is shown. A refusal during a turn is the turn's,
+        even when its line comes after the turn ended (_during)."""
         turn = self._turns.get("shell")
-        if turn is None or turn.ended or event.verdict != "denied" or not event.host:
+        if turn is None or event.verdict != "denied" or not event.host:
+            return
+        if turn.ended and not self._during(turn, event):
             return
         pieces = self.session.view.sandbox.pieces
         if event.host == content.model_host()[0]:
-            if not self._has_model_access() and turn.stopped_with is None:
+            if not turn.ended and not self._has_model_access() and turn.stopped_with is None:
                 # Its client would try again for a while and then fail with the same thing.
                 turn.stopped_with = ("piece", NO_MODEL)
                 self._errand(self._cut(turn))
@@ -551,6 +560,18 @@ class ChatBroker:
         who = feed.program(event.binary)
         self._line(turn, "door", AT_THE_DOOR.format(who=who[0].upper() + who[1:],
                                                     where=feed.place(event.host, event.port)))
+
+    def _during(self, turn: _Turn, event: LogEvent) -> bool:
+        """Whether OpenShell refused `event` during `turn`, which has ended. A refusal's line
+        reaches the lab a moment after the refusal, and a turn can end before then, as one does
+        when the model service turns the agent away at once. The refusal was the turn's when
+        OpenShell's own time for it falls between the turn's beginning and its end, give or take
+        TURN_SLACK_S, and the turn is of the conversation under way: emptying the room ends that
+        one. A refusal from before the turn began was an earlier turn's, or nobody's; one from
+        after it ended was nobody's, as when a program in the sandbox is refused between turns."""
+        if turn.ended_at is None or self._threads.get(turn.target) != turn.thread_id:
+            return False
+        return turn.user.ts - TURN_SLACK_S <= event.at <= turn.ended_at + TURN_SLACK_S
 
     def _has_model_access(self) -> bool:
         return "inference" in self.session.view.sandbox.pieces

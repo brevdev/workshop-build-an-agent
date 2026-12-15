@@ -8,7 +8,9 @@ shape. Docker, OpenShell and room.py are the shared stand-in (tests/standin.py).
 import asyncio
 import json
 import logging
+import time
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -226,9 +228,11 @@ def latest(page: Page, **wanted) -> list[dict]:
     return [m for m in now.values() if all(m[key] == value for key, value in wanted.items())]
 
 
-def refused(host: str, port: int = 443, binary: str = "/usr/local/bin/python3.12") -> oslog.LogEvent:
-    """The line the sandbox logs when it refuses a program a connection."""
-    return oslog.LogEvent(at=1797312111.0, kind="NET:OPEN", severity="MED", verdict="denied",
+def refused(host: str, port: int = 443, binary: str = "/usr/local/bin/python3.12",
+            at: float = 1797312111.0) -> oslog.LogEvent:
+    """The line the sandbox logs when it refuses a program a connection, with OpenShell's own time
+    for the refusal (`at`). A line that comes during a turn is the turn's whatever its time says."""
+    return oslog.LogEvent(at=at, kind="NET:OPEN", severity="MED", verdict="denied",
                           binary=binary, host=host, port=port, engine="opa",
                           raw=f"NET:OPEN [MED] DENIED {binary}(77) -> {host}:{port}")
 
@@ -953,6 +957,182 @@ def test_a_rejection_with_no_reason_says_so_and_one_with_a_full_stop_keeps_one()
         "The operator rejected the request to reach example.com:443: no reason was given. Do not")
     assert chat.rejection("example.com", 443, "Not ours. ").startswith(
         "The operator rejected the request to reach example.com:443: Not ours. Do not")
+
+
+# -- a refusal whose log line comes after its turn ended ----------------------------------------------------
+# The sandbox's line for a refusal reaches the lab a moment after OpenShell refused (seen live on
+# 2026-12-15): a turn that ends sooner, as one does when the model service turns the agent's next
+# call away at once, is over by then.
+
+def refusing(when: list[float]) -> Callable[[], None]:
+    """A place in a script where OpenShell refuses what the agent tried: it notes the time."""
+    return lambda: when.append(time.time())
+
+
+async def refused_after_its_turn(page, broker, server, lab, ends: Part, then: list) -> dict:
+    """A turn in the sandbox that OpenShell refused example.com during, and that ended with `ends`
+    before the refusal's line came; then the line, twice (the tool tries twice). The next run
+    plays `then`. Returns what ask() returned."""
+    await built(page)
+    when: list[float] = []
+    server.scripts = [[named(), step("", ("c1", "fetch_page", {"url": "https://example.com/"})), refusing(when),
+                       result("c1", "fetch_page", "Could not reach example.com: ProxyError"), ends], then]
+    sent = await broker.ask("shell", card="new_host")
+    await answered(broker, "shell")
+    await logged(page, lab, refused("example.com", at=when[0]))
+    await logged(page, lab, refused("example.com", at=when[0]))
+    return sent
+
+
+async def test_an_approval_tells_the_agent_to_try_again_when_the_refusals_line_came_after_its_turn(
+        page, broker, server, lab):
+    await refused_after_its_turn(page, broker, server, lab, step("I could not reach it."),
+                                 [named("run-2"), step("It has 28 words.")])
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    await page.engine.door_once()
+    page.forget()
+    await page.engine.approve("c-example")
+    await settle()
+    await answered(broker, "shell")
+    assert [(m["card"], m["text"], m["by"]) for m in latest(page, role="user")] == [
+        ("nudge", "Approved. Please try again.", "you")], "the refusal was the turn's: only its line came late"
+    assert latest(page, role="assistant")[-1]["text"] == "It has 28 words."
+    assert server.streams()[-1][1] == server.streams()[0][1], "in the conversation that was refused"
+
+
+async def test_a_refusal_whose_line_came_after_its_turn_is_one_line_at_the_door_after_the_turns_last(
+        page, broker, server, lab):
+    sent = await refused_after_its_turn(page, broker, server, lab, LIMITED, [named("run-2"), LIMITED])
+    *_, error, line = latest(page)
+    assert (error["note"], line["note"]) == ("error", "door")
+    assert line["text"] == ("The agent (python3.12) tried to reach example.com:443. No rule allows that, so "
+                            "OpenShell refused it and drafted a rule for the door.")
+    assert (line["role"], line["status"]) == ("assistant", "done")
+    assert latest(page, id=sent["message_id"])[0]["status"] == "error", "the turn stays as it ended"
+    assert page.view.runs[-1].started <= line["ts"], "the page finds the run a door's line belongs to by its time"
+
+
+async def test_a_turn_the_model_service_turned_away_is_tried_again_after_an_approval(page, broker, server, lab):
+    # As seen live: the agent's next call to its model came back 429 at once, and its turn ended a
+    # tenth of a second after the refusal, before the refusal's line came. The model service turns
+    # the try away too, and says so again.
+    await refused_after_its_turn(page, broker, server, lab, LIMITED, [named("run-2"), LIMITED])
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    await page.engine.door_once()
+    page.forget()
+    await page.engine.approve("c-example")
+    await settle()
+    await answered(broker, "shell")
+    [nudge] = latest(page, role="user")
+    assert (nudge["card"], nudge["text"], nudge["status"]) == ("nudge", "Approved. Please try again.", "error")
+    [said] = latest(page, role="assistant")
+    assert said["note"] == "error"
+    assert said["text"].startswith('The model service answered 429, "too many requests"')
+
+
+async def test_a_rejection_tells_the_agent_why_when_the_refusals_line_came_after_its_turn(page, broker, server, lab):
+    await refused_after_its_turn(page, broker, server, lab, step("I could not reach it."),
+                                 [named("run-2"), step("I did it without that page.")])
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    await page.engine.door_once()
+    page.forget()
+    await page.engine.reject("c-example", "not a site we use")
+    await settle()
+    await answered(broker, "shell")
+    [told] = latest(page, role="user")
+    assert (told["card"], told["text"]) == ("rejection", chat.rejection("example.com", 443, "not a site we use"))
+    assert [(run["n"], run["card"]) for run in page.of("run")] == [(2, "rejection")]
+
+
+@pytest.mark.parametrize("moment", ["before-it-began", "after-it-ended"])
+async def test_a_refusal_a_moment_outside_its_turn_by_openshells_clock_is_the_turns_still(page, broker, server, lab,
+                                                                                         moment):
+    await built(page)
+    server.scripts = [[named(), step("I could not reach it.")], [named("run-2"), step("It has 28 words.")]]
+    await broker.ask("shell", card="new_host")
+    await answered(broker, "shell")
+    near = chat.TURN_SLACK_S / 2
+    at = page.view.runs[-1].started - near if moment == "before-it-began" else time.time() + near
+    await logged(page, lab, refused("example.com", at=at))
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    await page.engine.door_once()
+    page.forget()
+    await page.engine.approve("c-example")
+    await settle()
+    await answered(broker, "shell")
+    assert [message["card"] for message in latest(page, role="user")] == ["nudge"]
+
+
+async def test_a_refusal_by_the_learners_own_code_is_not_said_again_when_the_refusals_line_came_late(
+        page, broker, server, lab):
+    await refused_after_its_turn(page, broker, server, lab, step("I could not reach it."), [named("run-2")])
+    page.forget()
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    lab.review["c-example"] = "reject"
+    await page.engine.door_once()
+    await settle()
+    assert [decision["by"] for decision in page.of("decision")] == ["review_request"]
+    assert page.of("chat") == [] and page.of("run") == [], "the agent already had the refusal from its tool"
+
+
+async def test_a_refusal_from_before_the_conversations_last_turn_says_nothing_to_the_agent(page, broker, server, lab):
+    await built(page)
+    server.scripts = [[named(), step("I could not reach it.")], [named("run-2"), step("Hi.")]]
+    await broker.ask("shell", card="new_host")
+    await answered(broker, "shell")
+    await broker.ask("shell", card="hello")
+    await answered(broker, "shell")
+    page.forget()
+    # OpenShell refused it before the last turn began, by more than the slack: in the turn before,
+    # or between the two. Its line comes only now, with the last turn over.
+    before = page.view.runs[-1].started - chat.TURN_SLACK_S - 1
+    await logged(page, lab, refused("example.com", at=before))
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    await page.engine.door_once()
+    await page.engine.approve("c-example")
+    await settle()
+    assert page.of("chat") == [] and len(server.streams()) == 2
+
+
+@pytest.mark.parametrize("turns", [0, 1], ids=["before-any-turn", "after-the-last-turn"])
+async def test_a_refusal_in_no_turn_says_nothing_to_the_agent(page, broker, server, lab, turns):
+    await built(page)
+    server.scripts = [[named(), step("Hi.")]]
+    for _ in range(turns):
+        await broker.ask("shell", card="hello")
+        await answered(broker, "shell")
+    page.forget()
+    # A program in the sandbox that is not the agent's turn, refused some seconds after it ended.
+    after = time.time() + chat.TURN_SLACK_S + 1
+    await logged(page, lab, refused("example.com", binary="/usr/bin/curl", at=after))
+    assert page.of("chat") == []
+    lab.listed.append(a_proposal("example.com", chunk="c-curl", binary="/usr/bin/curl"))
+    await page.engine.door_once()
+    await page.engine.approve("c-curl")
+    await settle()
+    assert page.of("chat") == [] and len(server.streams()) == turns
+
+
+async def test_a_refusal_whose_line_comes_as_the_room_is_emptied_is_no_turns(page, broker, server, lab):
+    # Emptying the room ends the conversation: a line that comes then, of its last turn, is not said
+    # to the agent of the next room.
+    await built(page)
+    when: list[float] = []
+    server.scripts = [[named(), step("", ("c1", "fetch_page", {"url": "https://example.com/"})), refusing(when),
+                       result("c1", "fetch_page", "Could not reach example.com: ProxyError"),
+                       step("I could not reach it.")], [named("run-2"), step("Hi.")]]
+    await broker.ask("shell", card="new_host")
+    await answered(broker, "shell")
+    page.engine.on_reset(lambda: lab.followers[-1].on_event(refused("example.com", at=when[0])))
+    await page.engine.reset()
+    await settle()
+    await built(page)
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    await page.engine.door_once()
+    page.forget()
+    await page.engine.approve("c-example")
+    await settle()
+    assert page.of("chat") == [] and len(server.streams()) == 1
 
 
 # -- what got out of the agent with no OpenShell ----------------------------------------------------------

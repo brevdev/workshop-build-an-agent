@@ -50,6 +50,43 @@ if [ ! -d "~/.nvwb/bin" ]; then
 else
     echo "NVIDIA AI Workbench already installed. Skipping download and installation."
 fi
+
+### CHECK THE HOST FOR MODULE 6: DOCKER ENGINE 28+ AND LINUX 6.2+ ###
+# Module 6's OpenShell Lab runs OpenShell 0.1.12 on this host's Docker, which needs Docker
+# Engine 28 or newer and Linux 6.2 or newer. An older Docker Engine is upgraded from Docker's
+# apt repository. An older kernel only gets a warning: only a newer machine image fixes it
+# (Ubuntu 24.04 ships 6.8). Neither check stops this script. The outer shell expands this
+# heredoc first, so every dollar sign meant for this shell is escaped with a backslash.
+DOCKER_VERSION=\$(sudo docker version --format '{{.Server.Version}}' 2>/dev/null)
+echo "Docker Engine: \${DOCKER_VERSION:-unknown}"
+case "\${DOCKER_VERSION%%.*}" in
+    ''|*[!0-9]*)
+        echo "WARNING: could not read the Docker Engine version; Module 6's OpenShell Lab needs Docker Engine 28 or newer." ;;
+    *)
+        if [ "\${DOCKER_VERSION%%.*}" -lt 28 ]; then
+            echo "Docker Engine \$DOCKER_VERSION is older than 28; upgrading it from Docker's apt repository..."
+            if ! grep -rqs download.docker.com /etc/apt/sources.list /etc/apt/sources.list.d/; then
+                sudo install -m 0755 -d /etc/apt/keyrings
+                sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+                sudo chmod a+r /etc/apt/keyrings/docker.asc
+                echo "deb [arch=\$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \$(. /etc/os-release && echo "\$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+            fi
+            sudo apt-get -o DPkg::Lock::Timeout=600 update < /dev/null
+            sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold docker-ce docker-ce-cli containerd.io < /dev/null
+            sudo systemctl restart docker
+            DOCKER_VERSION=\$(sudo docker version --format '{{.Server.Version}}' 2>/dev/null)
+            if [ "\${DOCKER_VERSION%%.*}" -ge 28 ] 2>/dev/null; then
+                echo "Docker Engine is now \$DOCKER_VERSION."
+            else
+                echo "WARNING: Docker Engine is still \${DOCKER_VERSION:-unknown}; Module 6's OpenShell Lab needs 28 or newer (https://docs.docker.com/engine/install/ubuntu/)."
+            fi
+        fi ;;
+esac
+KERNEL_RELEASE=\$(uname -r)
+echo "Linux kernel: \$KERNEL_RELEASE"
+if [ "\$(printf '%s\n' 6.2 "\$KERNEL_RELEASE" | sort -V | head -n 1)" != 6.2 ]; then
+    echo "WARNING: Linux \$KERNEL_RELEASE is older than 6.2, which Module 6's OpenShell Lab needs (Landlock ABI 3). Only a newer machine image fixes this (Ubuntu 24.04 ships 6.8)."
+fi
 EOF
 
 
@@ -77,8 +114,8 @@ nvwb switch-branch $TARGET_BRANCH --context local --project \$PROJECT_PATH
 nvwb build --context local --project \$PROJECT_PATH
 
 # Ensure /run/cdi/ exists with a populated NVIDIA CDI spec before NVWB validates
-# the mount source. On a fresh Brev node, nvidia-cdi-refresh.service may not have
-# run yet — generate the spec eagerly so NemoClaw can attach the GPU in M6.
+# the mount source (spec.yaml mounts the host's /run/cdi/). On a fresh Brev node,
+# nvidia-cdi-refresh.service may not have run yet, so generate the spec eagerly.
 sudo mkdir -p /run/cdi
 sudo nvidia-ctk cdi generate --output=/run/cdi/nvidia.yaml 2>/dev/null || true
 

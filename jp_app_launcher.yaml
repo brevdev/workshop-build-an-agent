@@ -137,16 +137,14 @@
   icon: /project/.devx/_static/img/chatbot.svg
   catalog: NVIDIA DevX Learning Path
 
-- title: "NemoClaw Client"
+- title: "OpenShell Lab"
   source: http://localhost:$PORT/
   cwd: /project/code/6-agent-safety
   type: local-server
   args:
-    - streamlit
-    - run
-    - nemoclaw_client.py
-    - --server.port
-    - $PORT
+    - bash
+    - -c
+    - bash /project/code/6-agent-safety/start_lab.sh $PORT
   icon: /project/.devx/_static/img/chatbot.svg
   catalog: NVIDIA DevX Learning Path
 

@@ -6,6 +6,7 @@ gh
 git
 git-lfs
 jq
+tmux
 vim
 nodejs
 npm

@@ -26,6 +26,37 @@ sudo npm install -g @anthropic-ai/claude-code \
 sudo npm install -g @openai/codex \
   || echo "WARNING: '@openai/codex' install failed; run 'sudo npm install -g @openai/codex' manually in a terminal to use the workshop tutor with Codex."
 
+# Install the `openshell` command that Module 6's OpenShell Lab drives, pinned by version and
+# sha256 to code/6-agent-safety/lab/settings.py. The pin is repeated here because /project is
+# not mounted during the build; code/6-agent-safety/tests/test_container_setup.py fails if the
+# two copies differ. The archive is checked before anything is installed, and the command goes
+# to /usr/local/bin, on every user's PATH. NON-FATAL like the installs above: if this fails, the
+# lab downloads and checks the same pinned command itself when it sets up.
+OPENSHELL_VERSION="0.1.12"
+OPENSHELL_SHA256_X86_64="c7a405a031cd2900d04a6489980a01653b6adac003b821dba0d5cc0e46240b5d"
+OPENSHELL_SHA256_AARCH64="8eb74835466f39ca82d053462441680704b858410eacc42a9d5d9b735ea9f6bd"
+install_openshell_cli() {
+    # Called from `||`, where set -e does not apply, so every step is chained with &&.
+    local arch sha256 tmp status
+    case "$(uname -m)" in
+        x86_64)        arch=x86_64;  sha256="$OPENSHELL_SHA256_X86_64" ;;
+        aarch64|arm64) arch=aarch64; sha256="$OPENSHELL_SHA256_AARCH64" ;;
+        *)             echo "OpenShell has no build for $(uname -m)."; return 1 ;;
+    esac
+    tmp=$(mktemp -d) || return 1
+    curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -o "$tmp/openshell.tar.gz" \
+            "https://github.com/ai-openshell/openshell/releases/download/v${OPENSHELL_VERSION}/openshell-${arch}-unknown-linux-musl.tar.gz" \
+        && echo "$sha256  $tmp/openshell.tar.gz" | sha256sum --check --strict - \
+        && tar -xzf "$tmp/openshell.tar.gz" -C "$tmp" openshell \
+        && "$tmp/openshell" --version \
+        && sudo install -m 0755 "$tmp/openshell" /usr/local/bin/openshell
+    status=$?
+    rm -rf "$tmp"
+    return "$status"
+}
+install_openshell_cli \
+  || echo "WARNING: the openshell command (OpenShell ${OPENSHELL_VERSION}) was not installed; the OpenShell Lab (Module 6) downloads and checks it itself when it sets up."
+
 # Deep Agent Setup File
 sudo mkdir -p /tmp/deepagent_workspace
 sudo chown workbench:workbench /tmp/deepagent_workspace

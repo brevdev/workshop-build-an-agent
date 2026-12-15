@@ -108,7 +108,7 @@ execution:
           options: ""
         - type: host
           target: /run/cdi/
-          description: Mount for NemoClaw Install
+          description: Host's CDI Directory (NVIDIA GPU device specs)
           options: ""
         - type: volume
           target: /home/workbench/.claude/

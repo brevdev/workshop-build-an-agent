@@ -252,10 +252,30 @@ function selectMatchingLine(editor, searchString) {
         };
         editor.setSelection(selection);
         editor.focus();
-        editor.revealSelection(selection);
+        revealInMiddle(editor, selection);
         return true;
     }
     return false;
+}
+
+
+function revealInMiddle(editor, selection) {
+    // revealSelection scrolls only until the line is in view, so it lands at the
+    // editor's bottom edge with the exercise's comments hidden below it. JupyterLab 4
+    // exposes the CodeMirror 6 view as editor.editor; its class makes a scroll effect
+    // that puts the line in the middle. Older editors keep revealSelection.
+    const view = editor.editor;
+    const scrollIntoView = view?.constructor?.scrollIntoView;
+    if (typeof view?.dispatch === 'function' && typeof scrollIntoView === 'function'
+        && typeof editor.getOffsetAt === 'function') {
+        try {
+            view.dispatch({ effects: scrollIntoView(editor.getOffsetAt(selection.start), { y: 'center' }) });
+            return;
+        } catch (error) {
+            // Fall through to the public API.
+        }
+    }
+    editor.revealSelection(selection);
 }
 
 

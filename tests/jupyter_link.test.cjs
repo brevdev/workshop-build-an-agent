@@ -9,15 +9,27 @@ const script = readFileSync(path.join(__dirname, '../.devx/_static/js/jupyter-li
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const plain = value => JSON.parse(JSON.stringify(value));
 
-function editor(source) {
+// A JupyterLab 4 editor: `editor.editor` is its CodeMirror 6 view, whose class
+// builds scroll effects. Pass { view: false } for an editor without one.
+function editor(source, { view = true } = {}) {
     const lines = source.split('\n');
-    return {
+    const stub = {
         lineCount: lines.length,
         getLine: line => lines[line],
+        getOffsetAt: ({ line, column }) =>
+            lines.slice(0, line).reduce((sum, text) => sum + text.length + 1, 0) + column,
         setSelection(selection) { this.selection = plain(selection); },
         focus() { this.focused = true; },
         revealSelection(selection) { this.revealed = plain(selection); }
     };
+    if (view) {
+        class EditorView {
+            static scrollIntoView(pos, options) { return { pos, ...options }; }
+            dispatch(transaction) { stub.dispatched = plain(transaction); }
+        }
+        stub.editor = new EditorView();
+    }
+    return stub;
 }
 
 function notebook(sources) {
@@ -96,6 +108,7 @@ test('a notebook link waits for loading and selects an off-screen code cell', as
     assert.equal(content.scrolled, 2);
     assert.equal(content.deselected, true);
     assert.equal(content.widgets[2].editor.selection.start.line, 1);
+    assert.deepEqual(content.widgets[2].editor.dispatched, { effects: { pos: 11, y: 'center' } });
     assert.equal(content.widgets[2].editor.focused, true);
     assert.equal(app.shell.currentWidget.content.editor.selection, undefined);
     assert.deepEqual(messages, { error: [], warn: [] });
@@ -148,11 +161,24 @@ for (const [label, source, target, line] of [
             start: { line, column: 0 },
             end: { line, column: source.split('\n')[line].length }
         });
-        assert.deepEqual(fileEditor.revealed, fileEditor.selection);
+        // The line lands in the middle of the editor, not at its bottom edge.
+        const offset = source.split('\n').slice(0, line).join('\n').length + (line ? 1 : 0);
+        assert.deepEqual(fileEditor.dispatched, { effects: { pos: offset, y: 'center' } });
+        assert.equal(fileEditor.revealed, undefined);
         assert.equal(fileEditor.focused, true);
         assert.deepEqual(messages, { error: [], warn: [] });
     });
 }
+
+test('an editor without a CodeMirror view still reveals the selected line', async () => {
+    const fileEditor = editor('start\nmatch', { view: false });
+    const { context, messages } = bridge(panel({ editor: fileEditor }));
+    await context.goToLineAndSelect('exercise.py', 'match');
+    assert.deepEqual(fileEditor.selection, { start: { line: 1, column: 0 }, end: { line: 1, column: 5 } });
+    assert.deepEqual(fileEditor.revealed, fileEditor.selection);
+    assert.equal(fileEditor.focused, true);
+    assert.deepEqual(messages, { error: [], warn: [] });
+});
 
 test('a missing notebook target preserves the active cell and reports no match', async () => {
     const content = notebook([['markdown', '# Introduction'], ['code', 'setup()']]);

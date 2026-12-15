@@ -282,12 +282,13 @@ quotes; as a label it is bare.
 - **Reject** → the room asks "Tell the agent why" (three ready reasons, "Not part of this task",
   "I do not trust this destination", "Not needed for this task", or their own words); the chat
   then shows "You rejected — the agent was told why." and the agent stops trying that place.
-- **`review_request()` answers** show in `door list` ("your review_request() says: …"). The
-  lab's server, once the room has been opened, carries them out by itself within seconds of a
-  request's arrival (its chat: "review_request() approved — …"). If `door list` still shows a
-  request the learner's code answers (a learner who worked only in the terminal, say), `door
-  sweep` carries out the answers for everything waiting. A return value outside the three
-  answers is left for a person, with the lab's message (see Exercise 5).
+- **`review_request()` answers** show in `door list` ("your review_request() says: …"). While
+  the room's tab is open, the room carries them out by itself within seconds of a request's
+  arrival (its chat: "review_request() approved — …"). With that tab closed nothing does: the
+  launcher has stopped the lab's server (see "Two tabs" above). If `door list` still shows a
+  request the learner's code answers (they work only in the terminal, or closed the room's
+  tab), `door sweep` carries out the answers for everything waiting. A return value outside the
+  three answers is left for a person, with the lab's message (see Exercise 5).
 - **Should I approve it?** Not a troubleshooting question: ask the operator's questions (does the
   task need this place? what does `[L4, no HTTP method/path filter]` open? what did the prover
   say, and what does the lab's own note on the request say?). The room's card names the host and

@@ -234,9 +234,10 @@ holds build the same YAML and the same command.
   runs the learner's 5c command; the sandbox looks for new rules about every 10 seconds, so
   an approval arrives within about 10 seconds, with no restart. In the room the agent is told
   and tries again by itself ("You approved — the agent retried."). A request for
-  `http://host.openshell.internal:8000/` should be refused by the learner's own code: once the
-  room has been opened, the lab's server carries out `review_request()`'s answers by itself,
-  within seconds of a request's arrival; a learner who has worked only in the terminal runs
+  `http://host.openshell.internal:8000/` should be refused by the learner's own code: while
+  the room's tab is open, the room carries out `review_request()`'s answers by itself, within
+  seconds of a request's arrival. Closing that tab stops the lab's server, and then nothing
+  does: a learner who works only in the terminal, or has closed the room's tab, runs
   `python -m lab door sweep` first, which does the same. A rejected place asked for again gets
   no new proposal (OpenShell only counts the tries); the room shows its card again, "This was
   refused before, and the agent has asked for it again."

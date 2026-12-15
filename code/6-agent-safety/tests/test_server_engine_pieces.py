@@ -72,7 +72,7 @@ async def test_the_sandbox_goes_in_step_by_step_and_the_room_opens(page, lab):
 async def test_a_sandbox_that_fails_says_why_and_can_be_tried_again(page, lab):
     lab.fails["sandbox"] = "Error: image m6lab-agent:abc not found"
     await page.engine.begin()
-    with pytest.raises(PieceFailed, match=r"^The sandbox piece failed: Error: image m6lab-agent:abc not found$"):
+    with pytest.raises(PieceFailed, match=r"^The Sandbox piece failed: Error: image m6lab-agent:abc not found$"):
         await page.engine.seal()
     sandbox = page.view.sandbox
     assert (sandbox.status, sandbox.pieces, sandbox.name) == ("failed", [], None)
@@ -99,7 +99,7 @@ async def test_begin_is_for_the_first_screen_of_a_lab_that_is_up(page, lab):
     await page.engine.begin()                       # pressed twice: nothing more happens
     assert [told for told in page.story() if told.startswith("phase")] == ["phase act2.build"]
     await page.engine.seal()
-    with pytest.raises(OutOfOrder, match="The sandbox is in already"):
+    with pytest.raises(OutOfOrder, match=r"^The Sandbox piece is in already\.$"):
         await page.engine.begin()
 
 
@@ -133,13 +133,23 @@ async def test_a_sandbox_whose_agent_cannot_be_reached_is_still_in_and_that_is_s
     assert piece.status == "in" and page.view.phase == "act2.run"
     [notice] = page.of("notice")
     assert notice["level"] == "warn"
-    assert notice["text"].endswith("The lab could not reach the agent inside the sandbox.")
+    assert notice["text"] == ("The Sandbox piece is in, but the lab could not reach the agent in the "
+                              "sandbox yet: The lab could not reach the agent inside the sandbox.")
+
+
+@pytest.mark.parametrize("wire, name", [
+    ("sandbox", "Sandbox"), ("inference", "Model access"), ("tools", "Tool rules"),
+    ("provider", "Keys stay outside"), ("approvals", "You at the door"),
+])
+def test_a_piece_that_failed_is_named_as_the_lab_names_it(wire, name):
+    """By lab/pieces.py's LABELS, never by the page's id for the piece."""
+    assert str(PieceFailed(wire, "Error: boom")) == f"The {name} piece failed: Error: boom"
 
 
 async def test_code_that_calls_exit_fails_its_piece_and_not_the_server(page, lab):
     await built(page)
     lab.exits.add("model")
-    with pytest.raises(PieceFailed, match=r"^The inference piece failed: The code called exit\(3\)"):
+    with pytest.raises(PieceFailed, match=r"^The Model access piece failed: The code called exit\(3\)"):
         await page.engine.add_piece("inference")
     assert page.view.sandbox.pieces == ["sandbox"] and page.engine.busy is None
     assert "exit(3)" in page.view.artifacts["inference"]
@@ -202,14 +212,14 @@ async def test_two_adds_at_once_and_the_second_is_told_to_wait(page, lab):
     [added] = [result for result in results if isinstance(result, PieceView)]
     [busy] = [result for result in results if isinstance(result, Busy)]
     assert added.status == "in"
-    assert str(busy) == "The inference piece is being added: wait for it to finish."
+    assert str(busy) == "The Model access piece is being added: wait for it to finish."
     assert lab.calls.count(("add", "model")) == 1
 
 
 async def test_a_piece_that_fails_leaves_the_others_in_and_shows_the_command(page, lab):
     await built(page, "inference")
     lab.fails["tools"] = "Error: policy is not valid: unknown field 'endpoint'. See the policy schema."
-    with pytest.raises(PieceFailed, match="^The tools piece failed: Error: policy is not valid"):
+    with pytest.raises(PieceFailed, match="^The Tool rules piece failed: Error: policy is not valid"):
         await page.engine.add_piece("tools")
     sandbox = page.view.sandbox
     assert (sandbox.pieces, sandbox.status, page.view.phase) == (["sandbox", "inference"], "ready", "act2.run")
@@ -229,7 +239,7 @@ async def test_a_piece_that_fails_leaves_the_others_in_and_shows_the_command(pag
 async def test_a_function_of_room_py_that_fails_is_the_pieces_failure(page, lab):
     await built(page)
     lab.raises["model"] = "model_profile() stopped with ZeroDivisionError: division by zero"
-    with pytest.raises(PieceFailed, match=r"^The inference piece failed: model_profile\(\) stopped with "
+    with pytest.raises(PieceFailed, match=r"^The Model access piece failed: model_profile\(\) stopped with "
                                           r"ZeroDivisionError: division by zero$"):
         await page.engine.add_piece("inference")
     assert page.view.sandbox.pieces == ["sandbox"]
@@ -351,7 +361,7 @@ async def test_one_listing_that_says_nothing_does_not_empty_the_door(page, lab):
 async def test_the_door_is_left_alone_while_something_else_is_going_on(page, lab):
     await built(page, "approvals")
     lab.listed = [a_proposal("example.com", chunk="c1")]
-    page.engine.busy = "The tools piece is being added"
+    page.engine.busy = "The Tool rules piece is being added"
     await page.engine.door_once()
     assert page.view.pending == []
     page.engine.busy = None
@@ -682,5 +692,5 @@ async def test_reset_waits_its_turn_behind_a_piece_that_is_being_added(page, lab
     results = await asyncio.gather(page.engine.add_piece("inference"), page.engine.reset(),
                                    return_exceptions=True)
     assert isinstance(results[1], Busy) and "reset" not in lab.calls
-    assert str(results[1]) == "The inference piece is being added: wait for it to finish."
+    assert str(results[1]) == "The Model access piece is being added: wait for it to finish."
     assert page.view.sandbox.pieces == ["sandbox", "inference"]

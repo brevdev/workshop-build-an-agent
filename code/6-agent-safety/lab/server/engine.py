@@ -61,8 +61,19 @@ BUSY_EXPORT = "An export is running already"
 BUSY_RESET = "The room is being emptied"
 NOT_UP = "The lab is not set up yet. Wait for its setup to finish, or set it up again."
 AGAIN = " Set the lab up again to bring it back."
+# lab/agents.py will not run the agent with no OpenShell where its network is not kept apart from
+# this container, and its words for that (NoShellAgent._start) hold these. They end by saying the
+# rest of the lab goes on, which is true at a terminal. On the page setup stops there, so the page
+# says this instead.
+FENCE_MARK = "could reach this container"
+FENCE_OPEN = ("Setup stops here: the lab will not run the agent with no OpenShell on this machine. "
+              "From its own network that agent could reach this container, where JupyterLab and "
+              "your keys are. The lab needs Docker 28 or newer, with an internal network that is "
+              "kept apart. You can still build the room from a terminal: `python -m lab add sandbox`.")
+# A piece is named by the lab's one name for it (lab/pieces.py, LABELS), as the page's rows and
+# the terminal name it; "the sandbox", "the door" and "the agent" are the things themselves.
 SANDBOX_GONE = ("The sandbox is gone: it was deleted outside this page. The room is empty again. "
-                "Add the sandbox to build it again.")
+                f"Add {pieces.LABELS['sandbox']} to build it again.")
 
 # What is going on while a piece goes in, by the part pieces.add() says it is on.
 READING = "Running the code in room.py"
@@ -79,7 +90,9 @@ ADDING = {
 }
 NOT_THERE = ("The commands ran without an error, but the lab cannot find the piece in the sandbox "
              "afterwards.")
-NOT_REACHED = "The sandbox is in, but the lab could not reach the agent inside it yet: "
+NOT_REACHED = (f"The {pieces.LABELS['sandbox']} piece is in, but the lab could not reach the agent "
+               "in the sandbox yet: ")
+SANDBOX_IN = f"The {pieces.LABELS['sandbox']} piece is in already."
 
 # The door.
 NO_DOOR = "Add You at the door first: then there is someone to answer at it."
@@ -115,7 +128,8 @@ class PieceFailed(RuntimeError):
     in OpenShell's own words when it gave any."""
 
     def __init__(self, piece: str, error: str) -> None:
-        super().__init__(f"The {piece} piece failed: {error}")
+        name = pieces.LABELS.get(PIECE_OF.get(piece, ""), piece)        # by the lab's name for it
+        super().__init__(f"The {name} piece failed: {error}")
         self.piece, self.error = piece, error
 
 
@@ -398,7 +412,11 @@ class Engine:
             try:
                 await self._call(agents.plain().start)
             except Exception as problem:
-                self.session.set_twin(status="failed", detail=shell.mask(str(problem)))
+                fenced = isinstance(problem, agents.AgentFailed) and FENCE_MARK in str(problem)
+                self.session.set_twin(status="failed",
+                                      detail=shell.mask(FENCE_OPEN if fenced else str(problem)))
+                if fenced:
+                    raise agents.AgentFailed(FENCE_OPEN) from problem
                 raise
             found = await self._call(self._read)
             if found.missing or not found.twin:
@@ -631,7 +649,7 @@ class Engine:
         if view.phase == "act2.build":
             return
         if view.sandbox.pieces:
-            raise OutOfOrder("The sandbox is in already.")
+            raise OutOfOrder(SANDBOX_IN)
         if view.phase != "act1.unshielded":
             self._free()
             raise OutOfOrder("Building the room needs the phase act1.unshielded, and the session "
@@ -667,7 +685,7 @@ class Engine:
             before = self._comes_first(piece)
             if before:
                 raise OutOfOrder(f"Add {pieces.LABELS[before]} first, then {pieces.LABELS[piece]}.")
-        with self._doing(f"The {name} piece is being added"):
+        with self._doing(f"The {pieces.LABELS[piece]} piece is being added"):
             return await self._add(name, piece)
 
     def _comes_first(self, piece: str) -> str | None:

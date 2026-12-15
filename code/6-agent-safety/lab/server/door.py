@@ -10,13 +10,14 @@ module only shapes what it read.
 
 from __future__ import annotations
 
-import ipaddress
 import re
 import time
 from collections.abc import Callable, Mapping
 from urllib.parse import urlsplit
 
-from ..proposals import Triaged
+# The note on a request for a place on this machine or its own network, and the test for one,
+# are the lab's (lab/proposals.py), so that `python -m lab door list` and the room say the same.
+from ..proposals import ON_THIS_MACHINE, Triaged, is_private
 from . import content
 from .views import Decision, Origin, PendingCard, PendingRule
 
@@ -26,8 +27,6 @@ Place = tuple[str, int]
 # because OpenShell matches a rule's program against the caller or one of its ancestors.
 AGENT_PROGRAM = "python3"
 
-ON_THIS_MACHINE = ("This address is on this machine or its own network. Approving it lets the "
-                   "agent reach services here.")
 ASKED_AGAIN = "This was refused before, and the agent has asked for it again."
 FOUND = "OpenShell's check of this rule found: "
 
@@ -36,18 +35,6 @@ _ADDRESS = re.compile(r"https?://[^\s<>\"'`)\]]+", re.IGNORECASE)
 
 def is_the_agent(binary: str | None) -> bool:
     return (binary or "").rsplit("/", 1)[-1].startswith(AGENT_PROGRAM)
-
-
-def is_private(host: str) -> bool:
-    """True for this machine, its own network, or a cloud's internal services."""
-    name = host.lower().rstrip(".")
-    if name == "localhost" or name.endswith((".internal", ".local", ".localhost")):
-        return True
-    try:
-        address = ipaddress.ip_address(name.strip("[]"))
-    except ValueError:
-        return False                                # an ordinary name on the public internet
-    return address.is_private or address.is_loopback or address.is_link_local
 
 
 def places_in(text: str) -> list[Place]:

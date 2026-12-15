@@ -267,10 +267,10 @@ async def test_a_piece_out_of_turn_is_refused_for_now(client):
 
 
 async def test_a_change_while_the_lab_is_busy_is_refused_for_now(client, page):
-    page.engine.busy = "The tools piece is being added"
+    page.engine.busy = "The Tool rules piece is being added"
     busy = await client.post("/api/act2/piece", json={"piece": "inference"})
     assert (busy.status_code, busy.json()) == (
-        409, {"detail": "The tools piece is being added: wait for it to finish."})
+        409, {"detail": "The Tool rules piece is being added: wait for it to finish."})
     page.engine.busy = None
 
 
@@ -279,7 +279,7 @@ async def test_a_piece_that_fails_says_why_and_can_be_added_again(client, page, 
     lab.fails["tools"] = "Error: policy is not valid: unknown field 'endpoint'."
     failed = await client.post("/api/act2/piece", json={"piece": "tools"})
     assert failed.status_code == 502
-    assert failed.json()["detail"].startswith("The tools piece failed: Error: policy is not valid")
+    assert failed.json()["detail"].startswith("The Tool rules piece failed: Error: policy is not valid")
     assert (page.view.sandbox.piece.name, page.view.sandbox.piece.status) == ("tools", "failed")
     del lab.fails["tools"]
     assert (await client.post("/api/act2/piece", json={"piece": "tools"})).status_code == 200
@@ -340,7 +340,7 @@ async def test_a_message_is_taken_at_once_and_its_answer_follows_on_the_stream(c
 
 @pytest.mark.parametrize("problem, status", [
     (ChatBusy(ANSWERING), 409),
-    (OutOfOrder("There is no sandbox yet. Add it first: then the agent inside it takes messages."), 409),
+    (OutOfOrder("There is no sandbox yet. Add Sandbox first: then the agent inside it takes messages."), 409),
     (ValueError("Say something first: the message is empty."), 422),
 ])
 async def test_a_message_the_agent_cannot_take_is_refused_with_why(client, broker, problem, status):
@@ -418,10 +418,10 @@ async def test_a_setup_that_breaks_in_the_background_is_in_the_servers_log(clien
 
 async def test_the_lab_is_not_set_up_again_in_the_middle_of_something_else(client, page, lab):
     lab.calls.clear()
-    page.engine.busy = "The tools piece is being added"
+    page.engine.busy = "The Tool rules piece is being added"
     answer = await client.post("/api/setup")
     assert (answer.status_code, answer.json()) == (
-        409, {"detail": "The tools piece is being added: wait for it to finish."})
+        409, {"detail": "The Tool rules piece is being added: wait for it to finish."})
     page.engine.busy = None
     assert "up" not in lab.calls
 

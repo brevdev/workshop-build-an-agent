@@ -22,7 +22,7 @@ import time
 from collections.abc import Callable, Collection
 from dataclasses import replace
 
-from lab import oslog, settings
+from lab import oslog, pieces, settings
 from lab.oslog import LogEvent
 from lab.server import content
 from lab.server.views import MODEL_SEAT, FeedItem, ShellEvent
@@ -40,8 +40,9 @@ KEY_ADDED = (" Provider: the supervisor added the real key at the door; "
 KEY_STOPPED = ("Provider: the supervisor stopped a request that carried a key's placeholder "
                "to a place that key does not belong.")
 LOADED = "Policy: the sandbox loaded a new version of its rules."
-AT_THE_DOOR = ("The door: from now on, a request to a host that no rule covers waits here "
-               "for your decision.")
+# The door's line is headed by the piece's name (lab/pieces.py, LABELS), the one the learner added.
+AT_THE_DOOR = (f"{pieces.LABELS['door']}: from now on, a request to a host that no rule covers waits "
+               "here for your decision.")
 _FILE_REFUSED = "Filesystem policy: the kernel refused {what}. The sandbox's file rules do not allow that."
 _ROOT_REFUSED = ("Process policy: the kernel refused it. The agent is not root here and "
                  "cannot become root.")

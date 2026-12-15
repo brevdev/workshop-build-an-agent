@@ -119,6 +119,45 @@ async def test_an_agent_that_does_not_start_fails_the_last_step_and_says_why(pag
     assert "did not start in its plain container" in page.view.setup.error
 
 
+# lab/agents.py's words when this Docker keeps no internal network apart (NoShellAgent._start).
+FENCE_OPEN_IN_AGENTS = (
+    "The lab will not run the agent with no OpenShell here: from its own network it could reach "
+    "this container, where JupyterLab and your keys are. This Docker does not keep an internal "
+    "network apart (the lab needs Docker 28 or newer). The sandboxed agent and the rest of the lab "
+    "are not affected.")
+# What the page says instead: setup stops there, why, and what still works.
+FENCE_OPEN_ON_THE_PAGE = (
+    "Setup stops here: the lab will not run the agent with no OpenShell on this machine. From its "
+    "own network that agent could reach this container, where JupyterLab and your keys are. The "
+    "lab needs Docker 28 or newer, with an internal network that is kept apart. You can still "
+    "build the room from a terminal: `python -m lab add sandbox`.")
+
+
+async def test_an_agent_the_lab_will_not_run_here_stops_setup_and_says_what_still_works(page, lab):
+    lab.twin_fails = FENCE_OPEN_IN_AGENTS
+    await page.engine.setup()
+    setup = page.view.setup
+    assert setup.status == "failed"
+    assert [s.status for s in setup.steps] == ["done"] * 6 + ["failed"]
+    assert page.view.twin.status == "failed"
+    assert setup.error == FENCE_OPEN_ON_THE_PAGE
+    assert page.view.twin.detail == FENCE_OPEN_ON_THE_PAGE
+    # The page is set up no further, so nothing it is sent says that the rest of the lab goes on.
+    published = json.dumps([event.data for event in page.events], default=str)
+    assert "not affected" not in published
+    assert "rest of the lab" not in published
+
+
+def test_the_page_knows_the_agents_words_for_a_network_that_is_not_kept_apart():
+    """The engine tells that failure by a few of its words: they are still in lab/agents.py."""
+    import inspect
+
+    from lab import agents
+    from lab.server import engine
+    assert engine.FENCE_MARK in inspect.getsource(agents.NoShellAgent)
+    assert engine.FENCE_MARK in FENCE_OPEN_IN_AGENTS
+
+
 async def test_two_setups_at_once_set_the_lab_up_once(page, lab):
     await asyncio.gather(page.engine.setup(), page.engine.setup())
     assert lab.calls.count("up") == 1
@@ -297,7 +336,9 @@ async def test_the_watch_notices_a_sandbox_that_is_gone(page, lab):
     assert (sandbox.name, sandbox.status, sandbox.pieces, sandbox.whose, sandbox.piece_endpoints) == (
         None, "none", [], {}, {})
     [notice] = page.of("notice")
-    assert notice["level"] == "warn" and "sandbox is gone" in notice["text"]
+    assert notice["level"] == "warn"
+    assert notice["text"] == ("The sandbox is gone: it was deleted outside this page. The room is empty "
+                              "again. Add Sandbox to build it again.")
     assert page.view.setup.status == "ready", "the lab under the room is still up"
     assert not lab.followers[0].running
     assert page.view.artifacts["sandbox"] == "# Not added yet. Exercise 1 of room.py builds this."

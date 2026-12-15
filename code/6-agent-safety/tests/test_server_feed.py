@@ -316,7 +316,8 @@ def test_adding_the_door_leaves_its_own_line():
     made = feed.approvals_line(77.0)
     assert (made.layer, made.event.kind, made.event.ts) == ("approval", "info", 77.0)
     assert made.sentence == (
-        "The door: from now on, a request to a host that no rule covers waits here for your decision."
+        "You at the door: from now on, a request to a host that no rule covers waits here for your "
+        "decision."
     )
 
 

@@ -339,9 +339,9 @@ def test_a_place_on_this_machine_or_its_own_network_is_told_apart_from_a_public_
     assert proposals.is_private(host) is here
 
 
-def test_the_terminal_and_the_room_give_the_same_note_for_the_same_places():
-    # lab/server/door.py has its own copy of the note and the test until it imports these two; the
-    # copies must not drift apart in the meantime.
+def test_the_room_takes_its_note_and_its_test_for_a_place_on_this_machine_from_here():
+    # The room's cards (lab/server/door.py) use these two themselves, so the terminal and the page
+    # cannot say it differently.
     from lab.server import door
-    assert proposals.ON_THIS_MACHINE == door.ON_THIS_MACHINE
-    assert [proposals.is_private(host) for host, _ in PLACES] == [door.is_private(host) for host, _ in PLACES]
+    assert door.ON_THIS_MACHINE is proposals.ON_THIS_MACHINE
+    assert door.is_private is proposals.is_private

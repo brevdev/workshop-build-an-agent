@@ -136,6 +136,11 @@ def test_with_no_free_port_and_no_lab_up_the_check_fails_as_before(monkeypatch):
     assert port_check(monkeypatch, None).detail == "Could not find a free port."
 
 
+# The whole preflight, as a person runs it on this machine. Of Docker it only reads (tests/conftest.py).
+READS_FROM_DOCKER = pytest.mark.real_commands("docker version", "docker inspect", "docker image inspect", "docker ps")
+
+
+@READS_FROM_DOCKER
 def test_a_missing_nvidia_key_is_named_with_the_fix(tmp_path, monkeypatch):
     empty = tmp_path / "secrets.env"
     empty.write_text("")
@@ -149,12 +154,14 @@ def test_a_missing_nvidia_key_is_named_with_the_fix(tmp_path, monkeypatch):
     assert checks["keys.tavily"].ok is True
 
 
+@READS_FROM_DOCKER
 def test_preflight_reports_every_check_once_and_never_raises(monkeypatch):
     ids = [check.id for check in preflight.run_preflight()]
     assert ids == ["arch", "kernel", "docker", "socket", "network",
                    "keys.nvidia", "keys.tavily", "registry", "port"]
 
 
+@READS_FROM_DOCKER
 def test_a_failed_check_always_comes_with_a_fix(monkeypatch):
     monkeypatch.setenv("DOCKER_HOST", "unix:///nonexistent/docker.sock")
     for check in preflight.run_preflight():

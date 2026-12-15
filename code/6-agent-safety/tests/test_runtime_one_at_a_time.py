@@ -184,7 +184,7 @@ def state(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def terminal(state):
+def terminal(state, guard):
     started: list[Terminal] = []
 
     def start() -> Terminal:
@@ -192,6 +192,9 @@ def terminal(state):
         return started[-1]
 
     yield start
+    # Whoever still waits for the lock stops before the lock is free, so it cannot take the lock and go
+    # on into `up` or `down`, even if the guard did not start it (an engine's worker thread, say).
+    guard.over.set()
     for other in started:
         other.close()
 

@@ -292,6 +292,7 @@ def test_the_download_gives_up_within_five_minutes_at_worst(tmp_path):
     assert worst <= WORST_CASE_SECONDS, f"the download could take {worst:.0f} s before it gives up"
 
 
+@pytest.mark.real_commands("curl")            # only against the port this test listens on (tests/conftest.py)
 def test_a_download_that_never_answers_gives_up_and_the_build_goes_on(tmp_path):
     """The real curl, with the install's own limits cut to one second, against a port that accepts
     the connection and then never answers: curl gives up, the build goes on, nothing is installed."""

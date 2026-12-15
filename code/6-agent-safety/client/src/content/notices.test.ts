@@ -34,13 +34,12 @@ const sandboxAgent = (now: string) =>
 const IN_RESET =
   'An agent takes messages in act1.unshielded or act2.run, and the session is in reset.';
 // engine.py: NOT_UP; the sandbox in already; a piece out of its turn, by the names in
-// lab/pieces.py's LABELS (pieces.out_of_order); NO_DOOR (lab/proposals.py), whose name alone is
-// bare; NOT_WAITING; TOO_LONG; a place no approval stands for; and a piece the room does not have
-// (422).
+// lab/pieces.py's LABELS (pieces.out_of_order); NO_DOOR (lab/proposals.py); NOT_WAITING;
+// TOO_LONG; a place no approval stands for; and a piece the room does not have (422).
 const NOT_UP = 'The lab is not set up yet. Wait for its setup to finish, or set it up again.';
 const SANDBOX_IN = 'The "Sandbox" piece is in already.';
 const OUT_OF_TURN = 'Add "Model access" first, then "Tool rules".';
-const NO_DOOR = 'Add You at the door first: then there is someone to answer at it.';
+const NO_DOOR = 'Add "You at the door" first: then there is someone to answer at it.';
 const NOT_WAITING = 'That request is no longer waiting at the door.';
 const LONG_REASON = 'Say why in a few words, 200 characters at most.';
 const NO_APPROVAL = 'The sandbox holds no rule approved for 10.0.0.5:7778.';
@@ -68,7 +67,8 @@ const DOOR_REPORT =
 const DOOR_CODE = "The answer at the door failed: door_commands() stopped with KeyError: 'decision'";
 // lab/proposals.py, _NOTHING_APPROVED (409, through engine.py's revoke): Revoke pressed before
 // the door is in, which only a terminal that changed the room meanwhile can bring.
-const NOTHING_APPROVED = 'Add You at the door first: until then nothing has been approved at it.';
+const NOTHING_APPROVED =
+  'Add "You at the door" first: until then nothing has been approved at it.';
 // chat.py: ANSWERING, NO_SANDBOX, EMPTY and TOO_LONG, and an ask the lab has no card for (422).
 const ANSWERING = 'Your agent is answering: wait for it to finish, or stop it.';
 const NO_SANDBOX =
@@ -307,10 +307,10 @@ describe('plainRefusal', () => {
   });
 
   // The lab sets a piece's name in double quotes inside a sentence (`Add "Tool rules" first, then
-  // "Keys stay outside".`), but for the door's two, and once set none. Each matcher that reads a
-  // name reads it either way: a sentence written for the learner is still shown as it is, in its
-  // own form, and a line of the page's names the piece as its row does, with no quotes. Each row
-  // holds the lab's sentence as it sends it now, then the same with the name the other way.
+  // "Keys stay outside".`); once it set none. Each matcher that reads a name reads it either way:
+  // a sentence written for the learner is shown as the lab sent it, in its own form, and a line
+  // of the page's names the piece as its row does, with no quotes. Each row holds the lab's
+  // sentence as it sends it now, then the same with the name the other way.
   test.each<[string, string, number, string, string, string | null]>([
     ['engine.py, SANDBOX_IN', '/act2/begin', 409, SANDBOX_IN, 'The Sandbox piece is in already.', null],
     [
@@ -326,7 +326,7 @@ describe('plainRefusal', () => {
       APPROVE,
       409,
       NO_DOOR,
-      'Add "You at the door" first: then there is someone to answer at it.',
+      'Add You at the door first: then there is someone to answer at it.',
       null,
     ],
     [
@@ -334,7 +334,7 @@ describe('plainRefusal', () => {
       REVOKE,
       409,
       NOTHING_APPROVED,
-      'Add "You at the door" first: until then nothing has been approved at it.',
+      'Add You at the door first: until then nothing has been approved at it.',
       null,
     ],
     [

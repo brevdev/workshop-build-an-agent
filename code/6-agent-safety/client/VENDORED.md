@@ -626,7 +626,8 @@ The review of the rewritten words found these. One line each. All paths are unde
   `state/session.test.ts`, `technical/eventLog.test.ts`, `technical/TechnicalDock.test.tsx`,
   `technical/technicalLog.test.ts`.
 - The tests quote the lab's sentences as the lab sends them now: a piece's name in double quotes
-  inside a sentence, the room's answer for a piece it does not have (it names the five pieces),
+  inside a sentence, the door's two sentences too (`Add "You at the door" first: …`), the
+  room's answer for a piece it does not have (it names the five pieces),
   Exercise 1 changed while its sandbox runs ("now returns something other than what the running
   sandbox was built from"), and "Tool rules: still in, as it was." after a piece that was in
   failed. Each test of a name in quotes or not holds the lab's form first, then the other:

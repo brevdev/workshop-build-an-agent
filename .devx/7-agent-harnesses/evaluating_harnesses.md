@@ -14,7 +14,7 @@ Module 6's exercises produced real OpenShell policies and commands. In the same 
 | **2. Context tax + lazy loading** | pi's lazy skills; skill indexes and deferred tool loading in modern maximal harnesses |
 | **3. Portable skill** | The open Agent Skills spec ([agentskills.io](https://agentskills.io)) powering every major skill hub |
 | **4. Verified skill + GPU** | [NVIDIA Verified Skills](https://github.com/NVIDIA/skills): SkillSpector scans, skill cards, OpenSSF Model Signing |
-| **5. Self-evolving skill** | pi's self-extension; Hermes's self-authored skills in `~/.hermes/skills/`; OpenClaw memory evolution — and the write-policies NemoClaw puts around them |
+| **5. Self-evolving skill** | pi's self-extension; Hermes's self-authored skills in `~/.hermes/skills/`; OpenClaw memory evolution — and the sandbox write rules, like your Sandbox piece in Module 6, that decide which folders an agent may change at all |
 
 <!-- fold:break -->
 

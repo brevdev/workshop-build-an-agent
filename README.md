@@ -102,7 +102,7 @@ Build autonomous agents that handle complex, multi-step tasks with planning and 
 
 Keep an autonomous agent within limits it cannot change, enforced from outside it with NVIDIA OpenShell.
 
-**What you'll build**: An OpenShell sandbox around a small deep agent (Nemotron, a weather tool, web search and its own files), in five pieces you write yourself in `room.py`: Sandbox, Model access, Tool rules, Keys stay outside, and You at the door. In the **OpenShell Lab** you first watch the agent's risky requests happen with nothing around it, then add each piece and test it in the chat.
+**What you'll build**: An OpenShell sandbox around a small deep agent (Nemotron, a weather tool, web search, a page fetcher and a folder of its own notes), in five pieces you write yourself in `room.py`: Sandbox, Model access, Tool rules, Keys stay outside, and You at the door. In the **OpenShell Lab** you first watch the agent's risky requests happen with nothing around it, then add each piece and test it in the chat.
 
 **Key concepts**:
 - Why an agent's limits belong outside the agent, and what the prompt, the harness and a sandbox can each stop

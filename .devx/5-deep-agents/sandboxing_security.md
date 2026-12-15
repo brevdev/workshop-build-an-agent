@@ -244,4 +244,4 @@ Each level of capability demands a corresponding level of security. Deep agents 
 
 > **Congratulations!** You've completed Module 5: Deep Agents.
 
-> Next: **Module 6: Agent Safety**. Your container kept the agent's commands off your machine, but nothing in it decided which websites the agent could reach or which keys it could see. In Module 6 you set those limits from outside the agent, where no prompt can talk them away, by building an NVIDIA OpenShell sandbox around a deep agent one piece at a time.
+> Next: **Module 6: Agent Safety**. Your container ran the agent's file and shell tools with no network and no keys, but the agent itself, with its model calls, its web searches and the keys they need, stayed outside it, where nothing decided which websites it could reach or which keys it held. In Module 6 the whole agent goes inside a sandbox: you build it with NVIDIA OpenShell, one piece at a time, and set the agent's limits from outside it, where no prompt can talk them away.

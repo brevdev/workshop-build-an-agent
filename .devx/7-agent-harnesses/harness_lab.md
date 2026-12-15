@@ -105,7 +105,7 @@ model:
   api_key: ${NVIDIA_API_KEY}
 ```
 
-> Hermes is our pick, not a requirement: any full harness you can point at the same Nemotron endpoint works too — the point is *a* full harness, not a specific one.
+> For this comparison only, any full harness you can point at the same Nemotron endpoint works too — the point is *a* full harness, not a specific one. You'll still need Hermes itself for Exercise 3.
 
 </details>
 

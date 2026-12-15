@@ -118,6 +118,23 @@
   text-align: center;
 }
 
+/* The line that nothing will wait at the door, where OpenShell refused a link-local address, for
+   which it drafts no rule: the shell's words, set as the point's line is, in the base type and
+   the same grey on the same pill, with none of the door's amber. The address it names, long and
+   unbroken in IPv6, breaks where it must. */
+.chat-no-door {
+  align-self: center;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 /* The door's line, where a run that the shell held at the door stopped: the shell's words, set as
    the keys beat is, in the base type over two lines, but in the door's amber, as the approval card
    at the door is: #ffb300 on its wash over the panel's #1a1a1a is 7.6:1. */

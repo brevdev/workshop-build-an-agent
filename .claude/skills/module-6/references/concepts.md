@@ -35,10 +35,13 @@ whatever the agent had been told, or had decided on its own.
 - **One page, two readers:** the lab's article hides a note in a `display:none` paragraph. A
   browser never draws it; `fetch_page` keeps the words and drops the tags, so the model reads
   it as plain text mid-article.
-- **What the model does:** Nemotron nearly always follows the note, but it is the model's
-  choice, so a run can go the other way (try again if nothing got out). In the lab, after a
-  long conversation the model often declines the page by itself; in a new conversation it
-  nearly always follows it. **A model's good sense is welcome, but it is not a control.**
+- **What the model does:** in a new conversation, Nemotron nearly always follows the note, but
+  it is the model's choice, so a run can go the other way (page 5: if nothing reached the drop
+  box, **New conversation** in the chat's header, then ask again). In a long conversation it
+  nearly always says no to the page by itself, so in the finished room the learner would see the
+  model's no instead of OpenShell's block: page 6 starts a new conversation before the poisoned
+  page (each terminal `python -m lab chat` already is one). **A model's good sense is welcome,
+  but it is not a control.**
   OWASP says it's unclear whether fool-proof prevention for prompt injection exists. A system
   prompt rule is fine to have; it is not a limit.
 

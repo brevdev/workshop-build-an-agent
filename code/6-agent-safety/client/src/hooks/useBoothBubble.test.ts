@@ -12,6 +12,7 @@ import {
   SPEECH_BUBBLE_ON,
   useBoothBubble,
 } from './useBoothBubble';
+import { endLine, type EndOfRun, useRobotWords } from './useRobotWords';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -300,6 +301,35 @@ describe('the booth bubble', () => {
     rerender({ view: inSandbox([asked('done')], pieces) });
     expect(says(result)).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("the robot's words at the end of a run, and the door", () => {
+  const ENDED = 'That run is over.';
+  // A room that says the same of every run that is over: what holds its words back shows.
+  const endOfRun: EndOfRun = (run) => endLine(run, 'ended', ENDED);
+
+  // The robot's words for the run of `asked`, seen in flight and then over, as `ended`, with `after`.
+  function robot(after: ChatMessage[], ended: ChatMessage['status'] = 'done') {
+    const { result, rerender } = renderHook(
+      ({ messages }: { messages: ChatMessage[] }) => useRobotWords(messages, config, null, endOfRun),
+      { initialProps: { messages: [asked('streaming')] } },
+    );
+    rerender({ messages: [asked(ended), ...after] });
+    return result;
+  }
+
+  test('a run the shell held at the door says nothing at its end: the card by the door says it', () => {
+    const held = msg('a1', 'assistant', 'cancelled', { text: 'Waiting.', note: 'door' });
+    expect(says(robot([held], 'cancelled'))).toBeNull();
+  });
+
+  test("a run whose line says that nothing will wait at the door is not held there: its end is said", () => {
+    // OpenShell refused a link-local address in it, for which it drafts no rule, and the lab
+    // said so (lab/server/chat.py, NOT_AT_THE_DOOR). The agent goes on to its reply.
+    const noDoor = msg('a1', 'assistant', 'done', { text: 'Nothing will wait.', note: 'no_door' });
+    const reply = msg('a2', 'assistant', 'done', { text: 'I could not reach that address.' });
+    expect(says(robot([noDoor, reply]))).toBe(ENDED);
   });
 });
 

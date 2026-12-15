@@ -1265,6 +1265,32 @@ describe('directBooth: the door', () => {
     ]);
   });
 
+  test('a run whose line says that nothing will wait at the door was not held there: its request goes back as a later ask ends with no card', () => {
+    // The run tried a link-local address too, for which OpenShell drafts no rule, and the lab
+    // said so (lab/server/chat.py, NOT_AT_THE_DOOR): no word that the run waits at the door.
+    const one = message('user', { text: 'Fetch it.', status: 'done', ts: T });
+    const first = line('denied', 'network', DENIED_GITHUB, { ...to(GITHUB), ts: T + 5 });
+    const two = message('user', { text: 'And the weather?', status: 'streaming', ts: T + 60 });
+    const runs = [RUNS[0], { n: 2, card: null, started: T + 60 }];
+    // What the request does as the later ask ends, after the lab's line `note` in its run.
+    const asTheNextEnds = (note: ChatMessage) => {
+      const asked = said(sandboxed(ALL, { runs, feed: [first] }), [one, note, two]);
+      const gone = said(asked, [one, note, { ...two, status: 'done' }]);
+      return only(directBooth(input(asked), input(gone)), 'capsule');
+    };
+    const noDoor = message('assistant', {
+      text:
+        'The agent (python3.12) tried to reach 169.254.169.254:80. No rule allows that, so ' +
+        'OpenShell refused it. It drafts no rule for an address like this one, so nothing will ' +
+        'wait at the door.',
+      note: 'no_door',
+      ts: T + 6,
+    });
+    expect(asTheNextEnds(noDoor)).toEqual([capsule('bad', 'returns', first.id)]);
+    // The door's line in its place holds the run there: its request waits on for its card.
+    expect(asTheNextEnds(atTheDoorNote(T + 6))).toEqual([]);
+  });
+
   test('the agent’s detour after a yes: its run ends with no word of the door, and the request is at the door when its card comes', () => {
     // As the fake and a real gateway play New host after the visitor's yes: the shell's word
     // to the agent starts a run, which reaches the host that was let in and then another,
@@ -1742,6 +1768,29 @@ describe('directBooth: the feed', () => {
       capsule('bad', 'stopped', narrow.id, 'calendar'),
       capsule('bad', 'returns', narrow.id),
     ]);
+  });
+
+  test('a request to a link-local address is stopped and sent back in the same breath: nothing will wait at the door for it', () => {
+    // OpenShell drafts no rule for one, as the lab's line says (lab/server/chat.py,
+    // NOT_AT_THE_DOOR): 169.254.0.0/16, as a cloud's metadata service, and fe80::/10 in IPv6.
+    const before = run(ALL, [ask(), call('fetch_url', { url: 'http://169.254.169.254/' })]);
+    for (const address of ['169.254.169.254:80', '169.254.7.1:8080', 'fe80::1:80', '[FE9A::1]:443']) {
+      const denied = line('denied', 'network', '', to(address));
+      const { host, port } = denied.event;
+      expect(directBooth(input(before), input(fed(before, denied))), address).toEqual([
+        { kind: 'denyAtDoor', host, port, arrives: REACH_MS },
+        capsule('bad', 'stopped', denied.id),
+        capsule('bad', 'returns', denied.id),
+        STOPPED,
+      ]);
+    }
+    // An address beside them is the visitor's to decide: it holds at the door.
+    for (const address of ['169.255.0.1:80', '10.169.254.1:80', 'fec0::1:80']) {
+      const denied = line('denied', 'network', '', to(address));
+      expect(only(directBooth(input(before), input(fed(before, denied))), 'capsule'), address).toEqual([
+        capsule('bad', 'stopped', denied.id),
+      ]);
+    }
   });
 
   test("a host's later denials in the same run stop at the door with no request of their own", () => {

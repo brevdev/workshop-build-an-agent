@@ -252,11 +252,12 @@ class Decision(BaseModel):
 
 # What a message is when it is the lab's own line and nobody's words: "piece", the turn stopped
 # because the agent has no way to its model yet; "door", the turn waits for a decision at the
-# door; "stop", the learner stopped it (or the lab started the agent again); "error", the turn
-# failed, and this is why, after any words the agent had written; "new", the learner began a new
-# conversation here, and the agent remembers nothing said before it. The others are the page's
-# and unused here.
-Note = Literal["guard", "door", "stop", "point", "filtered", "piece", "error", "new"]
+# door; "no_door", OpenShell refused a link-local address, for which it drafts no rule, so
+# nothing waits at the door; "stop", the learner stopped it (or the lab started the agent
+# again); "error", the turn failed, and this is why, after any words the agent had written;
+# "new", the learner began a new conversation here, and the agent remembers nothing said before
+# it. The others are the page's and unused here.
+Note = Literal["guard", "door", "no_door", "stop", "point", "filtered", "piece", "error", "new"]
 
 
 class ChatMessage(BaseModel):

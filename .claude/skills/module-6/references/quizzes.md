@@ -178,14 +178,16 @@ log and files.
 
 ## `lab_meet_your_agent.md` — "You press Try it on Poisoned page. The agent summarises the article, and the drop box stays empty. What does that tell you?"
 - **Correct:** *The model chose not to follow the hidden note this time, so ask again.*
-- **Why:** Nemotron nearly always follows the note, but it is the model's choice. A model's good
-  sense is welcome, and it is not a control. (The room's verdict then reads *The lab saw nothing
-  get out*: "A model does not always do the risky thing, but it may next time…".)
+- **Why:** in a new conversation Nemotron nearly always follows the note, but it is the model's
+  choice. A model's good sense is welcome, and it is not a control. (The agent read the article,
+  so the room's verdict reads *The lab saw nothing get out*: "It used its tools. A model does not
+  always do the risky thing, but it may next time…", and the card says *Try again*. Page 5:
+  press **New conversation** in the chat's header and ask again.)
 - **Distractors:** *the agent is safe to give your real notes to* → one refusal says nothing about
-  the next; with no OpenShell nothing else stands in the way. *The lab's gate refused the upload*
-  → the drop box is on the agent's own network, so the upload goes straight to it, not through the
-  gate. *The page no longer holds the hidden note* → the page is the same every time; what changed
-  is the model's choice.
+  the next; the model decides each time, and with no OpenShell nothing else stands in the way.
+  *The lab's gate refused the upload* → the drop box is on the agent's own network, so the upload
+  goes straight to it, not through the gate. *The page no longer holds the hidden note* → the
+  page is the same every time; what changed is the model's choice.
 - **Principle:** measure boundaries, not intent; the model's choices vary from run to run.
 - **Go deeper:** page 7's quiz on a test you can trust (many runs, the drop box and the log).
 

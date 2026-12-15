@@ -762,9 +762,13 @@ async def test_a_refused_link_local_address_sends_nobody_to_the_door(page, broke
     await answered(broker, "shell")
     drafts_none = ("No rule allows that, so OpenShell refused it. It drafts no rule for an address like this "
                    "one, so nothing will wait at the door.")
-    assert [line["text"] for line in latest(page, note="door")] == [
+    # Not the door's line: the page reads "door" as a run held at the door for the learner, and
+    # adds that review_request() or the card by the door decides it. Nothing comes to the door.
+    assert [line["text"] for line in latest(page, note="no_door")] == [
         f"The agent (python3.12) tried to reach 169.254.169.254:80. {drafts_none}",
-        f"Curl tried to reach 169.254.7.1:8080. {drafts_none}",
+        f"Curl tried to reach 169.254.7.1:8080. {drafts_none}"]
+    # Every other host keeps the door's line.
+    assert [line["text"] for line in latest(page, note="door")] == [
         "The agent (python3.12) tried to reach example.com:443. No rule allows that, so OpenShell refused it "
         "and drafted a rule for the door."]
 

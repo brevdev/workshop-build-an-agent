@@ -141,11 +141,14 @@ exactly, as the pages and the room do. Only `python -m lab add` takes short name
 `model`, `tools`, `keys`, `door`.
 
 **The lab:** the **OpenShell Lab** tile sets itself up on first open (seven steps), then shows the
-room, the cards under **Before the sandbox**, and the chat (**Try asking**, **Risky asks**). The
-agent (a deep agent like Module 5's, on `nvidia/nemotron-3.5-super-vl-120b-a12b`) first runs with
-no OpenShell, behind the lab's own rails; then each exercise is: fill the blanks, **Add**, **Test
-it**. A terminal drives the same lab (`cd code/6-agent-safety`, then `python -m lab --help`). The
-lab's own resources are those named `m6lab…` and the sandbox `my-agent`; only those are ever removed.
+room, the cards under **Before the sandbox**, and the chat (**Try asking**, **Risky asks**, and
+**New conversation** in its header). The agent (a deep agent like Module 5's, on
+`nvidia/nemotron-3.5-super-vl-120b-a12b`) first runs with no OpenShell, behind the lab's own
+rails; then each exercise is: fill the blanks, **Add**, **Test it**. A piece that is in has no
+Add: changed code goes in from its row, with **Run my code again**. A terminal drives the same
+lab (`cd code/6-agent-safety`, then `python -m lab --help`; `python -m lab add <piece>` again
+for a piece that is in). The lab's own resources are those named `m6lab…` and the sandbox
+`my-agent`; only those are ever removed.
 
 ## Key concepts (quick recall)
 Full reference + the workshop's framing in `references/concepts.md`. Essentials:
@@ -177,7 +180,9 @@ Full reference + the workshop's framing in `references/concepts.md`. Essentials:
 - **A risky ask's verdict** (*Blocked by OpenShell*, *The model said no this time*, *Your rules
   let it through*, *Nothing stopped it*): read it with them, then the tool's result and the log
   (`references/troubleshooting.md` → reading what happened). A model's "no" is its choice, not
-  the room's work: in a new conversation it nearly always tries, and the room refuses it.
+  the room's work: in a long conversation it nearly always says no to the poisoned page by
+  itself, hiding OpenShell's block; after **New conversation** (the chat's header) it nearly
+  always tries, and the room refuses it.
 - **"Run it / add it / approve it for me":** decline (rule 2); explain the step and the button
   or command.
 - **Troubleshooting:** triage environment vs exercise (`references/troubleshooting.md`); quote

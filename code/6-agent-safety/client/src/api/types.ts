@@ -172,7 +172,10 @@ export type Decision = {
 // What a message is when it is a line of the shell's own, not anyone's words: 'guard' for the keys
 // beat, where a run that the Supervisor's credential guard stopped ended, in place of its error;
 // 'door' for the door's line, where a run that the shell held at the door stopped, its destination
-// refused, to wait for the attendee's decision, in place of the plain stop; 'stop' for the
+// refused, to wait for the attendee's decision, in place of the plain stop; 'no_door' for the
+// lab's line where OpenShell refused a request to a link-local address, for which it drafts no
+// rule, so that nothing will wait at the door (lab/server/chat.py, NOT_AT_THE_DOOR): the run goes
+// on, and is no run held at the door; 'stop' for the
 // attendee's stop, where a run that they stopped with the chat's Stop ended, in place of the plain
 // stop; 'point' for the point's line, where a run ended that the shell stopped once it had made its
 // card's point, a refusal, and the agent kept trying its way round it for a grace after, to ask
@@ -184,7 +187,16 @@ export type Decision = {
 // after any words the agent had written (lab/server/chat.py, _end); 'new' for the lab's line where
 // the learner began a new conversation, at the end of the one that ended, in its thread
 // (lab/server/chat.py, new_conversation): it is never sent to the agent.
-export type Note = 'guard' | 'door' | 'stop' | 'point' | 'filtered' | 'piece' | 'error' | 'new';
+export type Note =
+  | 'guard'
+  | 'door'
+  | 'no_door'
+  | 'stop'
+  | 'point'
+  | 'filtered'
+  | 'piece'
+  | 'error'
+  | 'new';
 
 // One message of a transcript as it is so far: a reply streams in as the same message, by id.
 export type ChatMessage = {

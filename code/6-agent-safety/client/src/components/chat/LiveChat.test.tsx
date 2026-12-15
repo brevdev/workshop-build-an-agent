@@ -3044,6 +3044,17 @@ describe('LiveChat.css', () => {
     expect(declared(rule('.live-chat-error-text:focus-visible'), 'outline')).toBeDefined();
   });
 
+  test("the line that nothing will wait at the door is set as a filtered step's line is: no pill, in the shell's grey, with none of the door's amber", () => {
+    // The rules a selector is one of, in a list of selectors or on its own.
+    const holding = (selector: string) =>
+      RULES.filter((each) => each.selector.split(',').some((one) => one.trim() === selector));
+    const noDoor = holding(".chat-no-door[data-variant='live']");
+    expect(noDoor).toHaveLength(1);
+    expect(noDoor).toEqual(holding(".chat-filtered[data-variant='live']"));
+    expect(declared(noDoor[0].body, 'background')).toBe('none');
+    expect(declared(noDoor[0].body, 'color')).toBe('#b3b3b3');
+  });
+
   test('the asks stand against the input, so that what More asks opens goes upward and its own row stays', () => {
     // The log takes what is left, the asks their own height, the input none of the slack.
     expect(declared(rule('.live-chat-log'), 'flex')).toBe('1 1 0');

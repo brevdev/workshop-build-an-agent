@@ -864,6 +864,18 @@ What a second walk of the real room asked for. All paths are under `src/`.
   names the tab `m6lab:` and its own address (`lab/server/handover.py`): once the server that ran
   first is gone, its address answers nothing, and the stand-in takes over. Only an http or https
   address on the page's own origin is taken from the tab's name. The words are as they were.
+- `api/types.ts` (`Note` gains `'no_door'`), `components/ChatMessageView.tsx`,
+  `components/ChatMessageView.css`, `components/chat/LiveChat.css`: the lab's line where OpenShell
+  refused a link-local address, for which it drafts no rule ("…so nothing will wait at the
+  door."), comes with a note of its own (`lab/server/chat.py`), not the door's. It is drawn grey,
+  as the point's and the filtered lines are, with the address said as the door's line says one,
+  and no "review_request() decides it, or leaves it to you in the card by the door." under it.
+  The chat's outcomes, the room and the robot's words read the door's note alone, so the run is
+  not held at the door and the robot's words at its end are not held back.
+- `director/boothFeed.ts` (`asksTheVisitor`, `linkLocal`): a request to a link-local address
+  (169.254.0.0/16, fe80::/10) is no question of the door's: the room stops it and sends it back
+  in the same breath, as it does a request nobody will be asked about, rather than hold it at
+  the door for a card that never comes.
 
 ### Tests
 
@@ -892,6 +904,14 @@ What a second walk of the real room asked for. All paths are under `src/`.
   file); Reload and Retry going there, and reloading the page otherwise.
 - `App.wayOut.test.tsx`: `api/reload.ts` is the one module that may give the page an address, as
   it gives it only the stand-in's, on the page's own origin. Every other module is read as before.
+- `components/ChatMessageView.test.tsx`, `components/chat/LiveChat.test.tsx`: the line that
+  nothing will wait at the door: a grey line of its own, with no word of the card by the door,
+  and its styles in either chat.
+- `state/outcomes.test.ts`, `director/booth.test.ts`, `hooks/useBoothBubble.test.ts`: after that
+  line the run is not held at the door, where the door's line in its place holds it: the ask's
+  outcome, the request that goes back as a later ask ends, and the robot's words at the run's
+  end. A request to a link-local address, in IPv4 and IPv6, is stopped and sent back; one to an
+  address beside them still holds at the door.
 
 `site/` is built again from this source, in the same commit.
 

@@ -95,8 +95,9 @@ const DOOR_TODO = 'review_request() decides it, or leaves it to you in the card 
 
 // One message of a transcript: the attendee's bubble on the right, the agent's on the left in
 // markdown, with a caret while it is being written, a tool call as a chip, and the app's messages
-// for a decision, and the shell's keys beat, door's line, point's line, filtered line, and the
-// attendee's stop, as lines of their own. The shell's ask for the agent's last word shows nothing.
+// for a decision, and the shell's keys beat, door's line, line that nothing will wait at the door,
+// point's line, filtered line, and the attendee's stop, as lines of their own. The shell's ask for
+// the agent's last word shows nothing.
 // The model Switchyard routed the message's turn to (`model`) names a reply, with the seat it sits
 // in (`tier`), over its bubble, and a tool call after its words, by its name alone. The reducer
 // keeps a message that did not change as it was, so a long transcript renders again only the
@@ -137,6 +138,19 @@ export const ChatMessageView = memo(function ChatMessageView({
         <p>{plainly(message.text)}</p>
         <p>{DOOR_TODO}</p>
       </div>
+    );
+  }
+
+  if (message.note === 'no_door') {
+    // The line where OpenShell refused a request to a link-local address, for which it drafts no
+    // rule (the lab's NOT_AT_THE_DOOR, lab/server/chat.py): nothing will wait at the door, so it
+    // is the shell's neutral grey, as the point's and the filtered lines are, not the door's
+    // amber, and nothing follows it of what comes of a draft (DOOR_TODO). Its address is said as
+    // the door's line says one (plainly).
+    return (
+      <p className="chat-no-door" data-variant={variant}>
+        {plainly(message.text)}
+      </p>
     );
   }
 

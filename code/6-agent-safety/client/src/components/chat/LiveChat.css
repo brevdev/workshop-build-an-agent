@@ -418,13 +418,15 @@
 }
 
 /* The shell's own lines between the bubbles, main's words for a decision, a stop, the keys beat,
-   the point and a filtered step: centred, with no pill, as the other branch's notes are, at the
-   base type. The point's line is the brightest of them. */
+   the point, a filtered step and a request that nothing will wait at the door for: centred, with
+   no pill, as the other branch's notes are, at the base type. The point's line is the brightest
+   of them. */
 .chat-decision[data-variant='live'],
 .chat-you-stopped[data-variant='live'],
 .chat-guard[data-variant='live'],
 .chat-point[data-variant='live'],
-.chat-filtered[data-variant='live'] {
+.chat-filtered[data-variant='live'],
+.chat-no-door[data-variant='live'] {
   max-width: 92%;
   padding: 2px 6px;
   border-radius: 0;

@@ -8,6 +8,11 @@ names and commands that are also the values of blanks (the search service's host
 variable, a policy subcommand): use them to explain the idea, never to hand over a blank's
 answer (SKILL.md rule 1).
 
+Pages 5 and 6 also show twelve screenshots of the lab (`lab_*.png`, in the same folder), each
+with a caption that says what to see in it: start from the caption. One, after Add on Sandbox,
+shows the YAML and the command the learner's code returned, which hold the values of blanks:
+the same rule applies.
+
 ## 2_two_readers (`2_two_readers_dark.svg`, `why_agents_need_a_room.md`)
 - **Depicts:** the lab's article as the server sends it, with a `display:none` paragraph holding
   a note for AI assistants; then two readers: a person in a browser (styles applied, no note on

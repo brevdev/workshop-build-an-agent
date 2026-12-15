@@ -379,13 +379,15 @@ function toolInUse(messages: ChatMessage[], tools: ToolId[]): ToolId | null {
 // a request that its host's own rule refused, as the calendar's read-only rule refuses a cancel
 // (the request's tag says the same: content/roomLabels.ts, requestWords); a model's call; a host
 // that a piece's own rules name, whichever pieces are in, refused to another program; a host
-// the visitor has decided, rejected for good or let in with its rule still loading; and what
-// the door refused before the visitor was put there, which is refused as it was then
-// (atTheDoorSince), as the backend has it (shellblocks/server/asyougo.py, _asks_at_the_door).
+// the visitor has decided, rejected for good or let in with its rule still loading; a
+// link-local address (linkLocal); and what the door refused before the visitor was put there,
+// which is refused as it was then (atTheDoorSince), as the backend has it
+// (shellblocks/server/asyougo.py, _asks_at_the_door).
 function asksTheVisitor(item: FeedItem, input: DoorInput): boolean {
   const { method, path, engine, host, port, ts } = item.event;
   const narrower = method !== null && path !== null && engine !== 'opa';
   if (item.layer !== 'network' || narrower || host === null || port === null) return false;
+  if (linkLocal(host)) return false;
   if (!piecesIn(input.view).includes('approvals')) return false;
   const since = atTheDoorSince(input.view.feed);
   if (since !== null && ts < since) return false;
@@ -393,6 +395,15 @@ function asksTheVisitor(item: FeedItem, input: DoorInput): boolean {
   const owned = Object.values(input.view.sandbox.piece_endpoints);
   if (owned.some((endpoints) => endpoints?.includes(address))) return false;
   return standing(input.view.decisions, host, port) === null;
+}
+
+// Whether a host is a link-local address, as a cloud's metadata service at 169.254.169.254 is:
+// 169.254.0.0/16, or fe80::/10 in IPv6, with or without its brackets. OpenShell drafts no rule
+// for one, so nothing for it ever waits at the door, as the lab's line says
+// (lab/server/chat.py, _link_local and NOT_AT_THE_DOOR). A host's name is none.
+function linkLocal(host: string): boolean {
+  const bare = host.replace(/^\[(.*)\]$/, '$1');
+  return /^169\.254\.\d{1,3}\.\d{1,3}$/.test(bare) || /^fe[89ab][0-9a-f]:/i.test(bare);
 }
 
 // When the visitor was put at the door, by the feed: the time of the fifth piece's own line,

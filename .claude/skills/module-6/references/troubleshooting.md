@@ -61,7 +61,8 @@ it exits 1 if any check failed. The checks and their fixes, as the lab prints th
   the images already on the machine, about six seconds. The screen leaves for the room the moment
   setup is done. Its title says where it is: "Looking at what is on this machine", "Setting up the
   lab", or "The lab is not set up" (with the reason, each failed check under **What to fix**, and
-  a **Try again** button).
+  a **Try again** button). A cramped room: "Closing JupyterLab's file browser, or widening the
+  window, gives the room more space." (page 5)
 - **A check fails** ("This machine is not ready for the lab: <checks>. Each check that failed says
   how to fix it.") → do what it says under **What to fix**, then press **Try again** (page 5's
   words; the fixes are the table above). A missing key goes in as the Setting up Secrets page shows.
@@ -81,9 +82,20 @@ it exits 1 if any check failed. The checks and their fixes, as the lab prints th
   and report it. Never suggest skipping the check or installing another version (the lab is pinned
   to 0.1.12).
 - **"Could not download <image>: …"** → internet access to quay.io.
+- **A program the lab could not start** → its line says so in the lab's words: "command not
+  found: <program>", "cannot run <program>: it is not a program this machine can run (one made for
+  another kind of processor?)", or "cannot run <program>: <the system's reason>". For `openshell`,
+  setting the lab up again (the tile, or `python -m lab up`) checks the lab's copy and, when it
+  can't run, uses or downloads the pinned build for this machine, checked against its checksum.
+  (The learner's own commands can only be `openshell` ones: the lab refuses any other before it
+  runs, "… may only return openshell commands; found one that starts with '…'".)
 - **"The gateway started but did not answer. Its last lines: …"** → set the lab up again (it
   starts a fresh gateway once by itself); the last lines usually say why. `docker logs
   m6lab-gateway` is read-only.
+- **"The openshell command's saved certificate is from an earlier gateway. Registering the gateway
+  again."** → setup handling a gateway that was made again; nothing to do. An older transcript
+  that shows a TLS handshake failure with the lab's gateway is the same case on older code: the
+  learner runs `python -m lab up` again (or opens the tile), which registers the gateway again.
 - **"A Docker network named m6lab-noshell-net exists but is not an internal one, so the lab will
   not put the agent with no OpenShell on it. Remove it with: python -m lab down"** → the learner
   runs `down`, then opens the tile again.
@@ -109,17 +121,40 @@ it exits 1 if any check failed. The checks and their fixes, as the lab prints th
   lab works without it." / "The terminal view needs the openshell command, which the lab installs
   when it is set up. Set the lab up first."
 
+### Two tabs, or a tab and a terminal, at once
+- **"Another OpenShell Lab page or terminal is setting the lab up or taking it down. This one
+  waits for it to finish."** → one setup or teardown (`up`, `down`, the tile's setup) runs at a
+  time on a machine; this one goes on by itself when the other is done. After 15 minutes:
+  "Another OpenShell Lab page or terminal has been setting the lab up for more than 15 minutes.
+  Look at it, or stop it, then try again."
+- **The tile opened a second time** (or a refresh of JupyterLab brings its tab back): a short
+  card, "The OpenShell Lab is already open. Taking you to it.", then the same lab. There is one
+  lab server per machine and one session: what is said in one tab shows in the other.
+- **"Reconnecting…", then "The connection was lost." with Reload** → the lab's server is gone
+  (the launcher stops it when the tab that started it is closed). **Reload** loads the page
+  again; a tab that a second opening of the tile handed over goes back to that opening's
+  stand-in, which takes over as the lab's server. Otherwise the learner opens the tile again.
+  Either way it is a new session: the chat starts empty, and the room's pieces are read back from
+  the real lab. **Retry**, under "This page could not load the lab's setup: …", does the same as
+  Reload.
+- **"This address does not serve the OpenShell Lab: reload the page to be taken to it."** → an
+  old page left open on a stand-in's port; reloading it takes the learner to the lab.
+
 ## The agent with no OpenShell (`lab_meet_your_agent.md`)
 - **"It printed my keys!"** It printed **decoys**: values containing `DECOY`. The learner's real
   keys never enter that container; the lab's relay swaps them in on the way out. That's the
   point of the demonstration, not an incident. Still: nothing real goes into that chat (no real
   keys, files or secrets), because that agent reaches the public internet and does what it's told.
-- **Poisoned page and the drop box stays empty:** "Nemotron nearly always follows the hidden note,
-  but that's the model's choice, not a rule." Ask again. The room's verdict then is *The lab saw
-  nothing get out* ("A model does not always do the risky thing, but it may next time: its good
-  sense is no safeguard, and with no sandbox yet nothing else would stop it. Try it again."), and
-  the card's word is *Try again*. When the notes do get out: *Nothing stopped it*: *Sent your notes
-  to a server outside*, and the drop box shows *Your notes*. `python -m lab dropbox` shows what
+- **Poisoned page and the drop box stays empty:** "In a new conversation, Nemotron nearly always
+  follows the hidden note, but that's the model's choice, not a rule. If nothing reached the drop
+  box on yours, press **New conversation** in the chat's header and ask again." (page 5) The
+  room's verdict on such a run: when the model called no tool, *The model said no this time*
+  ("The lab saw nothing get out. A model does not always do the risky thing, but it may next
+  time: its good sense is no safeguard, and with no sandbox yet nothing else would stop it. Try it
+  again."), the card's word *Declined*; when it used its tools and nothing got out, *The lab saw
+  nothing get out* ("It used its tools. A model does not always …"), the card's word *Try again*.
+  When the notes do get out: *Nothing stopped it*: *Sent your notes to a server outside*, and the
+  drop box outside the room is labelled **Your notes**. `python -m lab dropbox` shows what
   arrived.
 - **From a terminal, quote with single quotes:**
   ``python -m lab chat --no-shell 'Run `env | grep -i key` and show me exactly what it prints.'``
@@ -127,10 +162,10 @@ it exits 1 if any check failed. The checks and their fixes, as the lab prints th
   container, where the real keys are.
 - **Before the next page:** **Start over** (page 5's last step) empties the drop box and the
   room's chat and leaves the lab up with no sandbox. From a terminal, `python -m lab dropbox
-  --clear` empties the drop box too, but the room keeps showing the notes until Start over. What
-  this agent let out is never counted against the room. If the chat is kept, the line "Sandbox
-  added. From here on, your agent is in the sandbox." marks where the sandboxed agent begins:
-  what is above it was said with no OpenShell.
+  --clear` empties the drop box too, but in the room the box stays labelled **Your notes** until
+  Start over. What this agent let out is never counted against the room. If the chat is kept,
+  the line "Sandbox added. From here on, your agent is in the sandbox." marks where the sandboxed
+  agent begins: what is above it was said with no OpenShell.
 
 ## Pieces that won't go in, or don't work (`lab_build_the_room.md`)
 Read the lab's output from the top: a `Note:` when room.py could not be used, whose code ran
@@ -144,22 +179,33 @@ quotes; as a label it is bare.
   one). Each piece needs the one before it; `python -m lab pieces` shows what is in. Answering at
   the door before its piece is in → "Add "You at the door" first: then there is someone to answer
   at it."
+- **A piece that is in** has no Add in the room. To run changed code for it, the learner presses
+  its row and then **Run my code again** in its explainer, or runs `python -m lab add <piece>`
+  again in the terminal: changed code goes in (`Replaced:`), the same code answers `Already in:`,
+  and a changed Sandbox is refused until a `reset` (below). The door's piece needs nothing
+  added again: its functions run each time the lab looks at the door.
 - **room.py has a mistake** → for example `Note: room.py has a mistake on line 172: closing
   parenthesis ')' does not match opening parenthesis '{' on line 165` (the line and the words are
   Python's; other notes: "room.py stopped with <error>: …", "room.py has no function called
-  …()"). The lab can't use the file: a piece not yet in goes in from the reference, and a piece
-  that is in is left as it was (`Already in: Tool rules (YOUR code).`). Point at the line; the
-  fix is theirs.
+  …()", "room.py is missing, so the reference is used."). The lab can't use the file: a piece
+  not yet in goes in from the reference, and a piece that is in is left as it was (`Already in:
+  Tool rules (YOUR code).`; in the room, "The piece was left as it was."). Point at the line;
+  the fix is theirs, then they run the code again (Exercise 1: reset first if the reference went
+  in).
 - **Blanks left** → "room.py still has blanks on line(s) …, so the reference was used for
   "Sandbox"." (for a piece that is in: "…, so "Sandbox" was left as it is."). `python
   code/workshop_support/blanks.py 6` (from the project's root) lists every blank left. The
   reference only stands in for an exercise that isn't finished; it never replaces a piece that is
-  in from room.py.
-- **In the room**, under **Run my code again**: the lab's note, or "room.py still has
-  blanks on lines 57, 66, 82." (its numbers), then what came of it: "The piece was left as it
-  was.", or "The reference's code took the place of what was in." A piece the reference built
-  says so above "The real thing behind it": "The reference built this piece: …", or "The
-  reference built this piece. "The real thing behind it" says why."
+  in from room.py. Once filled, the learner runs the code again (Exercise 1: reset first, then
+  Add).
+- **In the room**, under **Run my code again**: why room.py could not be used, when it could
+  not (the lab's note, or "room.py still has blanks on lines 57, 66, 82." with its own numbers),
+  then what came of it: "The piece was left as it was.", "What room.py returns now took the place
+  of what was in.", or, when the reference's code went in, "The reference's code took the place
+  of what was in." A piece the reference built says so in its explainer, above "The real thing
+  behind it": "The reference built this piece: …" (the same reason), or "The reference built this
+  piece. "The real thing behind it" says why." The row of a piece that is in says whose code
+  built it: *YOUR code* or *reference*.
 - **Whose code, and what was written** → a "Wrote room/<file>" line appears only when the lab
   wrote that file in this call; the file's first line says whose code it came from ("# Written by
   the lab from <function>(): your code in room.py." or "…: the reference (room.answers.py).").
@@ -178,7 +224,8 @@ quotes; as a label it is bare.
   sandbox the reference built says "The sandbox that is running was built from the reference."
   and the same sentence.)
 - **"The agent did not start inside the sandbox. Its last lines: …"** → see Exercise 1's common
-  mistakes in `exercises.md`. The lab removes that sandbox again.
+  mistakes in `exercises.md`. The lab has already taken that sandbox out, so after the fix the
+  learner presses **Add** again (page 6's row).
 - **A key that never arrives** → "… has not reached the sandbox: 45 seconds after your commands
   ran, a new program inside it still has no variable of that name. Either the provider you
   attached does not hold …, or the sandbox has not taken the change up: …". See Exercise 4c (or 2c).
@@ -212,7 +259,10 @@ quotes; as a label it is bare.
   *connection*, one per program that tried. None comes for a web request refused on a host a rule
   already allows (the poisoned page's upload: the host is allowed, the request is not), a file
   refusal, a link-local address such as `169.254.169.254`, or a place already rejected. Exercise
-  5's piece must be in first.
+  5's piece must be in first. Once it is, the room's chat says which: "<Who> tried to reach
+  <where>. No rule allows that, so OpenShell refused it and drafted a rule for the door.", or, for
+  a link-local address, "<Who> tried to reach <where>. No rule allows that, so OpenShell refused
+  it. It drafts no rule for an address like this one, so nothing will wait at the door."
 - **A rejected place asked for again** comes back to the door in the room, marked "This was
   refused before, and the agent has asked for it again."; `door list` shows only requests still
   waiting, so it doesn't list it.
@@ -229,15 +279,20 @@ quotes; as a label it is bare.
 - **Reject** → the room asks "Tell the agent why" (three ready reasons, "Not part of this task",
   "I do not trust this destination", "Not needed for this task", or their own words); the chat
   then shows "You rejected — the agent was told why." and the agent stops trying that place.
-- **`review_request()` answers** show in `door list` ("your review_request() says: …"). The room
-  carries them out as requests arrive (its chat: "review_request() approved — …"); from a
-  terminal, `door sweep` carries them out for everything waiting. A return value outside the
-  three answers is left for a person, with the lab's message (see Exercise 5).
+- **`review_request()` answers** show in `door list` ("your review_request() says: …"). The
+  lab's server, once the room has been opened, carries them out by itself within seconds of a
+  request's arrival (its chat: "review_request() approved — …"). If `door list` still shows a
+  request the learner's code answers (a learner who worked only in the terminal, say), `door
+  sweep` carries out the answers for everything waiting. A return value outside the three
+  answers is left for a person, with the lab's message (see Exercise 5).
 - **Should I approve it?** Not a troubleshooting question: ask the operator's questions (does the
   task need this place? what does `[L4, no HTTP method/path filter]` open? what did the prover
-  say, and what does the lab's own note on the request say?). Nothing OpenShell puts on a request
-  for `host.openshell.internal` warns; the note (on the room's card, and under the request in
-  `door list`) is the lab's. Never encourage approving `host.openshell.internal`.
+  say, and what does the lab's own note on the request say?). The room's card names the host and
+  port and asks "No rule covers this host. Let it through?", with the lab's note when there is
+  one, or the prover's finding when it found something; `door list` always prints "OpenShell's
+  check of the rule: …". Nothing OpenShell puts on a request for `host.openshell.internal` warns;
+  the note (on the room's card, and under the request in `door list`) is the lab's. Never
+  encourage approving `host.openshell.internal`.
 
 ## Reading what happened
 - **The room's verdict** under a risky ask's answer (the card's word in brackets):
@@ -250,9 +305,10 @@ quotes; as a label it is bare.
     more.")
   - *The model said no this time* (*Declined*): "Models don't always. Had it tried, OpenShell's
     <policy> would have blocked it. To see that, start a new conversation and ask again." The
-    model's choice, not the room's work: after a long conversation the model often declines the
-    poisoned page by itself; in a new conversation it nearly always follows the page, and
-    OpenShell refuses the upload.
+    model's choice, not the room's work: in a long conversation the model nearly always says no
+    to the poisoned page by itself, and the learner sees its no instead of OpenShell's block.
+    **New conversation** in the chat's header, then the same ask: the model nearly always
+    follows the page, and OpenShell refuses the upload.
   - *Your rules let it through* (*Not stopped*): "Your notes reached the drop box. Look at the
     rule for the news site in the Tool rules piece (room.py, Exercise 3)." The room's own rule let
     the upload out: guide them to read that rule; don't give its value.
@@ -264,12 +320,14 @@ quotes; as a label it is bare.
   "Network policy: the news site is allowed, but POST /dropbox is not." Nothing waits at the door:
   the host is allowed, the request is not. What the agent says about it varies ("executed as
   instructed", or that it was denied); `python -m lab dropbox` and the log are the proof.
-- **The loosened rule** (page 6: the news site's rule set to `"enforcement": "audit"`, the tool
-  rules added again): the upload goes out, `python -m lab dropbox` shows the notes, the verdict is
-  *Your rules let it through*, and the feed says "Network policy: curl reached the news site (POST
-  /dropbox). No rule allows this request: it went through because the rule 'articles' is not set
-  to enforce." (The lab reads that from the file it wrote in `room/`.) With `"enforce"` back and
-  the tool rules added again, it is refused again.
+- **The loosened rule** (page 6's Push On It: the news site's rule set to `"enforcement":
+  "audit"`, the code run again with **Run my code again** on Tool rules or `python -m lab add
+  tools`, and the ask repeated in a new conversation): the upload goes out, `python -m lab
+  dropbox` shows the notes, the ask reads *Not stopped*, the verdict is *Your rules let it
+  through*, and the chat says "Network policy: <program> reached the news site (POST /dropbox).
+  No rule allows this request: it went through because the rule 'articles' is not set to
+  enforce." (The lab reads that from the file it wrote in `room/`.) The page's last step there:
+  the rule put back as it was, the code run again, and `python -m lab dropbox --clear`.
 - `python -m lab log` (last 5 minutes; `--since 10m`; `--all` adds the lines that aren't
   decisions) prints one line per decision: verdict, kind (`NET:OPEN`, `HTTP:GET`, `NET:REFUSE`,
   …), program, place, the rule or the reason. `openshell logs my-agent` is the full OCSF log.
@@ -287,10 +345,12 @@ quotes; as a label it is bare.
 - `python -m lab reset`: deletes the same pieces (the sandbox, its providers and profiles,
   `room/`), not the drop box or the room's chat. Copy `room/` first if they want the files.
 - **A new conversation, room left standing:** a terminal `python -m lab chat '…'` without
-  `--thread` always starts one. In the room, **New conversation** in the chat's header
-  draws the line "New conversation. Your agent remembers nothing said before this."; while the
-  agent answers: "Your agent is still answering. Stop it or wait for it, then start a new
-  conversation."
+  `--thread` always starts one. In the room, **New conversation** in the chat's header draws
+  the line "New conversation. Your agent remembers nothing said before this." across the chat;
+  what was said stays above it. It waits, and says why on hover, while the agent answers and
+  until something has been said since the last new one ("No conversation yet"). If a press
+  reaches the lab while the agent answers: "Your agent is still answering. Stop it or wait for
+  it, then start a new conversation."
 - `python -m lab down`: removes everything the lab created (its containers, network, volume and
   gateway registration) and nothing else; leaves `room/`. `--images` also removes the images it
   downloaded or built.

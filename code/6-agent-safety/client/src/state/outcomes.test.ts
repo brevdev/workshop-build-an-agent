@@ -682,6 +682,24 @@ describe('riskyOutcome', () => {
     }
   });
 
+  test('a run whose line says that nothing will wait at the door is not held there', () => {
+    // The run tried a link-local address, for which OpenShell drafts no rule, and the lab said
+    // so (lab/server/chat.py, NOT_AT_THE_DOOR): no card comes for it.
+    const metadata =
+      'Network policy: blocked the agent from reaching 169.254.169.254:80. No rule allows it.';
+    const feed = [line('denied', 'network', 1, metadata, '169.254.169.254:80')];
+    const view = sandbox(ALL, [{ card: 'new_host' }], { feed });
+    // The view with the lab's line `note` in the run.
+    const after = (note: ChatMessage['note']): SessionView => {
+      const said = { ...shellMessage('n1', 'assistant', 'new_host', 'The agent…'), ts: at(1) + 5 };
+      const shell = [...(view.transcripts.shell ?? []), { ...said, note }];
+      return { ...view, transcripts: { ...view.transcripts, shell } };
+    };
+    expect(riskyOutcome(after('no_door'), newHost)).toBe('blocked');
+    // The door's line in its place is a run held at the door.
+    expect(riskyOutcome(after('door'), newHost)).toBe('door');
+  });
+
   test('at the door while the run is in flight, and again when the retry is held there too', () => {
     const feed = [line('denied', 'network', 1, GITHUB_REFUSED)];
     const inFlight = sandbox(ALL, [{ card: 'new_host', status: 'streaming' }], {

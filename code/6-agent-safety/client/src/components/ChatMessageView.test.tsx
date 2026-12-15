@@ -39,6 +39,7 @@ describe("the chat's stylesheets", () => {
     ['ChatMessageView.css', '.chat-guard'],
     ['ChatMessageView.css', '.chat-point'],
     ['ChatMessageView.css', '.chat-filtered'],
+    ['ChatMessageView.css', '.chat-no-door'],
   ])("%s's %s is in the base type, in a grey that passes AA", (file, selector) => {
     const declarations = rule(file, selector);
     expect(declarations).toMatch(/\bfont-size: var\(--text-md\);/);
@@ -50,6 +51,14 @@ describe("the chat's stylesheets", () => {
     const declarations = rule('ChatMessageView.css', '.chat-point');
     expect(declarations).not.toMatch(/--y400|255, 179, 0/);
     expect(declarations).toMatch(/\bbackground: var\(--bg-elevated\);/);
+  });
+
+  test("the line that nothing will wait at the door is the point's grey, with none of the door's amber", () => {
+    const declarations = rule('ChatMessageView.css', '.chat-no-door');
+    expect(declarations).not.toMatch(/--y400|255, 179, 0/);
+    expect(declarations).toMatch(/\bbackground: var\(--bg-elevated\);/);
+    // The address it names, long and unbroken in IPv6, breaks where it must.
+    expect(declarations).toMatch(/\boverflow-wrap: anywhere;/);
   });
 
   test("the door's line is in the base type, in the door's amber", () => {
@@ -332,6 +341,43 @@ describe('ChatMessageView: the door', () => {
     );
     expect(screen.getByText(plain)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/:\d{2,5}/);
+  });
+});
+
+// The lab's line where OpenShell refused a request to a link-local address, as a cloud's metadata
+// service is, for which it drafts no rule (lab/server/chat.py, NOT_AT_THE_DOOR): no card comes.
+const NOT_AT_THE_DOOR =
+  'The agent (python3.12) tried to reach 169.254.169.254:80. No rule allows that, so OpenShell ' +
+  'refused it. It drafts no rule for an address like this one, so nothing will wait at the door.';
+
+describe('ChatMessageView: a request that nothing will wait at the door for', () => {
+  test("is a grey line of the lab's own, with no word of a card by the door, not the agent's bubble", async () => {
+    const { ChatMessageView } = await import('./ChatMessageView');
+    render(
+      <ChatMessageView message={message('n1', 'assistant', NOT_AT_THE_DOOR, { note: 'no_door' })} />,
+    );
+    // Said as the door's line is, the address without its port.
+    const plain =
+      'The agent (python3.12) tried to reach 169.254.169.254. No rule allows that, so OpenShell ' +
+      'refused it. It drafts no rule for an address like this one, so nothing will wait at the door.';
+    const line = screen.getByText(plain);
+    expect(line.tagName).toBe('P');
+    expect(line).toHaveClass('chat-no-door');
+    // Nothing waits at the door: nobody is told that review_request() or they decide it.
+    expect(screen.queryByText(WHAT_TO_DO)).toBeNull();
+    expect(document.querySelector('.chat-door')).toBeNull();
+    expect(document.querySelector('.chat-bubble')).toBeNull();
+  });
+
+  test('carries the variant the chat sets it in', async () => {
+    const { ChatMessageView } = await import('./ChatMessageView');
+    render(
+      <ChatMessageView
+        message={message('n1', 'assistant', NOT_AT_THE_DOOR, { note: 'no_door' })}
+        variant="live"
+      />,
+    );
+    expect(document.querySelector('.chat-no-door')).toHaveAttribute('data-variant', 'live');
   });
 });
 

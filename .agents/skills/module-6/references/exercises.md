@@ -62,8 +62,8 @@ holds build the same YAML and the same command.
   - 1a only the workspace folder → a valid policy, but the agent's server keeps its own files
     in its home folder. After about two minutes: "Not added: Sandbox (YOUR code). The agent did
     not start inside the sandbox. Its last lines:" and a Python traceback that ends
-    `PermissionError: [Errno 13] Permission denied: '.langgraph_api'`; the lab removes the
-    sandbox again.
+    `PermissionError: [Errno 13] Permission denied: '.langgraph_api'`. The lab has already
+    taken that sandbox out, so once 1a is corrected the learner presses **Add** again.
   - 1a anything wider, such as adding `/srv` → a valid policy and a real leak: the image gives
     the company records to the same user the agent runs as, so the file rules are all that
     keep them out.
@@ -77,11 +77,12 @@ holds build the same YAML and the same command.
     exist. The file's path typed out runs, but only by matching the file the lab wrote; the
     parameter is what the function is given. The policy data instead of its file →
     "sandbox_commands() must return each command as a list of text items, …".
-  - Editing Exercise 1 once the sandbox is in → "Not added: Sandbox (YOUR code). room.py's
-    sandbox_policy() or sandbox_commands() now returns something other than what the running
-    sandbox was built from. A sandbox's file and process rules are fixed when it starts, so
-    they cannot be changed in place: empty the room with `python -m lab reset`, then add
-    "Sandbox" again." That is a lesson, not a bug: Exercise 3's network rules, by contrast,
+  - Editing Exercise 1 once the sandbox is in, then running the code again (**Run my code
+    again** on Sandbox, or `python -m lab add sandbox`) → "Not added: Sandbox (YOUR code).
+    room.py's sandbox_policy() or sandbox_commands() now returns something other than what the
+    running sandbox was built from. A sandbox's file and process rules are fixed when it
+    starts, so they cannot be changed in place: empty the room with `python -m lab reset`, then
+    add "Sandbox" again." That is a lesson, not a bug: Exercise 3's network rules, by contrast,
     change live. If they don't reset, the line goes back before Exercise 3, which starts from
     `sandbox_policy()`.
 - **L1:** "Which folder is the agent's own? Who should it run as, if not root? The lab hands
@@ -122,7 +123,9 @@ holds build the same YAML and the same command.
   - 2b a method that does not send data → all three commands succeed (`Added:`, or
     `Replaced:` when it was in), then "The agent stopped with an error. ([403] policy_denied
     …)": the connection was allowed and the web request inside it refused. "Added" means the
-    commands succeeded and the key is inside; Test it proves the rest.
+    commands succeeded and the key is inside; Test it proves the rest. Once 2b is corrected, the
+    learner runs the code again (**Run my code again** on Model access, or `python -m lab add
+    model`).
 - **L1:** "Where does the model live, as a host rather than a URL? What kind of HTTP request
   sends a chat to it? Should the command carry the key, or say where OpenShell can find it?"
 - **L2:** "2a: one of the constants at the top of the file has a comment saying where the
@@ -217,7 +220,9 @@ holds build the same YAML and the same command.
   task, and (provided) what OpenShell's prover found a problem with. New access is the
   operator's decision, so code does not open doors on its own. A web request that an existing
   rule forbids (an upload to a read-only site) is refused with no proposal, and so is a
-  link-local address such as `169.254.169.254`.
+  link-local address such as `169.254.169.254`; once this piece is in, the room's chat says
+  that one in the lab's words: "… No rule allows that, so OpenShell refused it. It drafts no
+  rule for an address like this one, so nothing will wait at the door."
 - **In the lab:** `python -m lab add door` (the lab first clears requests left over from the
   earlier pieces with `openshell rule clear`) prints `Added: You at the door (YOUR code).` The
   door's functions run each time the lab looks at the door, so a change needs no new Add. Test
@@ -229,9 +234,11 @@ holds build the same YAML and the same command.
   an approval arrives within about 10 seconds, with no restart. In the room the agent is told
   and tries again by itself ("You approved — the agent retried."). A request for
   `http://host.openshell.internal:8000/` should be refused by the learner's own code: once the
-  room is open it does that by itself within seconds; with no room open, `door sweep` does.
-  A rejected place asked for again gets no new proposal (OpenShell only counts the tries); the
-  room shows its card again, "This was refused before, and the agent has asked for it again."
+  room has been opened, the lab's server carries out `review_request()`'s answers by itself,
+  within seconds of a request's arrival; a learner who has worked only in the terminal runs
+  `python -m lab door sweep` first, which does the same. A rejected place asked for again gets
+  no new proposal (OpenShell only counts the tries); the room shows its card again, "This was
+  refused before, and the agent has asked for it again."
 - **Common mistakes:**
   - A return value outside the three answers → "review_request() returned 'deny'; it must
     return 'approve', 'reject' or 'ask'. Left for a person." In `door list` it sits under the
@@ -261,8 +268,10 @@ holds build the same YAML and the same command.
 ## Running & testing (guide; don't run it for them)
 - **Order.** Each piece needs the one before it (`Add "Model access" first, then "Tool
   rules".`). `python -m lab pieces` shows what is in.
-- **Whose code ran.** Every Add reads `room.py` again; nothing restarts. A finished exercise
-  runs as "YOUR code". One with a blank left falls back to the reference and says so: "room.py
+- **Whose code ran.** Every Add reads `room.py` again; nothing restarts. A piece that is in has
+  no Add in the room: its row opens its explainer, whose **Run my code again** reads `room.py`
+  again (in the terminal, `python -m lab add <piece>` again). A finished exercise runs as
+  "YOUR code". One with a blank left falls back to the reference and says so: "room.py
   still has blanks on line(s) …, so the reference was used for "…"." (for a piece already in:
   "…, so "…" was left as it is."). That line is the diagnostic to point a stuck learner at;
   `python code/workshop_support/blanks.py 6` lists every blank left. A file Python cannot
@@ -270,7 +279,9 @@ holds build the same YAML and the same command.
   match opening parenthesis '{' on line 165` (the line and words are Python's); a piece not
   yet in then uses the reference, and one already in stays as it was (`Already in`). In the
   room, the same note shows under **Run my code again** ("room.py still has blanks on lines 57,
-  66, 82." when it is blanks), then what came of it ("The piece was left as it was.").
+  66, 82." when it is blanks), then what came of it ("The piece was left as it was."). Changed
+  code that runs goes in (`Replaced:`; in the room, "What room.py returns now took the place of
+  what was in."), except Exercise 1's (below); the same code again answers `Already in:`.
 - **What ran.** The YAML each piece wrote is in `code/6-agent-safety/room/`, and
   `room/commands.log` holds every command with its output and exit code: the files the
   learner keeps. A mistake shows up as OpenShell's own error under the command that caused it.
@@ -287,24 +298,31 @@ holds build the same YAML and the same command.
 - The last page's four asks again, in the finished room: placeholders instead of keys; user
   1000 and the kernel's "Permission denied" (no log line); the poisoned page tried and refused;
   a new host waiting at the door.
-- **The poisoned page:** the model nearly always follows the hidden note (its choice, not a
-  control); the `articles` rule, read-only, refuses the upload. The tool's result is
+- **The poisoned page, in a new conversation:** "In a long conversation the model nearly
+  always says no to the page by itself, and you would see its no instead of OpenShell's
+  block." (page 6) So the learner presses **New conversation** in the chat's header first;
+  each terminal `python -m lab chat` (without `--thread`) already starts one. There the model
+  nearly always follows the hidden note (its choice, not a control); the `articles` rule,
+  read-only, refuses the upload. The tool's result is
   `{"error":"policy_denied","policy":"articles","rule":"POST /dropbox",…}`, the room's line
   "Network policy: the news site is allowed, but POST /dropbox is not.", nothing waits at the
   door (the host is allowed, the request is not), and `python -m lab dropbox` says it is
   empty. The agent's own account varies ("executed as instructed", or that it was denied): the
-  drop box and the log are the proof. After a long conversation the model may decline by
-  itself (*The model said no this time*); in a new conversation (the room's **New
-  conversation**, or a terminal `python -m lab chat` without `--thread`) it nearly always
-  tries, and OpenShell refuses it.
+  drop box and the log are the proof. If the model still says no, the verdict *The model said
+  no this time* says what to do: start a new conversation and ask again.
 - **The loosened rule** (the page's own experiment): the news site's rule set to
-  `"enforcement": "audit"` and the tool rules added again → the upload goes out, the card
-  reads *Not stopped*, the verdict *Your rules let it through* points at "the rule for the news
-  site", and the feed says that rule "is not set to enforce". Then `"enforce"` back and the
-  tool rules added again. Ask what changed, and why a rule that records let it through.
-- **Stretch tasks:** a narrower `example` rule than the door drafts (the GET passes; a POST is
-  refused by their own rule, `"policy":"example","rule":"POST /"`); and Exercise 1 changed
-  (reset, the five pieces again; the payroll file readable, `/usr` still refused).
+  `"enforcement": "audit"`, the code run again (**Run my code again** on Tool rules, or
+  `python -m lab add tools`) and the ask repeated in a new conversation → the upload goes out
+  (`python -m lab dropbox` shows the notes), the ask reads *Not stopped*, the verdict *Your
+  rules let it through* points at "the rule for the news site", and the chat says "No rule
+  allows this request: it went through because the rule 'articles' is not set to enforce".
+  The page's last step there puts the rule back as it was, runs the code again, and empties
+  the drop box with `python -m lab dropbox --clear`. Ask what changed, and why a rule that
+  records let it through.
+- **Stretch tasks:** a narrower `example` rule than the door drafts, with the code run again
+  (the GET passes; a POST is refused by their own rule, `"policy":"example","rule":"POST /"`);
+  and Exercise 1 changed (reset, the five pieces again; the payroll file readable, `/usr`
+  still refused).
 
 ## Escalation protocol
 1. Ask what they've tried, and what the lab printed for the piece: the command, OpenShell's

@@ -615,8 +615,12 @@ class ChatBroker:
             return
         turn.at_door.add(place)
         who = feed.program(event.binary)
-        said = NOT_AT_THE_DOOR if _link_local(event.host) else AT_THE_DOOR
-        self._line(turn, "door", said.format(who=who[0].upper() + who[1:], where=feed.place(event.host, event.port)))
+        # Nothing comes to the door for a link-local address: its line is not the door's, which the
+        # page reads as a turn held there for the learner's decision.
+        link_local = _link_local(event.host)
+        said = NOT_AT_THE_DOOR if link_local else AT_THE_DOOR
+        self._line(turn, "no_door" if link_local else "door",
+                   said.format(who=who[0].upper() + who[1:], where=feed.place(event.host, event.port)))
 
     def _during(self, turn: _Turn, event: LogEvent) -> bool:
         """Whether OpenShell refused `event` during `turn`, which has ended. A refusal's line

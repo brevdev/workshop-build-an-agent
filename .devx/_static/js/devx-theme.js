@@ -452,6 +452,22 @@
     });
   }
 
+  /* Diagrams open larger when clicked (docsify's zoom-image plugin), and the cursor turns into a
+     magnifier over them, but nothing said so. Say it in a tooltip on each diagram that has no
+     title of its own. The plugin leaves linked images and data-no-zoom alone; so does this. The
+     enlarged copy is cloned from the diagram, tooltip and all, and closes on a click: drop it. */
+  function initZoomCue(root) {
+    function dropCopyTitle() {
+      var copy = document.querySelector('.medium-zoom-image--opened');
+      if (copy) copy.removeAttribute('title');
+    }
+    root.querySelectorAll('img[src$="_dark.svg"]:not([title]):not([data-no-zoom])').forEach(function (img) {
+      if (img.closest('a')) return;
+      img.title = 'Click to enlarge';
+      img.addEventListener('medium-zoom:opened', dropCopyTitle);
+    });
+  }
+
   function plugin(hook, vm) {
     hook.doneEach(function () {
       teardown();
@@ -472,6 +488,7 @@
       initReveals(root);
       initCodeAccessibility(root);
       initLongCode(root);
+      initZoomCue(root);
       // tag code panels with their language for the pre::after chip
       root.querySelectorAll('pre[data-lang]').forEach(function () { /* docsify sets data-lang already */ });
       // Completion checkmark: single-section pages (no fold:breaks) are earned on

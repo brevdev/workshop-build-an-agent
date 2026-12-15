@@ -137,7 +137,8 @@ teaches an agent to summarize an unfamiliar CSV, following the format of the rep
 Guide the install → **verify** → run → watch loop; let them run it.
 1. **Install + verify:** `bash code/7-agent-harnesses/scripts/install_nvidia_skill.sh accelerated-computing-cudf`
    — clones `NVIDIA/skills`, checks the `skill.oms.sig` signature, shows the skill card, installs into the lab `skills/`.
-   Reinforce the Module 6 lesson: *verify the signature before trusting injected instructions.*
+   Reinforce the habit from Module 6's door: *check before anything new goes in* (here, the
+   skill's signature, before its instructions reach the agent).
 2. **Watch the GPU:** open a terminal, `watch -n 0.5 nvidia-smi`.
 3. **Run:** `python harness_lab.py --exercise 4` — the task asks for speed but never names the
    GPU; the skill supplies the how. Watch the agent load it, reach for cuDF, and light the GPU

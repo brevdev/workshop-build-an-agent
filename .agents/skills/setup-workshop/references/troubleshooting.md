@@ -78,9 +78,10 @@ the same floors under Environment.
   or later has it). Until then Module 6's pages still read, but its lab won't run.
 - **Docker Engine older than 28:** update Docker on the host, then restart the
   project. (On Brev, the workshop's startup script upgrades it.)
-- The lab downloads the pinned `openshell` command (GitHub releases, checked by
-  checksum) and three images from quay.io the first time its tile opens, so those
-  hosts must be reachable.
+- The container's build installs the pinned `openshell` command (GitHub releases,
+  checked by checksum; the lab downloads and checks it itself only if that failed),
+  and the lab's tile downloads three images from quay.io the first time it opens, so
+  those hosts must be reachable.
 
 ## Docker permission denied / daemon not running
 ```bash

@@ -68,7 +68,9 @@ but never run it yourself. The learner should close the module's notebooks first
   Linux 6.2+ with Landlock, Docker Engine 28+, Docker reachable, the project's network, both keys,
   OpenShell's images, a free gateway port), each with how to fix it. It changes nothing. Workshop
   Health shows the same floors (*Docker*, *OpenShell CLI*, *Linux kernel*) and the lab's gateway
-  (*OpenShell Lab gateway*); "Not set up yet" there just means the tile hasn't been opened.
+  (*OpenShell Lab gateway*). *OpenShell CLI* passes from the start, since the container's build
+  installs 0.1.12 ("Not installed yet" means that install failed; the tile then fetches it
+  itself); the gateway's "Not set up yet" just means the tile hasn't been opened.
 - The lab: `python -m lab status` (the pinned `openshell` version, the gateway, the sandbox if any);
   `python -m lab pieces` (which of Sandbox, Model access, Tool rules, Keys stay outside, You at the
   door are in); `python -m lab door list` (requests waiting, and what the learner's
@@ -79,7 +81,9 @@ but never run it yourself. The learner should close the module's notebooks first
 - What each piece wrote: `ls code/6-agent-safety/room/` (the YAML files and `commands.log`, every
   command the lab ran with OpenShell's reply). "In" means the commands succeeded; each piece's
   Test it in the chat is what proves it works.
-- "Done" = all five pieces in as "YOUR code", each Test it passed, and a request answered at the door.
+- "Done" = `blanks.py 6` shows no blank left, `python -m lab pieces` shows all five in, the first
+  line of each YAML file in `room/` reads "…: your code in room.py." (the door's piece writes no
+  file), each Test it passed, and a request answered at the door.
 
 ### Module 7
 - Remaining blanks: `python code/workshop_support/blanks.py 7` — checks both tracks (`harness_lab.py` and its notebook twin `harness_lab.ipynb`; a learner works in one of them) and lists the `model = ...` blank (1a) and each `NotImplementedError("Complete Exercise …")` stub (1b, 2a, 2b(i), 2b(ii), 5).

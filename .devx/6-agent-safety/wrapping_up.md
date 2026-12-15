@@ -115,12 +115,7 @@ The habit to keep is the one you practised: add a piece, try to break it, read t
 
 NemoClaw, which you met on [Policies, Keys and Approvals](policies_keys_approvals), is the packaged reference stack built on OpenShell: the same runtime, put together with an agent, policies and setup. Having built those pieces by hand, you can read a packaged setup and see what each part does, and what it leaves open.
 
-<details class="dx-peek">
-<summary>Optional: a free NVIDIA course on NemoClaw and OpenShell</summary>
-
 To go deeper, NVIDIA's Deep Learning Institute has a free, self-paced course, [Securing Agents with NemoClaw and OpenShell](https://learn.nvidia.com/courses/course-detail?course_id=course-v1:DLI+S-FX-43+V1). It builds an agent up from a single model call and runs it in an OpenShell sandbox, with NemoClaw setting the system up.
-
-</details>
 
 The OpenShell links below go to its latest docs; this lab uses version 0.1.12.
 

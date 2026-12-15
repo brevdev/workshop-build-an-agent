@@ -40,6 +40,9 @@ RECORD_NAME = "server.json"         # the lab's server: its process, its port an
 LOCK_NAME = "server.lock"           # held while a start looks at the record, and writes it
 TOKEN_PATH = "/api/server"          # where the lab's server answers with its token
 ANSWER_S = 2.0                      # how long the recorded server has to answer with it
+# Where the recorded server is asked: where the launcher's proxy reaches a port on this machine (it
+# asks for localhost), and so where the browser would reach it, whatever address the record names.
+REACHED_AT = "127.0.0.1"
 
 # The stand-in's page, and its link.
 ALREADY_OPEN = "The OpenShell Lab is already open. Taking you to it."
@@ -125,9 +128,10 @@ def forget(token: str) -> None:
 
 
 def answers(found: Record) -> bool:
-    """Whether the server the record names answers on its port with the record's token, within
-    about ANSWER_S. Nothing there, a stand-in, or another program that has the port now: no."""
-    connection = http.client.HTTPConnection(found.host, found.port, timeout=ANSWER_S)
+    """Whether the server the record names answers on its port, where the browser would reach it
+    (REACHED_AT), with the record's token, within about ANSWER_S. Nothing there, a stand-in, or
+    another program that has the port now: no."""
+    connection = http.client.HTTPConnection(REACHED_AT, found.port, timeout=ANSWER_S)
     try:
         connection.request("GET", TOKEN_PATH, headers={"Connection": "close"})
         answer = connection.getresponse()
@@ -310,6 +314,12 @@ _PAGE = """<!doctype html>
   <p>{said}</p>
   <p><a href="{href}">{link}</a></p>
 </div>
-<script>location.replace({target});</script>
+<script>
+  // First, this tab keeps the address of its own stand-in, which runs for as long as the tab is
+  // open: once the lab's server it is sent to has stopped, the page goes back here (the client
+  // reads what follows "m6lab:"), and the stand-in becomes the lab's server.
+  window.name = "m6lab:" + location.href;
+  location.replace({target});
+</script>
 </body></html>
 """

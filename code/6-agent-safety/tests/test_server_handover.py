@@ -233,6 +233,18 @@ def test_a_second_start_sends_its_visitors_to_the_first(lab, start, caplog):
     assert len(said) == 1 and f"port {first.port}" in said[0] and f"port {second.port}" in said[0]
 
 
+def test_the_stand_ins_page_leaves_its_own_address_in_the_tab_before_it_sends_the_browser_on(lab, start):
+    # The launcher stops the lab's server when the tab that started it is closed. The page of a tab
+    # that was sent there then goes back to this address, its own stand-in's, which runs for as long
+    # as the tab is open, and becomes the lab's server. window.name stays with the tab's frame as it
+    # goes from one address to the next; the client reads what follows "m6lab:".
+    start().listening()
+    second = start().listening()
+    body = page(second.port, "/?room=3d")
+    leave = 'window.name = "m6lab:" + location.href;'
+    assert body.count(leave) == 1 and body.index(leave) < body.index("location.replace(")
+
+
 @pytest.mark.parametrize("method, path", [
     ("GET", "/api/session"), ("GET", "/api/server"), ("GET", "/api/events"), ("POST", "/api/chat"),
     ("POST", "/api/setup"), ("GET", "/assets/index-3f2a.js"), ("GET", "/favicon.ico"), ("POST", "/"),
@@ -313,6 +325,35 @@ def test_a_record_whose_port_another_program_holds_now_is_taken_over(lab, start,
     finally:
         other.shutdown()
         other.server_close()
+
+
+def test_the_recorded_server_is_asked_where_the_launchers_proxy_reaches_it(lab, start):
+    # The proxy reaches a port on this machine at localhost, and the browser goes nowhere else. A
+    # server at the address the record names answers there with the record's token, but the browser
+    # would reach nothing on that port: this start serves the lab itself.
+    said = b'{"token": "the-server-elsewhere"}'
+
+    class Elsewhere(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(said)))
+            self.end_headers()
+            self.wfile.write(said)
+
+        def log_message(self, *args) -> None:
+            pass
+
+    elsewhere = ThreadingHTTPServer(("127.0.0.2", 0), Elsewhere)   # this machine, where localhost is not
+    threading.Thread(target=elsewhere.serve_forever, daemon=True).start()
+    try:
+        write_record(pid=os.getpid(), port=elsewhere.server_address[1], token="the-server-elsewhere",
+                     host="127.0.0.2")
+        second = start().listening()
+        assert page(second.port) == LAB_PAGE and record()["port"] == second.port
+    finally:
+        elsewhere.shutdown()
+        elsewhere.server_close()
 
 
 def test_a_record_whose_port_takes_the_question_and_never_answers_is_taken_over(lab, start, monkeypatch):

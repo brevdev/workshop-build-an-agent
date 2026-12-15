@@ -687,8 +687,8 @@ commit all of `site/` in the same commit.
 
 ## Fixed after a walk of the real room
 
-What a walk of the lab, with the real model service behind it, found the page saying wrong. All
-paths are under `src/`.
+What a walk of the lab, with the real model service behind it, found the page saying or
+laying out wrong. All paths are under `src/`.
 
 ### What the page says
 
@@ -719,6 +719,18 @@ paths are under `src/`.
 - `components/ApprovalCard.tsx`, `content/pieces.ts`: "A yes reaches the sandbox within about 10
   seconds, with no restart.", as the lesson pages and the lab's terminal say.
 
+### How the page is laid out
+
+- `components/chat/LiveChat.tsx`, `components/chat/AskChips.tsx`, `components/chat/ChatInput.tsx`,
+  `components/chat/LiveChat.css`, `state/outcomes.ts`: once anything is said, "Try asking" folds
+  to the next ask and "More asks" at every size and read large, not only on a short stage;
+  "Risky asks" stay as they are, and the conversation has the rest of the panel's height. The
+  panel holds whether "More asks" is open, in its place and read large alike. Read large, the one
+  ask in front spans both columns. Stop hands its focus to the next ask's chip, past "More asks".
+- `components/stage/StageLayout.css`: the chat in its place starts under the header's buttons
+  (70 px down, not 142): the header has nothing else over its column. Read large, it still starts
+  under the title, which it would cut.
+
 ### Tests
 
 - `state/outcomes.test.ts`, `components/chat/LiveChat.test.tsx`: a failed turn has no outcome
@@ -731,6 +743,9 @@ paths are under `src/`.
 - `screens/SetupScreen.test.tsx`, `App.test.tsx`: the steps of a lab found down; the reason
   said once.
 - `content/pieces.test.ts`, `components/door/DoorCard.test.tsx`: the new sentence.
+- `components/chat/LiveChat.test.tsx`: the fold on a tall stage and read large; the tests that
+  held the old rule (four or six chips once something is said) hold the new one.
+- `components/stage/StageLayout.test.tsx`: where the chat starts, in its place and read large.
 
 `site/` is built again from this source, in the same commit.
 

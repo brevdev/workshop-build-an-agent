@@ -829,12 +829,12 @@
   transform: rotate(90deg);
 }
 
-/* While the others are open on a short stage the log gives them more of its room, down to two
-   lines of its own: the visitor is choosing an ask. The list takes what the log gives, and
-   scrolls inside it (above). On a stage so short that not one ask of the list fits over the
-   chips and the risky asks, the asks scroll in their own box, which keeps to its end, where
-   More asks, the chip under it and the risky asks are (LiveChat's layout effect), so that no
-   chip is cut by the input. */
+/* While the others are open the log gives them more of its room, down to two lines of its own:
+   the visitor is choosing an ask. The list takes what the log gives, and scrolls inside it
+   (above). On a stage so short that not one ask of the list fits over the chips and the risky
+   asks, the asks scroll in their own box, which keeps to its end, where More asks, the chip
+   under it and the risky asks are (LiveChat's layout effect), so that no chip is cut by the
+   input. */
 .live-chat[data-more] .live-chat-log {
   min-height: 48px;
 }
@@ -1216,6 +1216,12 @@
 }
 
 .live-chat[data-wide] .live-chat-try-head {
+  grid-column: 1 / -1;
+}
+
+/* Once something is said one ask stays in front (AskChips): across both columns, whole on one
+   line where it can be. */
+.live-chat[data-wide] .live-chat-try > .live-chat-chip:only-of-type {
   grid-column: 1 / -1;
 }
 

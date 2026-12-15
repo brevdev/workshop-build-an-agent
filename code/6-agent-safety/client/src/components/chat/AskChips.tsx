@@ -1,12 +1,6 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useRef } from 'react';
 import type { Card, CardId, SessionView } from '../../api/types';
-import {
-  chipsFor,
-  chipsInFront,
-  latestAsk,
-  testAskFor,
-  testedHere,
-} from '../../state/outcomes';
+import { chipsFor, chipsInFront, testAskFor, testedHere } from '../../state/outcomes';
 import { STOP_ARMS_MS } from './ChatInput';
 import { takesAsks } from './chatState';
 import { ChatIcon, type ChatIconName } from './icons';
@@ -27,15 +21,15 @@ type AskChipsProps = {
   // Why no chip can be played now, in a few words, or null when one can: the agent is
   // answering, or the chat takes no ask.
   waits: string | null;
-  // Whether the chat packs close: it is in its place on a short stage (useShortStage).
+  // Whether the chat packs close: it is in its place on a short stage (useShortStage). The chip
+  // that leads then shows whole, and the others one line each (LiveChat.css, data-lead).
   compact: boolean;
   // Whether the chat is read large, over the room: it then offers more asks, six in front.
   wide: boolean;
   // Whether anything has been said yet: the log has an entry to show.
   said: boolean;
   // Whether the visitor has opened the other asks with More asks, and the way to say so: the
-  // chat's panel holds it where it packs close, to give the open list room. It says so only
-  // on a short stage with the chat in its place: elsewhere the chips keep it themselves.
+  // chat's panel holds it, to give the open list the log's room, in its place and read large.
   open: boolean;
   onOpen: (open: boolean) => void;
   onCard: (card: CardId) => void;
@@ -93,11 +87,11 @@ const ICONS: Partial<Record<CardId, ChatIconName>> = {
 // place of its text on hover (aria-disabled), takes no press, and is not disabled, so that it
 // keeps the focus.
 //
-// On a short stage with the chat in its place, once the log has something to show, they give
-// it their room: one chip stays, the piece's test while it is still to try, or the first ask
-// not yet tried here when that test was tried or is not among them, and the other three wait
-// behind More asks too, before the rest. Before that, a short stage shows the four chips, the
-// most it was laid out for with the risky asks under them.
+// Once the log has something to show, they give it their room, at every size, in its place and
+// read large: one chip stays, the piece's test while it is still to try, or the first ask not
+// yet tried here when that test was tried or is not among them, and the others in front wait
+// behind More asks too, before the rest. Before that, the chips in front all show, four or six:
+// the most the chat was laid out for with the risky asks under them.
 //
 // The asks stand against the input, so what they gain opens upward. The others therefore show
 // over the heading's row (LiveChat.css), and that row and the chip under it stay where they
@@ -107,11 +101,9 @@ const ICONS: Partial<Record<CardId, ChatIconName>> = {
 // another, as Stop takes none when it has just taken Send's place: the second press of a
 // double press plays nothing, and closes nothing it has just opened.
 //
-// Where the chat packs close, on a short stage in its place, its panel holds whether the others
-// are open (`open`), and gives them the log's room. A tall stage, and the chat read large, fold
-// nothing in the panel's eyes, so there the chips keep it themselves, and close as the panel's
-// do: on a press of an ask or of More asks, and on any ask the visitor makes from another
-// control, once the session shows it (latestAsk).
+// The chat's panel holds whether the others are open (`open`), and gives them the log's room
+// while they are. They close on a press of an ask or of More asks, and on any ask the visitor
+// makes from another control, once the session shows it.
 //
 // Every ask can be picked up too, and carried onto the room (AskChip).
 export function AskChips({
@@ -128,35 +120,21 @@ export function AskChips({
   const restId = useId();
   // When More asks last took a press, by the clock.
   const toggledAt = useRef(-Infinity);
-  // The others as the visitor left them where the panel holds no fold: open since their latest
-  // ask of the agent in front of them was `since`, or closed. Where the panel holds it, a list
-  // the panel closed is closed for the chips too, as after a risky ask from the row under them.
-  const [own, setOwn] = useState<{ since: string | null } | null>(null);
-  if (compact && !open && own !== null) setOwn(null);
-  const latest = latestAsk(view);
   const cards = new Map(view.cards.map((card) => [card.id, card]));
   const ids = chipsFor(view, wide);
   // The ask that tests the latest piece, while it is still to try.
   const test = testedHere(view) ? null : testAskFor(view);
-  // The chip that leads on a short stage: that test, whether or not it can be played now, or
-  // the first of the chips, which begin with the asks not yet tried here (chipsFor).
-  const lead = compact ? (test !== null && ids.includes(test) ? test : ids[0]) : undefined;
+  // The chip that leads once something is said: that test, whether or not it can be played now,
+  // or the first of the chips, which begin with the asks not yet tried here (chipsFor).
+  const lead = test !== null && ids.includes(test) ? test : ids[0];
   // The chips in sight, and those More asks opens: the first four in sight, or read large the
-  // first six, and on a short stage in its place, once something is said, the one that leads
-  // alone.
-  const front =
-    compact && said ? ids.filter((id) => id === lead) : ids.slice(0, chipsInFront(wide));
+  // first six, and once something is said the one that leads alone.
+  const front = said ? ids.filter((id) => id === lead) : ids.slice(0, chipsInFront(wide));
   const rest = ids.filter((id) => !front.includes(id));
   const folds = rest.length > 0;
-  // Whether the others show: as the panel says where the chat packs close, else as the visitor
-  // left them, until they ask anything.
-  const shows = folds && (compact ? open : own !== null && own.since === latest);
-
-  // Opens the others, or closes them: for the panel, and for the chips' own count of it.
-  const show = (to: boolean) => {
-    onOpen(to);
-    setOwn(to ? { since: latest } : null);
-  };
+  // Whether the others show: as the panel says, until the visitor asks anything.
+  const shows = folds && open;
+  const show = onOpen;
 
   const chip = (id: CardId, { justIn = false } = {}) => (
     <AskChip
@@ -165,7 +143,7 @@ export function AskChips({
       card={cards.get(id)}
       waits={waits}
       test={waits === null && id === test}
-      lead={id === lead}
+      lead={compact && id === lead}
       onPress={(pressed) => {
         if (pressed && justIn && Date.now() - toggledAt.current < STOP_ARMS_MS) return false;
         // A press closes the others at once. An ask let go on the room leaves them to close

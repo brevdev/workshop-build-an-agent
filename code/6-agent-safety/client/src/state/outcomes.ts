@@ -344,7 +344,7 @@ export function chipsFor(view: SessionView, wide = false): CardId[] {
 
 // The visitor's latest ask of the agent in front of them, by its message's id, or null when
 // they have asked it nothing: a chip's, a risky one's or typed words, never the shell's own asks
-// of the agent. The asks that More asks opens stay open until it changes (AskChips).
+// of the agent. The asks that More asks opens stay open until it changes (LiveChat).
 export function latestAsk(view: SessionView): string | null {
   return (view.transcripts[targetOf(view)] ?? []).filter(beginsTurn).at(-1)?.id ?? null;
 }

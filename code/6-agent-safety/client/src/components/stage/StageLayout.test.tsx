@@ -638,6 +638,11 @@ describe('StageLayout.css', () => {
     expect(declared(rule('.stage-header'), 'padding')).toBe('0 var(--space-6) 0 40px');
     expect(declared(rule('.stage-buttons'), 'margin-top')).toBe('var(--space-3)');
     expect(rowBottom).toBeLessThan(panelsTop);
+    // The chat in its place starts under the row, which is all the header has over its column,
+    // with a gap of at least 12 px.
+    const chatTop = Number.parseInt(declared(rule('.stage-layout'), '--stage-chat-top')!, 10);
+    expect(rowBottom + 12).toBeLessThanOrEqual(chatTop);
+    expect(chatTop).toBeLessThan(panelsTop);
   });
 
   test('the notices stand in the band the panels leave free, over the hint, stacked up from it', () => {
@@ -827,10 +832,16 @@ describe('StageLayout.css', () => {
     expect(declared(dock, 'max-height')).toBe('none');
   });
 
-  test('the chat keeps to its column from the header to the foot, whatever the left panel holds', () => {
+  test('the chat keeps to its column from under the header\'s buttons to the foot, whatever the left panel holds', () => {
     const chat = rule('.stage-chat');
-    expect(declared(chat, 'top')).toBe('var(--stage-panels-top)');
+    expect(declared(chat, 'top')).toBe('var(--stage-chat-top)');
     expect(declared(chat, 'bottom')).toBe('var(--stage-panels-bottom)');
+    // Read large it starts where the left panel does, under the header's words, which it would
+    // cut, and moves there as it widens.
+    expect(declared(rule('.stage-layout[data-wide-chat] .stage-chat'), 'top')).toBe(
+      'var(--stage-panels-top)',
+    );
+    expect(declared(chat, 'transition')).toMatch(/^top 0\.33s /);
   });
 
   test('read large, the chat stops a gutter short of the left panel, over everything else', () => {

@@ -27,6 +27,12 @@ type ChatInputProps = {
 // (AskChips).
 export const STOP_ARMS_MS = 400;
 
+// The chips over the input that take a press now, an ask's or a risky one's: where Stop's focus
+// goes once it is a Send that takes none. The first of them in the page is the next ask, after
+// More asks in its row.
+const TAKES_A_PRESS =
+  '.live-chat-chip:not([aria-disabled="true"]), .live-chat-risky-chip:not([aria-disabled="true"])';
+
 // The chat's input, at its foot, as the other branch's page draws it: one line to type in, and
 // Send, lit whenever words can be typed. Enter sends too. While the agent works, Send is main's
 // red Stop in the same place, whether or not typing is allowed: the agent with no shell takes no
@@ -69,7 +75,7 @@ export function ChatInput({
     const held = button.current;
     if (held === null || held !== document.activeElement) return;
     if (held.getAttribute('aria-disabled') !== 'true') return;
-    asks.current?.querySelector<HTMLElement>('button:not([aria-disabled="true"])')?.focus();
+    asks.current?.querySelector<HTMLElement>(TAKES_A_PRESS)?.focus();
   }, [busy, asks]);
 
   // As the box opens again after words sent from it, it takes the focus back: a browser takes

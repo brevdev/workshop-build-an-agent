@@ -17,8 +17,10 @@
   --stage-gutter: 24px;
   /* Where the panels start, under the header, and how far from the stage's foot the chat and the
      technical dock end, over the fake backend's tag. The left panel may run a gutter from the
-     foot (.stage-left). */
+     foot (.stage-left). The chat in its place starts higher, under the header's buttons: over
+     its column the header has nothing else, and the conversation is what the learner reads. */
   --stage-panels-top: 142px;
+  --stage-chat-top: 70px;
   --stage-panels-bottom: 44px;
   /* The stage's layers over the room, lowest first. The header, the panels, the technical dock
      in the left panel's place, the hint and the tag. Then the approval card at the door, which
@@ -241,10 +243,10 @@
   }
 }
 
-/* The chat: a column from under the header to the stage's foot, whatever the left panel holds,
-   so that nothing comes over its input at the bottom. */
+/* The chat: a column from under the header's buttons to the stage's foot, whatever the left panel
+   holds, so that nothing comes over its input at the bottom. */
 .stage-chat {
-  top: var(--stage-panels-top);
+  top: var(--stage-chat-top);
   right: var(--stage-gutter);
   bottom: var(--stage-panels-bottom);
   width: var(--chat-w);
@@ -252,6 +254,7 @@
   flex-direction: column;
   padding: 16px 16px 14px;
   transition:
+    top 0.33s cubic-bezier(0.2, 0.8, 0.2, 1),
     width 0.33s cubic-bezier(0.2, 0.8, 0.2, 1),
     padding 0.33s cubic-bezier(0.2, 0.8, 0.2, 1),
     background-color 0.33s,
@@ -259,9 +262,10 @@
 }
 
 /* Read large: the same panel, its right edge where it was, over the room and everything on the
-   stage but the left panel, or the dock, which it stops a gutter short of. Its lines keep a
-   measure that reads, between wide margins. */
+   stage but the left panel, or the dock, which it stops a gutter short of, and under the header's
+   words, which it would cut. Its lines keep a measure that reads, between wide margins. */
 .stage-layout[data-wide-chat] .stage-chat {
+  top: var(--stage-panels-top);
   z-index: var(--stage-layer-wide);
   width: min(clamp(640px, 72vw, 1156px), calc(100% - var(--left-w) - 3 * var(--stage-gutter)));
   padding-right: clamp(48px, 9.25vw, 148px);

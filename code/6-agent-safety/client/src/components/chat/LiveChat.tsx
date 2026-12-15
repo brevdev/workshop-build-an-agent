@@ -11,7 +11,7 @@ import type { CardId, ConfigResponse, SessionView, Target } from '../../api/type
 import { useBusy } from '../../hooks/useBusy';
 import { useCalmMotion } from '../../hooks/useCalmMotion';
 import { useLeaving } from '../../hooks/useLeaving';
-import { CHIPS, beginsTurn, chipsFor } from '../../state/outcomes';
+import { latestAsk } from '../../state/outcomes';
 import { AskChips } from './AskChips';
 import { ChatEntries } from './ChatEntries';
 import { CHAT_CAP, CHAT_CAP_WIDE, chatEntries } from './chatEntries';
@@ -68,6 +68,10 @@ const FADE_MS = 110;
 // of their own (RiskyRow); and the input
 // (ChatInput), whose Send is a Stop while the agent works.
 //
+// The log is what the learner came for, and has the panel's height: once anything is said,
+// "Try asking" folds to the next ask and More asks, at every size and read large, and the
+// risky asks stay as they are (AskChips). Before the first ask every chip shows.
+//
 // Expand reads it large, over the room: the stage lays the panel out wide (`wide`), and this
 // asks it to (`onWide`). Large, the chat has room under its log, and offers more to ask: six
 // chips in front, and asks it offers nowhere else (AskChips). Its words go out first, then the
@@ -76,8 +80,8 @@ const FADE_MS = 110;
 // that starts waiting at the door, whose card the large chat would cover, and a session with no
 // agent built yet, as a new one is.
 //
-// On a short stage (useShortStage) the chat in its place packs closer, so that the log keeps
-// room for a reply and its verdict: see AskChips, RiskyRow and LiveChat.css.
+// On a short stage (useShortStage) the chat in its place packs closer still, so that the log
+// keeps room for a reply and its verdict: see AskChips, RiskyRow and LiveChat.css.
 //
 // What the log says, and what a risky chip says came of its play, land with the room: while a
 // request is on its way to the door they are said of the session as the page had it before that
@@ -112,16 +116,13 @@ export function LiveChat({
   const entries = chatEntries(shown, target, wide ? CHAT_CAP_WIDE : CHAT_CAP);
   // Large, the panel has the room a short stage lacks.
   const compact = short && !wide;
-  // Whether the visitor has opened the other asks with More asks, where the chips fold
-  // (AskChips): the log then gives the list more of its room. They stay open until an ask is
-  // made, from whichever control: the visitor's latest ask of the agent in front of them is no
-  // longer the one it was as they opened.
-  const latestAsk = (view.transcripts[target] ?? []).filter(beginsTurn).at(-1)?.id ?? null;
+  // Whether the visitor has opened the other asks with More asks (AskChips), at any size and
+  // read large alike: the log then gives the list more of its room. They stay open until an ask
+  // is made, from whichever control: the visitor's latest ask of the agent in front of them is
+  // no longer the one it was as they opened.
+  const latest = latestAsk(view);
   const [more, setMore] = useState<{ since: string | null } | null>(null);
-  // The chips fold once something is said, and before that where there are more than the four
-  // a short stage shows in front, with many tools or a skill's ask (AskChips).
-  const folded = compact && (entries.length > 0 || chipsFor(view).length > CHIPS);
-  const moreOpen = more !== null && more.since === latestAsk && folded;
+  const moreOpen = more !== null && more.since === latest;
   const busy = useBusy(view.transcripts[target] ?? []);
   const built = isBuilt(view);
   const adding = isAdding(view);
@@ -239,7 +240,7 @@ export function LiveChat({
           wide={wide}
           said={entries.length > 0}
           open={moreOpen}
-          onOpen={(open) => setMore(open ? { since: latestAsk } : null)}
+          onOpen={(open) => setMore(open ? { since: latest } : null)}
           onCard={onCard}
         />
         <RiskyRow

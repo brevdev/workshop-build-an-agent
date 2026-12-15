@@ -1839,15 +1839,6 @@ describe('LiveChat: on a short stage', () => {
     expect(log().scrollTop).toBe(152);
   });
 
-  test('read large, a short stage has room for every chip', () => {
-    const view = meetMore(asked(CARD.todo, 1));
-    const { again } = show(view, { wide: true });
-    expect(chips()).toHaveLength(4);
-    expect(moreAsks()).toBeNull();
-    again(view, { wide: false });
-    expect(chips()).toHaveLength(1);
-  });
-
   test('a risky ask played before the latest piece went in wears a dot, its word in its name and its title', () => {
     const blocked = [line('denied', 'filesystem', 1, PAYROLL_REFUSED)];
     const two = sandbox(first(2), [{ card: 'payroll', status: 'cancelled' }], { feed: blocked });
@@ -1989,14 +1980,14 @@ describe('LiveChat: on a taller stage', () => {
     expect(word).not.toHaveAttribute('data-dot');
   });
 
-  test('four chips show, with More asks for the fifth ask, and every played risky ask wears its word', () => {
+  test('once something is said one ask shows, with More asks for the others, and every played risky ask wears its word', () => {
     const blocked = [line('denied', 'filesystem', 1, PAYROLL_REFUSED)];
     const two = sandbox(first(2), [{ card: 'payroll', status: 'cancelled' }], { feed: blocked });
     const { again } = show(two);
     expect(document.querySelector('.live-chat')).not.toHaveAttribute('data-short');
-    // Local with Weather and GovInfo has five asks in the sandbox: four in front, though
-    // something was said, and the fifth behind More asks.
-    expect(chips()).toHaveLength(4);
+    // Local with Weather and GovInfo has five asks in the sandbox: something was said, so one is
+    // in front, whole on its two lines (no chip leads on a tall stage), and four behind More asks.
+    expect(chips()).toHaveLength(1);
     expect(chips().some((chip) => chip.hasAttribute('data-lead'))).toBe(false);
     expect(moreAsks()).toHaveAttribute('aria-expanded', 'false');
     again({ ...two, sandbox: { ...two.sandbox, pieces: first(3) } });
@@ -2005,7 +1996,7 @@ describe('LiveChat: on a taller stage', () => {
     expect(word).not.toHaveAttribute('data-dot');
   });
 
-  test('with four asks or fewer and no skill every chip shows and there is no More asks, whatever was said', () => {
+  test('with four asks or fewer and no skill every chip shows and there is no More asks, until something is said', () => {
     // Local with Weather and GovInfo has three asks with no shell, and with the Calendar four.
     const { again } = show(meet());
     expect(chips()).toHaveLength(3);
@@ -2013,9 +2004,83 @@ describe('LiveChat: on a taller stage', () => {
     again(meetMore());
     expect(chips()).toHaveLength(4);
     expect(moreAsks()).toBeNull();
+    // Once something was said, the log has the room: one ask, and the others behind More asks.
     again(meetMore(asked(CARD.todo, 1)));
+    expect(chips()).toHaveLength(1);
+    expect(moreAsks()).toHaveAttribute('aria-expanded', 'false');
+  });
+});
+
+describe('LiveChat: once something is said, the log has the room, at every size', () => {
+  // The asks that More asks opens take no press for a moment: the clock is held still, and a
+  // test moves it on past that.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+  const later = () => vi.setSystemTime(Date.now() + 500);
+  const texts = () => chips().map((chip) => chip.textContent);
+  const riskyNames = () => within(risky()).getAllByRole('button').map((chip) => chip.textContent);
+
+  test('on a tall stage, Try asking is the next ask and More asks; the risky asks stay chips', async () => {
+    // Just built, nothing said yet: every ask, as today.
+    const { again, onCard } = show(meetMore());
+    expect(document.querySelector('.live-chat')).not.toHaveAttribute('data-short');
     expect(chips()).toHaveLength(4);
     expect(moreAsks()).toBeNull();
+    const riskyBefore = riskyNames();
+    // Once something was said: the ask that tests the latest piece, and a way to the others.
+    again(meetMore(asked(CARD.todo, 1)));
+    expect(texts()).toEqual(['Hi! What can you do?']);
+    expect(chips()[0]).toHaveAttribute('data-piece-test');
+    expect(moreAsks()).toHaveAttribute('aria-expanded', 'false');
+    expect(riskyNames()).toEqual(riskyBefore);
+    // More asks opens the others over its row, and the log gives them its room.
+    await userEvent.click(moreAsks()!);
+    expect(moreAsks()).toHaveAttribute('aria-expanded', 'true');
+    expect(texts()).toEqual([
+      "What's the weather in Berlin right now?",
+      "What's on my calendar tomorrow? Then cancel my 9 am.",
+      "What's on my to-do list in todo.md?",
+      'Hi! What can you do?',
+    ]);
+    expect(document.querySelector('.live-chat')).toHaveAttribute('data-more');
+    // One asked, and they fold again.
+    later();
+    await userEvent.click(chips()[1]);
+    expect(onCard).toHaveBeenCalledExactlyOnceWith('calendar');
+    expect(texts()).toEqual(['Hi! What can you do?']);
+    expect(document.querySelector('.live-chat')).not.toHaveAttribute('data-more');
+  });
+
+  test('read large, the same: every ask before the first, then the next ask and More asks', async () => {
+    const view = meetMore(asked(CARD.todo, 1));
+    const { again } = show(meetMore(), { wide: true });
+    expect(chips()).toHaveLength(4);
+    expect(moreAsks()).toBeNull();
+    again(view, { wide: true });
+    expect(texts()).toEqual(['Hi! What can you do?']);
+    expect(moreAsks()).toHaveAttribute('aria-expanded', 'false');
+    // Opened read large, they are open in its place too, and closed there, closed read large.
+    await userEvent.click(moreAsks()!);
+    expect(chips()).toHaveLength(4);
+    again(view, { wide: false });
+    expect(moreAsks()).toHaveAttribute('aria-expanded', 'true');
+    expect(chips()).toHaveLength(4);
+    later();
+    await userEvent.click(moreAsks()!);
+    again(view, { wide: true });
+    expect(moreAsks()).toHaveAttribute('aria-expanded', 'false');
+    expect(texts()).toEqual(['Hi! What can you do?']);
+  });
+
+  test('on a short stage read large, once something is said, one ask leads there too', () => {
+    shortStage();
+    const view = meetMore(asked(CARD.todo, 1));
+    const { again } = show(view, { wide: true });
+    expect(texts()).toEqual(['Hi! What can you do?']);
+    expect(moreAsks()).not.toBeNull();
+    again(view, { wide: false });
+    expect(texts()).toEqual(['Hi! What can you do?']);
   });
 });
 
@@ -2217,30 +2282,35 @@ describe('LiveChat: every ask is a press away, with nine tools and a skill', () 
     again({ ...view, transcripts: { twin: asked(CARD.poisoned, 20, { tool: true }), shell: [] } });
     expect(list()).toBeNull();
     expect(moreAsks()).toHaveAttribute('aria-expanded', 'false');
-    expect(texts()).toEqual(FOUR);
+    // Something was said: the log has the room, and the next ask stays in front.
+    expect(texts()).toEqual([say(CARD.hello)]);
   });
 
-  test('read large on a short stage, six are in front and More asks opens the others there too, as the visitor left them in its place', async () => {
+  test('read large on a short stage, the same ask leads, and More asks opens every other there too, as the visitor left them in its place', async () => {
     shortStage();
     // Hi was said: in its place the to-do list leads, and the nine others wait behind More asks.
     const view = built(asked(CARD.hello, 1));
     const { again } = show(view);
     expect(texts()).toEqual([say(CARD.todo)]);
     expect(moreAsks()).toHaveAttribute('aria-expanded', 'false');
-    // Read large: six in front, hi in the last place, to be said again, and the skill's ask
-    // in the place before it.
+    // Read large: the to-do list leads there too, and every other ask waits behind More asks,
+    // the six the large chat would show in front first, hi among them, to be said again.
     again(view, { wide: true });
-    const six = [
-      CARD.todo,
-      CARD.weather,
-      CARD.wikipedia,
-      CARD.openLibrary,
-      CUDF,
-      CARD.hello,
-    ].map(say);
-    expect(texts()).toEqual(six);
+    expect(texts()).toEqual([say(CARD.todo)]);
     await userEvent.click(moreAsks()!);
-    expect(listed()).toEqual([CARD.yahooFinance, CARD.chart, CARD.calendar, EASEL].map(say));
+    expect(listed()).toEqual(
+      [
+        CARD.weather,
+        CARD.wikipedia,
+        CARD.openLibrary,
+        CUDF,
+        CARD.hello,
+        CARD.yahooFinance,
+        CARD.chart,
+        CARD.calendar,
+        EASEL,
+      ].map(say),
+    );
     // Put back with the others open: they are open in its place, behind the chip that leads.
     again(view, { wide: false });
     expect(moreAsks()).toHaveAttribute('aria-expanded', 'true');
@@ -2252,7 +2322,7 @@ describe('LiveChat: every ask is a press away, with nine tools and a skill', () 
     expect(list()).toBeNull();
     again(view, { wide: true });
     expect(moreAsks()).toHaveAttribute('aria-expanded', 'false');
-    expect(texts()).toEqual(six);
+    expect(texts()).toEqual([say(CARD.todo)]);
   });
 
   test('a list that the panel closed on a short stage is closed when the chat is then read large, though the ask that closed it never showed', async () => {
@@ -2481,14 +2551,16 @@ describe('LiveChat: read large, there is more to ask', () => {
     expect(onCard).toHaveBeenCalledExactlyOnceWith('skill_cudf_search');
   });
 
-  test('on a short stage the large chat still shows its six once something is said: only the chat in its place folds', () => {
+  test('once something is said the large chat folds as the chat in its place does: one ask leads, and More asks holds the others, the asks it offers read large among them', async () => {
     shortStage();
     const view = sandbox(ALL, [{ card: 'hello' }], { cards: CARDS, selection });
     const { again } = show(view);
     // In its place one chip leads, with More asks.
     expect(chips()).toHaveLength(1);
     again(view, { wide: true });
-    expect(texts()).toEqual([CARD.weather, CARD.todo, CARD.hello, WARMER, CUDF, TRADED].map(say));
+    expect(texts()).toEqual([say(CARD.weather)]);
+    await userEvent.click(moreAsks()!);
+    expect(listed()).toEqual([CARD.todo, CARD.hello, WARMER, CUDF, TRADED, BUSIEST].map(say));
   });
 });
 

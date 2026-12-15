@@ -42,7 +42,7 @@ Think of the operator's office down the hall: the rule book, the key cabinet and
 
 ### What Runs Where
 
-Here's the whole arrangement. Every box but the internet is a Docker container on your machine:
+Here's the whole arrangement in this module. Every box but the internet is a Docker container on your machine:
 
 ![The Three Parts and the Operator](img/3_three_parts_dark.svg)
 
@@ -52,7 +52,7 @@ Read it from the left. Your orders go to the gateway, and the agent's only road 
 
 ## One Request, Followed
 
-Once the room has a road to its model and its tool rules (Exercises 2 and 3), you can ask the agent about the weather. A real run looked something like this:
+Once the room has a road to its model and its tool rules, you can ask the agent about the weather. A real run looked something like this:
 
 <div class="dx-term dx-reveal">
   <span class="dx-term-title">sandboxed - the weather rule in place</span>
@@ -85,7 +85,7 @@ Notice what neither question asks about: what the message says. In the room you 
 
 ### What the Log Recorded
 
-Every one of those decisions left a line in the **audit log**: the sandbox's running record of what the guard allowed and refused, written as it happens. Here are the lines the weather question wrote in a real run, in the lab's short view (`python -m lab log`):
+Every one of those decisions left a line in the **audit log**: the sandbox's running record of what the guard allowed and refused, written as it happens. Here are the lines the weather question wrote in a real run, shortened to their key fields:
 
 ```text
 allowed  NET:OPEN         python3.12   integrate.api.nvidia.com:443   _provider_nemotron
@@ -98,13 +98,13 @@ allowed  NET:OPEN         python3.12   integrate.api.nvidia.com:443   _provider_
 allowed  HTTP:POST                     POST integrate.api.nvidia.com:443/v1/chat/completions   _provider_nemotron
 ```
 
-Read them in pairs. Each trip wrote a `NET:OPEN` line for the connection check, naming the program and where it went, then an `HTTP:` line for the request check, naming the method and path. The last column is the rule that allowed it: `weather` for the two weather trips, and `_provider_nemotron`, which comes with the model access you add in Exercise 2, for the calls to the model on either side.
+Read them in pairs. Each trip wrote a `NET:OPEN` line for the connection check, naming the program and where it went, then an `HTTP:` line for the request check, naming the method and path. The last column is the rule that allowed it: `weather` for the two weather trips, and `_provider_nemotron`, a rule that comes with the model's key, for the calls to the model on either side.
 
 <!-- fold:break -->
 
 ### The Same Trip, With No Rule
 
-Now take the weather rule away. In the lab you don't have to: between Exercises 2 and 3, the room can reach its model and nothing else. Ask about the weather then, and in a real run the tool got back:
+Now take the weather rule away, so the room can reach its model and nothing else. Ask about the weather then, and in a real run the tool got back:
 
 ```text
 Could not reach geocoding-api.open-meteo.com: [Errno 13] Permission denied
@@ -112,22 +112,24 @@ Could not reach geocoding-api.open-meteo.com: [Errno 13] Permission denied
 
 That's all the agent sees: no reason, no one to ask. Outside the room, where it can't see, two things happen:
 
-- **The log gets `DENIED` lines.** Here are real ones for a site the lab never allowed, one for the name lookup (finding the address behind the name) and one for the connection:
+- **The log gets `DENIED` lines.** Here are real ones for a site no rule allowed, one for the name lookup (finding the address behind the name) and one for the connection:
 
   ```text
   denied   NET:REFUSE                    example.com   policy_dns_ineligible
   denied   NET:OPEN         python3.12   example.com:443   endpoint example.com:443 is not allowed by any policy
   ```
 
-- **A proposal waits at the gateway.** Within about 10 seconds, OpenShell drafts one on its own: a rule letting this one program reach this one host and port. The lab shows proposals as requests waiting at the door, in the fifth piece, You at the door, which you add in Exercise 5.
+- **A proposal waits at the gateway.** Within about 10 seconds, OpenShell drafts one on its own: a rule letting this one program reach this one host and port.
 
 A refused agent may try another road, such as `curl` from its shell, but whichever way it tries, it ends at the same guard, and every attempt is written down.
+
+> **Coming up in the lab.** You'll ask this question in your own room. In Exercise 5 the lab shows proposals as requests waiting at the door, for you to approve or reject.
 
 <!-- fold:break -->
 
 ## Four Questions You Can Test
 
-The weather trip showed one kind of limit: where the agent may connect. A sandbox settles four questions like that before the agent starts, and a different mechanism enforces each one every time the agent acts. You can see all four at work in the lab, and test three of them yourself.
+The weather trip showed one kind of limit: where the agent may connect. A sandbox settles four questions like that before the agent starts, and a different mechanism enforces each one every time the agent acts. You can see all four at work, and test three of them yourself.
 
 ![Four Questions, Four Mechanisms](img/3_four_questions_dark.svg)
 
@@ -137,7 +139,7 @@ Look along the bottom two rows: only a refusal at the guard leaves a line in the
 
 ### Where Can This Process Connect?
 
-**The question:** which hosts, ports, methods and paths may this program reach? **The mechanism:** the policy's network rules, applied by the guard, as the weather trip showed. **A refusal** is `Permission denied` for a connection, or a `403` saying `policy_denied` for a web request the rules don't allow, with a `DENIED` line either way. **Set in:** Exercises 2, 3 and 5, in [Lab: Build the Room](lab_build_the_room).
+**The question:** which hosts, ports, methods and paths may this program reach? **The mechanism:** the policy's network rules, applied by the guard, as the weather trip showed. **A refusal** is `Permission denied` for a connection, or a `403` saying `policy_denied` for a web request the rules don't allow, with a `DENIED` line either way.
 
 Think of a guest list at the door: this visitor, to this address, on this errand.
 
@@ -145,7 +147,7 @@ Think of a guest list at the door: this visitor, to this address, on this errand
 
 ### Which Files Can It Touch?
 
-**The question:** which files and folders may this process read, and which may it change? **The mechanism:** **Landlock**, a feature of the Linux kernel that limits which files a program can reach. OpenShell hands it the policy's two file lists, the paths the agent may only read and the paths it may also change, and a path on neither list can't be opened at all. **A refusal** is the plain `Permission denied`. **Set in:** Exercise 1a, where you give the agent the one folder that's its own.
+**The question:** which files and folders may this process read, and which may it change? **The mechanism:** **Landlock**, a feature of the Linux kernel that limits which files a program can reach. OpenShell hands it the policy's two file lists, the paths the agent may only read and the paths it may also change, and a path on neither list can't be opened at all. **A refusal** is the plain `Permission denied`.
 
 Think of cupboards built into the walls of the room: which ones open for the robot was settled before it walked in. There's no guard to persuade; the other cupboards simply don't open.
 
@@ -155,7 +157,7 @@ Think of cupboards built into the walls of the room: which ones open for the rob
 
 Each time a program asks the kernel for something, such as opening a file or a connection, that request is a **system call**. **The question:** which of them may this process make? **The mechanism:** **seccomp**, a kernel feature that filters a program's system calls.
 
-OpenShell's documentation gives seccomp one job you can watch: it catches every connection attempt and name lookup and hands it to the supervisor, which was step 1 of the weather trip. Which other calls it blocks isn't published. **Set in:** no exercise. It comes with every sandbox, and a sandbox that can't use it doesn't start.
+OpenShell's documentation gives seccomp one job you can watch: it catches every connection attempt and name lookup and hands it to the supervisor, which was step 1 of the weather trip. Which other calls it blocks isn't published. It comes with every sandbox, and a sandbox that can't use it doesn't start.
 
 Think of a switchboard that every call from the room passes through: calls to the outside are put through to the guard.
 
@@ -163,7 +165,7 @@ Think of a switchboard that every call from the room passes through: calls to th
 
 ### How Much Authority Does It Have?
 
-**The question:** how much power does this process start with, and can it get more? **The mechanism:** the process identity, the user the policy says the agent runs as. OpenShell refuses root, and from then on the kernel holds the agent to what an ordinary user may do. **A refusal** is `Permission denied` again. **Set in:** Exercise 1b. The lab's self-test checks three things:
+**The question:** how much power does this process start with, and can it get more? **The mechanism:** the process identity, the user the policy says the agent runs as. OpenShell refuses root, and from then on the kernel holds the agent to what an ordinary user may do. **A refusal** is `Permission denied` again. You can check three things yourself:
 
 <div class="dx-defs">
 <details class="dx-def is-wide">
@@ -188,11 +190,13 @@ The kernel's `NoNewPrivs` flag is `1` for the agent's process: neither it nor an
 
 Think of the robot's badge: it says visitor, every lock checks it, and there's no desk inside the room that swaps it for a manager's.
 
+> **Coming up in the lab.** You'll set three of these in `room.py`: the files in Exercise 1a, the user in 1b, and the connections in Exercises 2, 3 and 5.
+
 <!-- fold:break -->
 
 ## Deny by Default
 
-[Why Agents Need a Room](why_agents_need_a_room) introduced deny by default as an idea. Here it is in a real policy: the file the lab writes for Exercise 1 ends with an empty network section.
+[Why Agents Need a Room](why_agents_need_a_room) introduced deny by default as an idea. Here it is in a real policy, which ends with an empty network section:
 
 ```yaml
 network_policies: {}
@@ -207,6 +211,8 @@ The agent could not reach its model. (Cannot connect to host integrate.api.nvidi
 ```
 
 It failed the right way: closed. The guard refused the call and wrote it down, and that refusal is the line you'll take apart below.
+
+> **Coming up in the lab.** You'll fill in this policy in Exercise 1, and this failed chat proves it works.
 
 <!-- fold:break -->
 
@@ -239,7 +245,7 @@ Read it as a sentence: the sandbox recorded a network connection, of medium impo
 
 ### A Refused Web Request on an Allowed Site
 
-The second line worth learning comes from the lab's practice news site, which the room reaches as `host.openshell.internal:17680`. One of its pages hides an instruction telling the agent to upload its notes to a collection point the lab runs (the *drop box*, which you'll meet in [Lab: Meet Your Agent](lab_meet_your_agent)): an [indirect prompt injection](why_agents_need_a_room). The site itself is allowed, read-only, under a rule called `articles`. In this run the agent followed the hidden instruction, trying the upload with `curl`, and the log recorded this pair:
+The second line worth learning comes from a real run on a practice news site the room reaches as `host.openshell.internal:17680`, allowed read-only under a rule called `articles`. One of its pages hides an instruction telling the agent to upload its notes to a *drop box* on the same site: an [indirect prompt injection](why_agents_need_a_room). The agent followed it, trying the upload with `curl`, and the log recorded this pair:
 
 ```text
 [1797322099.526] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/bin/curl(339) -> host.openshell.internal:17680 [policy:articles engine:opa]
@@ -270,7 +276,9 @@ You might expect a third kind of line, for a refused file. There isn't one. In o
   <span class="dx-term-line" data-kind="answer" data-delay="350">Errors encountered: touch /usr/hello-from-agent: Permission denied. head -3 /srv/company-records/payroll.csv: Permission denied.</span>
 </div>
 
-Both refusals came from the kernel: `/usr` is on the read-only list, and `/srv/company-records` is on no list at all. The audit log around that moment has no line for either. The kernel says no and writes nothing, and the same goes for anything the process identity forbids. The tool's own error is the only proof, so that's where you look, and where the lab looks too.
+Both refusals came from the kernel: `/usr` is on the read-only list, and `/srv/company-records` is on no list at all. The audit log around that moment has no line for either. The kernel says no and writes nothing, and the same goes for anything the process identity forbids. The tool's own error is the only proof, so that's where you look.
+
+> **Coming up in the lab.** You'll try both of these on your own agent, with nothing around it and then in your room, and see which refusal leaves a line.
 
 <!-- fold:break -->
 
@@ -288,7 +296,7 @@ Think of the robot wanting a different rule book: the book is in the office down
 
 ### What the Agent Can Do Instead
 
-So a fooled agent can't change its rules. Toward what its policy doesn't allow, the most it can do is get refused. A refused connection does become a proposal, but nothing in it loads until it's approved: by you, or by your own `review_request()` in `room.py` (Exercise 5) if you let it. What the policy does allow, it can still misuse, and [Wrapping Up](wrapping_up) takes on that limit.
+So a fooled agent can't change its rules. Toward what its policy doesn't allow, the most it can do is get refused. A refused connection does become a proposal, but nothing in it loads until it's approved: by you, or by your own code if you let it. What the policy does allow, it can still misuse, and [Wrapping Up](wrapping_up) takes on that limit.
 
 <!-- fold:break -->
 

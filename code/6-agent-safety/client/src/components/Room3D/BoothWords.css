@@ -157,6 +157,19 @@
   color: #b3b3b3;
 }
 
+/* What the drop box holds while the notes are in it, after its name: the flat room's tag on it
+   (BoothRoom2D.css, .booth2d-tag), in the red of what got out. */
+.booth-label-more {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 7px;
+  border: 1px solid #f44336;
+  border-radius: 6px;
+  background: rgba(244, 67, 54, 0.15);
+  color: #f44336;
+  font-weight: 600;
+}
+
 /* A refusal's words, pinned at the thing the shell refused the agent at: a label in the red of
    a stop. */
 .booth-label.booth-refusal {

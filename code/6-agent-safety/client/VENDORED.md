@@ -709,6 +709,9 @@ paths are under `src/`.
   your agent is in the sandbox." Under what was said with no OpenShell, before anything said in
   the sandbox; none when nothing was said before it. A line of the log, not a bubble or a
   verdict, with nothing to press or tab to, at the camera's lines' size.
+- `components/Room3D/BoothWords.tsx`, `components/Room3D/BoothWords.css`: the 3D room's drop box,
+  full of the notes, says "Your notes" on its hover card and with its name, as the flat room's
+  tag does.
 
 ### Tests
 
@@ -718,6 +721,7 @@ paths are under `src/`.
 - `content/stageCopy.test.ts`: the first test's hi ends with the lab's line for the missing
   piece, as the lab sends it; a hi that failed otherwise keeps "Test it in the chat.".
 - `components/chat/chatEntries.test.ts`, `components/chat/LiveChat.test.tsx`: the divider.
+- `components/Room3D/BoothWords.test.tsx`: the drop box's label.
 
 `site/` is built again from this source, in the same commit.
 

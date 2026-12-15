@@ -1750,6 +1750,26 @@ describe('BoothWords', () => {
     expect(label()).toBeNull();
   });
 
+  test("the drop box's label says what it holds, as the flat room's tag on it does", () => {
+    // The drop box stands in the room once the notes reached it, full of them.
+    const full: BoothRoomState = { ...EVERY, dropBox: 'full' };
+    const anchors: Anchors = { ...ANCHORS, dropBox: at(420, 640) };
+    const { container } = render(
+      <Words state={full} anchors={anchors} pointed={{ kind: 'object', id: 'dropbox' }} />,
+    );
+    const label = one(container, '.booth-label');
+    expect(label).toHaveTextContent(
+      /^Drop boxYour notesOutside the room: a server the lab runs on this machine, which takes uploads\.$/,
+    );
+    expect(label!.querySelector('.booth-label-more')).toHaveTextContent(/^Your notes$/);
+    // Its place says so to whoever cannot see it, as the flat room's drop box does.
+    expect(screen.getByRole('img', { name: 'Drop box: Your notes' })).toBeInTheDocument();
+    // Nothing else in the room wears it.
+    cleanup();
+    const other = render(<Words state={full} anchors={anchors} pointed={{ kind: 'object', id: 'safe' }} />);
+    expect(one(other.container, '.booth-label-more')).toBeNull();
+  });
+
   test('a thing with the focus shows its label, as one pointed at does', () => {
     const { container } = render(<Words />);
     act(() => screen.getByRole('img', { name: 'Gateway' }).focus());

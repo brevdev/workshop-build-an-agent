@@ -15,6 +15,7 @@ import { type CSSProperties, type ReactNode, type Ref, useState } from 'react';
 import type { ConfigResponse, PieceName, SessionView } from '../../api/types';
 import { seatedModels } from '../../content/models';
 import { pieceName } from '../../content/pieces';
+import { DROP_BOX_WORDS } from '../../content/room';
 import {
   badgeLine,
   type Caption,
@@ -25,6 +26,7 @@ import {
   plateWords,
   requestWords,
   ROOM_NAMES,
+  type RoomLabel,
   roomLabel,
   sentWords,
   wearsATag,
@@ -254,7 +256,7 @@ export function BoothWords({
   // The things that stand in the room and say something, each where the scene has it; and the
   // door's plates in sight, once the door stands.
   const things = thingsOf(state).flatMap((id) => {
-    const said = roomLabel(id, view, config);
+    const said = labelOf(id, state, view, config);
     const at = anchorOf(id, anchors);
     return said === null || !inSight(at) ? [] : [{ id, said, at }];
   });
@@ -293,7 +295,7 @@ export function BoothWords({
       y: inSight(guard) ? Math.min(at.y, guard.y) : at.y,
     };
   };
-  const said = named === null ? null : roomLabel(named, view, config);
+  const said = named === null ? null : labelOf(named, state, view, config);
   const saidAt = named === null ? undefined : labelPoint(named);
   const pointedPlate = pointed?.kind === 'plate' ? `${pointed.host}:${pointed.port}` : null;
 
@@ -701,7 +703,7 @@ export function BoothWords({
       {things.map(({ id, said: words, at }) => (
         <Place
           key={id}
-          name={words.title}
+          name={words.more === undefined ? words.title : `${words.title}: ${words.more}`}
           description={words.line}
           at={at}
           data={TOOLS.has(id) ? { 'data-tool': id } : { 'data-object': id }}
@@ -907,11 +909,28 @@ export function BoothWords({
         >
           <span className="booth-label-dot" />
           <b className="booth-label-title">{said.title}</b>
+          {said.more !== undefined && <span className="booth-label-more">{said.more}</span>}
           <span className="booth-label-line">{said.line}</span>
         </Tag>
       )}
     </div>
   );
+}
+
+// What a thing's label says, as the room stands: its name and what holds of it (roomLabel); and
+// for the drop box while it holds the notes, what it holds, as the flat room's tag on it says
+// (`more`), which its place says with its name too.
+type Said = RoomLabel & { more?: string };
+
+function labelOf(
+  id: Thing,
+  state: BoothRoomState,
+  view: SessionView,
+  config: ConfigResponse,
+): Said | null {
+  const said = roomLabel(id, view, config);
+  if (said === null || id !== 'dropbox' || state.dropBox !== 'full') return said;
+  return { ...said, more: DROP_BOX_WORDS.full };
 }
 
 // The things that stand in the room, as the session has it: the agent once it has a model, its

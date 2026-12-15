@@ -12,6 +12,15 @@ OpenShell sandbox does) and use the lab's material only as the worked example. E
 few sections with a **Coming up in the lab.** callout that says what the learner will see
 first hand later. Explain the same way: the general idea first, then the lab as the instance.
 
+A few nice-to-know passages sit behind a click, so when you send a learner to one, say to open
+it: on `how_openshell_works.md`, the three walls under *Above the Room* ("Go deeper: three
+walls between the agent and its rule book"); on `policies_keys_approvals.md`, the real run of
+both curls under *The Program, and What It Starts* ("See an example: both curls in a real
+run"); on `wrapping_up.md`, the NeMo Gym pointer ("How do I run these checks at scale?"); and
+on `lab_build_the_room.md`, the walk-through of each mistake in Exercises 1 to 4 ("See a
+mistake: …"), under a lesson sentence that stays visible. Exercise 5's mistake section is a
+warning and is not folded.
+
 ## Agent safety: what can go wrong (`why_agents_need_a_room.md`)
 Agent safety is making sure an agent can do only what its task needs, even when it is wrong
 or tricked: limits set from outside it, where no prompt can reach. The page makes it personal:

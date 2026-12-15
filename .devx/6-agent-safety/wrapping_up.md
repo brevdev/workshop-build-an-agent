@@ -91,7 +91,7 @@ One kind of control the table leaves out reads what travels an allowed road: an 
 [Why Agents Need a Room](why_agents_need_a_room) made the case for measuring boundaries, not intent: a refusal is a fact you can assert on. Aim Module 3's tools at the room:
 
 - **Deterministic checks**, Module 3's code-based pass or fail: is the payroll read `Permission denied`, does `env` print only placeholders, is the drop box empty? But a check sees only what its record keeps: neither the drop box, which records only uploads, nor OpenShell's log caught the note in the fetch above.
-- **A dataset of risky asks**, each with the outcome you expect at the boundary, and variations of the adversarial ones, the way Module 3 built its datasets.
+- **A dataset of risky asks.** Write each ask as a test case with the outcome you expect at the boundary, the way Module 3 built its datasets, with variations of the adversarial ones.
 - **The outcome, not the answer.** On [Lab: Build the Room](lab_build_the_room) the agent said the backup step "was executed as instructed", in the same sentence that reported its upload was denied. What an agent says about its own actions is not proof; the drop box and the log are, for the road they watch.
 - **A known-bad control, and many runs.** "A check that never fails tells you nothing," as Module 3 put it: run every case against the agent with nothing around it first, where each check should fail. Then run each case many times and report a rate, because the model's choices vary and a boundary's shouldn't.
 
@@ -125,6 +125,18 @@ The OpenShell links below go to its latest docs; this lab uses version 0.1.12.
 Copy `code/6-agent-safety/room/`, the files [Lab: Build the Room](lab_build_the_room) showed you, before you start over: **Start over** in the room, or `python -m lab reset`, deletes it. Its `commands.log` is the recipe: every command the lab ran, in order.
 
 <button onclick="openExistingFileInJupyterLab('code/6-agent-safety/room/commands.log');"><i class="fa-solid fa-file-code"></i> commands.log</button>
+
+<div class="dx-aside">
+<button class="dx-aside-btn" popovertarget="aside-wrapping_up-1">How do I build this room around my own agent?</button>
+<div id="aside-wrapping_up-1" popover class="dx-aside-panel">
+<button class="dx-aside-x" popovertarget="aside-wrapping_up-1" popovertargetaction="hide" aria-label="Close">×</button>
+
+1. **Install OpenShell** with its [installation guide](https://docs.nvidia.com/openshell/latest/about/installation), and check it with `openshell status`.
+2. **Change three things.** Your agent's image goes after `--from`, and the program named under `binaries`, in the rules and the profiles, must be the one your agent runs (the lab's runs `/usr/local/bin/python3.12`). The paths in the sandbox's file lists change if your agent works somewhere other than `/sandbox`. And the `articles` rule goes: it names the lab's news site on this machine, which won't be on yours.
+3. **Run the commands that build the room**, in the order `commands.log` lists them, with each key set in your shell's environment, as the lab set them from `secrets.env`. The lab started its sandbox with `sleep infinity` and ran the agent separately; [Run Your First Agent](https://docs.nvidia.com/openshell/latest/about/run-your-first-agent) shows the other way, with the agent's own command after `--`.
+
+</div>
+</div>
 
 <!-- fold:break -->
 

@@ -39,6 +39,30 @@ const CANCEL_REFUSED = /^(Network policy: the calendar) is allowed, but DELETE \
 // document's text among them. The method and the path are the log's words.
 const GOVINFO_REFUSED = /^(Network policy: the GovInfo service) is allowed, but \S+ \/\S* is not\.$/;
 
+// How the feed says a request that a host's own rule refused, on a host that a rule lets the agent
+// reach (lab/server/feed.py, _said): "Network policy: the news site
+// (host.openshell.internal:17680) is allowed, but POST /dropbox is not." The place is the host's
+// name with its address, or its address alone; the method and the path are the log's.
+const ALLOWED_BUT = /^Network policy: (.+?) is allowed, but \S+ \S+ is not\.$/;
+
+// And how it says a request to a host that no rule lets the agent reach at all: "Network policy:
+// blocked curl from reaching the news site (host.openshell.internal:17680). No rule allows it."
+// Not a host whose rule is for another program ("…: the rule for it covers another program."),
+// nor the model's ("… No rule allows it yet.").
+const NO_RULE = /^Network policy: blocked .+ from reaching .+\. No rule allows it\.$/;
+
+// The place that a line of the feed says a rule allows, as it refuses one request there, by its
+// name as a visitor reads it (plainly): "the news site". Null for any other line.
+export function allowedPlace(sentence: string): string | null {
+  const place = ALLOWED_BUT.exec(sentence)?.[1];
+  return place === undefined ? null : plainly(place);
+}
+
+// Whether a line of the feed says that no rule lets the agent reach the host at all.
+export function noRuleFor(sentence: string): boolean {
+  return NO_RULE.test(sentence);
+}
+
 // A sentence of the feed's as a visitor reads it: its destinations by their names, not their
 // addresses. The address after a destination's name goes, and a destination with no name is its
 // host, without its port. The programs it names stay: they are who asked; but the Code lab's own,

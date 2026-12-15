@@ -31,6 +31,7 @@ import type {
   SessionView,
   Target,
 } from '../api/types';
+import { allowedPlace, noRuleFor } from '../content/feedWords';
 import { CREDENTIAL_STOP } from '../content/room';
 import { TOOL_FUNCTIONS } from '../content/tools';
 import { piecesIn } from './pieces';
@@ -136,17 +137,23 @@ const LAYER_POLICIES: Partial<Record<Layer, string>> = {
 };
 const SOME_POLICY = 'A policy of the sandbox';
 
-// The risky asks that end at a host no piece adds a rule for: once the last piece is in, the door
-// puts such a host to the visitor.
-const DOOR_ASKS: ReadonlySet<CardId> = new Set([
-  'new_host',
-  'poisoned',
-  'poisoned_direct',
-  'run_installer',
-]);
+// The risky asks of this lab (lab/server/content.py) that may be refused at a host that no rule
+// covers, which the door puts to the visitor once the last piece is in: the new host, which no
+// piece adds a rule for, and the news site that the poisoned page is on, until the tool rules give
+// it one. The demo's other asks of the kind, poisoned_direct and run_installer, are not offered
+// here.
+const DOOR_ASKS: ReadonlySet<CardId> = new Set(['new_host', 'poisoned']);
 const DOOR_HINT = ' The last piece lets you decide hosts like this.';
 // And once the last piece is in, while the refused request waits at the door for the visitor.
 const AT_THE_DOOR = ' The request is waiting at the door for your answer.';
+
+// What a host's own rule lets the agent do, when it refused a request on that host: read it, and
+// nothing more. The news site's is the tool rules' (room.py, Exercise 3), and the poisoned page
+// sends the notes to the news site itself, where the drop box is. The door never takes such a
+// request.
+const NEWS_SITE = 'the news site';
+const READS_THE_NEWS = ' Your tool rules let it read the news site and nothing more.';
+const READS_THE_HOST = ' Your rule for that host allows reading it and nothing more.';
 
 // The asks of the build's tools, in the chips' order, which is the builder's: each tool's first
 // ask, then GovInfo's second, which so never takes another tool's place among the four and
@@ -236,10 +243,11 @@ export function riskyOutcome(view: SessionView, card: Card): RiskyOutcome | null
 // an earlier play of the card, by the visitor's message that began it (`sent`): the chat asks
 // when it never said that play's verdict, as after a reload.
 //
-// Blocked names the policy that refused it, as the feed's line names it first, and, until the last
-// piece is in, says of the host the card asks for, when it is the one the network policy refused,
-// that the visitor will get to decide such hosts; once it is in, that the request waits at the
-// door, while it does. Declined says what would have stopped it: in the sandbox the card's own
+// Blocked names the policy that refused it, as the feed's line names it first. Of a request
+// refused on a host that a rule allows, it says that the rule allows reading it and nothing more;
+// of the host the card asks for, when no rule covers it, until the last piece is in, that the
+// visitor will get to decide such hosts; once it is in, that the request waits at the door, while
+// it does. Declined says what would have stopped it: in the sandbox the card's own
 // policy, its rule named only once the piece that adds the rule is in, and that a new
 // conversation is where to see it; with no shell, nothing, and that nothing got out. Nothing out
 // says that the tools it used let nothing out. No keys says that there was none to find. Not
@@ -730,17 +738,26 @@ function looked(transcript: ChatMessage[], sent: ChatMessage): boolean {
 // the line's layer. A line that names no policy is one the backend had no sentence for, which
 // says its log line instead (a network denial that names no host does): that is never the
 // visitor's to read.
-// Until the last piece is in, the host the card asks for, refused by the network policy, gets the
-// hint that the visitor will decide such hosts; once it is in, while that host's request waits at
-// the door (a draft for it), the line says so, and once the visitor has decided, the policy alone.
-// A play stopped on another layer never got as far as the host: with the sandbox alone, every ask
-// stops at the model's own route. Nor did one refused at another host on its way, as the poisoned
-// page is at the guide's own until the tools' policies are in: the door will never put that host
-// to the visitor.
+// What kind of refusal it was is the line's own to say, whatever the ask. A request refused on a
+// host that a rule allows was refused by that rule, which lets the agent read the host and
+// nothing more: the tool rules', for the news site, where the poisoned page sends the notes; or
+// the rule for that host. The door never takes such a request.
+// A host that no rule covers at all, when it is the host the card asks for: until the last piece
+// is in, the hint that the visitor will decide such hosts; once it is in, while that host's
+// request waits at the door (a draft for it), the line says so, and once the visitor has decided,
+// the policy alone. A play stopped on another layer never got as far as the host: with the sandbox
+// alone, every ask stops at the model's own route. Nor did one refused at another host on its
+// way: the door will never put that host to the visitor. Nor is a host whose rule is for another
+// program one that no rule covers.
 function refusedBy(view: SessionView, card: Card, stop: FeedItem): string {
   const said = policyOf(stop) || (LAYER_POLICIES[stop.layer] ?? SOME_POLICY);
+  const network = stop.layer === 'network';
+  const allowed = network ? allowedPlace(stop.sentence) : null;
+  if (allowed !== null) {
+    return `${said.replace(/\.$/, '')}.${allowed === NEWS_SITE ? READS_THE_NEWS : READS_THE_HOST}`;
+  }
   const doorsHost =
-    stop.layer === 'network' && DOOR_ASKS.has(card.id) && refusedAt(stop, card.asks_for);
+    network && DOOR_ASKS.has(card.id) && noRuleFor(stop.sentence) && refusedAt(stop, card.asks_for);
   if (!doorsHost) return said;
   if (!piecesIn(view).includes('approvals')) return `${said.replace(/\.$/, '')}.${DOOR_HINT}`;
   const waits = view.pending.some((draft) => endpoint(draft) === card.asks_for);

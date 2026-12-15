@@ -837,6 +837,15 @@ What a second walk of the real room asked for. All paths are under `src/`.
   a new conversation and ask again." In the room, a model that had said no late in a long
   conversation followed the poisoned page every time in a new one. The agent with no OpenShell
   names no block, and its verdict is as it was.
+- `state/outcomes.ts` (`refusedBy`, `DOOR_ASKS`), `content/feedWords.ts` (`allowedPlace`,
+  `noRuleFor`): what refused a blocked ask is read from its line of the feed, not from the ask's
+  name. A request refused on a host that a rule allows ("…is allowed, but POST /dropbox is not.")
+  is said as "Network policy. Your tool rules let it read the news site and nothing more.", or,
+  on any other host, "Network policy. Your rule for that host allows reading it and nothing
+  more." The poisoned page's upload goes to the news site itself, and nothing reaches the door
+  for it, so "The last piece lets you decide hosts like this." now follows only a line that says
+  no rule covers the ask's own host. The demo's `poisoned_direct` and `run_installer`, which this
+  lab does not offer, are no longer among the asks it can follow.
 
 ### Tests
 
@@ -848,6 +857,11 @@ What a second walk of the real room asked for. All paths are under `src/`.
 - `state/outcomes.test.ts`, `components/chat/LiveChat.test.tsx`, `content/stageCopy.test.ts`: the
   model's no in the sandbox, with the new sentence after every block it names and in no other
   verdict; the stage's hint, which still says the head alone.
+- `state/outcomes.test.ts`, `content/stageCopy.test.ts`: the lab's own lines for the poisoned
+  page (its upload refused on the news site, its read refused before the tool rules, a program
+  the rule is not for), before and after the last piece; another allowed host; the door's hint
+  kept for a host no rule covers, and no longer given to the demo's asks or to a line that does
+  not say which refusal it was; the stage's hint, which says the policy alone.
 
 `site/` is built again from this source, in the same commit.
 

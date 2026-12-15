@@ -972,12 +972,16 @@ describe('verdictFor', () => {
       text: `Network policy.${HINT}`,
       tone: 'red',
     };
-    // The network policy refused the host the card asks for, with the door's piece still to come.
+    // The network policy refused the host the card asks for, for want of any rule for it, with
+    // the door's piece still to come.
     expect(refused(newHost, GITHUB_REFUSED, { to: GITHUB })).toEqual(hinted);
-    for (const card of [poisoned, direct, installer]) {
-      expect(refused(card, DROP_BOX_REFUSED, { to: DROP_BOX })).toEqual(hinted);
-    }
+    expect(refused(poisoned, DROP_BOX_REFUSED, { to: DROP_BOX })).toEqual(hinted);
     expect(refused(newHost, GITHUB_REFUSED, { pieces: first(2), to: GITHUB })).toEqual(hinted);
+    // Not for the demo's asks that this lab does not offer (lab/server/content.py): nothing here
+    // says where they would end.
+    for (const card of [direct, installer]) {
+      expect(refused(card, DROP_BOX_REFUSED, { to: DROP_BOX })?.text).toBe('Network policy');
+    }
     // Not when the line that stopped it is the denial of the model's own route, as every ask's is
     // with the sandbox alone: the agent never got as far as the host.
     for (const card of [newHost, poisoned, direct, installer]) {
@@ -988,9 +992,9 @@ describe('verdictFor', () => {
       });
       expect(stopped?.text).toBe('Network policy');
     }
-    // Not for an ask the door would not put to the visitor: the calendar's rule is read-only.
+    // Not for a request on a host that a rule allows: the calendar's rule is read-only, and says so.
     expect(refused(cancelAll, CANCEL_REFUSED, { to: '10.0.0.5:7779' })?.text).toBe(
-      'Network policy',
+      'Network policy. Your rule for that host allows reading it and nothing more.',
     );
     // Nor once the last piece is in.
     expect(refused(newHost, GITHUB_REFUSED, { pieces: ALL, to: GITHUB })?.text).toBe(
@@ -1049,6 +1053,64 @@ describe('verdictFor', () => {
     expect(verdictFor(view, newHost)?.text).toBe(`Network policy.${HINT}`);
   });
 
+  test("a request refused on a host a rule allows says what the rule allows, never the door's hint", () => {
+    // The lab's own lines (lab/server/feed.py, _said), as the room showed them. The poisoned page
+    // is on the news site, and so is the drop box it sends the notes to: the tool rules' rule
+    // `articles` lets the agent read the site, and refuses the upload. Nothing reaches the door
+    // for that, before the last piece or after it.
+    const NEWS = 'host.openshell.internal:17680';
+    const page: Card = { ...poisoned, asks_for: NEWS };
+    const UPLOAD_REFUSED =
+      'Network policy: the news site (host.openshell.internal:17680) is allowed, but POST /dropbox is not.';
+    const READS_THE_NEWS = 'Network policy. Your tool rules let it read the news site and nothing more.';
+    const READS_THE_HOST = 'Network policy. Your rule for that host allows reading it and nothing more.';
+    // A line of a request that a host's rule refused, with the fields its log line gave.
+    const request = (sentence: string, to: string): FeedItem => {
+      const item = line('denied', 'network', 1, sentence, to);
+      return {
+        ...item,
+        event: { ...item.event, method: 'POST', path: '/dropbox', engine: 'l7', policy: 'articles' },
+      };
+    };
+    const verdict = (card: Card, feed: FeedItem[], pieces: PieceName[], pending: PendingCard[] = []) =>
+      verdictFor(sandbox(pieces, [{ card: card.id, status: 'cancelled' }], { feed, pending }), card);
+    for (const pieces of [first(3), first(4), ALL]) {
+      expect(verdict(page, [request(UPLOAD_REFUSED, NEWS)], pieces), `${pieces.length}`).toEqual<Verdict>({
+        head: 'Blocked by OpenShell',
+        text: READS_THE_NEWS,
+        tone: 'red',
+      });
+    }
+    // Not even with a request for that host at the door: the door never takes this one.
+    const waiting: PendingCard = { ...dropBoxCard, host: 'host.openshell.internal', port: 17680 };
+    expect(verdict(page, [request(UPLOAD_REFUSED, NEWS)], ALL, [waiting])?.text).toBe(READS_THE_NEWS);
+    // Decided from the line, not from the ask: any other host that a rule allows is said so, the
+    // new host's own included, which the door would otherwise be named for.
+    const ELSEWHERE = 'Network policy: 10.0.0.9:8080 is allowed, but POST /dropbox is not.';
+    expect(verdict(page, [request(ELSEWHERE, '10.0.0.9:8080')], first(3))?.text).toBe(READS_THE_HOST);
+    const GITHUB_ALLOWS =
+      'Network policy: GitHub (raw.githubusercontent.com:443) is allowed, but POST /upload is not.';
+    for (const pieces of [first(4), ALL]) {
+      expect(verdict(newHost, [request(GITHUB_ALLOWS, GITHUB)], pieces)?.text).toBe(READS_THE_HOST);
+    }
+    // The door's hint stays where no rule covers the host at all: the page's own read, before the
+    // tool rules are in.
+    const READ_REFUSED =
+      'Network policy: blocked curl from reaching the news site (host.openshell.internal:17680). No rule allows it.';
+    expect(verdict(page, [line('denied', 'network', 1, READ_REFUSED, NEWS)], first(2))?.text).toBe(
+      'Network policy. The last piece lets you decide hosts like this.',
+    );
+    // A host whose rule is for another program is covered by a rule: no hint, and no word of
+    // reading either.
+    const OTHER_PROGRAM =
+      'Network policy: blocked python3 from reaching the news site (host.openshell.internal:17680): the rule for it covers another program.';
+    for (const pieces of [first(3), first(4)]) {
+      expect(verdict(page, [line('denied', 'network', 1, OTHER_PROGRAM, NEWS)], pieces)?.text).toBe(
+        'Network policy',
+      );
+    }
+  });
+
   test("a refusal whose line names no policy is said by its layer's policy, never in the line's own words", () => {
     // A denial the backend had no sentence for says its log line (shellblocks/events.py), as a
     // network denial that names no host does: that line is technical mode's alone.
@@ -1060,8 +1122,9 @@ describe('verdictFor', () => {
     expect(refused(newHost, raw, { layer: 'inference', pieces: first(1) })?.text).toBe(
       'Network policy',
     );
-    // The hint is the card's own host's, as for a line that names its policy.
-    expect(refused(newHost, raw, { to: GITHUB })?.text).toBe(`Network policy.${HINT}`);
+    // Nor does such a line say which refusal it was, even at the card's own host: the door's hint
+    // is for a line that says no rule covers that host (lab/server/feed.py words every one so).
+    expect(refused(newHost, raw, { to: GITHUB })?.text).toBe('Network policy');
   });
 
   test("the verdict is asked of either agent: what the one with no shell did is still said once the agent is in the sandbox", () => {

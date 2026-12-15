@@ -465,7 +465,9 @@ html.dx-mod6 .markdown-section pre > code.lang-html {
   text-transform: uppercase;
   color: var(--dx-fg-mute);
 }
-.dx-term-line { display: block; white-space: pre-wrap; min-height: 1.4em; }
+/* overflow-wrap: a line with no space to wrap at (a placeholder key, a JSON reply) breaks
+   anywhere rather than running out of the terminal, where the frame cut it off */
+.dx-term-line { display: block; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.4em; }
 .dx-term-line[data-kind="prompt"]::before { content: '$ '; color: var(--dx-green); font-weight: 700; }
 .dx-term-line[data-kind="think"] { color: #8f8f8f; font-style: italic; }
 .dx-term-line[data-kind="tool"] { color: #8fcb2b; }

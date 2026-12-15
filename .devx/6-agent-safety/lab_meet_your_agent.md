@@ -90,7 +90,7 @@ Right now it runs as **the agent with no OpenShell**: the very image the next pa
 
 ### Say Hi
 
-Press *Hi! What can you do?* in the chat, or type your own hello. This page quotes the terminal, which talks to the same agent: `python -m lab chat --no-shell` sends it one message and prints each tool call with the first line of its result, then the answer and the conversation's thread id:
+Press *Hi! What can you do?* in the chat, or type your own hello. This page quotes the terminal, which talks to the same agent: `python -m lab chat --no-shell` sends it one message (`--no-shell` picks the agent with no OpenShell around it) and prints each tool call with the first line of its result, then the answer and the conversation's thread id:
 
 ```bash
 python -m lab chat --no-shell \

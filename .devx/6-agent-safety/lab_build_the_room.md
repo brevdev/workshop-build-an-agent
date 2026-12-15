@@ -97,7 +97,7 @@ Until every blank in an exercise is filled, the lab uses its reference answer fo
 "--policy", policy_file,
 ```
 
-Being generous fails before any sandbox exists: OpenShell refuses a `read_write` of `/` ("read-write path is overly broad: /") and `"root"` in 1b ("run_as_user must be 'sandbox' or a numeric UID/GID"). Too narrow fails too, later: with only `/sandbox/workspace`, the sandbox is made, then after about two minutes the Add ends `The agent did not start inside the sandbox. Its last lines:` and a traceback ending `PermissionError: [Errno 13] Permission denied: '.langgraph_api'`. The agent's server keeps its own files in its home, so it needs all of `/sandbox`. The lab has already taken that sandbox out: correct 1a and press Add again.
+Being generous fails before any sandbox exists: OpenShell refuses a `read_write` of `/` ("read-write path is overly broad: /") and `"root"` in 1b ("run_as_user must be 'sandbox' or a numeric UID/GID"). Too narrow fails too, later: with only `/sandbox/workspace`, the sandbox is made, then after about two minutes the Add ends `The agent did not start inside the sandbox. Its last lines:` and a traceback ending `PermissionError: [Errno 13] Permission denied: '.langgraph_api'`. The agent's server keeps its own files in its home, so it needs all of `/sandbox`. The lab has already taken that sandbox out: correct 1a and add Sandbox again (its button now reads **Try again**).
 
 </details>
 
@@ -924,7 +924,7 @@ A wrong blank's errors are in each exercise's solution and What a Mistake Looks 
 | `Add "Sandbox" first, then "Model access".` | The pieces go in order | Add the earlier piece first |
 | `Not added: Sandbox (YOUR code).` and `… now returns something other than what the running sandbox was built from` | You changed Exercise 1 after the sandbox went in, and its file and process rules are fixed when it starts | Put Exercise 1 back as it was, or empty the room with `python -m lab reset` and add the pieces again |
 | `Not added: …` or `Not answered (YOUR code).`, then OpenShell's error | OpenShell refused one of your commands | Find the error in that exercise's solution or mistake |
-| `The agent did not start inside the sandbox`, then a traceback | The sandbox was made, but the agent couldn't run in it: most often 1a lists only `/sandbox/workspace` | Correct 1a and press Add again (the lab already took that sandbox out) |
+| `The agent did not start inside the sandbox`, then a traceback | The sandbox was made, but the agent couldn't run in it: most often 1a lists only `/sandbox/workspace` | Correct 1a and add Sandbox again: its button now reads **Try again** (the lab already took that sandbox out) |
 | Nothing at the door after a refusal | A refused connection reaches the door within about 10 seconds. A web request refused inside an allowed site never makes one, and a rejected one comes back only in the room | Run `python -m lab door list` again after your next step |
 | `door list` still shows a request your `review_request()` rejects | The room carries out your code's answers only while its tab is open | Run `python -m lab door sweep` |
 | The log has no line for what just happened | Lines arrive a second or two late | Run the command again |

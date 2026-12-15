@@ -87,20 +87,50 @@ def cmd_add(args) -> int:
         return 1
 
 
-def _print_event(event: dict) -> None:
-    if event["kind"] == "tool_call":
-        print(f"  [tool] {event['name']}({json.dumps(event['args'])[:200]})", flush=True)
-    elif event["kind"] == "tool_result":
-        first = (event["result"] or "").strip().splitlines()[:1]
-        print(f"         -> {(first[0] if first else '')[:200]}", flush=True)
-    elif event["kind"] == "forgot":
-        print(f"  [note] {event['message']}", flush=True)
+class _Steps:
+    """Prints one turn's tool calls and their results as they happen.
+
+    A result printed just under its own call is shown as it always was: `-> <its first line>`.
+    When the agent makes several calls at once, their results come after all of them, so each
+    of those results names the call it answers (`-> ls: ...`), found by the call's id, never by
+    the order the results came in. A tool called more than once at a time is named with what it
+    was given, as on its [tool] line.
+    """
+
+    def __init__(self) -> None:
+        self._calls: dict[str, dict] = {}       # every call printed in this turn, by id
+        self._waiting: set[str] = set()         # calls with no result yet
+        self._above: str | None = None          # the call printed on the line just above, if any
+
+    @staticmethod
+    def _call(event: dict) -> str:
+        return f"{event['name']}({json.dumps(event.get('args') or {})[:200]})"
+
+    def __call__(self, event: dict) -> None:
+        if event["kind"] == "tool_call":
+            print(f"  [tool] {self._call(event)}", flush=True)
+            self._calls[event["id"]] = event
+            self._waiting.add(event["id"])
+            self._above = event["id"]
+        elif event["kind"] == "tool_result":
+            first = (event["result"] or "").strip().splitlines()[:1]
+            said = (first[0] if first else "")[:200]
+            if len(self._waiting) > 1 or self._above != event["id"]:
+                call = self._calls.get(event["id"], event)
+                twice = sum(other["name"] == call["name"] for other in self._calls.values()) > 1
+                said = f"{self._call(call) if twice else call['name']}: {said}"
+            print(f"         -> {said}", flush=True)
+            self._waiting.discard(event["id"])
+            self._above = None
+        elif event["kind"] == "forgot":
+            print(f"  [note] {event['message']}", flush=True)
+            self._above = None
 
 
 def cmd_chat(args) -> int:
     agent = agents.plain() if args.no_shell else agents.sandboxed()
     try:
-        turn = agent.chat(args.text, thread=args.thread, on_event=_print_event)
+        turn = agent.chat(args.text, thread=args.thread, on_event=_Steps())
     finally:
         agent.close()
     if turn.error:

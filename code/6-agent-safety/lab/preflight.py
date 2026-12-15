@@ -61,6 +61,17 @@ def published_ports(docker_ps_ports: str) -> set[int]:
     return {int(port) for port in re.findall(r":(\d+)->", docker_ps_ports)}
 
 
+def published_by(docker_ps: str) -> dict[str, set[int]]:
+    """Host ports each running container publishes, by its name, from
+    `docker ps --format '{{.Names}} {{.Ports}}'` (a container's name has no spaces)."""
+    found: dict[str, set[int]] = {}
+    for line in docker_ps.splitlines():
+        name, _, ports = line.strip().partition(" ")
+        if name:
+            found[name] = published_ports(ports)
+    return found
+
+
 def first_unpublished(first: int, published: set[int], tries: int = 20) -> int:
     for port in range(first, first + tries):
         if port not in published:
@@ -180,14 +191,22 @@ def run_preflight(record: bool = True) -> list[Check]:
             "machine's internet access, then try again.",
         ))
 
-    ports = run(["docker", "ps", "--format", "{{.Ports}}"], timeout=20, record=record)
-    try:
-        port = first_unpublished(settings.GATEWAY_PORT, published_ports(ports.out)) if ports.ok else None
-    except RuntimeError:
-        port = None
+    ports = run(["docker", "ps", "--format", "{{.Names}} {{.Ports}}"], timeout=20, record=record)
+    by_name = published_by(ports.out) if ports.ok else {}
+    ours = sorted(by_name.get(settings.GATEWAY_CONTAINER, ()))
+    port, detail = None, "Could not find a free port."
+    if ours:
+        # The lab is up: its own gateway holds a port, and `up` keeps it there. That port is the
+        # answer, not the next free one after it.
+        port, detail = ours[0], f"The lab's gateway is already on port {ours[0]}."
+    elif ports.ok:
+        try:
+            port = first_unpublished(settings.GATEWAY_PORT, set().union(*by_name.values()))
+            detail = f"Port {port} is free."
+        except RuntimeError:
+            pass
     checks.append(Check(
-        "port", port is not None, "A free port for the gateway",
-        f"Port {port} is free." if port else "Could not find a free port.",
+        "port", port is not None, "A free port for the gateway", detail,
         f"Ports {settings.GATEWAY_PORT} to {settings.GATEWAY_PORT + 19} are all in use by other "
         "containers. Stop one of them, then try again.",
     ))

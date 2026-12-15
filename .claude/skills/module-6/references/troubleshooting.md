@@ -266,8 +266,8 @@ quotes; as a label it is bare.
   rules added again): the upload goes out, `python -m lab dropbox` shows the notes, the verdict is
   *Your rules let it through*, and the feed says "Network policy: curl reached the news site (POST
   /dropbox). No rule allows this request: it went through because the rule 'articles' is not set
-  to enforce." (when the lab can't see why: "… OpenShell let it through, and its log names no rule
-  for this request."). With `"enforce"` back and the tool rules added again, it is refused again.
+  to enforce." (The lab reads that from the file it wrote in `room/`.) With `"enforce"` back and
+  the tool rules added again, it is refused again.
 - `python -m lab log` (last 5 minutes; `--since 10m`; `--all` adds the lines that aren't
   decisions) prints one line per decision: verdict, kind (`NET:OPEN`, `HTTP:GET`, `NET:REFUSE`,
   …), program, place, the rule or the reason. `openshell logs my-agent` is the full OCSF log.

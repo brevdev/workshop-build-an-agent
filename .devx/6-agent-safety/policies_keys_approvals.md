@@ -179,6 +179,9 @@ OpenShell matches the program that opens a connection, *or one of its ancestors*
 
 ![Who Started It](img/4_program_tree_dark.svg)
 
+<details class="dx-peek">
+<summary>See an example: both curls in a real run</summary>
+
 Both sides are real. A `curl` sent into the room from outside the agent, with `openshell sandbox exec`, gets no answer at all (`000`), and the sandbox log says why:
 
 ```text
@@ -186,6 +189,8 @@ binary '/usr/bin/curl' not allowed in policy 'weather'
 ```
 
 Start the same `curl` from the agent's Python instead, and it's let through on the weather rule: the forecast host answers `200`.
+
+</details>
 
 <!-- fold:break -->
 

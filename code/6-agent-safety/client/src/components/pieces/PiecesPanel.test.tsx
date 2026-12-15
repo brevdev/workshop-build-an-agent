@@ -162,6 +162,10 @@ function piece(name: PieceName, status: PieceView['status'], detail = ''): Piece
     endpoints: [],
     providers: [],
     files: [],
+    which: null,
+    outcome: null,
+    unfilled: [],
+    error: null,
   };
 }
 
@@ -177,6 +181,7 @@ function decision(verdict: Decision['decision'], ts: number, host = GITHUB): Dec
     reason: null,
     ts,
     reload_s: null,
+    by: 'you',
   };
 }
 

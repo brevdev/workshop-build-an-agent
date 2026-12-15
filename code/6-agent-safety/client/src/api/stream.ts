@@ -1,9 +1,10 @@
-// The session as the web app streams it: one EventSource on /api/events for the component's life,
-// its events applied to the view in order. When the connection drops, the browser reconnects by
-// itself and sends the id of the last event it got as Last-Event-ID, so the web app sends what
-// came after it, or a fresh snapshot when it no longer has those events. When a reconnect is
-// answered with an error, as the dev server answers for a web app that restarted, the browser
-// gives up for good, and only a reload opens the stream again.
+// The session as the web app streams it: one EventSource on api/events for the component's life,
+// its events applied to the view in order. It is asked for relative to the page, so that it stays
+// under the prefix of the proxy the page is served behind (api/client.ts). When the connection
+// drops, the browser reconnects by itself and sends the id of the last event it got as
+// Last-Event-ID, so the web app sends what came after it, or a fresh snapshot when it no longer has
+// those events. When a reconnect is answered with an error, as the dev server answers for a web app
+// that restarted, the browser gives up for good, and only a reload opens the stream again.
 import { createContext, useCallback, useEffect, useRef, useState } from 'react';
 import { reduce } from '../state/session';
 import type { SessionView } from './types';
@@ -18,7 +19,9 @@ export const SnapshotsContext = createContext(0);
 // seconds since the epoch, as every time the backend sends is.
 export type Notice = { id: number; text: string; level: 'info' | 'warn' | 'error'; ts: number };
 
-// The event types the web app publishes. Each frame names its type, so each is subscribed by name.
+// The event types the web app publishes (EVENT_TYPES in lab/server/bus.py, whose tests check that
+// the two lists are the same). Each frame names its type, so each is subscribed by name. The last
+// two are the lab's own: the lab coming up, and each command that ran.
 const EVENT_TYPES = [
   'snapshot',
   'phase',
@@ -36,6 +39,8 @@ const EVENT_TYPES = [
   'export',
   'free_text',
   'notice',
+  'setup',
+  'command',
 ];
 
 // An event of the web app's as it came off the stream: its type, its data as it was read, and
@@ -130,7 +135,7 @@ export function useSessionStream(): {
   );
 
   useEffect(() => {
-    const source = new EventSource('/api/events');
+    const source = new EventSource('api/events');
     const pending = timers.current;
     source.onopen = () => setConnected(true);
     source.onerror = () => {

@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { sendsOnEnter } from '../a11y/enter';
 import { topLayer } from '../a11y/layers';
 import { byTouch } from '../a11y/touch';
 import { NOT_THEIRS_PRESETS, REJECT_PRESETS } from '../content/rejectReasons';
@@ -50,6 +51,9 @@ export function RejectReasons({ disabled, toAgent, onReject, onBack }: RejectRea
   const [typed, setTyped] = useState('');
   const reason = typed.trim();
   const onEscape = useEffectEvent(onBack);
+  const rejectTyped = () => {
+    if (!disabled && reason !== '') onReject(reason);
+  };
 
   useEffect(() => {
     // The card sits under the room in a screen that never scrolls: focus must not scroll it.
@@ -93,13 +97,9 @@ export function RejectReasons({ disabled, toAgent, onReject, onBack }: RejectRea
           </button>
         ))}
       </div>
-      <form
-        className="reject-reasons-own"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (reason !== '') onReject(reason);
-        }}
-      >
+      {/* No form, which the launcher's frame would not submit (as in ChatInput): Enter in the
+          field and Reject each send by a handler of their own. */}
+      <div className="reject-reasons-own">
         <input
           ref={field}
           className="reject-reasons-input"
@@ -110,15 +110,21 @@ export function RejectReasons({ disabled, toAgent, onReject, onBack }: RejectRea
           maxLength={MAX_REASON}
           disabled={disabled}
           onChange={(e) => setTyped(e.target.value)}
+          onKeyDown={(e) => {
+            if (!sendsOnEnter(e)) return;
+            e.preventDefault();
+            rejectTyped();
+          }}
         />
         <button
-          type="submit"
+          type="button"
           className="reject-reasons-confirm"
           disabled={disabled || reason === ''}
+          onClick={rejectTyped}
         >
           Reject
         </button>
-      </form>
+      </div>
     </div>
   );
 }

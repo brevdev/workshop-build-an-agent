@@ -1,5 +1,5 @@
 // What this tab keeps of a session's pass, each thing under its own name and the session's id
-// (sessionStorage "shellblocks.<what>.<id>" = "1"): that technical mode is on (useTechnical), that
+// (sessionStorage "m6lab.<what>.<id>" = "1"): that technical mode is on (useTechnical), that
 // the session's agent has arrived (useArrival), and that the visitor has brought Switchyard into
 // the room (StageScreen). A page loaded again in that session finds each as it was left; the
 // next session, which a reset begins under another id, starts with none.
@@ -12,9 +12,11 @@ import { useCallback, useState } from 'react';
 const KEPT = ['technical', 'arrived', 'switchyard'] as const;
 export type Kept = (typeof KEPT)[number];
 
-const ROOT = 'shellblocks.';
+// The lab's own prefix, as every key of the page's has: the storage is JupyterLab's too, whose
+// launcher opens the page on its own origin (test/storageKeys.test.ts).
+const ROOT = 'm6lab.';
 // A key of a session's: one of the names above, then the session's id.
-const OF_A_SESSION = new RegExp(`^shellblocks\\.(?:${KEPT.join('|')})\\.(.+)$`);
+const OF_A_SESSION = new RegExp(`^m6lab\\.(?:${KEPT.join('|')})\\.(.+)$`);
 
 const keyOf = (what: Kept, sessionId: string) => `${ROOT}${what}.${sessionId}`;
 

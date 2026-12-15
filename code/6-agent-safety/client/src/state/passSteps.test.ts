@@ -65,6 +65,10 @@ function piece(name: PieceName, status: PieceView['status'], detail = ''): Piece
     endpoints: [],
     providers: [],
     files: [],
+    which: null,
+    outcome: null,
+    unfilled: [],
+    error: null,
   };
 }
 

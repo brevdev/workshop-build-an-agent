@@ -121,6 +121,7 @@ const approved: Decision = {
   reason: null,
   ts: 1793311800,
   reload_s: 4,
+  by: 'you',
 };
 
 // The session of that room.
@@ -2118,6 +2119,10 @@ describe('BoothWords', () => {
           endpoints: [],
           providers: [],
           files: [],
+          which: null,
+          outcome: null,
+          unfilled: [],
+          error: null,
         },
       },
     };
@@ -3091,6 +3096,10 @@ describe('BoothWords', () => {
           endpoints: [],
           providers: [],
           files: [],
+          which: null,
+          outcome: null,
+          unfilled: [],
+          error: null,
         },
       },
     };
@@ -3135,6 +3144,10 @@ describe('BoothWords', () => {
           endpoints: [],
           providers: [],
           files: [],
+          which: null,
+          outcome: null,
+          unfilled: [],
+          error: null,
         },
       },
     };

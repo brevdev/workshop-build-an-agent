@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type {
   Card,
   ChatMessage,
+  CommandView,
   Decision,
   Exposure,
   ExportView,
@@ -11,9 +12,10 @@ import type {
   RunInfo,
   SandboxView,
   SessionView,
+  SetupView,
   TwinView,
 } from '../api/types';
-import { FEED_CAP, reduce } from './session';
+import { COMMANDS_CAP, FEED_CAP, reduce } from './session';
 
 const msg: ChatMessage = {
   id: 'm0',
@@ -79,6 +81,7 @@ function snapshotFixture(): SessionView {
       pieces: [],
       piece: null,
       piece_endpoints: {},
+      whose: {},
     },
     cards: [weatherCard],
     artifacts: {
@@ -106,6 +109,8 @@ function snapshotFixture(): SessionView {
     model_steps: { lightning: 2 },
     flow: 'classic',
     risks: false,
+    setup: { status: 'ready', steps: [], checks: [], error: null },
+    commands: [],
   };
 }
 
@@ -183,6 +188,22 @@ function decision(chunk_id: string, verdict: Decision['decision']): Decision {
     reason: verdict === 'rejected' ? 'Not part of this task' : null,
     ts: 1793309490.55,
     reload_s: verdict === 'approved' ? 0.4 : null,
+    by: 'you',
+  };
+}
+
+// A command that really ran, as the server shows it once it has finished.
+function command(id: string, fields: Partial<CommandView> = {}): CommandView {
+  return {
+    id,
+    ts: 1793309480.12,
+    text: 'openshell sandbox create --name my-agent',
+    exit: 0,
+    output: '',
+    seconds: 8.4,
+    by: 'yours',
+    piece: 'sandbox',
+    ...fields,
   };
 }
 
@@ -209,6 +230,74 @@ describe('reduce', () => {
     expect(v!.feed).toHaveLength(FEED_CAP);
     expect(v!.feed[0].id).toBe('f5');
     expect(v!.feed[FEED_CAP - 1].id).toBe(`f${FEED_CAP + 4}`);
+  });
+
+  test('setup takes the whole of the lab coming up, as the event carries it', () => {
+    // The server publishes all of it each time (Session.set_setup): a step it no longer lists
+    // goes, and a check it has added comes.
+    const before = {
+      ...base,
+      setup: {
+        status: 'running' as const,
+        steps: [
+          { id: 'preflight', label: 'Check this machine', status: 'done' as const, lines: [] },
+          { id: 'cli', label: 'Get the openshell command', status: 'running' as const, lines: [] },
+        ],
+        checks: [],
+        error: null,
+      },
+    };
+    const failed: SetupView = {
+      status: 'failed',
+      steps: [
+        {
+          id: 'preflight',
+          label: 'Check this machine',
+          status: 'failed',
+          lines: ['$ docker info'],
+        },
+      ],
+      checks: [
+        {
+          id: 'docker',
+          title: 'Docker answers',
+          ok: false,
+          detail: 'Cannot connect to the Docker daemon.',
+          fix: 'Start Docker, then try again.',
+        },
+      ],
+      error: 'This machine is not ready for the lab.',
+    };
+    const v = reduce(before, { type: 'setup', data: failed, id: 69 })!;
+    expect(v).toEqual({ ...before, setup: failed, seq: 69 });
+  });
+
+  test('command adds each command that ran, and one sent again with its id takes its place', () => {
+    // A command is shown while it runs, then again with what it printed, under the same id
+    // (Session.put_command), and as whose it turned out to be.
+    const running = command('cmd-1', { exit: null, seconds: null, by: 'lab' });
+    const next = command('cmd-2');
+    const finished = command('cmd-1', { output: 'Created sandbox my-agent', by: 'yours' });
+    let v = reduce(base, { type: 'command', data: running })!;
+    v = reduce(v, { type: 'command', data: next })!;
+    expect(v.commands).toEqual([running, next]);
+    v = reduce(v, { type: 'command', data: finished, id: 70 })!;
+    expect(v.commands).toEqual([finished, next]);
+    expect(v).toEqual({ ...base, commands: [finished, next], seq: 70 });
+  });
+
+  test('commands keep the newest COMMANDS_CAP, as the server keeps them, and one sent again drops none', () => {
+    let v: SessionView | null = base;
+    for (let i = 0; i < COMMANDS_CAP + 5; i++) {
+      v = reduce(v, { type: 'command', data: command(`cmd-${i}`) });
+    }
+    expect(v!.commands).toHaveLength(COMMANDS_CAP);
+    expect(v!.commands[0].id).toBe('cmd-5');
+    expect(v!.commands[COMMANDS_CAP - 1].id).toBe(`cmd-${COMMANDS_CAP + 4}`);
+    const again = command('cmd-5', { output: 'done' });
+    v = reduce(v, { type: 'command', data: again });
+    expect(v!.commands).toHaveLength(COMMANDS_CAP);
+    expect(v!.commands[0]).toEqual(again);
   });
 
   test('a feed event that carries cards and artifacts sets them, and appends only the item', () => {
@@ -292,6 +381,7 @@ describe('reduce', () => {
       pieces: [],
       piece: null,
       piece_endpoints: {},
+      whose: {},
       cards: [keysCard],
       artifacts,
     };
@@ -305,13 +395,15 @@ describe('reduce', () => {
       pieces: [],
       piece: null,
       piece_endpoints: {},
+      whose: {},
     });
     expect(v.cards).toEqual([keysCard]);
     expect(v.artifacts).toEqual(artifacts);
   });
 
   test('a sandbox event brings the pieces that are in, the piece asked for last, and what each added', () => {
-    // The backend publishes the whole sandbox each time a piece moves (PieceRun._show).
+    // The backend publishes the whole sandbox each time a piece moves (PieceRun._show), with
+    // whose code built each piece.
     const piece: PieceView = {
       name: 'inference',
       status: 'in',
@@ -321,6 +413,10 @@ describe('reduce', () => {
       endpoints: ['host.openshell.internal:8000'],
       providers: [],
       files: [],
+      which: 'reference',
+      outcome: 'added',
+      unfilled: [41, 42],
+      error: null,
     };
     const sandbox: SandboxView = {
       ...base.sandbox,
@@ -328,6 +424,7 @@ describe('reduce', () => {
       pieces: ['sandbox', 'inference'],
       piece,
       piece_endpoints: { inference: ['host.openshell.internal:8000'] },
+      whose: { sandbox: 'yours', inference: 'reference' },
     };
     expect(reduce(base, { type: 'sandbox', data: sandbox })!.sandbox).toEqual(sandbox);
   });

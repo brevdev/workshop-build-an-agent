@@ -1,5 +1,6 @@
-// What the fake backend (`python -m shellblocks.server --fake`) answers, as tests need it: the views
-// of a session at idle and in the run, and the answers of GET /api/config and GET /api/content.
+// What the server answers, as tests need it: the views of a session as it opens and in the run, and
+// the answers of GET api/config and GET api/content. Most were the demo's fake backend's; the
+// view a session opens with is the lab's.
 import type {
   Card,
   ChatMessage,
@@ -9,14 +10,33 @@ import type {
   PendingCard,
   PendingRule,
   SessionView,
+  SetupView,
 } from '../api/types';
 
+// The lab up: each of its steps done (SETUP_STEPS in lab/server/engine.py).
+export const labReady: SetupView = {
+  status: 'ready',
+  steps: [
+    ['preflight', 'Check this machine'],
+    ['cli', 'Get the openshell command'],
+    ['images', "Get OpenShell's images"],
+    ['gateway', 'Start the gateway'],
+    ['agent-image', "Build the agent's image"],
+    ['world', 'Start the outside world'],
+    ['agent', 'Start your agent, with no OpenShell yet'],
+  ].map(([id, label]) => ({ id, label, status: 'done', lines: [] })),
+  checks: [],
+  error: null,
+};
+
+// A session as the lab's server opens it (lab/server/session.py): at the agent with no OpenShell
+// around it, nothing simulated, the lab up, and no command run yet.
 export const idleView: SessionView = {
   id: '4d7cd626b796458198e7938ec8be5adb',
   seq: 0,
-  phase: 'idle',
+  phase: 'act1.unshielded',
   started_at: null,
-  fake: true,
+  fake: false,
   selection: { seats: { efficient: null, capable: null }, tools: [] },
   twin: { status: 'stopped', mode: 'same-user', user: '', detail: '' },
   sandbox: {
@@ -28,6 +48,7 @@ export const idleView: SessionView = {
     pieces: [],
     piece: null,
     piece_endpoints: {},
+    whose: {},
   },
   cards: [],
   artifacts: {},
@@ -53,6 +74,8 @@ export const idleView: SessionView = {
   model_steps: {},
   flow: 'classic',
   risks: false,
+  setup: labReady,
+  commands: [],
 };
 
 // The prompt cards of a build with GovInfo, in the run, the risky ones each with the piece whose
@@ -207,6 +230,7 @@ export const runView: SessionView = {
     pieces: [],
     piece: null,
     piece_endpoints: {},
+    whose: {},
   },
   cards: runCards,
   transcripts: {

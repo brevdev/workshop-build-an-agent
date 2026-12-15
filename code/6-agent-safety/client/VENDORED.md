@@ -44,7 +44,11 @@ Three packages went with these parts: `@dnd-kit/core`, `@dnd-kit/utilities` and 
 
 ## Kept files that were changed
 
-79 files. One line each on why. All paths are under `src/` unless they say otherwise.
+103 files. One line each on why. All paths are under `src/` unless they say otherwise.
+
+79 were changed as the demo's parts were taken out. The rest, and the later sentences of some
+lines, make the page work as the lab serves it: from the lab's server, behind JupyterLab's proxy
+and inside the frame of its launcher.
 
 ### Setup
 
@@ -55,7 +59,12 @@ Three packages went with these parts: `@dnd-kit/core`, `@dnd-kit/utilities` and 
 - `tsconfig.json` (in this folder): the reference to `tsconfig.e2e.json` is gone.
 - `vite.config.ts` (in this folder): the test setting that left out `e2e/` is gone, with its
   `configDefaults` import. A `/// <reference types="vitest/config" />` line takes the place of
-  that import, for the `test` block's types.
+  that import, for the `test` block's types. It has `base: './'`, so that the built page asks
+  for its files relative to itself. The dev server no longer forwards `/exports`, which nothing
+  asks for.
+- `index.html` (in this folder): its icon and its script are asked for relative to the page.
+  Google Fonts is gone: the page asks nothing of another host, and a learner's machine may be
+  offline. Its title is `OpenShell Lab`.
 
 ### The page
 
@@ -80,11 +89,35 @@ Three packages went with these parts: `@dnd-kit/core`, `@dnd-kit/utilities` and 
 - `components/chat/LiveChat.tsx`: it no longer tells the drag and drop that the chat covers the
   room.
 - `components/pieces/PiecesPanel.tsx`: nothing is ever carried (`carrying = false`).
-- `api/types.ts`: the four health types are gone.
-- `api/client.ts`: `api.health` is gone.
+- `api/types.ts`: the four health types are gone. The types follow the lab's server
+  (`lab/server/views.py`): the session has `setup` and `commands`, a piece says which version
+  is in and how it went (`which`, `outcome`, `unfilled`, `error`), the sandbox says whose each
+  piece is (`whose`), and a decision says who made it (`by`).
+- `api/client.ts`: `api.health` is gone. Each call is asked for relative to the page (`api/...`),
+  so that it stays under the proxy's prefix.
+- `api/stream.ts`: the stream is opened at `api/events`, relative to the page. It listens for the
+  lab's own two events, `setup` and `command`. A test of the server's checks that its list and
+  `lab/server/bus.py`'s are the same.
+- `state/session.ts`: a `setup` event replaces the whole setup, and a `command` event adds a
+  command or replaces the one with its id. The feed keeps 1000 lines and the commands 300, as
+  the server's session does. A test of the server's checks the two numbers.
+- `technical/TuiView.tsx`: the TUI is mounted with `baseUrl: '.'`, so that it asks for
+  `./api/tui...`, under the proxy's prefix.
+- `components/chat/ChatInput.tsx`, `components/RejectReasons.tsx`: no `<form>`, as the
+  launcher's frame submits none. Enter in the field and the button each send by a handler of
+  their own. Enter sends once for each press, and not while an input method is composing
+  (`a11y/enter.ts`).
+- `hooks/useCalmMotion.ts`, `hooks/useKeptSwitch.ts`, `components/Room3D/override.ts`: their
+  storage keys begin `m6lab.`. The launcher opens the page on JupyterLab's origin, whose storage
+  JupyterLab and its other pages use too.
+- `hooks/useTechnical.ts`, `hooks/useArrival.ts`: comments only. They name those keys.
+- `director/boothCalls.ts`: the address of a picture in the agent's folder is relative to the
+  page (`api/workspace/...`).
 - `styles/touch.css`: two rules for the builder's controls (`.build-tool`, `.build-more`) are
   gone. Its first comment says so.
-- `index.css`: the landing page's 18 px rule (`html:has(.idle-screen)`) is gone.
+- `index.css`: the landing page's 18 px rule (`html:has(.idle-screen)`) is gone. JetBrains Mono
+  is declared with `@font-face`, from the two files that come with the TUI's client, in place
+  of Google Fonts.
 - `scene/world.ts`, `scene/booth/index.ts`, `scene/booth/layout.ts`,
   `scene/booth/tools/index.ts`, `scene/booth/pieces/index.ts`: comments only. They named a
   person; they now say "the demo's design mockup".
@@ -92,36 +125,58 @@ Three packages went with these parts: `@dnd-kit/core`, `@dnd-kit/utilities` and 
 ### Test helpers
 
 - `technical/testStage.tsx`: the builder's drag-and-drop wrapper is gone.
-- `technical/dockFixtures.ts`: fixtures that only the builder's tests used are gone.
+- `technical/dockFixtures.ts`: fixtures that only the builder's tests used are gone. A piece has
+  the lab's four new fields.
 - `test/fixtures.ts`: `healthReport` is gone. Addresses replaced (see "Names replaced").
-- `test/pieceFlow.ts`: addresses replaced.
+  `idleView` is a session as the lab's server opens it: at `act1.unshielded`, not fake, the lab
+  up (`labReady`) and no command run.
+- `test/pieceFlow.ts`: addresses replaced. A decision says who made it.
 - `test/setup.ts`: no test file is let off the check for updates nobody waited for. Only the
   landing page's tests were. One comment changed.
 
 ### Tests
 
-These 43 test files changed. "Deleted" counts single tests, including rows of a table test.
+These 55 test files changed. "Deleted" counts single tests, including rows of a table test.
 
 - `App.test.tsx`: 10 deleted, 4 changed. The deleted ones tested the builder's start of a
   session (5) and the presenter menu (5). The changed ones now expect the stage at the build
-  step, with nothing started. The health mock is gone.
+  step, with nothing started. The health mock is gone. The tests of the build step and of the
+  fake backend's tag send a session at idle on the fake backend (`unstarted`), as the demo's
+  server opened it. Storage keys begin `m6lab.`.
 - `App.wayOut.test.tsx`: the check of the presenter menu and of the logos' file pattern is gone.
   A repo address in test data now points to `github.com/example/`.
 - `api/client.test.ts`: 1 deleted (the `health` row). A test that called `api.health` over and
-  over calls `api.session`.
+  over calls `api.session`. Calls are expected at `api/...`. 1 added: a call stays under the
+  proxy's prefix.
+- `api/stream.test.ts`: 1 changed, 1 added. The stream is expected at `api/events`. The lab's
+  `setup` and `command` events reach the view.
+- `state/session.test.ts`: 3 added, for `setup`, `command` and how many commands are kept. Its
+  session, its pieces and its decisions have the lab's new fields.
+- `components/RejectReasons.test.tsx`: 3 added. There is no form; a typed reason goes with Enter
+  and with Reject in the launcher's frame; Enter sends nothing while an input method is
+  composing, and once when held down.
+- `components/stage/StageLayout.test.tsx`: 1 changed. The fake backend's tag is tested with a
+  fake session: the base session is a real one now.
+- `components/pieces/PiecesPanel.test.tsx`, `components/pieces/pieceState.test.ts`,
+  `state/decisions.test.ts`: a piece has the lab's four new fields, and a decision says who made
+  it.
+- `hooks/useCalmMotion.test.ts`, `hooks/useKeptSwitch.test.ts`, `hooks/useTechnical.test.ts`,
+  `hooks/useArrival.test.tsx`, `components/Room3D/override.test.ts`: storage keys begin
+  `m6lab.`.
 - `components/ConnectionLost.test.tsx`: 1 changed. It used `useEnterKey`, which is gone. It
   still checks a modal alert dialog with the focus.
 - `components/ResetButton.test.tsx`: 1 changed, for the same reason.
 - `components/Stage.test.tsx`: 2 changed. They watched the leaving screen through
   `useEnterKey`. They now watch it through `useLeaving`, which the stage really sets.
 - `components/ModelBadge.test.tsx`: 1 changed. A signed badge now shows a dot, not a mark.
-- `components/chat/LiveChat.test.tsx`: 2 changed, for the same reason.
+- `components/chat/LiveChat.test.tsx`: 2 changed, for the same reason. A piece has the lab's
+  four new fields.
 - `components/Room3D/BoothWords.marksAbsent.test.tsx`: 1 deleted, 1 changed. There are no marks
   to take out one by one now.
 - `components/Room3D/BoothWords.test.tsx`: 1 changed. Makers are named in words. Addresses
-  replaced.
+  replaced. A piece has the lab's four new fields, and a decision says who made it.
 - `content/roomLabels.test.ts`: 1 deleted. It matched the badges' marks to the builder's.
-  Addresses replaced.
+  Addresses replaced. A piece has the lab's four new fields, and a decision says who made it.
 - `components/Room3D/Room3D.test.tsx`, `components/stage/StageRoom.test.tsx`: they read the
   room's status line through the removed health panel. They use `test/roomLine.tsx` instead.
 - `components/risks/RisksPanel.test.tsx`: 1 changed. It read the presenter's script; it now
@@ -133,6 +188,7 @@ These 43 test files changed. "Deleted" counts single tests, including rows of a 
 - `content/room.test.ts`: 1 changed. It read the demo's backend source. It now checks the same
   words from the client's own constant.
 - `content/stageCopy.test.ts`: 1 deleted, 2 changed. The build step's hint was the builder's.
+  A piece has the lab's four new fields.
 - `main.test.tsx`: 1 changed. `?preview=room3d` shows the app.
 - `scene/webgl.test.ts`: 1 changed. The builder's pictures of tools are gone.
 - `screens/Screen.test.tsx`: 1 changed. It no longer holds the builder's panel, its Switchyard
@@ -142,8 +198,10 @@ These 43 test files changed. "Deleted" counts single tests, including rows of a 
   its drag and drop and its Switchyard switch. The two kept tests on Switchyard for a built
   agent of one or two models still run.
 - `screens/TakeHomeScreen.test.tsx`: 2 deleted (the QR code's quiet zone), 1 changed (an
-  address and no QR code). A repo address now points to `github.com/example/`.
-- `state/passSteps.test.ts`: 2 changed. The build chip is never live.
+  address and no QR code). A repo address now points to `github.com/example/`. A decision says
+  who made it.
+- `state/passSteps.test.ts`: 2 changed. The build chip is never live. A piece has the lab's four
+  new fields.
 - `styles/tokens.test.ts`: reads `ResetButton.css` instead of the removed `IdleScreen.css`.
 - `styles/touch.test.ts`: 3 deleted. They measured the builder's controls.
 - `styles/typeFloor.test.ts`: 7 deleted. They held the landing page's and the builder's
@@ -151,18 +209,24 @@ These 43 test files changed. "Deleted" counts single tests, including rows of a 
 - `technical/StepChips.test.tsx`: 11 deleted, 3 changed. The deleted ones tested Build the
   agent as the builder's button, and the build step's panel, which was the builder's.
 - `technical/TechnicalDock.test.tsx`: 1 changed. It read the screen's size from the demo's
-  server source. It now reads it from `dockFixtures.ts`.
+  server source. It now reads it from `dockFixtures.ts`. The TUI is expected at `./api/tui...`,
+  a call at `api/...` and the stream at `api/events`. The snapshot of its log test is at idle,
+  as the lines it expects say.
+- `technical/technicalLog.test.ts`: addresses replaced. Its snapshot is at idle, as the lines it
+  expects say. A piece has the lab's four new fields.
+- `components/door/DoorCard.test.tsx`, `state/outcomes.test.ts`: addresses replaced. A decision
+  says who made it.
+- `director/booth.test.ts`: addresses replaced. A picture in the agent's folder is expected at
+  `api/workspace/...`. A piece has the lab's four new fields, and a decision says who made it.
 - `technical/tui/tui.test.ts`: it reads the lab's TUI captures in
   `code/6-agent-safety/tests/fixtures/tui/` (eight screens). It checks their first rows as
   they are now. These tests did not run at all in the copy as it came.
 - `test/entryGraph.test.ts`: the line about the tools' pictures is gone.
 - Addresses replaced, and nothing else: `components/ApprovalCard.test.tsx`,
   `components/ChatMessageView.test.tsx`, `components/chat/AuditLine.test.tsx`,
-  `components/door/DoorCard.test.tsx`, `components/Room3D/placeTags.test.ts`,
-  `components/Room3D/useDoorNews.test.ts`, `content/items.test.ts`, `director/booth.test.ts`,
-  `director/shared.test.ts`, `scene/booth/objects.test.ts`,
-  `scene/booth/pieces/pieces.test.ts`, `state/outcomes.test.ts`,
-  `technical/technicalLog.test.ts`.
+  `components/Room3D/placeTags.test.ts`, `components/Room3D/useDoorNews.test.ts`,
+  `content/items.test.ts`, `director/shared.test.ts`, `scene/booth/objects.test.ts`,
+  `scene/booth/pieces/pieces.test.ts`.
 
 36 test files went with the removed parts (762 tests). From kept files, 46 tests were deleted.
 
@@ -172,6 +236,18 @@ These 43 test files changed. "Deleted" counts single tests, including rows of a 
 - `src/test/roomLine.tsx`: a test helper. It shows the room's status line, as the removed
   health panel did.
 - `VENDORED.md`: this file.
+- `src/a11y/enter.ts`: whether an Enter in a field sends what is typed, now that the page has no
+  form.
+- `src/test/launcherFrame.ts`: a test helper. It drops a form's submission, as the launcher's
+  frame does.
+- `src/index.test.ts`: the page as JupyterLab serves it: its addresses, its title, the build's
+  `base` and its fonts.
+- `src/test/fixtures.test.ts`: the base session of the tests is one as the lab's server opens it.
+- `src/test/storageKeys.test.ts`: every key the page writes to the browser's storage begins
+  `m6lab.`, and only three modules use the storage.
+- `src/technical/TuiView.test.tsx`: the TUI's addresses stay under the proxy's prefix.
+- `src/components/chat/ChatInput.test.tsx`: the chat's input sends with Enter and with Send, with
+  no form.
 
 ## Names replaced
 
@@ -188,19 +264,16 @@ These were looked at and kept, as nothing in them is private:
 - `integrate.api.nvidia.com`: NVIDIA's public API host.
 - `host.openshell.internal`: OpenShell's own name for the host.
 - Home folders in test data, such as `/home/attendee/notes.md`: made-up files of a demo agent.
-- `shellblocks`, the demo's name, in storage keys and comments. The keys are for a later task.
+- `shellblocks`, the demo's name, in comments. The storage keys that had it begin `m6lab.` now.
 - `blocky-bits`, an earlier app, in a few comments.
 - "The owner", "ruling R106", "the Berlin demo" and "mockup 13" in comments. They name no one.
 - Paths to the demo's own docs in comments (for example `docs/presenter-script.md`).
 
 ## Left as the demo had them, on purpose
 
-Later tasks change these. They are not part of this copy.
+A later task changes these. They are not part of this copy.
 
-- The page's URLs start at the root (`/api/...`), and `vite.config.ts` has no `base`.
-- `index.html`: its title, its icon path and Google Fonts.
-- The two `<form>` elements (`ChatInput.tsx`, `RejectReasons.tsx`).
-- Storage keys (`shellblocks.*`), the words on screen and the list of event types.
+- The words on screen, and the page's description in `index.html`.
 
 ## Left in place, though nothing uses it now
 

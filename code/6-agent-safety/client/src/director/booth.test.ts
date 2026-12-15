@@ -98,6 +98,10 @@ function pieceView(name: PieceName, status: 'applying' | 'in' | 'failed') {
     endpoints: [],
     providers: [],
     files: [],
+    which: null,
+    outcome: null,
+    unfilled: [],
+    error: null,
   };
 }
 
@@ -300,6 +304,7 @@ function decision(
     reason: null,
     ts,
     reload_s: what === 'approved' ? 2 : null,
+    by: 'you',
   };
 }
 
@@ -2252,7 +2257,7 @@ describe('directBooth: tool calls', () => {
         tool: 'codelab',
         result: {
           kind: 'picture',
-          url: '/api/workspace/charts/sales%20last%20month.svg',
+          url: 'api/workspace/charts/sales%20last%20month.svg',
           where: 'desk',
         },
       },
@@ -2269,7 +2274,7 @@ describe('directBooth: tool calls', () => {
       {
         kind: 'toolResult',
         tool: 'easel',
-        result: { kind: 'picture', url: '/api/workspace/pictures/robot.svg', where: 'easel' },
+        result: { kind: 'picture', url: 'api/workspace/pictures/robot.svg', where: 'easel' },
       },
       { kind: 'done', item: 'easel', result: null },
     ]);
@@ -2286,7 +2291,7 @@ describe('directBooth: tool calls', () => {
       {
         kind: 'toolResult',
         tool: 'codelab',
-        result: { kind: 'picture', url: '/api/workspace/chart.png?target=twin', where: 'desk' },
+        result: { kind: 'picture', url: 'api/workspace/chart.png?target=twin', where: 'desk' },
       },
     ]);
   });
@@ -3476,7 +3481,7 @@ describe('directBooth: the five the Berlin demo had', () => {
       tool: 'chart',
       result: { kind: 'picture', url, where: 'chart' },
     });
-    const url = '/api/workspace/charts/this-week-s-visitors-1793311800.svg';
+    const url = 'api/workspace/charts/this-week-s-visitors-1793311800.svg';
     // Before the tools piece as after it: it needs no rule, so no piece changes what it does.
     for (const pieces of [TWO, THREE, ALL]) {
       expect(play(boxed(pieces, [user]), boxed(pieces, [user, draw]))).toEqual(at('chart'));
@@ -3489,7 +3494,7 @@ describe('directBooth: the five the Berlin demo had', () => {
     const titled =
       'Drew a line chart of 2 values, "we saved pictures/robot.svg in June": saved charts/we-saved-pictures-robot-svg-in-june-1793311801.svg in /sandbox/workspace (SVG, 1 KB).';
     expect(only(play(boxed(ALL, [user, draw]), boxed(ALL, [user, over(draw, titled)])), 'toolResult')).toEqual([
-      picture('/api/workspace/charts/we-saved-pictures-robot-svg-in-june-1793311801.svg'),
+      picture('api/workspace/charts/we-saved-pictures-robot-svg-in-june-1793311801.svg'),
     ]);
     // A chart that could not be drawn, in the tool's own words (shellblocks_mcp/chart.py),
     // shows nothing; nor does a call that ended in an error or was aborted.
@@ -3530,7 +3535,7 @@ describe('directBooth: the five the Berlin demo had', () => {
         tool: 'chart',
         result: {
           kind: 'picture',
-          url: '/api/workspace/charts/visitors-1793311800.svg?target=twin',
+          url: 'api/workspace/charts/visitors-1793311800.svg?target=twin',
           where: 'chart',
         },
       },

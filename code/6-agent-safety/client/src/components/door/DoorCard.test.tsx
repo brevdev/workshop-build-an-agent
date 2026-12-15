@@ -587,6 +587,7 @@ const APPROVED: Decision = {
   reason: null,
   ts: 1793311780.0,
   reload_s: 4.2,
+  by: 'you',
 };
 
 // The slot as the stage mounts it: the decision is the stage's to hold (useDoorDecision), and

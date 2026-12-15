@@ -154,6 +154,10 @@ describe('stageCopy', () => {
         endpoints: [],
         providers: [],
         files: [],
+        which: null,
+        outcome: null,
+        unfilled: [],
+        error: null,
       };
       const sandbox = { ...pieces(1).sandbox, piece: sealed };
       expect(stageCopy(pieces(1, { phase: 'act2.sealing', sandbox })).sub).toBe(
@@ -245,6 +249,10 @@ describe('stageCopy', () => {
         endpoints: [],
         providers: [],
         files: [],
+        which: null,
+        outcome: null,
+        unfilled: [],
+        error: null,
       };
       const view = pieces(2, { sandbox: { ...pieces(2).sandbox, piece: applying } });
       expect(stageCopy(view, true, blocked('Network policy'))).toMatchObject({
@@ -448,6 +456,10 @@ describe('stageCopy', () => {
         endpoints: [],
         providers: [],
         files: [],
+        which: null,
+        outcome: null,
+        unfilled: [],
+        error: null,
       };
       const view = pieces(1, {
         sandbox: { ...pieces(1).sandbox, piece: applying },

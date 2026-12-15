@@ -53,11 +53,16 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
+// A session nobody has started, as the demo's server opened it on its fake backend: these tests
+// are of the stage at the build and of the fake backend's tag. (The lab's server opens a session
+// at the agent with no OpenShell, on the real backend: idleView.)
+const unstarted: SessionView = { ...idleView, phase: 'idle', fake: true };
+
 // The web app's side of the stream: it opens and sends the session, which nobody has started.
 function connect() {
   act(() => {
     stream().open();
-    stream().send('snapshot', idleView, '0');
+    stream().send('snapshot', unstarted, '0');
   });
 }
 
@@ -107,7 +112,7 @@ describe('App', () => {
   // this client has no builder, and what is left is that the page starts nothing.
   test('a session another tab already started shows at its step, and is not started again', async () => {
     const theirs: SessionView = {
-      ...idleView,
+      ...unstarted,
       flow: 'asyougo',
       phase: 'act1.tools',
       selection: { seats: { efficient: 'claude_opus', capable: null }, tools: ['weather'] },
@@ -219,7 +224,7 @@ describe('App', () => {
       stream().send(
         'snapshot',
         {
-          ...idleView,
+          ...unstarted,
           flow: 'asyougo',
           phase: 'act1.tools',
           selection: { seats: { efficient: 'lightning', capable: null }, tools: ['weather'] },
@@ -235,7 +240,7 @@ describe('App', () => {
     expect(await within(screen.getByRole('main')).findByText('Resetting…')).toBeInTheDocument();
     expect(resetIn(await topBar())).toHaveTextContent(/^Resetting…$/);
     act(() =>
-      stream().send('snapshot', { ...idleView, id: '9b1f0c3e5a7d4e2f8c6b4a2d0e8f6c4a' }, '3'),
+      stream().send('snapshot', { ...unstarted, id: '9b1f0c3e5a7d4e2f8c6b4a2d0e8f6c4a' }, '3'),
     );
     // The reset, as the kiosk's own after a while with nobody at it, comes back to the build:
     // the next session's, on a stage of its own, with no landing page before it.
@@ -324,7 +329,7 @@ describe('App', () => {
     // A pill of its own, which made no call: it says what the stage's said as it left.
     expect(resetIn(bar)).toHaveTextContent(/^Resetting…$/);
     act(() =>
-      stream().send('snapshot', { ...idleView, id: '9b1f0c3e5a7d4e2f8c6b4a2d0e8f6c4a' }, '30'),
+      stream().send('snapshot', { ...unstarted, id: '9b1f0c3e5a7d4e2f8c6b4a2d0e8f6c4a' }, '30'),
     );
     // The next session's builder, on a stage of its own, whose reset takes a press again.
     const next = (await builder()).closest('header')!;
@@ -448,7 +453,7 @@ describe('App', () => {
     // The real backend's session says so too.
     act(() => {
       stream().open();
-      stream().send('snapshot', { ...idleView, fake: false }, '0');
+      stream().send('snapshot', { ...unstarted, fake: false }, '0');
     });
     expect(await builder()).toBeInTheDocument();
     expect(
@@ -457,7 +462,7 @@ describe('App', () => {
     // Nor the stage's own small tag for it.
     expect(document.body).not.toHaveTextContent(/fake backend/i);
     // The take-home screen, under the top bar, has none either.
-    act(() => stream().send('snapshot', { ...idleView, fake: false, phase: 'act3.export' }, '1'));
+    act(() => stream().send('snapshot', { ...unstarted, fake: false, phase: 'act3.export' }, '1'));
     expect(await screen.findByText('Preparing your repo…')).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent(/fake backend/i);
   });
@@ -516,7 +521,7 @@ describe('App', () => {
   // The demo's tab kept Switchyard too, which its builder brought into the room; this client has
   // no builder, so nothing brings it in, and the rest stands.
   test("a session put back to idle with its id starts its next pass afresh: technical mode off, and nothing kept", async () => {
-    const id = idleView.id;
+    const id = unstarted.id;
     const move = await moves();
     move('idle', 'act1.tools');
     const title = await builder();
@@ -524,8 +529,8 @@ describe('App', () => {
     await userEvent.click(technical());
     expect(technical()).toHaveAttribute('aria-pressed', 'true');
     // What the tab keeps of the pass: technical mode, and that its agent has arrived.
-    expect(sessionStorage.getItem(`shellblocks.technical.${id}`)).toBe('1');
-    expect(sessionStorage.getItem(`shellblocks.arrived.${id}`)).toBe('1');
+    expect(sessionStorage.getItem(`m6lab.technical.${id}`)).toBe('1');
+    expect(sessionStorage.getItem(`m6lab.arrived.${id}`)).toBe('1');
     // The session goes back to idle and keeps its id, as no reset leaves it: the stage stays,
     // and not at the dock, and nothing of the last pass is kept.
     move('act1.tools', 'idle');
@@ -533,9 +538,9 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1 })).toBe(title);
     expect(technical()).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByRole('region', { name: 'Technical mode' })).not.toBeInTheDocument();
-    expect(sessionStorage.getItem(`shellblocks.technical.${id}`)).toBeNull();
-    expect(sessionStorage.getItem(`shellblocks.switchyard.${id}`)).toBeNull();
-    expect(sessionStorage.getItem(`shellblocks.arrived.${id}`)).toBeNull();
+    expect(sessionStorage.getItem(`m6lab.technical.${id}`)).toBeNull();
+    expect(sessionStorage.getItem(`m6lab.switchyard.${id}`)).toBeNull();
+    expect(sessionStorage.getItem(`m6lab.arrived.${id}`)).toBeNull();
     // The next visitor's first step finds the stage, not the dock.
     move('idle', 'act1.tools');
     expect(technical()).toHaveAttribute('aria-pressed', 'false');
@@ -543,61 +548,61 @@ describe('App', () => {
   });
 
   test('a session still to start keeps what the tab is told of it: technical mode switched on at its builder is there as it starts', async () => {
-    const id = idleView.id;
+    const id = unstarted.id;
     const move = await moves();
     const technical = () => screen.getByRole('button', { name: 'Technical' });
     await userEvent.click(technical());
-    expect(sessionStorage.getItem(`shellblocks.technical.${id}`)).toBe('1');
+    expect(sessionStorage.getItem(`m6lab.technical.${id}`)).toBe('1');
     // It starts, from another tab: the id is the one it had, and so is what was kept.
     move('idle', 'act1.tools');
     expect(technical()).toHaveAttribute('aria-pressed', 'true');
-    expect(sessionStorage.getItem(`shellblocks.technical.${id}`)).toBe('1');
+    expect(sessionStorage.getItem(`m6lab.technical.${id}`)).toBe('1');
   });
 
   test("what the tab kept of a session that has ended goes with it: only the session on show's stays", async () => {
     const kept = () => Object.keys(sessionStorage).sort();
     const technical = () => screen.getByRole('button', { name: 'Technical' });
-    const first = idleView.id;
+    const first = unstarted.id;
     render(<App />);
     act(() => {
       stream().open();
-      stream().send('snapshot', { ...idleView, flow: 'asyougo', phase: 'act1.tools' }, '1');
+      stream().send('snapshot', { ...unstarted, flow: 'asyougo', phase: 'act1.tools' }, '1');
     });
     const before = await builder();
     await userEvent.click(technical());
-    expect(kept()).toEqual([`shellblocks.arrived.${first}`, `shellblocks.technical.${first}`]);
+    expect(kept()).toEqual([`m6lab.arrived.${first}`, `m6lab.technical.${first}`]);
     // A reset: the last session's phase, then the next session, still to start, at its builder.
     // Nothing of the last one is kept: only that the next has come onto its stage.
     act(() => stream().send('phase', { phase: 'reset', from: 'act1.tools' }, '2'));
-    act(() => stream().send('snapshot', { ...idleView, id: 'the-next-visitor' }, '3'));
+    act(() => stream().send('snapshot', { ...unstarted, id: 'the-next-visitor' }, '3'));
     await waitFor(() => expect(before).not.toBeInTheDocument());
     await builder();
     expect(technical()).toHaveAttribute('aria-pressed', 'false');
-    expect(kept()).toEqual(['shellblocks.arrived.the-next-visitor']);
+    expect(kept()).toEqual(['m6lab.arrived.the-next-visitor']);
     // The next visitor's pass keeps its own.
     act(() =>
       stream().send(
         'snapshot',
-        { ...idleView, id: 'the-next-visitor', flow: 'asyougo', phase: 'act1.tools' },
+        { ...unstarted, id: 'the-next-visitor', flow: 'asyougo', phase: 'act1.tools' },
         '4',
       ),
     );
     await builder();
     await userEvent.click(technical());
     expect(kept()).toEqual([
-      'shellblocks.arrived.the-next-visitor',
-      'shellblocks.technical.the-next-visitor',
+      'm6lab.arrived.the-next-visitor',
+      'm6lab.technical.the-next-visitor',
     ]);
     // A tab whose stream was down over a reset finds another session under way: the one it
     // showed has ended, and what was kept of it goes.
     act(() =>
       stream().send(
         'snapshot',
-        { ...idleView, id: 'the-one-after', flow: 'asyougo', phase: 'act1.unshielded' },
+        { ...unstarted, id: 'the-one-after', flow: 'asyougo', phase: 'act1.unshielded' },
         '5',
       ),
     );
-    await waitFor(() => expect(kept()).toEqual(['shellblocks.arrived.the-one-after']));
+    await waitFor(() => expect(kept()).toEqual(['m6lab.arrived.the-one-after']));
   });
 
   test("a call's refusal that comes after a reset is not shown to the next attendee", async () => {
@@ -616,7 +621,7 @@ describe('App', () => {
     await userEvent.click(resetIn(header));
     await userEvent.click(within(header).getByRole('button', { name: 'Yes, reset' }));
     expect(api.reset).toHaveBeenCalledTimes(1);
-    act(() => stream().send('snapshot', { ...idleView, id: 'the-next-attendee' }, '29'));
+    act(() => stream().send('snapshot', { ...unstarted, id: 'the-next-attendee' }, '29'));
     await act(async () => refuse(new ApiError(409, 'The kiosk was reset while this waited')));
     await waitFor(() => expect(header).not.toBeInTheDocument());
     expect(await builder()).toBeInTheDocument();

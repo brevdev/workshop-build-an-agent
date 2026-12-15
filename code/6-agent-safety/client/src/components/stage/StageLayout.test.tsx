@@ -496,7 +496,7 @@ describe('StageLayout', () => {
   });
 
   test('on the fake backend a small tag says so, in place of the banner, and on the real one nothing does', () => {
-    const { rerender } = render(layout());
+    const { rerender } = render(layout({ view: { ...VIEW, fake: true } }));
     expect(screen.getByText('Fake backend · nothing here is real')).toHaveClass('stage-tag');
     rerender(layout({ view: { ...VIEW, fake: false } }));
     expect(screen.queryByText(/Fake backend/)).not.toBeInTheDocument();

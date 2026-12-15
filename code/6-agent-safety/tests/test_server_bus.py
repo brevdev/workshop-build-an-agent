@@ -5,7 +5,9 @@ bounds its wait with `asyncio.wait_for`, and a hang fails instead of stalling th
 """
 
 import asyncio
+import re
 from contextlib import aclosing
+from pathlib import Path
 
 import pytest
 from pydantic import BaseModel
@@ -19,6 +21,11 @@ from lab.server.bus import (
     ServerEvent,
     encode_sse,
 )
+from lab.server.session import COMMANDS_KEEP, FEED_KEEP
+
+# The source of the lab's page, which the cross-checks below read.
+CLIENT_SRC = Path(__file__).resolve().parents[1] / "client" / "src"
+
 
 class Point(BaseModel):
     x: int
@@ -212,14 +219,40 @@ def test_the_greeting_is_an_sse_comment():
 
 
 def test_the_bus_names_the_demo_page_events_and_the_two_the_workshop_adds():
-    # The page subscribes to each type by name (client/src/api/stream.ts): a test beside the
-    # client checks that the two lists agree. `setup` carries the lab coming up; `command` carries
-    # each real command as it finishes.
+    # The page subscribes to each type by name (client/src/api/stream.ts): the next test checks
+    # that the two lists agree. `setup` carries the lab coming up; `command` carries each real
+    # command as it finishes.
     assert EVENT_TYPES[:16] == (
         "snapshot", "phase", "selection", "twin", "risks", "sandbox", "feed", "pending",
         "decision", "run", "chat", "routing", "exposure", "export", "free_text", "notice",
     )
     assert EVENT_TYPES[16:] == ("setup", "command")
+
+
+def test_the_page_listens_for_every_event_type_the_bus_publishes_and_no_other():
+    # A browser drops an event of a type that the page added no listener for, so a type missing
+    # from the page's list never reaches the screen; one the bus does not publish is never heard.
+    source = (CLIENT_SRC / "api" / "stream.ts").read_text()
+    listed = re.search(r"^(?:export )?const EVENT_TYPES = \[(.*?)\]", source,
+                       re.MULTILINE | re.DOTALL)
+    assert listed, "client/src/api/stream.ts no longer lists its EVENT_TYPES"
+    assert tuple(re.findall(r"""['"]([^'"]+)['"]""", listed.group(1))) == EVENT_TYPES
+
+
+def _client_number(path: str, name: str) -> int:
+    """A number the page's source sets as `export const NAME = <digits>;`."""
+    source = (CLIENT_SRC / path).read_text()
+    found = re.search(rf"^export const {name} = (\d+);", source, re.MULTILINE)
+    assert found, f"client/src/{path} no longer sets {name}"
+    return int(found.group(1))
+
+
+def test_the_page_keeps_as_many_feed_lines_and_commands_as_the_session():
+    # The page starts from a snapshot and applies each event after it (client/src/state/session.ts).
+    # Both sides drop the oldest feed lines and commands past the same count, or the page and a
+    # fresh snapshot would show two different rooms.
+    assert _client_number("state/session.ts", "FEED_CAP") == FEED_KEEP
+    assert _client_number("state/session.ts", "COMMANDS_CAP") == COMMANDS_KEEP
 
 
 # Listeners, which hear each event as it is published.

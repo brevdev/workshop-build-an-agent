@@ -73,6 +73,10 @@ export function asked(
     rules: [],
     endpoints: [],
     providers: [],
+    which: null,
+    outcome: null,
+    unfilled: [],
+    error: null,
   };
   return { ...view, sandbox: { ...view.sandbox, piece: { ...piece, files: [] } } };
 }

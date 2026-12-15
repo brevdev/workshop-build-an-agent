@@ -13,6 +13,7 @@ function decided(what: Decision['decision'], host: string, port = 443): Decision
     reason: null,
     ts: 1793311800,
     reload_s: null,
+    by: 'you',
   };
 }
 

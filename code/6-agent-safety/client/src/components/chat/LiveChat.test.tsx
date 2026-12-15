@@ -217,6 +217,10 @@ function applying(view: SessionView): SessionView {
     endpoints: [],
     providers: [],
     files: [],
+    which: null,
+    outcome: null,
+    unfilled: [],
+    error: null,
   };
   return { ...view, sandbox: { ...view.sandbox, piece } };
 }

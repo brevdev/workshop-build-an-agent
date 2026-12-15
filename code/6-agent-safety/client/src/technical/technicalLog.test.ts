@@ -66,6 +66,10 @@ function piece(fields: Partial<PieceView>): PieceView {
     endpoints: [],
     providers: [],
     files: [],
+    which: null,
+    outcome: null,
+    unfilled: [],
+    error: null,
     ...fields,
   };
 }
@@ -364,7 +368,7 @@ describe('technicalRows, from the view', () => {
 
 // The session as the kiosk's page first had it, at idle a minute before the start,
 // and as it is now.
-const IDLE: SessionView = { ...idleView, fake: false };
+const IDLE: SessionView = { ...idleView, phase: 'idle', fake: false };
 const SNAPSHOT = event(-60, 'snapshot', IDLE);
 const NOW: SessionView = { ...IDLE, phase: 'act2.run', started_at: T0 };
 // What a strip that began at that snapshot opens with: the session as it was then.

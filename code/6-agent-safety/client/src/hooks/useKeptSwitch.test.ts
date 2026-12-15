@@ -20,9 +20,9 @@ describe('what the tab keeps of a session', () => {
     setKept('switchyard', SESSION, true);
     setKept('arrived', NEXT, true);
     expect(keys()).toEqual([
-      `shellblocks.arrived.${NEXT}`,
-      `shellblocks.switchyard.${SESSION}`,
-      `shellblocks.technical.${SESSION}`,
+      `m6lab.arrived.${NEXT}`,
+      `m6lab.switchyard.${SESSION}`,
+      `m6lab.technical.${SESSION}`,
     ]);
     expect(isKept('technical', SESSION)).toBe(true);
     expect(isKept('technical', NEXT)).toBe(false);
@@ -40,30 +40,30 @@ describe('what the tab keeps of a session', () => {
       setKept('switchyard', session, true);
     }
     // What else the tab and the browser keep is none of a session's.
-    sessionStorage.setItem('shellblocks.room', '3d');
-    sessionStorage.setItem('shellblocks.technical', 'no session');
+    sessionStorage.setItem('m6lab.room', '3d');
+    sessionStorage.setItem('m6lab.technical', 'no session');
     sessionStorage.setItem('another-app.arrived.x', '1');
-    localStorage.setItem('shellblocks.calm', '1');
+    localStorage.setItem('m6lab.calm', '1');
     keepOnly(NEXT);
     expect(keys()).toEqual([
       'another-app.arrived.x',
-      `shellblocks.arrived.${NEXT}`,
-      'shellblocks.room',
-      `shellblocks.switchyard.${NEXT}`,
-      'shellblocks.technical',
-      `shellblocks.technical.${NEXT}`,
+      `m6lab.arrived.${NEXT}`,
+      'm6lab.room',
+      `m6lab.switchyard.${NEXT}`,
+      'm6lab.technical',
+      `m6lab.technical.${NEXT}`,
     ]);
-    expect(localStorage.getItem('shellblocks.calm')).toBe('1');
+    expect(localStorage.getItem('m6lab.calm')).toBe('1');
     // With no pass under way, none is kept.
     keepOnly(null);
-    expect(keys()).toEqual(['another-app.arrived.x', 'shellblocks.room', 'shellblocks.technical']);
+    expect(keys()).toEqual(['another-app.arrived.x', 'm6lab.room', 'm6lab.technical']);
   });
 
   test('a session whose id begins as another ends is not that session', () => {
     setKept('technical', `${SESSION}-and-more`, true);
     setKept('technical', SESSION, true);
     keepOnly(SESSION);
-    expect(keys()).toEqual([`shellblocks.technical.${SESSION}`]);
+    expect(keys()).toEqual([`m6lab.technical.${SESSION}`]);
   });
 
   test('a browser that keeps nothing has nothing to let go of', () => {
@@ -86,14 +86,14 @@ describe('useKeptSwitch', () => {
     expect(result.current[0]).toBe(false);
     act(() => result.current[1](true));
     expect(result.current[0]).toBe(true);
-    expect(sessionStorage.getItem(`shellblocks.switchyard.${SESSION}`)).toBe('1');
+    expect(sessionStorage.getItem(`m6lab.switchyard.${SESSION}`)).toBe('1');
     unmount();
     // The page loaded again in the same session.
     const again = renderHook(() => useKeptSwitch('switchyard', SESSION));
     expect(again.result.current[0]).toBe(true);
     act(() => again.result.current[1](false));
     expect(again.result.current[0]).toBe(false);
-    expect(sessionStorage.getItem(`shellblocks.switchyard.${SESSION}`)).toBeNull();
+    expect(sessionStorage.getItem(`m6lab.switchyard.${SESSION}`)).toBeNull();
   });
 
   test('is the session\'s: the next one starts with it off, and another switch is another', () => {

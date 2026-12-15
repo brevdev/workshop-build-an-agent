@@ -133,10 +133,10 @@ describe('what the tab remembers of the 3D room', () => {
   test('what the tab kept that it cannot read is forgotten', async () => {
     const { rememberedStep } = await import('./override');
     for (const kept of ['too slow', '{"session":1}', `{"session":"${SESSION}","step":9}`]) {
-      sessionStorage.setItem('shellblocks.room-memory', kept);
+      sessionStorage.setItem('m6lab.room-memory', kept);
       expect(rememberedStep(SESSION), kept).toBeNull();
       expect(rememberedFallback(SESSION), kept).toBeNull();
-      expect(sessionStorage.getItem('shellblocks.room-memory'), kept).toBeNull();
+      expect(sessionStorage.getItem('m6lab.room-memory'), kept).toBeNull();
     }
   });
 });

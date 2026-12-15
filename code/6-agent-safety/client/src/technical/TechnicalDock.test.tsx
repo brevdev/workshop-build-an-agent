@@ -48,8 +48,8 @@ beforeEach(() => {
   tui = NO_TUI;
   vi.resetAllMocks();
   fetchMock.mockImplementation(async (url) => {
-    if (url === '/api/tui') return json(tui);
-    if (url === '/api/start') return json({ phase: 'act1.tools' });
+    if (url === './api/tui') return json(tui);
+    if (url === 'api/start') return json({ phase: 'act1.tools' });
     return json({});
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -138,7 +138,7 @@ describe('TechnicalDock', () => {
     render(<Stage view={pieces('sandbox')} />);
     await tuiShown();
     const [stream] = FakeEventSource.instances;
-    expect(stream.url).toBe('/api/tui/screen');
+    expect(stream.url).toBe('./api/tui/screen');
     expect(document.getElementById('ost-style')).not.toBeNull();
 
     fireEvent.click(pill());
@@ -177,7 +177,7 @@ describe('TechnicalDock', () => {
     expect(FakeEventSource.instances).toHaveLength(7);
     expect(openStreams()).toHaveLength(1);
     // Each stream was asked for after a look at whether the TUI is there, and none more often.
-    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/tui')).toHaveLength(7);
+    expect(fetchMock.mock.calls.filter(([url]) => url === './api/tui')).toHaveLength(7);
   });
 
   test('the large view opens over the room, inside the stage, and Esc closes it', async () => {
@@ -203,7 +203,7 @@ describe('TechnicalDock', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(tuiBox.contains(tuiScreen())).toBe(true);
     // Esc closed the view and was not sent to the TUI.
-    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/tui/key')).toEqual([]);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('api/tui/key'))).toEqual([]);
     expect(dock()).not.toBeNull();
     // The keyboard is back on what opened the view, from where Tab goes on down the dock.
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Expand' }));
@@ -235,7 +235,7 @@ describe('TechnicalDock', () => {
     expect(pill()).toHaveAttribute('aria-pressed', 'true');
     expect(dock()).not.toBeNull();
     // It is sent nowhere: backtick is none of the TUI's keys.
-    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/tui/key')).toEqual([]);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('api/tui/key'))).toEqual([]);
     // The screen says so to whoever cannot see it, after the keys the TUI takes.
     expect(surface).toHaveAttribute(
       'aria-label',
@@ -272,7 +272,7 @@ describe('TechnicalDock', () => {
     expect(document.activeElement).toBe(pill());
     expect(pill()).toHaveAttribute('aria-pressed', 'true');
     expect(dock()).not.toBeNull();
-    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/tui/key')).toEqual([]);
+    expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('api/tui/key'))).toEqual([]);
 
     // And from Expand, the last key of the row.
     const expand = screen.getByRole('button', { name: 'Expand' });
@@ -452,12 +452,12 @@ describe('TechnicalDock', () => {
     }
     render(<Page />);
     const [events] = FakeEventSource.instances;
-    expect(events.url).toBe('/api/events');
+    expect(events.url).toBe('api/events');
     const send = (type: string, data: unknown, id: number) =>
       act(() => events.send(type, data, String(id)));
     const seats = { efficient: 'lightning', capable: null };
 
-    send('snapshot', { ...idleView, fake: false, flow: 'asyougo' }, 1);
+    send('snapshot', { ...idleView, phase: 'idle', fake: false, flow: 'asyougo' }, 1);
     send('phase', { phase: 'act1.tools', from: 'idle', flow: 'asyougo' }, 2);
     send('selection', { selection: { seats, tools: ['weather'] } }, 3);
     send('routing', { target: 'shell', model: 'lightning' }, 4);
@@ -487,7 +487,7 @@ describe('TechnicalDock', () => {
     const decided = 'The draft rule 097cc892-1332-4c1e-9d3a-51f0c2a7be10 is already decided';
     const failed = 'The tools piece failed: openshell policy set sb-e35a31a1: exit 1';
     fetchMock.mockImplementation(async (url) => {
-      if (url === '/api/tui') return json(tui);
+      if (url === './api/tui') return json(tui);
       return json({ detail: decided }, 409);
     });
     // A press of the page's own, as the door's card makes it.

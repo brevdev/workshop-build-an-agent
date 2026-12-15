@@ -86,6 +86,7 @@ function decision(host: string, port: number, verdict: Decision['decision'], ts:
     reason: verdict === 'rejected' ? 'Not part of this task' : null,
     ts,
     reload_s: verdict === 'approved' ? 2.4 : null,
+    by: 'you',
   };
 }
 

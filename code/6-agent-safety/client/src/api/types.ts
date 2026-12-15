@@ -75,6 +75,14 @@ export type PieceView = {
   endpoints: string[];
   providers: string[];
   files: string[];
+  // Whose code built it (Whose), and what adding it did: 'added'; 'replaced', it was in and what
+  // room.py returns now took its place; 'already', it was in and was left exactly as it is.
+  which: Whose | null;
+  outcome: 'added' | 'replaced' | 'already' | null;
+  // The lines of room.py that still hold a blank for this piece, for which the reference was used.
+  unfilled: number[];
+  // Why it failed, in OpenShell's own words when it gave any.
+  error: string | null;
 };
 
 export type SandboxView = {
@@ -90,6 +98,8 @@ export type SandboxView = {
   // The endpoints, as `host:port`, that the inference and tools pieces each added, by piece: they
   // stay for the session, so that a snapshot can rebuild the door's plates.
   piece_endpoints: Partial<Record<PieceName, string[]>>;
+  // Whose code built each piece that is in.
+  whose: Partial<Record<PieceName, Whose>>;
 };
 
 export type FeedItem = {
@@ -151,6 +161,8 @@ export type Decision = {
   ts: number;
   // Seconds the sandbox took to load an approved rule.
   reload_s: number | null;
+  // Who decided: the learner at the door, or the learner's own review_request() in room.py.
+  by: 'you' | 'review_request';
 };
 
 // What a message is when it is a line of the shell's own, not anyone's words: 'guard' for the keys
@@ -238,6 +250,52 @@ export type ExportView = {
   recap: Recap | null;
 };
 
+// lab/server/views.py: what the workshop adds, to stay honest about what really ran.
+
+// Whose code did something: the learner's own room.py, or the reference, for a step that room.py
+// still holds a blank for.
+export type Whose = 'yours' | 'reference';
+
+// One command that really ran, for the technical view: what was typed, and what came back. It is
+// sent as it starts, and again under the same id once it has finished.
+export type CommandView = {
+  id: string;
+  ts: number;
+  text: string;
+  // Its exit status, or null while it still runs.
+  exit: number | null;
+  output: string;
+  seconds: number | null;
+  // Whose it was (Whose), or 'lab', the lab's own housekeeping.
+  by: Whose | 'lab';
+  piece: PieceName | null;
+};
+
+// One check of this machine before the lab starts, and what to do about it when it fails.
+export type CheckView = {
+  id: string;
+  title: string;
+  ok: boolean;
+  detail: string;
+  fix: string;
+};
+
+// One step of the lab coming up, with the real lines it printed.
+export type SetupStep = {
+  id: string;
+  label: string;
+  status: 'waiting' | 'running' | 'done' | 'failed';
+  lines: string[];
+};
+
+// The lab under the room: whether it is up, and how getting there went.
+export type SetupView = {
+  status: 'checking' | 'running' | 'ready' | 'failed';
+  steps: SetupStep[];
+  checks: CheckView[];
+  error: string | null;
+};
+
 // Everything the screen renders. A snapshot of it rebuilds the screen from nothing.
 export type SessionView = {
   id: string;
@@ -278,6 +336,9 @@ export type SessionView = {
   // step (POST /api/act1/risks). This page reads it nowhere and makes no such call: the step
   // is the built agent's with no shell, by the phase alone (components/stage/stageStep.ts).
   risks: boolean;
+  // The lab under the room coming up, and every command that really ran, oldest first.
+  setup: SetupView;
+  commands: CommandView[];
 };
 
 // shellblocks/events.py

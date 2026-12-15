@@ -1,6 +1,26 @@
 @import './styles/kaizen.css';
 @import './styles/touch.css';
 
+/* JetBrains Mono, the page's monospace (--font-family-mono in kaizen.css), from the two files
+   that come with the TUI's client: nothing is asked of another host, and a learner's machine may
+   be offline. The build gives each file a name of its own beside the stylesheet. The TUI says the
+   same two files again under a name of its own (tui.js). */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./technical/tui/fonts/JetBrainsMono-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./technical/tui/fonts/JetBrainsMono-Bold.woff2') format('woff2');
+}
+
 #root {
   width: 100%;
   min-height: 100vh;

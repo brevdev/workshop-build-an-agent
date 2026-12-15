@@ -17,14 +17,14 @@ describe('useTechnical', () => {
     expect(result.current[0]).toBe(false);
     act(() => result.current[1](true));
     expect(result.current[0]).toBe(true);
-    expect(sessionStorage.getItem(`shellblocks.technical.${SESSION}`)).toBe('1');
+    expect(sessionStorage.getItem(`m6lab.technical.${SESSION}`)).toBe('1');
     // Kept: the page loaded again in the same session finds it on.
     unmount();
     const again = renderHook(() => useTechnical(SESSION));
     expect(again.result.current[0]).toBe(true);
     act(() => again.result.current[1](false));
     expect(again.result.current[0]).toBe(false);
-    expect(sessionStorage.getItem(`shellblocks.technical.${SESSION}`)).toBeNull();
+    expect(sessionStorage.getItem(`m6lab.technical.${SESSION}`)).toBeNull();
     again.unmount();
     expect(renderHook(() => useTechnical(SESSION)).result.current[0]).toBe(false);
   });
@@ -34,7 +34,7 @@ describe('useTechnical', () => {
     act(() => last.result.current[1](true));
     last.unmount();
     expect(renderHook(() => useTechnical(NEXT)).result.current[0]).toBe(false);
-    expect(sessionStorage.getItem(`shellblocks.technical.${NEXT}`)).toBeNull();
+    expect(sessionStorage.getItem(`m6lab.technical.${NEXT}`)).toBeNull();
   });
 
   test('let go of for every session but the live one, an ended session starts with it off should it ever come back', () => {
@@ -46,7 +46,7 @@ describe('useTechnical', () => {
     act(() => other.result.current[1](true));
     other.unmount();
     keepOnly(NEXT);
-    expect(sessionStorage.getItem(`shellblocks.technical.${SESSION}`)).toBeNull();
+    expect(sessionStorage.getItem(`m6lab.technical.${SESSION}`)).toBeNull();
     expect(renderHook(() => useTechnical(SESSION)).result.current[0]).toBe(false);
     expect(renderHook(() => useTechnical(NEXT)).result.current[0]).toBe(true);
     // With no pass under way, as at idle, none is kept.
@@ -64,7 +64,7 @@ describe('useTechnical', () => {
     // Turned on now, it is the new session's that is kept.
     act(() => result.current[1](true));
     expect(result.current[0]).toBe(true);
-    expect(sessionStorage.getItem(`shellblocks.technical.${NEXT}`)).toBe('1');
+    expect(sessionStorage.getItem(`m6lab.technical.${NEXT}`)).toBe('1');
     act(() => result.current[1](false));
     // Back to the one that left it on.
     rerender({ id: SESSION });

@@ -48,12 +48,12 @@ describe('useCalmMotion', () => {
     expect(result.current).toBe(false);
     act(() => setCalmMotion(true));
     expect(result.current).toBe(true);
-    expect(localStorage.getItem('shellblocks.calm')).toBe('1');
+    expect(localStorage.getItem('m6lab.calm')).toBe('1');
     // Kept: a page loaded again, or another screen, finds it on.
     unmount();
     expect(renderHook(() => useCalmMotion()).result.current).toBe(true);
     act(() => setCalmMotion(false));
-    expect(localStorage.getItem('shellblocks.calm')).toBeNull();
+    expect(localStorage.getItem('m6lab.calm')).toBeNull();
     expect(renderHook(() => useCalmMotion()).result.current).toBe(false);
   });
 

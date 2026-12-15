@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { TOUCHED } from '../a11y/touch';
+import { inTheLaunchersFrame } from '../test/launcherFrame';
 import { RejectReasons } from './RejectReasons';
 
 // The reasons ready to pick, word for word, in the order they are offered.
@@ -164,5 +165,36 @@ describe('RejectReasons', () => {
       expect(screen.getByRole('button', { name: preset })).toBeDisabled();
     }
     expect(screen.getByRole('textbox', { name: 'Your own reason' })).toBeDisabled();
+  });
+
+  test("is no form, which the launcher's frame would not submit: Reject is a plain button", () => {
+    show();
+    expect(document.querySelector('form')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reject' })).toHaveAttribute('type', 'button');
+  });
+
+  test("the visitor's own reason goes with Enter, and with Reject, in the launcher's frame", async () => {
+    inTheLaunchersFrame();
+    const { onReject } = show();
+    const field = screen.getByRole('textbox', { name: 'Your own reason' });
+    await userEvent.type(field, 'Not now{Enter}');
+    expect(onReject).toHaveBeenCalledExactlyOnceWith('Not now');
+    await userEvent.clear(field);
+    await userEvent.type(field, 'Too broad');
+    await userEvent.click(screen.getByRole('button', { name: 'Reject' }));
+    expect(onReject).toHaveBeenCalledTimes(2);
+    expect(onReject).toHaveBeenLastCalledWith('Too broad');
+  });
+
+  test('an Enter that takes the word an input method is composing rejects nothing, and Enter held down rejects once', async () => {
+    const { onReject } = show();
+    const field = screen.getByRole('textbox', { name: 'Your own reason' });
+    await userEvent.type(field, 'iranai');
+    fireEvent.keyDown(field, { key: 'Enter', keyCode: 229, isComposing: true });
+    // Safari's, which says so by the key's code alone.
+    fireEvent.keyDown(field, { key: 'Enter', keyCode: 229 });
+    expect(onReject).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Enter>5/}');
+    expect(onReject).toHaveBeenCalledExactlyOnceWith('iranai');
   });
 });

@@ -423,5 +423,6 @@ export function decided(
     reason: decision === 'rejected' ? 'Not part of this task' : null,
     ts: at(n) + after,
     reload_s: decision === 'approved' ? 7.1 : null,
+    by: 'you',
   };
 }

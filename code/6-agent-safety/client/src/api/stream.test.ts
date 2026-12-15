@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { FakeEventSource, stream } from '../test/fakeEventSource';
 import { idleView } from '../test/fixtures';
 import { type ArrivedEvent, onStreamEvents, useSessionStream } from './stream';
-import type { RunInfo } from './types';
+import type { CommandView, RunInfo, SetupView } from './types';
 
 beforeEach(() => {
   FakeEventSource.instances = [];
@@ -16,10 +16,10 @@ afterEach(() => {
 });
 
 describe('useSessionStream', () => {
-  test("opens one stream for the component's life", () => {
+  test("opens one stream for the component's life, relative to the page, under the proxy's prefix", () => {
     const { rerender, unmount } = renderHook(() => useSessionStream());
     rerender();
-    expect(FakeEventSource.instances.map((s) => s.url)).toEqual(['/api/events']);
+    expect(FakeEventSource.instances.map((s) => s.url)).toEqual(['api/events']);
     expect(stream().closed).toBe(false);
     unmount();
     expect(stream().closed).toBe(true);
@@ -49,6 +49,44 @@ describe('useSessionStream', () => {
     act(() => stream().send('run', first, '2'));
     act(() => stream().send('run', nudge, '3'));
     expect(result.current.view).toEqual({ ...idleView, runs: [first, nudge], seq: 3 });
+  });
+
+  test('the lab coming up, and each command that ran, reach the view as they come, not at the next snapshot', () => {
+    // The lab's own two events (lab/server/bus.py): `setup` carries the whole of the lab's coming
+    // up, and `command` one command, sent again with its id once it has finished. A browser drops
+    // a named event that no listener was added for, as the fake does.
+    const setup: SetupView = {
+      status: 'running',
+      steps: [
+        { id: 'preflight', label: 'Check this machine', status: 'done', lines: [] },
+        {
+          id: 'gateway',
+          label: 'Start the gateway',
+          status: 'running',
+          lines: ['$ openshell gateway start'],
+        },
+      ],
+      checks: [],
+      error: null,
+    };
+    const running: CommandView = {
+      id: 'cmd-1',
+      ts: 1793311771.2,
+      text: 'openshell gateway start',
+      exit: null,
+      output: '',
+      seconds: null,
+      by: 'lab',
+      piece: null,
+    };
+    const finished: CommandView = { ...running, exit: 0, output: 'Gateway started.', seconds: 4.1 };
+    const { result } = renderHook(() => useSessionStream());
+    act(() => stream().send('snapshot', idleView, '1'));
+    act(() => stream().send('setup', setup, '2'));
+    act(() => stream().send('command', running, '3'));
+    expect(result.current.view).toEqual({ ...idleView, setup, commands: [running], seq: 3 });
+    act(() => stream().send('command', finished, '4'));
+    expect(result.current.view).toEqual({ ...idleView, setup, commands: [finished], seq: 4 });
   });
 
   test('the step What can go wrong reaches the view as it opens, not at the next snapshot', () => {

@@ -2,7 +2,7 @@
 // with nothing picked): on the stage a session first shows in this tab, its models fly to their
 // chips and its tools drop into the room one after another. A stage mounted again for the same
 // session, as when the page is loaded again, finds them simply there. The tab remembers which
-// sessions have arrived (sessionStorage "shellblocks.arrived.<id>" = "1", useKeptSwitch), until
+// sessions have arrived (sessionStorage "m6lab.arrived.<id>" = "1", useKeptSwitch), until
 // one is seen at idle again, or has ended (App).
 import { useEffect, useState } from 'react';
 import { isKept, setKept } from './useKeptSwitch';

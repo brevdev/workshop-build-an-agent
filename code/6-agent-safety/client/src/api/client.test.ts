@@ -42,6 +42,7 @@ const approved: Decision = {
   reason: null,
   ts: 1793309490.55,
   reload_s: 0.4,
+  by: 'you',
 };
 
 const TEN: BlockId[] = [
@@ -58,10 +59,22 @@ const TEN: BlockId[] = [
 ];
 
 describe('api', () => {
+  test("each call is asked for relative to the page, so that it stays under the proxy's prefix", async () => {
+    // JupyterLab serves the page at <base>/proxy/<port>/ and passes on only what is under that
+    // prefix: an address from the root of the host would reach JupyterLab, not the lab.
+    fetchMock.mockResolvedValue(answer(200, '{}'));
+    await api.config();
+    const { url } = sent();
+    expect(url).toBe('api/config');
+    expect(new URL(String(url), 'http://127.0.0.1:8888/proxy/8070/').href).toBe(
+      'http://127.0.0.1:8888/proxy/8070/api/config',
+    );
+  });
+
   test('approve posts to the rule and answers with the decision', async () => {
     fetchMock.mockResolvedValue(answer(200, JSON.stringify(approved)));
     await expect(api.approve('c1')).resolves.toEqual(approved);
-    expect(sent()).toMatchObject({ url: '/api/rules/c1/approve', method: 'POST' });
+    expect(sent()).toMatchObject({ url: 'api/rules/c1/approve', method: 'POST' });
   });
 
   test("a refusal becomes an ApiError with the web app's own words", async () => {
@@ -90,7 +103,7 @@ describe('api', () => {
     fetchMock.mockResolvedValue(answer(200, JSON.stringify({ phase: 'act1.tools' })));
     await expect(api.start()).resolves.toEqual({ phase: 'act1.tools' });
     expect(sent()).toEqual({
-      url: '/api/start',
+      url: 'api/start',
       method: 'POST',
       body: { flow: 'asyougo' },
       contentType: 'application/json',
@@ -107,24 +120,24 @@ describe('api', () => {
     fetchMock.mockResolvedValue(answer(202, JSON.stringify({ phase: 'act2.sealing' })));
     await expect(api.seal(TEN)).resolves.toEqual({ phase: 'act2.sealing' });
     expect(sent()).toEqual({
-      url: '/api/act2/seal',
+      url: 'api/act2/seal',
       method: 'POST',
       body: { blocks: TEN },
       contentType: 'application/json',
     });
   });
 
-  // Every other call, as shellblocks/server/routes.py serves it: the method, the path, the body,
-  // and the status of a success.
+  // Every other call, as the demo's server served it: the method, the address, the body, and the
+  // status of a success.
   const calls: [string, string, string, unknown, number, () => Promise<unknown>][] = [
-    ['config', 'GET', '/api/config', undefined, 200, () => api.config()],
-    ['content', 'GET', '/api/content', undefined, 200, () => api.content()],
-    ['session', 'GET', '/api/session', undefined, 200, () => api.session()],
-    ['start', 'POST', '/api/start', { flow: 'asyougo' }, 200, () => api.start()],
+    ['config', 'GET', 'api/config', undefined, 200, () => api.config()],
+    ['content', 'GET', 'api/content', undefined, 200, () => api.content()],
+    ['session', 'GET', 'api/session', undefined, 200, () => api.session()],
+    ['start', 'POST', 'api/start', { flow: 'asyougo' }, 200, () => api.start()],
     [
       'start, the classic flow',
       'POST',
-      '/api/start',
+      'api/start',
       { flow: 'classic' },
       200,
       () => api.start('classic'),
@@ -132,26 +145,26 @@ describe('api', () => {
     [
       'pickModels',
       'POST',
-      '/api/act1/models',
+      'api/act1/models',
       { picks: ['lightning', 'claude_opus'] },
       200,
       () => api.pickModels(['lightning', 'claude_opus']),
     ],
-    ['pickModels, none', 'POST', '/api/act1/models', { picks: [] }, 200, () => api.pickModels([])],
+    ['pickModels, none', 'POST', 'api/act1/models', { picks: [] }, 200, () => api.pickModels([])],
     [
       'chooseTools',
       'POST',
-      '/api/act1/tools',
+      'api/act1/tools',
       { tools: ['weather', 'web_search'] },
       200,
       () => api.chooseTools(['weather', 'web_search']),
     ],
-    ['build', 'POST', '/api/act1/build', undefined, 202, () => api.build()],
-    ['beginShell', 'POST', '/api/act2/begin', undefined, 200, () => api.beginShell()],
+    ['build', 'POST', 'api/act1/build', undefined, 202, () => api.build()],
+    ['beginShell', 'POST', 'api/act2/begin', undefined, 200, () => api.beginShell()],
     [
       'addPiece',
       'POST',
-      '/api/act2/piece',
+      'api/act2/piece',
       { piece: 'inference' },
       200,
       () => api.addPiece('inference'),
@@ -159,16 +172,16 @@ describe('api', () => {
     [
       'chat',
       'POST',
-      '/api/chat',
+      'api/chat',
       { target: 'twin', card: 'poisoned' },
       202,
       () => api.chat({ target: 'twin', card: 'poisoned' }),
     ],
-    ['stopChat', 'POST', '/api/chat/stop', { target: 'shell' }, 200, () => api.stopChat('shell')],
+    ['stopChat', 'POST', 'api/chat/stop', { target: 'shell' }, 200, () => api.stopChat('shell')],
     [
       'revoke',
       'POST',
-      '/api/approvals/revoke',
+      'api/approvals/revoke',
       { host: 'raw.githubusercontent.com', port: 443 },
       200,
       () => api.revoke('raw.githubusercontent.com', 443),
@@ -176,17 +189,17 @@ describe('api', () => {
     [
       'reject',
       'POST',
-      '/api/rules/c%202/reject',
+      'api/rules/c%202/reject',
       { reason: 'Not part of this task' },
       200,
       () => api.reject('c 2', 'Not part of this task'),
     ],
-    ['exportRepo', 'POST', '/api/act3/export', undefined, 202, () => api.exportRepo()],
-    ['reset', 'POST', '/api/reset', undefined, 200, () => api.reset()],
+    ['exportRepo', 'POST', 'api/act3/export', undefined, 202, () => api.exportRepo()],
+    ['reset', 'POST', 'api/reset', undefined, 200, () => api.reset()],
     [
       'presenterFreeText',
       'POST',
-      '/api/presenter/free-text',
+      'api/presenter/free-text',
       { unlocked: true },
       200,
       () => api.presenterFreeText(true),

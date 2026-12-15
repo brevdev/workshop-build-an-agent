@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import { sendsOnEnter } from '../../a11y/enter';
 import { focusLost } from '../../a11y/layers';
 
 type ChatInputProps = {
@@ -103,26 +104,28 @@ export function ChatInput({
     }
   };
 
+  // No form: JupyterLab's launcher opens the page in a frame that submits none, where a form's
+  // Enter and its submit button would send nothing. Enter in the box and Send each send by a
+  // handler of their own.
   return (
-    <form
-      className="live-chat-form"
-      autoComplete="off"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void send();
-      }}
-    >
+    <div className="live-chat-form">
       <input
         ref={box}
         type="text"
         className="live-chat-box"
         value={draft}
+        autoComplete="off"
         spellCheck={false}
         placeholder={placeholder}
         data-long={long || undefined}
         aria-label="Your message"
         disabled={!typing}
         onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (!sendsOnEnter(e)) return;
+          e.preventDefault();
+          void send();
+        }}
       />
       {/* One button, Send or Stop, in one place: React keeps the element as it turns from one to
           the other, and with it the focus on it. While its stop is on its way, Stop says that it
@@ -140,14 +143,15 @@ export function ChatInput({
       ) : (
         <button
           ref={button}
-          type="submit"
+          type="button"
           className="live-chat-send"
           aria-disabled={!typing || undefined}
           title={typing ? undefined : (waits ?? undefined)}
+          onClick={() => void send()}
         >
           Send
         </button>
       )}
-    </form>
+    </div>
   );
 }

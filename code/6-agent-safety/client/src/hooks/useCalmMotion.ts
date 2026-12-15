@@ -1,11 +1,12 @@
 // Calm motion for the 3D room: no camera moves, no bobbing and no walking, every change still
 // shown. The visitor's system asks for it (prefers-reduced-motion), or the presenter turns it on
-// with the menu's switch, which the browser keeps (localStorage "shellblocks.calm" = "1") through
-// reloads and resets until it is turned off.
+// with the menu's switch, which the browser keeps (localStorage "m6lab.calm" = "1") through
+// reloads and resets until it is turned off. Every key of the page's begins m6lab.: the storage is
+// JupyterLab's too, whose launcher opens the page on its own origin (test/storageKeys.test.ts).
 import { useSyncExternalStore } from 'react';
 
 const QUERY = '(prefers-reduced-motion: reduce)';
-const KEY = 'shellblocks.calm';
+const KEY = 'm6lab.calm';
 
 // Those who listen to the presenter's switch: it changes in this page only.
 const listeners = new Set<() => void>();

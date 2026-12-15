@@ -3,12 +3,15 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { hoverByMouse } from './src/styles/hoverByMouse.ts'
 
-// The web app that the dev server forwards the API and the take-home downloads to. Set
-// VITE_API_TARGET to reach one on another address or port.
+// The lab's server (lab/server), which the dev server forwards the API to. Set VITE_API_TARGET to
+// reach one on another address or port.
 const apiTarget = process.env.VITE_API_TARGET || 'http://127.0.0.1:8008'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // The built page asks for its scripts, styles and fonts relative to itself (./assets/…):
+  // JupyterLab serves it at <base>/proxy/<port>/ and passes on only what is under that prefix.
+  base: './',
   plugins: [react()],
   // A hover look holds under a mouse and never after a finger's tap: each rule that hovers is
   // rewritten as the stylesheets are built, and as the dev server hands them out.
@@ -29,10 +32,6 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: apiTarget,
-        changeOrigin: true,
-      },
-      '/exports': {
         target: apiTarget,
         changeOrigin: true,
       },

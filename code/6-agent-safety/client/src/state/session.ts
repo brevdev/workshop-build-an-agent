@@ -1,10 +1,11 @@
 // The session view in the browser: the snapshot the stream starts with, changed by each event after
-// it, as shellblocks/server/session.py publishes them. Applied in order, the events leave the view
-// that a new snapshot would show, but for `started_at`, `last_activity` and `model_steps`, which no
-// event carries.
+// it, as lab/server/session.py publishes them. Applied in order, the events leave the view that a
+// new snapshot would show, but for `started_at`, `last_activity` and `model_steps`, which no event
+// carries.
 import type {
   Card,
   ChatMessage,
+  CommandView,
   Decision,
   Exposure,
   ExportView,
@@ -16,6 +17,7 @@ import type {
   SandboxView,
   Selection,
   SessionView,
+  SetupView,
   Target,
   TwinView,
 } from '../api/types';
@@ -23,8 +25,11 @@ import type {
 // One event of the stream: its type, its data, and its id, which is its number on the bus.
 export type StreamEvent = { type: string; data: unknown; id?: number };
 
-// The feed keeps its newest items, this many.
-export const FEED_CAP = 200;
+// The feed keeps its newest items, this many, and the commands that ran theirs: as many as the
+// session keeps of each (FEED_KEEP and COMMANDS_KEEP in lab/server/session.py), so that a snapshot
+// and the events agree. A test of the server's checks that the numbers are the same.
+export const FEED_CAP = 1000;
+export const COMMANDS_CAP = 300;
 
 // The prompt cards and the artifacts, which some events carry when the change they report
 // recomputed them.
@@ -90,6 +95,11 @@ function apply(view: SessionView, ev: StreamEvent): SessionView | undefined {
       return { ...view, export: { ...view.export, ...(ev.data as Partial<ExportView>) } };
     case 'free_text':
       return { ...view, free_text_unlocked: (ev.data as { unlocked: boolean }).unlocked };
+    case 'setup':
+      // The lab coming up: the event carries all of it.
+      return { ...view, setup: ev.data as SetupView };
+    case 'command':
+      return { ...view, commands: withCommand(view.commands, ev.data as CommandView) };
     case 'notice':
       // Not part of the view: the stream hook shows it.
       return view;
@@ -107,6 +117,14 @@ function recomputed(view: SessionView, { cards, artifacts }: Recomputed): Sessio
   if (cards !== undefined) next.cards = cards;
   if (artifacts !== undefined) next.artifacts = artifacts;
   return next;
+}
+
+// The commands with `command` in them: in place of the one with its id, as a command that has
+// finished comes again, else last, the oldest going past COMMANDS_CAP.
+function withCommand(commands: CommandView[], command: CommandView): CommandView[] {
+  const at = commands.findIndex((c) => c.id === command.id);
+  if (at === -1) return [...commands, command].slice(-COMMANDS_CAP);
+  return commands.map((c, i) => (i === at ? command : c));
 }
 
 // The transcripts with the message in its target's: in place of the one with its id, else last.

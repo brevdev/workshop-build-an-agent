@@ -58,7 +58,10 @@ export function TuiView() {
     element.addEventListener('keydown', keep);
     large.addEventListener('keydown', keep);
 
+    // The TUI is asked for relative to the page (./api/tui), as every call of the page's is:
+    // JupyterLab serves the page under its proxy's prefix and passes on only what is under it.
     const tui = mount(element, {
+      baseUrl: '.',
       overlay: large,
       fontUrls: { regular: regularUrl, bold: boldUrl },
     });

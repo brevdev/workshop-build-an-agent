@@ -282,8 +282,9 @@ function firstLine(text: string): string {
 }
 
 // A picture in the agent's working folder, as the backend serves it: the sandbox's, or the
-// folder of the agent with no shell.
+// folder of the agent with no shell. Relative to the page, as every call of the page's is
+// (api/client.ts), so that it stays under the prefix of the proxy the page is served behind.
 function workspaceUrl(path: string, target: Target): string {
   const encoded = path.split('/').map(encodeURIComponent).join('/');
-  return `/api/workspace/${encoded}${target === 'twin' ? '?target=twin' : ''}`;
+  return `api/workspace/${encoded}${target === 'twin' ? '?target=twin' : ''}`;
 }

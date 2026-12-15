@@ -1,5 +1,7 @@
-// The web app's JSON endpoints under /api, one call each, as shellblocks/server/routes.py serves
-// them. A call answers with what the endpoint said; what the call set going, the stream reports.
+// The web app's JSON endpoints under api/, one call each, as lab/server/app.py serves them. A call
+// answers with what the endpoint said; what the call set going, the stream reports. Each is asked
+// for relative to the page: JupyterLab serves the page at <base>/proxy/<port>/ and passes on only
+// what is under that prefix, so an address from the root of the host would never reach the lab.
 import type {
   BlockId,
   ConfigResponse,
@@ -127,7 +129,7 @@ async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Pr
     init.headers = { 'Content-Type': 'application/json' };
     init.body = JSON.stringify(body);
   }
-  const response = await fetch(`/api${path}`, init);
+  const response = await fetch(`api${path}`, init);
   const text = await response.text();
   if (method !== 'GET') {
     const kept = text.slice(0, ANSWER_KEPT);

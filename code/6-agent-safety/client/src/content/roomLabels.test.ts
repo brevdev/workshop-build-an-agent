@@ -89,6 +89,7 @@ function decision(decided: Decision['decision'], host = 'raw.githubusercontent.c
     reason: null,
     ts: 1793311800,
     reload_s: null,
+    by: 'you',
   };
 }
 
@@ -1163,6 +1164,10 @@ describe('captionOf', () => {
         endpoints: [],
         providers: [],
         files: [],
+        which: null,
+        outcome: null,
+        unfilled: [],
+        error: null,
       },
     },
   });

@@ -10,9 +10,11 @@
 // as after "Reset demo", forgets both, and so does any other ?room=, once as the page loads.
 import type { QualityStep } from '../../scene/engine/quality';
 
-const ROOM_KEY = 'shellblocks.room';
-const QUALITY_KEY = 'shellblocks.quality';
-const MEMORY_KEY = 'shellblocks.room-memory';
+// Under the lab's own prefix, as every key of the page's is: the storage is JupyterLab's too,
+// whose launcher opens the page on its own origin (test/storageKeys.test.ts).
+const ROOM_KEY = 'm6lab.room';
+const QUALITY_KEY = 'm6lab.quality';
+const MEMORY_KEY = 'm6lab.room-memory';
 
 // The value of `name` in the address, which the tab then keeps, or the one it kept; null for none,
 // or for one that is not `valid`, which the tab then forgets.

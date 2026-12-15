@@ -58,7 +58,6 @@ function rowsOf(entries: ChatEntry[]): Row[] {
   return rows;
 }
 
-// A line in the error look: red-edged, "Error" in small capitals over what it says.
 // Who made the approval that the lab's word to the agent after it (a nudge) follows: the latest
 // approval by the nudge's time. The lab records a decision before it tells the agent of it
 // (lab/server/chat.py, _on_decision), whoever made it: the learner, or review_request() by
@@ -71,6 +70,7 @@ function approverOf(view: SessionView, message: ChatMessage): Decision['by'] | n
   return approvals.at(-1)?.by ?? null;
 }
 
+// A line in the error look: red-edged, "Error" in small capitals over what it says.
 function ErrorLine({ text }: { text: string }) {
   return (
     <div className="live-chat-error">

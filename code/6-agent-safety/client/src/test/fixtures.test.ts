@@ -11,7 +11,7 @@ describe('the base view of the tests', () => {
   test("is the demo's idle view at the phase the lab's server opens a session at, nothing simulated", () => {
     expect(idleView.phase).toBe('act1.unshielded');
     expect(idleView.fake).toBe(false);
-    // The demo's own, which the lab's server does not open with (lab/server/views.py).
+    // The demo's own, which the lab's server does not open with (lab/server/session.py, _new_view).
     expect(idleView.flow).toBe('classic');
     expect(idleView.selection).toEqual({ seats: { efficient: null, capable: null }, tools: [] });
   });

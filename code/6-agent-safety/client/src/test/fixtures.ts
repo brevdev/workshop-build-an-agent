@@ -35,9 +35,9 @@ export const labReady: SetupView = {
 // The demo's idle view, moved to the phase where the lab's server opens a session
 // (lab/server/session.py): at the agent with no OpenShell around it, nothing simulated, the lab
 // up, and no command run yet. Its flow, its What can go wrong, its seats and tools, its start
-// time and how its agent with no OpenShell runs are the demo's, which the tests were written to:
-// a session of the lab's opens with others (lab/server/views.py), and a test that reads one of
-// them sets it itself (fixtures.test.ts).
+// time and how its agent with no OpenShell runs are the demo's, which the tests were written to
+// (fixtures.test.ts pins them): a session of the lab's opens with others (lab/server/session.py,
+// _new_view), and a test that needs one of those sets it itself.
 export const idleView: SessionView = {
   id: '4d7cd626b796458198e7938ec8be5adb',
   seq: 0,

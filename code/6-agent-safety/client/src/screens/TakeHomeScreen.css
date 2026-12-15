@@ -59,8 +59,9 @@
 }
 
 /* The files are gathered: the heading over two columns, the recap on the left, and the files to
-   keep on the right, with the note under them and Start over at the foot. (The demo's left
-   column held a QR code of a download; the lab's files are on this machine already.) */
+   keep on the right, with the notes under them and Back to the room and Start over at the foot.
+   (The demo's left column held a QR code of a download; the lab's files are on this machine
+   already.) */
 .takehome-done {
   margin: auto;
   display: flex;

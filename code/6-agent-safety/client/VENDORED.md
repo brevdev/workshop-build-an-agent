@@ -362,9 +362,12 @@ Try it cards, and a take-home of files on the learner's disk. One line each. All
   came.
 - `src/test/wordsShown.test.ts`: no word the page shows names the demo's world (kiosk, booth,
   visitor, presenter, demo, Switchyard, Lightning, GovInfo, GitHub, "Reset demo", "MCP tool"). It
-  reads every module the page is built from, walked from `main.tsx`, and every string and JSX
-  text in it, whatever constant holds it. One string is let off: the demo's tool answer that
-  `director/boothCalls.ts` matches and never shows.
+  reads every module the page is built from, walked from `main.tsx`, its plain JavaScript
+  (`technical/tui/tui.js`) among them, and every string and JSX text in it, one word alone too,
+  whatever constant holds it. A word that ends a sentence counts; a file's name and a property's
+  path do not. Let off, each in the modules it lists: the demo's tool answer that
+  `director/boothCalls.ts` matches and never shows, and the ids `govinfo`, `switchyard` and
+  `booth`, which are names in code.
 
 ## Names replaced
 
@@ -494,6 +497,16 @@ are under `src/`.
   piece by its name.
 - `director/booth.test.ts`, `state/chatLanding.room.test.ts`,
   `director/midSessionSnapshot.test.ts`: the door's line of the feed, in the lab's words.
+
+## Fixed after the review of the words
+
+The review of the rewritten words found these. One line each. All paths are under `src/`.
+
+### Tests
+
+- `test/wordsShown.test.ts`: a banned word that ends a sentence, one word alone and the page's
+  plain JavaScript are read too. Its own checks hold three lines of the demo's that the first
+  version let through.
 
 ## Left as the demo had them, on purpose
 

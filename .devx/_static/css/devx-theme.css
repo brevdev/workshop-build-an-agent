@@ -249,6 +249,20 @@
   border: none !important;
   filter: drop-shadow(0 1px 0 rgba(0,0,0,0.04));
 }
+/* Narrow lesson frame (see the dx-bento note): a 250-320px float leaves a ribbon of one or two
+   words per line beside it in a 440px column. The floated mascots sit centred above the text
+   instead, smaller. The pages set the float inline, hence !important. */
+@media (max-width: 1000px) {
+  .markdown-section img[src*="robots"][style*="float"] {
+    float: none !important;
+    display: block;
+    max-width: 180px !important;
+    margin: 0.4rem auto 1.2rem !important;
+  }
+  /* the small mid-page mascots stay smaller than the opening one */
+  .markdown-section img[src*="robots"][style*="max-width:160px"],
+  .markdown-section img[src*="robots"][style*="max-width: 160px"] { max-width: 120px !important; }
+}
 
 /* ==========================================================================
    3. TERMINAL PANELS — all fenced code blocks become dark terminals

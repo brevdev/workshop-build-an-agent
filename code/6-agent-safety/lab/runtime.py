@@ -182,6 +182,13 @@ def build_agent_image(log: Log = print) -> str:
                  str(settings.MODULE_DIR)], timeout=1800)
     if not built.ok:
         raise SetupFailed("The agent's image did not build:\n" + (built.err or built.out)[-1500:])
+    # Earlier builds are of no use once the agent's files changed. No --force: a build that a
+    # sandbox still runs from is left alone by Docker.
+    listed = run(["docker", "images", "--format", "{{.Repository}}:{{.Tag}}", settings.AGENT_IMAGE],
+                 timeout=20, record=False)
+    older = [name for name in listed.out.split() if name != tag] if listed.ok else []
+    if older:
+        run(["docker", "rmi", *older], timeout=120, record=False)
     return tag
 
 
@@ -490,6 +497,24 @@ def lab_sandbox_containers() -> list[str]:
     return found.out.split() if found.ok else []
 
 
+def lab_sandbox_volumes() -> list[str]:
+    """Volumes the lab's gateway made for its sandboxes. Another OpenShell on the same machine
+    names its volumes the same way, so only the label is used to tell them apart."""
+    found = run(["docker", "volume", "ls", "-q", "--filter", f"label={_SANDBOX_LABEL}={settings.PREFIX}"],
+                timeout=20, record=False)
+    return found.out.split() if found.ok else []
+
+
+def remove_sandbox_leftovers() -> None:
+    """Remove sandbox containers and volumes the lab's gateway did not clean up itself."""
+    containers = lab_sandbox_containers()
+    if containers:
+        run(["docker", "rm", "-f", *containers], timeout=60)
+    volumes = lab_sandbox_volumes()
+    if volumes:
+        run(["docker", "volume", "rm", "-f", *volumes], timeout=60)
+
+
 def down(log: Log = print, images: bool = False) -> None:
     """Remove everything the lab created, and nothing else."""
     if _container_state(settings.GATEWAY_CONTAINER) == "running" and shutil.which(
@@ -498,9 +523,7 @@ def down(log: Log = print, images: bool = False) -> None:
         for name in listed.out.split() if listed.ok else []:
             log(f"Deleting sandbox {name}")
             osh("sandbox", "delete", name, timeout=120)
-    leftovers = lab_sandbox_containers()
-    if leftovers:
-        run(["docker", "rm", "-f", *leftovers], timeout=60)
+    remove_sandbox_leftovers()
     for name in (settings.NOSHELL_CONTAINER, settings.WORLD_CONTAINER, settings.GATEWAY_CONTAINER):
         if _container_state(name) is not None:
             log(f"Removing {name}")

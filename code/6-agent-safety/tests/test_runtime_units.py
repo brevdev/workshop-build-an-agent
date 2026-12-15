@@ -169,3 +169,88 @@ def test_the_agents_model_is_the_workshops_chat_model():
     assert settings.workshop_chat_model({}) == configured["chat"]["id"]
     assert settings.workshop_chat_model({"WORKSHOP_CHAT_MODEL": "org/other"}) == "org/other"
     assert settings.workshop_chat_model({"LAB_MODEL": "org/lab", "WORKSHOP_CHAT_MODEL": "org/other"}) == "org/lab"
+
+
+# -- finding what the lab's gateway left on the machine --------------------------------------
+
+class _Docker:
+    """Records docker commands and answers the two listing commands."""
+
+    def __init__(self, containers="", volumes=""):
+        self.calls, self.containers, self.volumes = [], containers, volumes
+
+    def run(self, argv, **options):
+        from lab.shell import Ran
+
+        argv = [str(part) for part in argv]
+        self.calls.append(argv)
+        out = ""
+        if argv[:3] == ["docker", "ps", "-aq"]:
+            out = self.containers
+        elif argv[:3] == ["docker", "volume", "ls"]:
+            out = self.volumes
+        return Ran(tuple(argv), 0, out, "", 0.0, 0.0)
+
+
+def test_the_labs_sandbox_volumes_are_found_by_the_labs_own_label_only(monkeypatch):
+    docker = _Docker(volumes="openshell-channel-da2e\nopenshell-control-da2e\nopenshell-supervisor-da2e\n")
+    monkeypatch.setattr(runtime, "run", docker.run)
+    assert runtime.lab_sandbox_volumes() == ["openshell-channel-da2e", "openshell-control-da2e",
+                                             "openshell-supervisor-da2e"]
+    (asked,) = docker.calls
+    assert asked[:3] == ["docker", "volume", "ls"]
+    # Another OpenShell on the same machine names its volumes the same way. Only the label tells them apart.
+    assert asked[asked.index("--filter") + 1] == "label=openshell.ai/sandbox-namespace=m6lab"
+    assert not any("name=" in part for part in asked)
+
+
+def test_removing_leftovers_takes_the_containers_first_then_their_volumes(monkeypatch):
+    docker = _Docker(containers="abc123\ndef456\n", volumes="openshell-channel-da2e\n")
+    monkeypatch.setattr(runtime, "run", docker.run)
+    runtime.remove_sandbox_leftovers()
+    removing = [call for call in docker.calls if "rm" in call]
+    assert removing == [["docker", "rm", "-f", "abc123", "def456"],
+                        ["docker", "volume", "rm", "-f", "openshell-channel-da2e"]]
+
+
+def test_with_nothing_left_behind_nothing_is_removed(monkeypatch):
+    docker = _Docker()
+    monkeypatch.setattr(runtime, "run", docker.run)
+    runtime.remove_sandbox_leftovers()
+    assert not [call for call in docker.calls if "rm" in call]
+
+
+# -- older builds of the agent image -----------------------------------------------------------
+
+class _Images:
+    def __init__(self, present, tags):
+        self.calls, self.present, self.tags = [], present, tags
+
+    def run(self, argv, **options):
+        from lab.shell import Ran
+
+        argv = [str(part) for part in argv]
+        self.calls.append(argv)
+        if argv[:3] == ["docker", "image", "inspect"]:
+            return Ran(tuple(argv), 0 if self.present else 1, "sha256:abc\n" if self.present else "", "", 0.0, 0.0)
+        if argv[:2] == ["docker", "images"]:
+            return Ran(tuple(argv), 0, "\n".join(self.tags) + "\n", "", 0.0, 0.0)
+        return Ran(tuple(argv), 0, "", "", 0.0, 0.0)
+
+
+def test_a_new_build_of_the_agent_image_removes_the_builds_it_replaces(monkeypatch):
+    monkeypatch.setattr(runtime, "agent_image_tag", lambda: "m6lab-agent:new")
+    images = _Images(present=False, tags=["m6lab-agent:new", "m6lab-agent:old1", "m6lab-agent:old2"])
+    monkeypatch.setattr(runtime, "run", images.run)
+    assert runtime.build_agent_image(log=lambda line: None) == "m6lab-agent:new"
+    removed = [call for call in images.calls if call[:2] == ["docker", "rmi"]]
+    # No --force: an older build that a sandbox still runs from is left alone by Docker.
+    assert removed == [["docker", "rmi", "m6lab-agent:old1", "m6lab-agent:old2"]]
+
+
+def test_an_image_that_is_already_built_is_not_built_or_cleaned_again(monkeypatch):
+    monkeypatch.setattr(runtime, "agent_image_tag", lambda: "m6lab-agent:new")
+    images = _Images(present=True, tags=["m6lab-agent:new", "m6lab-agent:old1"])
+    monkeypatch.setattr(runtime, "run", images.run)
+    assert runtime.build_agent_image(log=lambda line: None) == "m6lab-agent:new"
+    assert [call[:2] for call in images.calls] == [["docker", "image"]]

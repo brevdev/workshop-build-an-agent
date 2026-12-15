@@ -10,7 +10,7 @@ import argparse
 import json
 import sys
 
-from . import agents, oslog, pieces, preflight, proposals, runtime, settings, shell
+from . import agents, oslog, pieces, preflight, proposals, runtime, selftest, settings, shell
 
 
 def _show(ran: shell.Ran) -> None:
@@ -183,6 +183,10 @@ def cmd_pieces(args) -> int:
     return 0
 
 
+def cmd_selftest(args) -> int:
+    return selftest.selftest(keep=args.keep)
+
+
 def cmd_reset(args) -> int:
     pieces.reset(log=_say)
     return 0
@@ -221,6 +225,9 @@ def main(argv: list[str] | None = None) -> int:
     log.set_defaults(run=cmd_log)
     commands.add_parser("pieces", help="which pieces are in").set_defaults(run=cmd_pieces)
     commands.add_parser("reset", help="take every piece out again").set_defaults(run=cmd_reset)
+    check = commands.add_parser("selftest", help="run the whole lab for real and report each check")
+    check.add_argument("--keep", action="store_true", help="leave the lab running afterwards")
+    check.set_defaults(run=cmd_selftest)
     args = parser.parse_args(argv)
     if args.show:
         shell.on_run(_show)

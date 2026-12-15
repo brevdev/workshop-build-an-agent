@@ -200,6 +200,8 @@ secrets.env
 
 # Workbench Project Layout
 workspace
+# ...but not the sample files that Module 6's agent works with: its image is built from them.
+!code/6-agent-safety/agent/workspace/
 
 # Workshop outputs created while you work through the modules. The Module 4
 # training outputs alone are tens of gigabytes; never commit them.

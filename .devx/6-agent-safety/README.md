@@ -2,7 +2,7 @@
 
 In Module 5, you gave your deep agent a Docker sandbox for its file and shell tools. The agent itself, with its model calls, its web searches and the keys they need, stayed outside that container, where nothing decided which websites it could reach or what it could send them. In this module, you'll put the whole agent inside a sandbox and learn the one idea agent safety is built on: an agent's limits have to be enforced from outside the agent, by something no prompt can talk out of its job. The tool you'll use is **NVIDIA OpenShell**, the open-source runtime that does exactly that.
 
-Think of your agent as a robot in a room, with a guard at the door. Whatever the robot wants from the outside world, it has to ask for at that door, and the guard lets through only what you, the operator outside the room, have allowed. OpenShell is also the runtime underneath NVIDIA NemoClaw. Here you'll build the pieces yourself, so you see what each one does.
+Think of your agent as a robot in a room, with a guard at the door. Whatever the robot wants from the outside world, it has to ask for at that door, and the guard lets through only what you, the operator outside the room, have allowed. OpenShell is also the runtime underneath NVIDIA NemoClaw, a packaged reference stack. Here you'll build the pieces yourself, so you see what each one does.
 
 <div class="dx-bento dx-reveal">
   <div class="dx-cell is-wide is-tall"><h4>YOU WILL BUILD</h4><span class="dx-big">A room around a real agent</span>A sandbox around a small deep agent, in five pieces you write yourself: Sandbox, Model access, Tool rules, Keys stay outside and You at the door - each one tested in the lab as it goes in.</div>

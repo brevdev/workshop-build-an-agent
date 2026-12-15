@@ -144,7 +144,7 @@ Copy `code/6-agent-safety/room/`, the files [Lab: Build the Room](lab_build_the_
 
 <div class="dx-bento dx-reveal">
   <div class="dx-cell"><h4>AGENT SAFETY</h4>Limits that hold when the agent is wrong or tricked, set from outside it.</div>
-  <div class="dx-cell"><h4>THE ROOM</h4>Five pieces of your own code, each tested as it went in.</div>
+  <div class="dx-cell"><h4>THE ROOM</h4>Least privilege and deny by default, as five pieces of your own code, each tested as it went in.</div>
   <div class="dx-cell"><h4>ITS LIMIT</h4>A fooled agent can still use any road its rules allow. The lethal trifecta survives a room.</div>
   <div class="dx-cell"><h4>THE NEXT CONTROL</h4>Start from the failure, pick the layer, then the control - and test it at the boundary.</div>
 </div>

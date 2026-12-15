@@ -57,7 +57,7 @@ Until every blank in an exercise is filled, the lab uses its reference answer fo
 
 **Goal:** a sandbox whose policy names the one folder the agent may change and the ordinary user it runs as, with no network at all.
 
-**The idea:** the file and user questions of *Four Questions You Can Test* in [How OpenShell Works](how_openshell_works), written as a policy file's first parts (*Reading a Policy File* in [Policies, Keys and Approvals](policies_keys_approvals)).
+**The idea:** the file and user questions of *Four Questions You Can Test* in [How OpenShell Works](how_openshell_works), written as a policy file's first parts (*Reading a Policy File* in [Policies, Keys and Approvals](policies_keys_approvals)). It's least privilege in practice: one folder to change, an ordinary user, and nothing more.
 
 <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', 'Exercise 1: Sandbox');"><i class="fas fa-code"></i> Exercise 1: Sandbox</button>
 
@@ -316,7 +316,7 @@ The connection was allowed and the web request inside it refused, because the ru
 
 **Goal:** let the agent's tools out, each to its own host and only for the calls it makes.
 
-**The idea:** a rule names a program, a host and port, and the methods and paths allowed (*One Tool Rule* and *What a Rule Names* in [Policies, Keys and Approvals](policies_keys_approvals)). Network rules reload while the sandbox runs, so nothing restarts.
+**The idea:** a rule names a program, a host and port, and the methods and paths allowed (*One Tool Rule* and *What a Rule Names* in [Policies, Keys and Approvals](policies_keys_approvals)). That's least privilege again: each tool gets the one road its job needs. Network rules reload while the sandbox runs, so nothing restarts.
 
 <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', 'Exercise 3: Tool rules');"><i class="fas fa-code"></i> Exercise 3: Tool rules</button>
 
@@ -448,7 +448,7 @@ A 403 with `policy_denied` is OpenShell refusing the web request before it left;
 
 **Goal:** make web search work without ever giving the agent its key.
 
-**The idea:** Exercise 2's provider and placeholder, now for a tool (*The Swap at the Door* in [Policies, Keys and Approvals](policies_keys_approvals)). A key in the agent's hands is one a tricked agent can print or send away, as it did on the last page.
+**The idea:** Exercise 2's provider and placeholder, now for a tool (*The Swap at the Door* in [Policies, Keys and Approvals](policies_keys_approvals)). A key in the agent's hands is one a tricked agent can print or send away, as it did on the last page. Its job needs the search, not the key, so by least privilege it never holds one.
 
 <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', 'Exercise 4: Keys stay outside');"><i class="fas fa-code"></i> Exercise 4: Keys stay outside</button>
 

@@ -116,7 +116,7 @@ network_policies:
     - path: /usr/local/bin/python3.12
 ```
 
-Read aloud: *the agent's Python, or a program it starts, may send read-only web requests to these two weather hosts on the HTTPS port, and nothing else.*
+Read aloud: *the agent's Python, or a program it starts, may send read-only web requests to these two weather hosts on the HTTPS port, and nothing else.* That's least privilege written down: one tool, the hosts its job needs, and reads only.
 
 > **Coming up in the lab.** You'll finish this policy, as Python data, in Exercise 1, Sandbox, and a rule like the weather one in Exercise 3, Tool rules.
 

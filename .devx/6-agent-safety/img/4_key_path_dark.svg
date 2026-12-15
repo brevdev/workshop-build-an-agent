@@ -2,8 +2,8 @@
   <!-- Hand-authored dark "where the key is" diagram for the DevX dark theme (Module 6, page 4).
        The real key goes from your machine to the gateway and reaches the supervisor on the
        trusted side; the agent in the room holds only a placeholder. The supervisor swaps in the
-       real key on a request to the bound host (green) and refuses a placeholder sent anywhere
-       else (amber). -->
+       real key on a request to the bound host (green) and refuses a placeholder sent to another
+       host a rule allows (amber). -->
   <defs>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
       <path d="M0,0 L9,4 L0,8 Z" fill="#8a8a8a"/>
@@ -72,9 +72,9 @@
   <text x="812.5" y="199" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">api.tavily.com</text>
   <text x="812.5" y="223" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">the one host it is bound to</text>
 
-  <!-- node: any other host -->
+  <!-- node: another host a rule allows (a host no rule covers is refused at the connection instead) -->
   <rect x="700" y="290" width="225" height="70" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="812.5" y="314" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Any other host</text>
+  <text x="812.5" y="314" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">Another host a rule allows</text>
   <text x="812.5" y="338" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">403 credential_endpoint_mismatch</text>
 
   <!-- caption -->

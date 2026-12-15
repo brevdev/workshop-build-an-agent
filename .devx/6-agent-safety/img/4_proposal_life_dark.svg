@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 392" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
   <!-- Hand-authored dark "a proposal's life" diagram for the DevX dark theme (Module 6, page 4).
-       Top row: a refused connection is drafted into a proposal that waits for a person.
+       Top row: a refused connection is drafted into a proposal that waits for an answer.
        Bottom row: approved and loaded (green), rejected (amber), or an approval taken back (amber). -->
   <defs>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
@@ -65,7 +65,7 @@
   <!-- node: approved and loaded -->
   <rect x="490" y="230" width="175" height="90" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
   <text x="577.5" y="254" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Approved, loaded</text>
-  <text x="577.5" y="280" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">5-9 s later, no restart</text>
+  <text x="577.5" y="280" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">5-10 s later, no restart</text>
   <text x="577.5" y="298" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">next try goes through</text>
 
   <!-- node: rejected -->
@@ -75,6 +75,6 @@
   <text x="812.5" y="298" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">new tries only counted</text>
 
   <!-- captions -->
-  <text x="470" y="352" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">In the lab nothing loads until a person approves it, and a rejection never becomes a fresh proposal.</text>
-  <text x="470" y="372" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">An approval lets the next try through; the request that was refused stays refused.</text>
+  <text x="470" y="352" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">Nothing loads until it's approved: by you, or by your own review_request() if you let it.</text>
+  <text x="470" y="372" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">A rejection never becomes a fresh proposal. After an approval, the agent's next try goes through.</text>
 </svg>

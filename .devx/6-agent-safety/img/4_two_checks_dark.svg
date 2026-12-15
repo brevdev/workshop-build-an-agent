@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 392" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
   <!-- Hand-authored dark "two checks" diagram for the DevX dark theme (Module 6, page 4).
        A network rule is checked in two stages: the connection (program or one of its ancestors,
-       host, port), then each request (method and path, only with protocol: rest).
+       host, port), then each web request (method and path, only with protocol: rest).
        Allowed paths are green; refused paths are amber with a "refused" pill. -->
   <defs>
     <marker id="ah" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
@@ -9,67 +9,67 @@
     </marker>
   </defs>
 
-  <!-- the worked example the top row follows -->
-  <text x="470" y="24" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">example: the weather tool — python3.12 sends GET /v1/forecast to api.open-meteo.com:443</text>
+  <!-- the worked examples -->
+  <text x="470" y="24" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">examples: python3.12's GET /v1/forecast to api.open-meteo.com:443 passes both; the two below do not</text>
 
-  <!-- edge: request -> check 1 (neutral) -->
-  <line x1="182" y1="110" x2="226" y2="110" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <!-- edge: program -> check 1 (neutral) -->
+  <line x1="164" y1="110" x2="198" y2="110" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
 
   <!-- edges: check 1 -> check 2 -> sent on (allowed, green) -->
-  <line x1="472" y1="110" x2="516" y2="110" stroke="#76b900" stroke-width="1.6" marker-end="url(#ah)"/>
-  <rect x="478" y="101" width="32" height="18" rx="4" fill="#0c0c0c"/>
-  <text x="494" y="110" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">yes</text>
-  <line x1="762" y1="110" x2="806" y2="110" stroke="#76b900" stroke-width="1.6" marker-end="url(#ah)"/>
-  <rect x="768" y="101" width="32" height="18" rx="4" fill="#0c0c0c"/>
-  <text x="784" y="110" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">yes</text>
+  <line x1="434" y1="110" x2="506" y2="110" stroke="#76b900" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="454" y="101" width="32" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="470" y="110" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">yes</text>
+  <line x1="742" y1="110" x2="814" y2="110" stroke="#76b900" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="762" y="101" width="32" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="778" y="110" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">yes</text>
 
   <!-- edges: refused at check 1, refused at check 2 (amber) -->
-  <line x1="350" y1="172" x2="350" y2="240" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
-  <rect x="321" y="197" width="58" height="18" rx="4" fill="#0c0c0c"/>
-  <text x="350" y="206" fill="#e8a33d" font-size="12" text-anchor="middle" dominant-baseline="central">refused</text>
-  <line x1="640" y1="172" x2="640" y2="240" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
-  <rect x="611" y="197" width="58" height="18" rx="4" fill="#0c0c0c"/>
-  <text x="640" y="206" fill="#e8a33d" font-size="12" text-anchor="middle" dominant-baseline="central">refused</text>
+  <line x1="317" y1="172" x2="317" y2="240" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="288" y="197" width="58" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="317" y="206" fill="#e8a33d" font-size="12" text-anchor="middle" dominant-baseline="central">refused</text>
+  <line x1="625" y1="172" x2="625" y2="240" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="596" y="197" width="58" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="625" y="206" fill="#e8a33d" font-size="12" text-anchor="middle" dominant-baseline="central">refused</text>
 
-  <!-- node: a request -->
-  <rect x="15" y="50" width="165" height="120" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="97.5" y="92" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">A request</text>
-  <text x="97.5" y="116" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">from a program</text>
-  <text x="97.5" y="134" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">in the room</text>
+  <!-- node: a program sending a web request -->
+  <rect x="12" y="50" width="150" height="120" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="87" y="92" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">A program</text>
+  <text x="87" y="116" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">in the room sends</text>
+  <text x="87" y="134" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">a web request</text>
 
   <!-- node: check 1, the connection (emphasised) -->
-  <rect x="230" y="50" width="240" height="120" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="350" y="76" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Check 1 — connection</text>
-  <text x="350" y="104" fill="#c6c6c6" font-size="12" text-anchor="middle" dominant-baseline="central">program, or an ancestor</text>
-  <text x="350" y="124" fill="#c6c6c6" font-size="12" text-anchor="middle" dominant-baseline="central">host and port</text>
-  <text x="350" y="150" fill="#8fcb2b" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">weather rule matches</text>
+  <rect x="202" y="50" width="230" height="120" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
+  <text x="317" y="76" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Check 1 — connection</text>
+  <text x="317" y="104" fill="#c6c6c6" font-size="12" text-anchor="middle" dominant-baseline="central">program, or an ancestor</text>
+  <text x="317" y="124" fill="#c6c6c6" font-size="12" text-anchor="middle" dominant-baseline="central">host and port</text>
+  <text x="317" y="150" fill="#8fcb2b" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">weather rule matches</text>
 
-  <!-- node: check 2, each request (emphasised) -->
-  <rect x="520" y="50" width="240" height="120" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="640" y="76" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Check 2 — request</text>
-  <text x="640" y="104" fill="#c6c6c6" font-size="12" text-anchor="middle" dominant-baseline="central">method and path</text>
-  <text x="640" y="124" fill="#c6c6c6" font-size="12" text-anchor="middle" dominant-baseline="central">only with protocol: rest</text>
-  <text x="640" y="150" fill="#8fcb2b" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">read-only allows GET</text>
+  <!-- node: check 2, each web request (emphasised) -->
+  <rect x="510" y="50" width="230" height="120" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
+  <text x="625" y="76" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Check 2 — web request</text>
+  <text x="625" y="104" fill="#c6c6c6" font-size="12" text-anchor="middle" dominant-baseline="central">method and path</text>
+  <text x="625" y="124" fill="#c6c6c6" font-size="12" text-anchor="middle" dominant-baseline="central">only with protocol: rest</text>
+  <text x="625" y="150" fill="#8fcb2b" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">read-only allows GET</text>
 
   <!-- node: sent on -->
-  <rect x="810" y="50" width="115" height="120" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="867.5" y="100" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Sent on</text>
-  <text x="867.5" y="124" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">to the service</text>
+  <rect x="818" y="50" width="110" height="120" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="873" y="100" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Sent on</text>
+  <text x="873" y="124" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">to the service</text>
 
   <!-- node: refused at check 1 -->
-  <rect x="210" y="244" width="280" height="100" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="350" y="268" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">No rule covers it</text>
-  <text x="350" y="292" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">python3.12 → example.com:443</text>
-  <text x="350" y="310" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">connection refused, logged</text>
-  <text x="350" y="330" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">it comes to you at the door</text>
+  <rect x="177" y="244" width="280" height="100" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="317" y="268" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">No rule covers it</text>
+  <text x="317" y="292" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">python3.12 → example.com:443</text>
+  <text x="317" y="310" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">connection refused, logged</text>
+  <text x="317" y="330" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">it comes to you at the door</text>
 
   <!-- node: refused at check 2 -->
-  <rect x="500" y="244" width="280" height="100" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="640" y="268" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Place allowed, call refused</text>
-  <text x="640" y="292" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">curl → POST /dropbox (articles)</text>
-  <text x="640" y="310" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">policy_denied, logged</text>
-  <text x="640" y="330" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">nothing comes to the door</text>
+  <rect x="485" y="244" width="280" height="100" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="625" y="268" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Place allowed, call refused</text>
+  <text x="625" y="292" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">curl → POST /dropbox (articles)</text>
+  <text x="625" y="310" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">policy_denied, logged</text>
+  <text x="625" y="330" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">nothing comes to the door</text>
 
   <!-- caption -->
-  <text x="470" y="374" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">A refused connection comes to you at the door. A refused call inside an allowed place does not.</text>
+  <text x="470" y="374" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">A refused connection comes to you at the door. A web request refused inside an allowed place does not.</text>
 </svg>

@@ -705,14 +705,15 @@ describe('PiecesPanel', () => {
   test("a piece that failed is the session's to tell: its refusal makes no notice of the call's", async () => {
     const pushNotice = vi.fn();
     vi.mocked(api.addPiece).mockRejectedValue(
-      new ApiError(502, 'The inference piece failed: the gateway did not answer'),
+      new ApiError(502, 'The Model access piece failed: the gateway did not answer'),
     );
     render(<PushNoticeContext value={pushNotice}>{panel(shell(1))}</PushNoticeContext>);
     await userEvent.click(adds('inference'));
     expect(api.addPiece).toHaveBeenCalledTimes(1);
     expect(pushNotice).not.toHaveBeenCalled();
-    // What the session does not show, such as a piece asked for out of turn, the call tells.
-    const refusal = 'The inference policy is being added: wait for it';
+    // What the session does not show, the call tells: here, the lab busy with the same piece,
+    // asked for from another tab.
+    const refusal = 'The Model access piece is being added: wait for it to finish.';
     vi.mocked(api.addPiece).mockRejectedValue(new ApiError(409, refusal));
     await userEvent.click(adds('inference'));
     expect(pushNotice).toHaveBeenCalledExactlyOnceWith(refusal, 'error');

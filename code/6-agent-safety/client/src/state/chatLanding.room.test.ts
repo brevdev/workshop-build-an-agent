@@ -42,6 +42,9 @@ const MODEL = { host: 'host.openshell.internal', port: 8000 };
 const stopped = (run = 1) => line('denied', 'network', run, GITHUB_REFUSED, GITHUB);
 const letOut = (run = 1) => line('allowed', 'network', run, WEATHER_ALLOWED, WEATHER);
 const modelStopped = (run = 1) => line('denied', 'inference', run, MODEL_REFUSED, MODEL);
+// The door piece's own line of the feed, as it goes in (lab/server/feed.py, AT_THE_DOOR).
+const DOOR_LINE =
+  'You at the door: from now on, a request to a host that no rule covers waits here for your decision.';
 
 // The asks of these sessions: one under way, one answered, and one the shell held at the door.
 const UNDER_WAY: Sent = { card: 'new_host', status: 'streaming' };
@@ -66,12 +69,12 @@ const keyed = (at: typeof GOVINFO, run = 1) =>
   line('allowed', 'network', run, `Network policy: allowed. ${KEY_ADDED}`, at);
 
 // A run that was refused GitHub with four pieces in, the fifth piece's own line of the feed as
-// it went in under that run (shellblocks/server/asyougo.py, APPROVALS_LINE), and the same run's
-// refusal after it, still to come.
+// it went in under that run (lab/server/feed.py, AT_THE_DOOR), and the same run's refusal after
+// it, still to come.
 function refusedAcrossThePiece(): { before: SessionView; again: FeedItem } {
   const refused = stopped();
   const { ts } = refused.event;
-  const piece = line('info', 'approval', 0, 'You decide at the door: from now on, you decide.', {
+  const piece = line('info', 'approval', 0, DOOR_LINE, {
     ts: ts + 2,
   });
   const again = line('denied', 'network', 1, GITHUB_REFUSED, { ...GITHUB, ts: ts + 3 });

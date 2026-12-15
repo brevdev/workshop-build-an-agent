@@ -7,7 +7,7 @@
 // own name for a piece: those are said by their kind and by what was asked. Technical mode shows
 // every one in the lab's own words, as they came (technicalLog.ts, NoticeToasts).
 import { ApiError } from '../api/client';
-import type { Phase, PieceName } from '../api/types';
+import type { Phase } from '../api/types';
 import { PIECE_ROWS } from './pieces';
 
 // How a call was turned away. By its status: the lab could not read it (`invalid`, 422), what it
@@ -159,8 +159,8 @@ export const BY_ASK: Record<Ask, Partial<Record<RefusalKind, string>>> = {
 const AS_THEY_ARE: RegExp[] = [
   // engine.py and chat.py, NOT_UP.
   /^The lab is not set up yet\. Wait for its setup to finish, or set it up again\.$/,
-  // engine.py, begin.
-  /^The sandbox is in already\.$/,
+  // engine.py, begin (SANDBOX_IN).
+  /^The Sandbox piece is in already\.$/,
   // engine.py, add_piece: a piece out of its turn, by the names in lab/pieces.py (LABELS).
   /^Add [^.:]+ first, then [^.:]+\.$/,
   // engine.py, NO_DOOR.
@@ -170,15 +170,15 @@ const AS_THEY_ARE: RegExp[] = [
   /\bcannot be changed in place: empty the room with `python -m lab reset`, then add Sandbox again\.$/,
   // chat.py: ANSWERING, NO_SANDBOX, EMPTY and TOO_LONG.
   /^Your agent is answering: wait for it to finish, or stop it\.$/,
-  /^There is no sandbox yet\. Add it first: then the agent inside it takes messages\.$/,
+  /^There is no sandbox yet\. Add Sandbox first: then the agent inside it takes messages\.$/,
   /^Say something first: the message is empty\.$/,
   /^Keep a message under \d+ characters\.$/,
 ];
 
-// A piece by its row's name, from the page's name for it that the lab's sentences use ("The
-// tools piece …"), or null for a piece the page has no row for.
-function rowName(piece: string): string | null {
-  return Object.hasOwn(PIECE_ROWS, piece) ? PIECE_ROWS[piece as PieceName].label : null;
+// A piece's name as the lab's sentences say it ("The Tool rules piece …"), which is its row's
+// name too (lab/pieces.py, LABELS): null for a name the page has no row for.
+function rowName(said: string): string | null {
+  return Object.values(PIECE_ROWS).some((row) => row.label === said) ? said : null;
 }
 
 // What the lab is in the middle of (engine.py, Busy), in plain words: what is under way, whatever
@@ -193,16 +193,15 @@ function waitLine(detail: string): string | null {
   if (/^An export is running already: wait/.test(detail)) {
     return 'One moment: your files are being gathered.';
   }
-  const piece = /^The (\w+) piece is being added: wait/.exec(detail);
+  const piece = /^The (.+?) piece is being added: wait/.exec(detail);
   if (piece === null) return null;
   return `${rowName(piece[1]) ?? 'A piece'}: still going in. Try again in a moment.`;
 }
 
-// What the lab says of a piece that did not go in (engine.py, PieceFailed: "The tools piece
-// failed: …"), which names the piece by the page's name for it: the piece as its row names it was
-// not added.
+// What the lab says of a piece that did not go in (engine.py, PieceFailed: "The Tool rules
+// piece failed: …"), which names the piece by its name: that piece was not added.
 function pieceFailed(text: string): string | null {
-  const said = /^The (\w+) piece failed\b/.exec(text);
+  const said = /^The (.+?) piece failed: /.exec(text);
   if (said === null) return null;
   const name = rowName(said[1]);
   return name === null ? PIECE_FAILED : `${name}: not added this time. Try adding it again.`;

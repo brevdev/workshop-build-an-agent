@@ -19,6 +19,7 @@ const EMPTYING = 'The room is being emptied: wait for it to finish.';
 const SETTING_UP = 'The lab is being set up: wait for it to finish.';
 const AT_THE_DOOR = 'An answer at the door is being loaded: wait for it to finish.';
 const EXPORTING = 'An export is running already: wait for it to finish.';
+// A piece by its name in lab/pieces.py's LABELS, which the page's rows use too.
 const adding = (piece: string) => `The ${piece} piece is being added: wait for it to finish.`;
 // engine.py and chat.py: the phases that take the call, and the one the session is in.
 const building = (now: string) =>
@@ -35,7 +36,7 @@ const IN_RESET =
 // lab/pieces.py's LABELS; NO_DOOR; NOT_WAITING; TOO_LONG; a place no approval stands for; and a
 // piece the room does not have (422).
 const NOT_UP = 'The lab is not set up yet. Wait for its setup to finish, or set it up again.';
-const SANDBOX_IN = 'The sandbox is in already.';
+const SANDBOX_IN = 'The Sandbox piece is in already.';
 const OUT_OF_TURN = 'Add Model access first, then Tool rules.';
 const NO_DOOR = 'Add You at the door first: then there is someone to answer at it.';
 const NOT_WAITING = 'That request is no longer waiting at the door.';
@@ -49,17 +50,16 @@ const FIXED =
   "that is running was built from. A sandbox's file and process rules are fixed when it starts, " +
   'so they cannot be changed in place: empty the room with `python -m lab reset`, then add ' +
   'Sandbox again.';
-// engine.py, PieceFailed and DoorFailed (502): the piece by the page's name for it, and why.
+// engine.py, PieceFailed and DoorFailed (502): the piece by its name, and why.
 const PIECE_FAILED =
-  "The tools piece failed: Error: policy is not valid: unknown field 'endpoint'. See the policy schema.";
-const SANDBOX_FAILED = 'The sandbox piece failed: Error: image m6lab-agent:abc not found';
+  'The Tool rules piece failed: Error: policy is not valid: ' +
+  "unknown field 'endpoint'. See the policy schema.";
+const SANDBOX_FAILED = 'The Sandbox piece failed: Error: image m6lab-agent:abc not found';
 const DOOR_FAILED = 'The answer at the door failed: Error: chunk not found';
-// What the lab said of a failed answer at the door before it said so in words of the door's own.
-const DOOR_FAILED_ONCE = 'The approvals piece failed: Error: chunk not found';
 // chat.py: ANSWERING, NO_SANDBOX, EMPTY and TOO_LONG, and an ask the lab has no card for (422).
 const ANSWERING = 'Your agent is answering: wait for it to finish, or stop it.';
 const NO_SANDBOX =
-  'There is no sandbox yet. Add it first: then the agent inside it takes messages.';
+  'There is no sandbox yet. Add Sandbox first: then the agent inside it takes messages.';
 const EMPTY = 'Say something first: the message is empty.';
 const LONG_MESSAGE = 'Keep a message under 4000 characters.';
 const NO_SUCH_ASK = "The lab has no ask called 'payroll_twin'.";
@@ -141,7 +141,7 @@ describe('refusalKind', () => {
     ['a piece while the room is emptied', 409, addingIn('reset'), 'resetting'],
     // Something else is under way, and the sentence says what.
     ['anything pressed while the lab is set up', 409, SETTING_UP, 'busy'],
-    ['a piece while another goes in', 409, adding('inference'), 'busy'],
+    ['a piece while another goes in', 409, adding('Model access'), 'busy'],
     ['a decision while another is loaded', 409, AT_THE_DOOR, 'busy'],
     ['a second take-home', 409, EXPORTING, 'busy'],
     ['a second message while the agent answers', 409, ANSWERING, 'busy'],
@@ -174,11 +174,11 @@ const LINES: [asked: string, status: number, sentence: string, line: string][] =
   // The sandbox: its first call, then the piece itself.
   ['/act2/begin', 409, building('act2.sealing'), 'The sandbox has already been asked for.'],
   ['/act2/begin', 409, SANDBOX_IN, SANDBOX_IN],
-  ['/act2/seal', 409, adding('sandbox'), 'Sandbox: still going in. Try again in a moment.'],
+  ['/act2/seal', 409, adding('Sandbox'), 'Sandbox: still going in. Try again in a moment.'],
   ['/act2/seal', 502, SANDBOX_FAILED, 'Sandbox: not added this time. Try adding it again.'],
   ['/act2/seal', 500, SERVER_FAILED, 'The sandbox was not added this time. Add it again.'],
   // A piece.
-  ['/act2/piece', 409, adding('inference'), 'Model access: still going in. Try again in a moment.'],
+  ['/act2/piece', 409, adding('Model access'), 'Model access: still going in. Try again in a moment.'],
   ['/act2/piece', 409, AT_THE_DOOR, 'One moment: an answer at the door is being loaded.'],
   ['/act2/piece', 409, SETTING_UP, 'One moment: the lab is being set up.'],
   ['/act2/piece', 409, OUT_OF_TURN, OUT_OF_TURN],
@@ -265,25 +265,27 @@ describe('plainRefusal', () => {
       [SETTING_UP, 'One moment: the lab is being set up.'],
       [AT_THE_DOOR, 'One moment: an answer at the door is being loaded.'],
       [EXPORTING, 'One moment: your files are being gathered.'],
-      [adding('tools'), 'Tool rules: still going in. Try again in a moment.'],
-      [adding('provider'), 'Keys stay outside: still going in. Try again in a moment.'],
-      [adding('approvals'), 'You at the door: still going in. Try again in a moment.'],
+      [adding('Tool rules'), 'Tool rules: still going in. Try again in a moment.'],
+      [adding('Keys stay outside'), 'Keys stay outside: still going in. Try again in a moment.'],
+      [adding('You at the door'), 'You at the door: still going in. Try again in a moment.'],
     ];
     for (const asked of [undefined, ...ASKS]) {
       for (const [sentence, line] of waits) {
         expect(plainRefusal(refused(409, sentence, asked)), `${asked}: ${sentence}`).toBe(line);
       }
     }
-    // A piece the page has no row for is said as a piece.
-    expect(plainRefusal(refused(409, adding('roof')))).toBe(
-      'A piece: still going in. Try again in a moment.',
-    );
+    // A piece the page has no row for is said as a piece, and so is one by the page's id for it.
+    for (const piece of ['Roof', 'tools']) {
+      expect(plainRefusal(refused(409, adding(piece)))).toBe(
+        'A piece: still going in. Try again in a moment.',
+      );
+    }
   });
 
   test("the door's asks say the door's own line, whatever piece a failure names", () => {
-    // engine.py, DoorFailed, and what the lab said of it before: an answer at the door that
-    // OpenShell did not take is no piece that was not added.
-    for (const sentence of [DOOR_FAILED, DOOR_FAILED_ONCE]) {
+    // engine.py, DoorFailed: an answer at the door that OpenShell did not take is no piece that
+    // was not added. Nor is it when the sentence names a piece.
+    for (const sentence of [DOOR_FAILED, PIECE_FAILED]) {
       for (const asked of [APPROVE, REJECT]) {
         expect(plainRefusal(refused(502, sentence, asked)), asked).toBe(
           'Your decision did not go through this time. Try again.',
@@ -362,10 +364,10 @@ describe('plainNotice', () => {
     // lab/server/engine.py, each session.notice, as it sends it (masked by lab.shell.mask).
     const notices = [
       "The lab's OpenShell gateway is not running. Set the lab up again to bring it back.",
-      'The sandbox is gone: it was deleted outside this page. The room is empty again. Add the ' +
-        'sandbox to build it again.',
-      'The sandbox is in, but the lab could not reach the agent inside it yet: The lab could not ' +
-        'reach the agent inside the sandbox.',
+      'The sandbox is gone: it was deleted outside this page. The room is empty again. Add ' +
+        'Sandbox to build it again.',
+      'The Sandbox piece is in, but the lab could not reach the agent in the sandbox yet: The lab ' +
+        'could not reach the agent inside the sandbox.',
       "review_request() stopped with KeyError: 'host'. Left for a person.",
       'review_request() approved the request for pypi.org:443, but the command for that failed: ' +
         'Error: chunk not found',

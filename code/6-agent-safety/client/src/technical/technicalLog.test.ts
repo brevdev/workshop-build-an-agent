@@ -621,11 +621,11 @@ describe("technicalRows, from the backend's events", () => {
   test("a notice says the backend's own words, with how grave they are", () => {
     const events = [
       event(50, 'notice', { text: 'Sealed in 31.0 s, over the 30 s budget', level: 'warn' }),
-      event(80, 'notice', { text: 'The tools piece failed: no gateway', level: 'error' }),
+      event(80, 'notice', { text: 'The Tool rules piece failed: no gateway', level: 'error' }),
     ];
     expect(since(events)).toEqual([
       note('warn: Sealed in 31.0 s, over the 30 s budget'),
-      note('error: The tools piece failed: no gateway'),
+      note('error: The Tool rules piece failed: no gateway'),
     ]);
   });
 

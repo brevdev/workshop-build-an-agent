@@ -170,7 +170,8 @@ describe('a snapshot in the middle of a session', () => {
       id: 'approvals-in',
       layer: 'approval',
       run: 2,
-      sentence: 'You decide at the door.',
+      sentence:
+        'You at the door: from now on, a request to a host that no rule covers waits here for your decision.',
       event: { ...feedLine('').event, ts: at(3) - 10, kind: 'info', layer: 'approval' },
     });
     const again = sandbox(

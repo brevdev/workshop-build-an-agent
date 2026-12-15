@@ -457,6 +457,10 @@ are under `src/`.
   name alone.
 - `technical/technicalLog.ts`: the strip's second line names the agent's one model, as "model:
   nemotron; tools: …". Only two models are said by their seats.
+- `content/notices.ts`: the lab's sentences name a piece by its name now ("The Tool rules piece
+  is being added", "The Sandbox piece failed"), and the page reads that name. A sentence that
+  names a piece by the page's id for it is said as "A piece".
+- `components/chat/AuditLine.tsx`: comment only.
 
 ### Test helpers
 
@@ -483,6 +487,13 @@ are under `src/`.
 - `content/models.test.ts`, `components/chat/replyRole.test.tsx`: an only model has no role.
 - `technical/technicalLog.test.ts`, `technical/TechnicalDock.test.tsx`: the model line, and a
   failed piece in OpenShell's words.
+- `content/notices.test.ts`, `components/stage/StageLayout.test.tsx`,
+  `components/NoticeToasts.test.tsx`, `components/pieces/PiecesPanel.test.tsx`,
+  `components/pieces/pieceActions.test.ts`, `components/risks/RisksPanel.test.tsx`,
+  `technical/technicalLog.test.ts`, `technical/StepChips.test.tsx`: the lab's sentences with each
+  piece by its name.
+- `director/booth.test.ts`, `state/chatLanding.room.test.ts`,
+  `director/midSessionSnapshot.test.ts`: the door's line of the feed, in the lab's words.
 
 ## Left as the demo had them, on purpose
 

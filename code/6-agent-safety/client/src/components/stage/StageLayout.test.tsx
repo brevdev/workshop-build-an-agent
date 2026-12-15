@@ -251,9 +251,9 @@ describe('StageLayout', () => {
   // SANDBOX_GONE); and a refusal of the lab's as the page pushes it, with the line it tells the
   // learner in its place (useApiAction).
   const SANDBOX_GONE =
-    'The sandbox is gone: it was deleted outside this page. The room is empty again. Add the ' +
-    'sandbox to build it again.';
-  const PIECE_FAILED = "The inference piece failed: Error: provider 'nvidia' already exists";
+    'The sandbox is gone: it was deleted outside this page. The room is empty again. Add ' +
+    'Sandbox to build it again.';
+  const PIECE_FAILED = "The Model access piece failed: Error: provider 'nvidia' already exists";
   const PIECE_LINE = 'Model access: not added this time. Try adding it again.';
   const NOTICES: Notice[] = [
     { id: 1, text: SANDBOX_GONE, level: 'warn', ts: 1793275200 },

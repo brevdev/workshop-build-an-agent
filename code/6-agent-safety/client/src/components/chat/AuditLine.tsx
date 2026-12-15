@@ -5,9 +5,9 @@ import { toneFor } from '../../content/room';
 import { policyOf } from '../../state/outcomes';
 import { ChatIcon } from './icons';
 
-// The feed's own word for whoever puts a request to the visitor (shellblocks/events.py). The
-// visitor never met it: they know the piece as "You decide at the door", and its lines are
-// headed by that name.
+// The demo's feed's word for whoever puts a request to the visitor (shellblocks/events.py). The
+// visitor never met it: they know the piece as "You at the door", and its lines are headed by
+// that name. The lab's own line for the door already is (lab/server/feed.py, AT_THE_DOOR).
 const APPROVER = 'Approver';
 
 // A line of the audit log in the chat, between the messages: the camera, then what it recorded,

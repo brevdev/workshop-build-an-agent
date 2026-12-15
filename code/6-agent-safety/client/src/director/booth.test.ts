@@ -1358,13 +1358,13 @@ describe('directBooth: the door', () => {
     expect(only(directBooth(null, input(gone)), 'capsule')).toEqual([]);
   });
 
-  // The fifth piece's own line of the feed, as it goes in (shellblocks/server/asyougo.py,
-  // APPROVALS_LINE): from then on the door asks.
+  // The fifth piece's own line of the feed, as it goes in (lab/server/feed.py, AT_THE_DOOR):
+  // from then on the door asks.
   const atTheDoorFrom = (ts: number) =>
     line(
       'info',
       'approval',
-      'You decide at the door: from now on, a request to a host no rule covers waits at the door for your decision.',
+      'You at the door: from now on, a request to a host that no rule covers waits here for your decision.',
       { ts },
     );
   const FOUR: PieceName[] = ['sandbox', 'inference', 'tools', 'provider'];

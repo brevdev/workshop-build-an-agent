@@ -49,7 +49,7 @@ describe('addPiece', () => {
 
   test('a piece that failed is quiet: the session shows it failed, and why', async () => {
     vi.mocked(api.addPiece).mockRejectedValue(
-      new ApiError(502, 'The tools piece failed: the gateway did not answer'),
+      new ApiError(502, 'The Tool rules piece failed: the gateway did not answer'),
     );
     await expect(addPiece('tools')).resolves.toBeUndefined();
   });
@@ -79,7 +79,7 @@ describe('runAgain', () => {
 
   test('a run that failed is quiet: the panel shows why, and what was in stays in', async () => {
     vi.mocked(api.addPiece).mockRejectedValue(
-      new ApiError(502, "The tools piece failed: Exercise 3 raised KeyError: 'endpoints'"),
+      new ApiError(502, "The Tool rules piece failed: tools_policy() stopped with KeyError: 'endpoints'"),
     );
     await expect(runAgain('tools')).resolves.toBeNull();
   });
@@ -95,7 +95,7 @@ describe('runAgain', () => {
     );
     vi.mocked(api.addPiece).mockRejectedValue(fixed);
     await expect(runAgain('sandbox')).rejects.toBe(fixed);
-    const busy = new ApiError(409, 'The tools piece is being added: wait for it to finish.');
+    const busy = new ApiError(409, 'The Tool rules piece is being added: wait for it to finish.');
     vi.mocked(api.addPiece).mockRejectedValue(busy);
     await expect(runAgain('provider')).rejects.toBe(busy);
   });

@@ -552,9 +552,10 @@ describe('the step chips', () => {
     // Its row and the web app's own notice say so.
     expect(notice).not.toHaveBeenCalled();
 
-    vi.mocked(api.addPiece).mockRejectedValueOnce(new ApiError(409, 'A piece is being added'));
+    const busy = 'The Model access piece is being added: wait for it to finish.';
+    vi.mocked(api.addPiece).mockRejectedValueOnce(new ApiError(409, busy));
     await press(chip('Add Model access'));
-    expect(notice).toHaveBeenCalledExactlyOnceWith('A piece is being added', 'error');
+    expect(notice).toHaveBeenCalledExactlyOnceWith(busy, 'error');
   });
 
   test('every chip is a button, and one that takes no press says why', () => {

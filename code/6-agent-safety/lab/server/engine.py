@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from .. import agents, exercises, pieces, preflight, proposals, runtime, settings, shell
 from ..oslog import LogEvent
 from ..pieces import Added
-from ..proposals import Triaged
+from ..proposals import NO_DOOR, Triaged
 from ..shell import Ran
 from . import behind, content, door, feed, takehome
 from .bus import EventBus
@@ -95,8 +95,8 @@ NOT_REACHED = (f"The {pieces.named('sandbox')} piece is in, but the lab could no
                "in the sandbox yet: ")
 SANDBOX_IN = f"The {pieces.named('sandbox')} piece is in already."
 
-# The door.
-NO_DOOR = "Add You at the door first: then there is someone to answer at it."
+# The door. An answer before the door piece is in is refused with lab/proposals.py's NO_DOOR, the
+# terminal's sentence itself.
 NOT_WAITING = "That request is no longer waiting at the door."
 TOO_LONG = "Say why in a few words, 200 characters at most."
 REASON_MAX = 200

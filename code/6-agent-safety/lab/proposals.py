@@ -29,8 +29,8 @@ _KNOWN = ("Chunk", "Status", "Rule", "Binary", "Confidence", "Rationale", "Prove
           "Endpoints", "Binaries", "Hits")
 AUTOMATIC = "refused automatically by review_request() in room.py"
 _TAKEN_BACK = "approval taken back at the door"
-# An answer at the door before the door piece is in. The room says the same sentence (NO_DOOR in
-# lab/server/engine.py), so the terminal and the page refuse it in the same words.
+# An answer at the door before the door piece is in. The room says this sentence itself (lab/server/
+# engine.py imports it), so the terminal and the page refuse it in the same words.
 NO_DOOR = f"Add {pieces.LABELS['door']} first: then there is someone to answer at it."
 _NOTHING_APPROVED = f"Add {pieces.LABELS['door']} first: until then nothing has been approved at it."
 

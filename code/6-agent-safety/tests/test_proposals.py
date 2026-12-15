@@ -199,9 +199,9 @@ def test_the_door_must_be_in_before_anyone_can_answer_at_it(blank_room, monkeypa
 
 
 def test_the_terminal_refuses_an_answer_with_no_door_in_the_words_the_room_uses():
-    # The room says this sentence too (lab/server/engine.py's NO_DOOR): the two must not drift apart.
+    # One sentence, defined here: the room (lab/server/engine.py) says this one, not a copy of it.
     from lab.server import engine
-    assert proposals.NO_DOOR == engine.NO_DOOR
+    assert engine.NO_DOOR is proposals.NO_DOOR
 
 
 def test_a_door_command_that_is_not_openshell_is_refused_and_not_run(tmp_path, monkeypatch, door):

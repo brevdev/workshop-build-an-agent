@@ -730,6 +730,9 @@ laying out wrong. All paths are under `src/`.
 - `components/stage/StageLayout.css`: the chat in its place starts under the header's buttons
   (70 px down, not 142): the header has nothing else over its column. Read large, it still starts
   under the title, which it would cut.
+- `technical/TechnicalDock.css`: the commands under the terminal keep at least 40% of the
+  technical dock's height at every size; the terminal gives way to them, and has its own Expand
+  to be read large.
 
 ### Tests
 
@@ -746,6 +749,7 @@ laying out wrong. All paths are under `src/`.
 - `components/chat/LiveChat.test.tsx`: the fold on a tall stage and read large; the tests that
   held the old rule (four or six chips once something is said) hold the new one.
 - `components/stage/StageLayout.test.tsx`: where the chat starts, in its place and read large.
+- `technical/TechnicalDock.test.tsx`: the commands' least height.
 
 `site/` is built again from this source, in the same commit.
 

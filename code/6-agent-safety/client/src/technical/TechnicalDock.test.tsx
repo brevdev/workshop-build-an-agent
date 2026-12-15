@@ -697,14 +697,16 @@ describe("the dock's stylesheet", () => {
     );
   });
 
-  test('the strip takes what the TUI leaves, three lines at the least, and the TUI gives way', () => {
+  test('the strip takes what the TUI leaves, 40% of the dock and three lines at the least, and the TUI gives way', () => {
     const log = rule('.tech-log');
     expect(declared(log, 'flex')).toBe('1 1 0');
-    // Three lines of 16 px, the padding over and under them, and the hairline round them.
+    // Three lines of 16 px, the padding over and under them, and the hairline round them; and
+    // never less than 40% of the dock's height, whatever the TUI would take: it has its own
+    // Expand, to be read large.
     expect(declared(log, 'line-height')).toBe('16px');
     expect(declared(log, 'padding')).toBe('6px 10px 7px');
     expect(declared(log, 'border')).toBe('1px solid #2d2d2d');
-    expect(declared(log, 'min-height')).toBe(`${3 * 16 + 6 + 7 + 2}px`);
+    expect(declared(log, 'min-height')).toBe(`max(${3 * 16 + 6 + 7 + 2}px, 40%)`);
     expect(declared(log, 'overflow-y')).toBe('auto');
     // Only the reader moves it (useStickToBottom).
     expect(declared(log, 'overflow-anchor')).toBe('none');

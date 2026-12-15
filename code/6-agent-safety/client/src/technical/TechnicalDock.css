@@ -168,9 +168,9 @@
    of it, with 6 px round the screen), worked out here from the dock's width, so that the frame
    has a height of its own. A row counts for the taller of its whole pixels and 1.2 of the font,
    so that tui.js, which fits a screen in a box by its height too, never takes a smaller font for
-   the height than the width gives. Where the dock is too short for the frame and three lines of
-   the strip under it, as at 1280 x 720, the frame gives way, and tui.js fits the screen to the
-   height that is left. A browser that cannot work this out leaves the frame to tui.js, which
+   the height than the width gives. Where the dock is too short for the frame and the strip under
+   it (40% of the dock), as in most windows, the frame gives way, and tui.js fits the screen to
+   the height that is left. A browser that cannot work this out leaves the frame to tui.js, which
    then makes it as tall as its screen and no shorter. */
 .tech-tui:has(.ost-screen) {
   --tui-font: round(
@@ -279,13 +279,14 @@
 }
 
 /* The strip: the commands the backend runs, the page's own requests and the sandbox's raw log
-   lines, in what the frame leaves of the dock, three lines at the least. It scrolls, and stays at
-   its newest line while the reader is there (LogLines, useStickToBottom): only the reader moves
-   it. Its lines are raw, so its font joins no two characters into one sign, as JetBrains Mono
-   would an arrow from `->` and one long dash from the two of `--tail`. */
+   lines, in what the frame leaves of the dock, and never less than 40% of the dock's height nor
+   three lines: the frame gives way to it, and the TUI has its own Expand to be read large. It
+   scrolls, and stays at its newest line while the reader is there (LogLines, useStickToBottom):
+   only the reader moves it. Its lines are raw, so its font joins no two characters into one
+   sign, as JetBrains Mono would an arrow from `->` and one long dash from the two of `--tail`. */
 .tech-log {
   flex: 1 1 0;
-  min-height: 63px;
+  min-height: max(63px, 40%);
   margin: 8px 0 0;
   padding: 6px 10px 7px;
   overflow-y: auto;

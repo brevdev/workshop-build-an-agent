@@ -149,7 +149,8 @@ def _said(log: LogEvent, is_model: bool, keyed: bool) -> str:
         return f"Network policy: blocked {who} from reaching {place(log.host, log.port)}. No rule allows it."
     key = KEY_ADDED if keyed else ""
     if is_model:
-        return f"Model access: the agent asked its model at {place(log.host, log.port, named=False)}.{key}"
+        return (f"{pieces.LABELS['model']}: the agent asked its model at "
+                f"{place(log.host, log.port, named=False)}.{key}")
     request = f" ({log.method} {log.path})" if log.method and log.path else ""
     return (f"Network policy: {who} reached {place(log.host, log.port)}{request}, "
             f"allowed by {_rule(log.policy)}.{key}")

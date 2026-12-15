@@ -584,7 +584,7 @@ async def test_the_agent_in_the_sandbox_takes_no_message_before_there_is_a_sandb
 
 async def test_the_agent_in_the_sandbox_takes_no_message_when_there_is_no_sandbox(page, broker):
     page.session.set_phase("act2.run")
-    with pytest.raises(OutOfOrder, match=r"^There is no sandbox yet\. Add Sandbox first: then the agent "
+    with pytest.raises(OutOfOrder, match=r'^There is no sandbox yet\. Add "Sandbox" first: then the agent '
                                          r"inside it takes messages\.$"):
         await broker.ask("shell", card="hello")
     assert page.of("run") == [] and page.of("chat") == []
@@ -612,7 +612,7 @@ async def test_with_no_way_to_its_model_the_turn_stops_at_the_first_refusal(page
     [line] = latest(page, role="assistant")
     assert (line["note"], line["status"]) == ("piece", "error")
     assert line["text"] == ("Your agent tried to reach its model and OpenShell refused it: no rule allows "
-                            "that yet. The turn ends here. Add Model access next.")
+                            'that yet. The turn ends here. Add "Model access" next.')
     assert latest(page, id=sent["message_id"])[0]["status"] == "error"
     assert [item.run for item in page.view.feed if item.event.kind == "denied"] == [1, 1]
 

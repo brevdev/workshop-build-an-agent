@@ -72,11 +72,11 @@ ANSWERING = "Your agent is answering: wait for it to finish, or stop it."
 ONE_OF = "Send a message or one of the asks, not both and not neither."
 EMPTY = "Say something first: the message is empty."
 TOO_LONG = f"Keep a message under {TEXT_MAX} characters."
-NO_SANDBOX = (f"There is no sandbox yet. Add {pieces.LABELS['sandbox']} first: then the agent inside it "
+NO_SANDBOX = (f"There is no sandbox yet. Add {pieces.named('sandbox')} first: then the agent inside it "
               "takes messages.")
 YOU_STOPPED = "You stopped the agent."
 NO_MODEL = ("Your agent tried to reach its model and OpenShell refused it: no rule allows that yet. "
-            f"The turn ends here. Add {pieces.LABELS['model']} next.")
+            f"The turn ends here. Add {pieces.named('model')} next.")
 AT_THE_DOOR = ("{who} tried to reach {where}. No rule allows that, so OpenShell refused it and "
                "drafted a rule for the door.")
 LOST = "The lab lost its connection to the agent."

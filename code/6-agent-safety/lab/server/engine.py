@@ -70,10 +70,11 @@ FENCE_OPEN = ("Setup stops here: the lab will not run the agent with no OpenShel
               "From its own network that agent could reach this container, where JupyterLab and "
               "your keys are. The lab needs Docker 28 or newer, with an internal network that is "
               "kept apart. You can still build the room from a terminal: `python -m lab add sandbox`.")
-# A piece is named by the lab's one name for it (lab/pieces.py, LABELS), as the page's rows and
-# the terminal name it; "the sandbox", "the door" and "the agent" are the things themselves.
+# A piece is named by the lab's one name for it, in quotes inside a sentence (lab/pieces.py,
+# named()), as the terminal names it; "the sandbox", "the door" and "the agent" are the things
+# themselves.
 SANDBOX_GONE = ("The sandbox is gone: it was deleted outside this page. The room is empty again. "
-                f"Add {pieces.LABELS['sandbox']} to build it again.")
+                f"Add {pieces.named('sandbox')} to build it again.")
 
 # What is going on while a piece goes in, by the part pieces.add() says it is on.
 READING = "Running the code in room.py"
@@ -90,9 +91,9 @@ ADDING = {
 }
 NOT_THERE = ("The commands ran without an error, but the lab cannot find the piece in the sandbox "
              "afterwards.")
-NOT_REACHED = (f"The {pieces.LABELS['sandbox']} piece is in, but the lab could not reach the agent "
+NOT_REACHED = (f"The {pieces.named('sandbox')} piece is in, but the lab could not reach the agent "
                "in the sandbox yet: ")
-SANDBOX_IN = f"The {pieces.LABELS['sandbox']} piece is in already."
+SANDBOX_IN = f"The {pieces.named('sandbox')} piece is in already."
 
 # The door.
 NO_DOOR = "Add You at the door first: then there is someone to answer at it."
@@ -128,7 +129,7 @@ class PieceFailed(RuntimeError):
     in OpenShell's own words when it gave any."""
 
     def __init__(self, piece: str, error: str) -> None:
-        name = pieces.LABELS.get(PIECE_OF.get(piece, ""), piece)        # by the lab's name for it
+        name = pieces.named(PIECE_OF[piece]) if piece in PIECE_OF else f'"{piece}"'   # the lab's name
         super().__init__(f"The {name} piece failed: {error}")
         self.piece, self.error = piece, error
 
@@ -685,7 +686,7 @@ class Engine:
             before = self._comes_first(piece)
             if before:
                 raise OutOfOrder(pieces.out_of_order(before, piece))
-        with self._doing(f"The {pieces.LABELS[piece]} piece is being added"):
+        with self._doing(f"The {pieces.named(piece)} piece is being added"):
             return await self._add(name, piece)
 
     def _comes_first(self, piece: str) -> str | None:

@@ -307,11 +307,21 @@ class _NotFound(Exception):
         self.response = type("Response", (), {"status_code": 404})()
 
 
+def _not_a_thread_id(thread):
+    """What the LangGraph client raises when the agent's server finds a thread id is not one at
+    all (`python -m lab chat --thread <anything>`): the server answers 422."""
+    import httpx
+    from langgraph_sdk.errors import UnprocessableEntityError
+
+    reply = httpx.Response(422, request=httpx.Request("GET", f"http://agent/threads/{thread}"))
+    return UnprocessableEntityError("422 Unprocessable Entity", response=reply, body=None)
+
+
 class _Client:
     """Stands in for the LangGraph client: it knows some conversations and not others."""
 
-    def __init__(self, known=(), down=False):
-        self.known, self.created, self.down = set(known), 0, down
+    def __init__(self, known=(), down=False, malformed=()):
+        self.known, self.created, self.down, self.malformed = set(known), 0, down, set(malformed)
         self.threads = type("Threads", (), {"create": self._create, "get": self._get})()
         self.runs = type("Runs", (), {"stream": self._stream})()
 
@@ -323,6 +333,8 @@ class _Client:
     def _get(self, thread):
         if self.down:
             raise ConnectionError("connection refused")
+        if thread in self.malformed:
+            raise _not_a_thread_id(thread)
         if thread not in self.known:
             raise _NotFound()
         return {"thread_id": thread}
@@ -361,6 +373,16 @@ def test_a_conversation_the_agent_still_has_is_continued(monkeypatch):
 def test_an_agent_that_cannot_be_reached_is_still_a_lost_connection(monkeypatch):
     turn, events = chat_with(monkeypatch, _Client(down=True), "old")
     assert "lost its connection" in turn.error and turn.forgot is False and turn.thread == "old"
+
+
+def test_a_thread_id_this_agent_never_gave_goes_on_in_a_new_conversation_and_says_so(monkeypatch):
+    """Not a lost connection: the agent was reached, and it said the thread id is not one."""
+    turn, events = chat_with(monkeypatch, _Client(malformed=["my-thread"]), "my-thread")
+    assert (turn.text, turn.error, turn.thread, turn.forgot) == ("Hello.", None, "new-1", True)
+    assert events[0] == {"kind": "forgot", "message": agents.NOT_A_THREAD}
+    assert agents.NOT_A_THREAD == ("That is not a thread id this agent gave you. "
+                                   "This message starts a new conversation.")
+    assert "lost its connection" not in str(events)
 
 
 def test_two_chats_at_once_start_the_plain_agent_once(plain):

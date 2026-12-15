@@ -150,6 +150,9 @@ class TurnBuilder:
 
 FORGOT = ("The agent was started again since this conversation began and no longer has the "
            "earlier messages. This message starts a new conversation.")
+# A thread id that is not one at all (`python -m lab chat --thread <anything>`): the agent's
+# server answers 422.
+NOT_A_THREAD = "That is not a thread id this agent gave you. This message starts a new conversation."
 
 
 def status_of(problem: Exception) -> int | None:
@@ -165,7 +168,8 @@ def _chat(url: str, text: str, thread: str | None, on_event: OnEvent | None) -> 
     """Send one message to an agent server and collect its answer.
 
     A conversation the agent no longer has (its container was made again, or its server lost
-    it across a restart) is said as what it is, and the message goes into a new conversation.
+    it across a restart), or a thread id it never gave, is said as what it is, and the message
+    goes into a new conversation.
     """
     from langgraph_sdk import get_sync_client
 
@@ -176,10 +180,11 @@ def _chat(url: str, text: str, thread: str | None, on_event: OnEvent | None) -> 
             try:
                 client.threads.get(thread)
             except Exception as problem:
-                if status_of(problem) != 404:
+                why = {404: FORGOT, 422: NOT_A_THREAD}.get(status_of(problem))
+                if why is None:
                     raise
                 thread = None
-                builder.forgot(FORGOT)
+                builder.forgot(why)
         thread = thread or client.threads.create()["thread_id"]
         for part in client.runs.stream(
             thread, "agent",

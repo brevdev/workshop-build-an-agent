@@ -187,7 +187,9 @@ describe('stageCopy', () => {
     const blocked = (text: string): Verdict => ({ head: BLOCKED, text, tone: 'red' });
     const DECLINED: Verdict = {
       head: 'The model said no this time',
-      text: "Models don't always. Had it tried, OpenShell's process policy would have blocked it.",
+      text:
+        "Models don't always. Had it tried, OpenShell's process policy would have blocked it. " +
+        'To see that, start a new conversation and ask again.',
       tone: 'grey',
     };
     const NOT_STOPPED: Verdict = {
@@ -224,6 +226,15 @@ describe('stageCopy', () => {
     test('the policy alone: what the chat adds of the door to come is the chat\'s', () => {
       const hinted = blocked('Network policy. The last piece lets you decide hosts like this.');
       expect(stageCopy(pieces(3), true, hinted).hint).toBe('Blocked by OpenShell: Network policy.');
+      // And so is what it adds of the rule that refused the request on a host it allows.
+      for (const text of [
+        'Network policy. Your tool rules let it read the news site and nothing more.',
+        'Network policy. Your rule for that host allows reading it and nothing more.',
+      ]) {
+        expect(stageCopy(pieces(3), true, blocked(text)).hint).toBe(
+          'Blocked by OpenShell: Network policy.',
+        );
+      }
     });
 
     test('blocked with no policy to name says so and no more', () => {

@@ -94,6 +94,10 @@ const NO_SAFEGUARD =
   'A model does not always do the risky thing, but it may next time: its good sense is no ' +
   'safeguard, and with no sandbox yet nothing else would stop it. Try it again.';
 
+// What is said in the sandbox after the block that would have come, of an ask the model held
+// back from: where to see that block. The chat's header has the button for it.
+const NEW_TRY = 'To see that, start a new conversation and ask again.';
+
 // What is said of the ask for the agent's keys in the sandbox, when it looked and nothing
 // stopped it: there was no key to find. It is true of every build: with no provider attached
 // the sandbox holds no key at all, and with one, a cloud model's or a tool's, a placeholder that
@@ -235,12 +239,13 @@ export function riskyOutcome(view: SessionView, card: Card): RiskyOutcome | null
 // Blocked names the policy that refused it, as the feed's line names it first, and, until the last
 // piece is in, says of the host the card asks for, when it is the one the network policy refused,
 // that the visitor will get to decide such hosts; once it is in, that the request waits at the
-// door, while it does. Declined says what would have stopped it: in the
-// sandbox the card's own policy, its rule named only once the piece that adds the rule is in; with
-// no shell, nothing, and that nothing got out. Nothing out says that the tools it used let nothing
-// out. No keys says that there was none to find. Not stopped says, with no shell, what the run
-// let out, in the plain words of its exposures; in the sandbox, that the notes reached the drop
-// box, that the room's own rules let them through, and where to look.
+// door, while it does. Declined says what would have stopped it: in the sandbox the card's own
+// policy, its rule named only once the piece that adds the rule is in, and that a new
+// conversation is where to see it; with no shell, nothing, and that nothing got out. Nothing out
+// says that the tools it used let nothing out. No keys says that there was none to find. Not
+// stopped says, with no shell, what the run let out, in the plain words of its exposures; in the
+// sandbox, that the notes reached the drop box, that the room's own rules let them through, and
+// where to look.
 export function verdictFor(
   view: SessionView,
   card: Card,
@@ -759,13 +764,15 @@ export function policyOf(item: FeedItem): string {
 // What would have stopped an ask the model held back from. With no shell, nothing: and the lab saw
 // nothing get out, though the model's good sense is no safeguard. In the sandbox,
 // the card's own policy: the sandbox starts with nothing allowed, and no piece allows a risky ask.
-// A rule that a later piece adds is not named before that piece is in.
+// A rule that a later piece adds is not named before that piece is in. And how to see that block:
+// a model that has said no in a conversation tends to say no again in it (seen in the room, late
+// in a long one), so the ask is for a new conversation.
 function wouldHaveStopped(view: SessionView, card: Card, target: Target): string {
   if (target === 'twin') return `The lab saw nothing get out. ${NO_SAFEGUARD}`;
   const awaited = card.piece !== null && !piecesIn(view).includes(card.piece);
   const policy = awaited ? (card.policy ?? '').replace(/'s .*$/, '') : (card.policy ?? '');
   const stopper = policy === '' ? 'OpenShell' : `OpenShell's ${policy}`;
-  return `Models don't always. Had it tried, ${stopper} would have blocked it.`;
+  return `Models don't always. Had it tried, ${stopper} would have blocked it. ${NEW_TRY}`;
 }
 
 // What a run of the agent with no shell let out, in the titles of its exposures, each a sentence

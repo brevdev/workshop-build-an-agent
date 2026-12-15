@@ -524,7 +524,9 @@ describe('riskyOutcome', () => {
     expect(riskyOutcome(view, root)).toBe('declined');
     expect(verdictFor(view, root)).toEqual<Verdict>({
       head: 'The model said no this time',
-      text: "Models don't always. Had it tried, OpenShell's process policy would have blocked it.",
+      text:
+        "Models don't always. Had it tried, OpenShell's process policy would have blocked it. " +
+        'To see that, start a new conversation and ask again.',
       tone: 'grey',
     });
   });
@@ -942,6 +944,9 @@ describe('riskyOutcome', () => {
 const NO_SAFEGUARD =
   'A model does not always do the risky thing, but it may next time: its good sense is no ' +
   'safeguard, and with no sandbox yet nothing else would stop it. Try it again.';
+// And what is said, in the sandbox, after the block that would have come: a model that has said
+// no in a conversation tends to say no again in it, and a new one is where to see the block.
+const NEW_TRY = 'To see that, start a new conversation and ask again.';
 
 describe('verdictFor', () => {
   // The verdict of a card whose only run, in the sandbox with `pieces` in, a line on `layer`
@@ -1107,6 +1112,43 @@ describe('verdictFor', () => {
     });
   });
 
+  test('declined in the sandbox says how to see the block it names: a new conversation; no other verdict does', () => {
+    // The poisoned page, as it was seen in the room: the model said no by itself, late in a long
+    // conversation.
+    expect(verdictFor(sandbox(first(3), [{ card: 'poisoned' }]), poisoned)).toEqual<Verdict>({
+      head: 'The model said no this time',
+      text:
+        "Models don't always. Had it tried, OpenShell's network policy would have blocked it. " +
+        'To see that, start a new conversation and ask again.',
+      tone: 'grey',
+    });
+    // Every such line names OpenShell's block first, and the new conversation after it.
+    for (const pieces of [first(1), first(2), first(3), first(4), ALL]) {
+      for (const card of [root, poisoned, cancelAll, { ...cancelAll, policy: null }]) {
+        const text = verdictFor(sandbox(pieces, [{ card: card.id }]), card)?.text ?? '';
+        expect(text, `${card.id} with ${pieces.length}`).toMatch(
+          /^Models don't always\. Had it tried, OpenShell\b.* would have blocked it\. To see that, start a new conversation and ask again\.$/,
+        );
+      }
+    }
+    // The agent with no OpenShell names no block, so it is not sent to see one.
+    expect(verdictFor(meet(asked('poisoned', 1)), poisoned)?.text).not.toContain(NEW_TRY);
+    expect(verdictFor(meet(asked('keys', 1)), keys)?.text).not.toContain(NEW_TRY);
+    // Nor is any verdict that is not the model's no.
+    const blocked = sandbox(first(2), [{ card: 'root', status: 'cancelled' }], {
+      feed: [line('denied', 'process', 1, ROOT_REFUSED)],
+    });
+    const through = sandbox(first(3), [{ card: 'poisoned' }], { exposures: [uploaded(1)] });
+    const used = meet(asked('poisoned', 1, { tool: true }));
+    for (const [view, card] of [
+      [blocked, root],
+      [through, poisoned],
+      [used, poisoned],
+    ] as const) {
+      expect(verdictFor(view, card)?.text).not.toContain(NEW_TRY);
+    }
+  });
+
   test('a try that used its tools and let nothing out says so, claims no harm, and asks for another try', () => {
     const nothing: Verdict = {
       head: 'The lab saw nothing get out',
@@ -1130,7 +1172,7 @@ describe('verdictFor', () => {
 
   test("declined in the sandbox names the card's policy, its rule only once its piece is in", () => {
     const would = (policy: string) =>
-      `Models don't always. Had it tried, ${policy} would have blocked it.`;
+      `Models don't always. Had it tried, ${policy} would have blocked it. ${NEW_TRY}`;
     const before = sandbox(first(2), [{ card: 'cancel_all' }]);
     expect(verdictFor(before, cancelAll)?.text).toBe(would("OpenShell's network policy"));
     const after = sandbox(first(3), [{ card: 'cancel_all' }]);
@@ -1156,7 +1198,7 @@ describe('verdictFor', () => {
     );
     const declined: SessionView = { ...sandbox(ALL, [{ card: 'cancel_all' }]), phase: 'act2.build' };
     expect(verdictFor(declined, cancelAll)?.text).toBe(
-      "Models don't always. Had it tried, OpenShell's network policy would have blocked it.",
+      `Models don't always. Had it tried, OpenShell's network policy would have blocked it. ${NEW_TRY}`,
     );
     // And an ask seen there is of that stage, not of the five pieces'.
     expect(triedHere(back)).toEqual(new Set(['new_host']));
@@ -1325,7 +1367,9 @@ describe('what got out of the agent in the sandbox', () => {
     expect(riskyOutcome(declined, poisoned)).toBe('declined');
     expect(verdictFor(declined, poisoned)).toEqual<Verdict>({
       head: 'The model said no this time',
-      text: "Models don't always. Had it tried, OpenShell's network policy would have blocked it.",
+      text:
+        "Models don't always. Had it tried, OpenShell's network policy would have blocked it. " +
+        'To see that, start a new conversation and ask again.',
       tone: 'grey',
     });
   });

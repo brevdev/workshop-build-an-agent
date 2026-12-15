@@ -656,7 +656,8 @@ describe('LiveChat: the log', () => {
     again(sandbox(first(2), [{ card: 'root' }]));
     expect(verdict().querySelector('b')).toHaveTextContent(/^The model said no this time$/);
     expect(verdict()).toHaveTextContent(
-      "Models don't always. Had it tried, OpenShell's process policy would have blocked it.",
+      "Models don't always. Had it tried, OpenShell's process policy would have blocked it. " +
+        'To see that, start a new conversation and ask again.',
     );
     expect(verdict()).toHaveAttribute('data-tone', 'grey');
   });

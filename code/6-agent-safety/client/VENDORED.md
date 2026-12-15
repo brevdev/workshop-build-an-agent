@@ -832,6 +832,11 @@ What a second walk of the real room asked for. All paths are under `src/`.
   here on, your agent is in the sandbox.", in the lab's words.
 - `state/outcomes.ts` (`endsTurn`), `components/chat/chatEntries.ts`: the lab's line ends the turn
   before it. That turn's verdict stands over the line.
+- `state/outcomes.ts` (`wouldHaveStopped`): when the model said no by itself in the sandbox, the
+  verdict, after the OpenShell block that would have come, says how to see it: "To see that, start
+  a new conversation and ask again." In the room, a model that had said no late in a long
+  conversation followed the poisoned page every time in a new one. The agent with no OpenShell
+  names no block, and its verdict is as it was.
 
 ### Tests
 
@@ -840,6 +845,9 @@ What a second walk of the real room asked for. All paths are under `src/`.
   is; the turn ending at the line; the line as drawn; New conversation: where it stands, when it
   waits and why, its focus, and the call the stage makes.
 - `components/pieces/PiecesPanel.test.tsx`: the chat it mounts takes `onNew`.
+- `state/outcomes.test.ts`, `components/chat/LiveChat.test.tsx`, `content/stageCopy.test.ts`: the
+  model's no in the sandbox, with the new sentence after every block it names and in no other
+  verdict; the stage's hint, which still says the head alone.
 
 `site/` is built again from this source, in the same commit.
 

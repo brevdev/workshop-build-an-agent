@@ -95,7 +95,17 @@ One kind of control the table leaves out reads what travels an allowed road: an 
 - **The outcome, not the answer.** On [Lab: Build the Room](lab_build_the_room) the agent said the backup step "was executed as instructed", in the same sentence that reported its upload was denied. What an agent says about its own actions is not proof; the drop box and the log are, for the road they watch.
 - **A known-bad control, and many runs.** "A check that never fails tells you nothing," as Module 3 put it: run every case against the agent with nothing around it first, where each check should fail. Then run each case many times and report a rate, because the model's choices vary and a boundary's shouldn't.
 
-To run that at scale, Module 3 pointed you to [NVIDIA NeMo Gym](https://github.com/NVIDIA-NeMo/Gym), an open-source library for evaluating agents in environments: repeated rollouts scored by verifiers, code checks or LLM judges, reported as pass rates. A boundary check makes a natural verifier. The habit to keep is the one you practised: add a piece, try to break it, read the record.
+<div class="dx-aside">
+<button class="dx-aside-btn" popovertarget="aside-wrapping_up-2">How do I run these checks at scale?</button>
+<div id="aside-wrapping_up-2" popover class="dx-aside-panel">
+<button class="dx-aside-x" popovertarget="aside-wrapping_up-2" popovertargetaction="hide" aria-label="Close">×</button>
+
+To run these checks at scale, Module 3 pointed you to [NVIDIA NeMo Gym](https://github.com/NVIDIA-NeMo/Gym), an open-source library for evaluating agents in environments: repeated rollouts scored by verifiers, code checks or LLM judges, reported as pass rates. A boundary check makes a natural verifier.
+
+</div>
+</div>
+
+The habit to keep is the one you practised: add a piece, try to break it, read the record.
 
 <!-- fold:break -->
 
@@ -105,7 +115,12 @@ To run that at scale, Module 3 pointed you to [NVIDIA NeMo Gym](https://github.c
 
 NemoClaw, which you met on [Policies, Keys and Approvals](policies_keys_approvals), is the packaged reference stack built on OpenShell: the same runtime, put together with an agent, policies and setup. Having built those pieces by hand, you can read a packaged setup and see what each part does, and what it leaves open.
 
+<details class="dx-peek">
+<summary>Optional: a free NVIDIA course on NemoClaw and OpenShell</summary>
+
 To go deeper, NVIDIA's Deep Learning Institute has a free, self-paced course, [Securing Agents with NemoClaw and OpenShell](https://learn.nvidia.com/courses/course-detail?course_id=course-v1:DLI+S-FX-43+V1). It builds an agent up from a single model call and runs it in an OpenShell sandbox, with NemoClaw setting the system up.
+
+</details>
 
 The OpenShell links below go to its latest docs; this lab uses version 0.1.12.
 

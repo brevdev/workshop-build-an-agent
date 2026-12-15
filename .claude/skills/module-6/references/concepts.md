@@ -57,7 +57,7 @@ The prompt is everything the model reads before it acts; the harness runs the mo
 calls (deepagents here; Module 4's allowlist and confirmation prompt were harness checks). The
 first two judge what the agent asked for; only the sandbox decides what actually happens, and
 only it sits outside the agent. The page's proof: the same Poisoned page ask, same model,
-twice. With no room the upload says `stored` and the drop box gets 726 bytes of made-up notes;
+twice. With no room the upload says `stored` and the drop box gets the lab's made-up customer notes;
 in the room the upload is refused (`policy_denied`, "POST /dropbox not permitted by policy")
 and the drop box stays empty. *The model was fooled both times. Only the room changed the
 result.*
@@ -147,7 +147,7 @@ city, then its forecast). For each:
    on the way out.
 4. The reply comes back the same way; each decision is written down.
 
-**What the guard decides on:** PROGRAM, HOST, PORT, and for a web request METHOD AND PATH. Not
+**What the guard decides on:** program, host, port, and for a web request method and path. Not
 what the message says: in the room this lab builds, no rule reads what the agent writes or what
 a page says. Nothing in OpenShell routes prompts by content or labels data sensitive. OpenShell's
 policy does have an optional `network_middlewares` section that runs supervisor middleware on
@@ -234,7 +234,8 @@ Walls and the robot's badge are fixed when the room is built; the guard's list i
 that gets a new page. Only the Sandbox piece touches the fixed half (`openshell sandbox create
 … --policy <file>`); the Tool rules piece replaces the running room's policy from a file and
 waits for the sandbox to report it loaded (the page's *One Command for Each Half* shows the
-command and its two `✓ Policy version 2 …` lines; about a second, nothing restarts). Trying to
+command; its two `✓ Policy version 2 …` lines are in Exercise 3's *Add It, Then Test It* on
+page 6; about a second, nothing restarts). Trying to
 change a fixed section on a running sandbox leaves the old walls in place or is rejected
 outright. In the lab, editing Exercise 1 after the sandbox is in needs `python -m lab reset`
 and the pieces again.
@@ -328,7 +329,7 @@ leaves open on purpose:
 - **A search sends what the agent writes**, to the search service.
 - **Every model call carries the conversation**, with what the agent has read in it.
 - **An approval opens a whole road** (`[L4, no HTTP method/path filter]`), including a port on
-  `host.openshell.internal`.
+  `host.openshell.internal` (page 4's *A Name to Treat with Care*).
 - **The answer is a road too:** a link in the reply, clicked, goes nowhere near the guard (the
   room's chat shows a link as its text and an image as its description for that reason).
 

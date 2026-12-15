@@ -63,7 +63,8 @@ holds build the same YAML and the same command.
     in its home folder. After about two minutes: "Not added: Sandbox (YOUR code). The agent did
     not start inside the sandbox. Its last lines:" and a Python traceback that ends
     `PermissionError: [Errno 13] Permission denied: '.langgraph_api'`. The lab has already
-    taken that sandbox out, so once 1a is corrected the learner presses **Add** again.
+    taken that sandbox out, so once 1a is corrected the learner adds Sandbox again (its button
+    now reads **Try again**).
   - 1a anything wider, such as adding `/srv` → a valid policy and a real leak: the image gives
     the company records to the same user the agent runs as, so the file rules are all that
     keep them out.

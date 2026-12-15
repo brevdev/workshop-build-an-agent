@@ -105,7 +105,7 @@ it exits 1 if any check failed. The checks and their fixes, as the lab prints th
   internal network that is kept apart. You can still build the room from a terminal: `python -m
   lab add sandbox`." A terminal's `chat --no-shell` says it in its own words, ending "The sandboxed
   agent and the rest of the lab are not affected." → a safety check doing its job: the lab will not
-  start the unsafe agent. The learner shows the message to whoever runs this machine (page 5), who
+  start the unsafe agent. The learner shows the message to whoever runs this machine, who
   updates Docker; meanwhile the room is built from a terminal and the OpenShell exercises run.
 - **"The lab is not set up yet. Wait for its setup to finish, or set it up again."**
 - **"The sandbox is gone: it was deleted outside this page. The room is empty again. Add
@@ -225,7 +225,7 @@ quotes; as a label it is bare.
   and the same sentence.)
 - **"The agent did not start inside the sandbox. Its last lines: …"** → see Exercise 1's common
   mistakes in `exercises.md`. The lab has already taken that sandbox out, so after the fix the
-  learner presses **Add** again (page 6's row).
+  learner adds Sandbox again, its button now reading **Try again** (page 6's row).
 - **A key that never arrives** → "… has not reached the sandbox: 45 seconds after your commands
   ran, a new program inside it still has no variable of that name. Either the provider you
   attached does not hold …, or the sandbox has not taken the change up: …". See Exercise 4c (or 2c).

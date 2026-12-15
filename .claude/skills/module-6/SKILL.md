@@ -123,7 +123,7 @@ Flow (teaching narrative in `.devx/6-agent-safety/`, code in `code/6-agent-safet
 
 | Step | Teaching page | Focus |
 |---|---|---|
-| Overview | `README.md` | the robot, its room, the guard, the operator; the five pieces; what the lab needs |
+| Overview | `README.md` | the robot, its room, the guard, the operator; the five pieces, by name only; the two keys |
 | Setup | `secrets.md` | NVIDIA key (the agent's model) and Tavily key (web search): **both required** |
 | Why | `why_agents_need_a_room.md` | a poisoned page; four real incidents; prompt injection; **three layers**; measure boundaries, not intent; the **operator**; what stayed outside Module 5's container |
 | How | `how_openshell_works.md` | **sandbox, supervisor, gateway**; one request followed; the guard's **two checks**; the **four questions** (network, files, system calls, authority); deny by default; the audit log |

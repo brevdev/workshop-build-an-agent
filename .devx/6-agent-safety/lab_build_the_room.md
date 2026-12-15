@@ -296,7 +296,7 @@ The agent holds only a placeholder. `python -m lab log`, a short view of `opensh
 
 ### What a Mistake Looks Like
 
-The connection was allowed and the web request inside it refused, because the rule allows only GET: **accepted is not the same as working**.
+**Accepted is not the same as working.** A wrong method in 2b fails nowhere you'd look first: every command succeeds, and the agent's call to its model is still refused.
 
 <details class="dx-peek">
 <summary>See a mistake: GET in 2b</summary>
@@ -316,7 +316,7 @@ allowed  NET:OPEN         python3.12   integrate.api.nvidia.com:443   _provider_
 denied   HTTP:POST                     POST integrate.api.nvidia.com:443/v1/chat/completions   POST /v1/chat/completions not permitted by policy
 ```
 
-Correct 2b and run your code again (**Run my code again** on Model access, or `python -m lab add model`).
+The connection was allowed and the web request inside it refused, because the rule allows only GET. Correct 2b and run your code again (**Run my code again** on Model access, or `python -m lab add model`).
 
 </details>
 
@@ -576,7 +576,7 @@ Two providers, one key each, and only placeholders inside. The search went out u
 
 ### What a Mistake Looks Like
 
-The web request passed the rule check; the credential check then stopped it, because this key is bound to `tavily.com`, so the real key was never put in.
+A key goes in only on requests to the host its profile names. Name the wrong host in 4b and the web request still passes the rule check; the credential check then stops it, and the real key is never put in.
 
 <details class="dx-peek">
 <summary>See a mistake: a bare string in 4a, or tavily.com in 4b</summary>
@@ -591,7 +591,7 @@ With `"tavily.com"` in 4b, all three commands succeed. Then every search comes b
 …
 ```
 
-OpenShell's log (`openshell logs my-agent`) also records a finding: "Provider credential used at an unauthorized endpoint".
+The web request passed the rule check; the credential check then stopped it, because this key is bound to `tavily.com`, so the real key was never put in. OpenShell's log (`openshell logs my-agent`) also records a finding: "Provider credential used at an unauthorized endpoint".
 
 </details>
 

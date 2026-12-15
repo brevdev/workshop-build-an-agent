@@ -51,8 +51,6 @@ Until every blank in an exercise is filled, the lab uses its reference answer fo
 
 **"Added" means OpenShell accepted your commands. It doesn't mean the piece does what you meant.** A rule that names the wrong HTTP method is accepted without a word, and then refuses every call the agent makes. That's why every Add on this page is followed by Test it.
 
-The pieces go in order: `python -m lab add model` on an empty room answers `Add "Sandbox" first, then "Model access".`
-
 <!-- fold:break -->
 
 ## Exercise 1 — Sandbox

@@ -156,7 +156,7 @@ export const PIECE_EXPLAINERS: Record<PieceName, PieceExplainer> = {
     points: [
       { text: 'review_request() in room.py sees each one first: it may refuse it, approve it, or leave it to you.' },
       { text: "Only a refused connection waits here. A web request that a site's own rule refuses does not." },
-      { text: 'A yes reaches the sandbox a few seconds later, with no restart.' },
+      { text: 'A yes reaches the sandbox within about 10 seconds, with no restart.' },
       {
         text: 'A host you reject stays closed. If the agent asks for it again, its card comes back, marked as refused before. You can take a yes back with Revoke.',
       },

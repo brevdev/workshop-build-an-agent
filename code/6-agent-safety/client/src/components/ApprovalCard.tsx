@@ -402,7 +402,7 @@ function Request({
         {/* What a yes does, under the two buttons, while a yes can be given. */}
         {!waiting && !rejecting && unusable === null && (
           <p className="door-card-fine">
-            A yes reaches the sandbox a few seconds later, with no restart.
+            A yes reaches the sandbox within about 10 seconds, with no restart.
           </p>
         )}
         {stack}

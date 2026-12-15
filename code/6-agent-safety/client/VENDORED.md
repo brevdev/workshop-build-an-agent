@@ -716,6 +716,8 @@ paths are under `src/`.
   with nothing of what they ran: the lab keeps the last run's steps, each done.
 - `screens/index.ts` (`setupSays`), `App.tsx`: the reason the lab is not set up is said once, on
   its screen: a notice in the same words is not shown as a toast beside it.
+- `components/ApprovalCard.tsx`, `content/pieces.ts`: "A yes reaches the sandbox within about 10
+  seconds, with no restart.", as the lesson pages and the lab's terminal say.
 
 ### Tests
 
@@ -728,6 +730,7 @@ paths are under `src/`.
 - `components/Room3D/BoothWords.test.tsx`: the drop box's label.
 - `screens/SetupScreen.test.tsx`, `App.test.tsx`: the steps of a lab found down; the reason
   said once.
+- `content/pieces.test.ts`, `components/door/DoorCard.test.tsx`: the new sentence.
 
 `site/` is built again from this source, in the same commit.
 

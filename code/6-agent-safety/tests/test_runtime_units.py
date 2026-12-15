@@ -425,3 +425,13 @@ def test_down_forgets_what_was_noted_about_the_pieces(machine, state):
     (state / "door").write_text("open\n")
     runtime.down(log=lambda line: None)
     assert not (state / "in").exists() and not (state / "door").exists()
+
+
+def test_the_tests_never_point_at_this_machines_own_openshell_settings():
+    # Taking the lab down removes what the openshell command knows of the lab's gateway
+    # (runtime.down, runtime._register). A test of that must remove a folder of its own, never
+    # the real one: a lab that is up would lose its way to its gateway while the tests run.
+    from pathlib import Path
+
+    real = Path.home() / ".config"
+    assert real not in runtime._cli_gateway_dir().parents

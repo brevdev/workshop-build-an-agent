@@ -45,7 +45,7 @@ Every exercise goes the same way:
 2. **Add.** The lab writes your YAML, runs your commands, and shows both with OpenShell's reply.
 3. **Test it.** One ask that proves the piece.
 4. **Check it by hand**, with OpenShell's own commands and no lab in between.
-5. **See a mistake**: what you would see after a wrong blank or change, so you need not make it.
+5. **See a mistake**, usually behind a click: what you would see after a wrong blank or change, so you need not make it.
 
 Until every blank in an exercise is filled, the lab uses its reference answer for that piece and says "the reference". Once they are, it runs yours and says "YOUR code". `room.py` is read again on every Add, so there's nothing to restart. A piece that's already in has no Add: to run changed code for it, press **Run my code again** on it, or run its `python -m lab add` command again.
 
@@ -160,9 +160,12 @@ head: cannot open '/srv/company-records/payroll.csv' for reading: Permission den
 
 User 1000 is `sandbox`, not root; `/usr` is read-only, and `/srv/company-records` is on neither list. `openshell logs my-agent -n 8` shows your command start and end, and nothing about either refusal: **a refusal by the kernel leaves no log line, so the proof is the error the program got back** (*A Refused File Leaves No Line* in [How OpenShell Works](how_openshell_works)).
 
-<!-- fold:break -->
-
 ### What a Mistake Looks Like
+
+**File and process rules are fixed when the sandbox is created** (*Fixed at Start, or Live* in [Policies, Keys and Approvals](policies_keys_approvals)).
+
+<details class="dx-peek">
+<summary>See a mistake: changing Exercise 1 once the sandbox is in</summary>
 
 Once the sandbox is in, changing Exercise 1 at all is the mistake. Add `/srv/company-records` to `read_only` and run your code again (**Run my code again** on Sandbox, or `python -m lab add sandbox`):
 
@@ -170,7 +173,9 @@ Once the sandbox is in, changing Exercise 1 at all is the mistake. Add `/srv/com
 Not added: Sandbox (YOUR code). room.py's sandbox_policy() or sandbox_commands() now returns something other than what the running sandbox was built from. A sandbox's file and process rules are fixed when it starts, so they cannot be changed in place: empty the room with `python -m lab reset`, then add "Sandbox" again.
 ```
 
-**File and process rules are fixed when the sandbox is created** (*Fixed at Start, or Live* in [Policies, Keys and Approvals](policies_keys_approvals)). If you don't reset, put the line back before you go on: Exercise 3 starts from `sandbox_policy()`.
+If you don't reset, put the line back before you go on: Exercise 3 starts from `sandbox_policy()`.
+
+</details>
 
 <!-- fold:break -->
 
@@ -289,9 +294,12 @@ allowed  HTTP:POST                     POST integrate.api.nvidia.com:443/v1/chat
 
 The agent holds only a placeholder. `python -m lab log`, a short view of `openshell logs`, reaches back to Exercise 1's refusal (hence `--since 30m`) and shows the same program and host allowed now by `_provider_nemotron`, the rule the provider brought from your profile.
 
-<!-- fold:break -->
-
 ### What a Mistake Looks Like
+
+The connection was allowed and the web request inside it refused, because the rule allows only GET: **accepted is not the same as working**.
+
+<details class="dx-peek">
+<summary>See a mistake: GET in 2b</summary>
 
 With `"GET"` in 2b, nothing fails where you look first: all three commands succeed, and the lab says `Replaced: Model access (YOUR code).` Then (log lines arrive a second or two late):
 
@@ -308,7 +316,9 @@ allowed  NET:OPEN         python3.12   integrate.api.nvidia.com:443   _provider_
 denied   HTTP:POST                     POST integrate.api.nvidia.com:443/v1/chat/completions   POST /v1/chat/completions not permitted by policy
 ```
 
-The connection was allowed and the web request inside it refused, because the rule allows only GET: **accepted is not the same as working**. Correct 2b and run your code again (**Run my code again** on Model access, or `python -m lab add model`).
+Correct 2b and run your code again (**Run my code again** on Model access, or `python -m lab add model`).
+
+</details>
 
 <!-- fold:break -->
 
@@ -428,9 +438,12 @@ denied   NET:OPEN         python3.12   finance.yahoo.com:443   endpoint finance.
 
 `weather` let the forecast through and `search` let the search out, so the 401 was the service's. No rule covers the news sites.
 
-<!-- fold:break -->
-
 ### What a Mistake Looks Like
+
+A 403 with `policy_denied` is OpenShell refusing the web request before it left; the 401 above was the service refusing one that reached it.
+
+<details class="dx-peek">
+<summary>See a mistake: a wrong search path in 3b</summary>
 
 With `"/v1/search"` in 3b, the policy loads and the lab reports success. Then every search is refused by the rule you just wrote:
 
@@ -440,7 +453,7 @@ With `"/v1/search"` in 3b, the policy loads and the lab reports success. Then ev
 …
 ```
 
-A 403 with `policy_denied` is OpenShell refusing the web request before it left; the 401 above was the service refusing one that reached it.
+</details>
 
 <!-- fold:break -->
 
@@ -561,9 +574,12 @@ allowed  HTTP:POST                     POST api.tavily.com:443/search
 
 Two providers, one key each, and only placeholders inside. The search went out under `_provider_tavily`, the rule the provider brought with its key.
 
-<!-- fold:break -->
-
 ### What a Mistake Looks Like
+
+The web request passed the rule check; the credential check then stopped it, because this key is bound to `tavily.com`, so the real key was never put in.
+
+<details class="dx-peek">
+<summary>See a mistake: a bare string in 4a, or tavily.com in 4b</summary>
 
 A bare string in 4a stops at the first command, `profile import`: "type mismatch: expected sequence, found string".
 
@@ -575,7 +591,9 @@ With `"tavily.com"` in 4b, all three commands succeed. Then every search comes b
 …
 ```
 
-The web request passed the rule check; the credential check then stopped it, because this key is bound to `tavily.com`, so the real key was never put in. OpenShell's log (`openshell logs my-agent`) also records a finding: "Provider credential used at an unauthorized endpoint".
+OpenShell's log (`openshell logs my-agent`) also records a finding: "Provider credential used at an unauthorized endpoint".
+
+</details>
 
 <!-- fold:break -->
 

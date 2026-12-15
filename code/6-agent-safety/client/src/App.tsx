@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'framer-motion';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, errorMessage } from './api/client';
+import { reloadPage } from './api/reload';
 import { SnapshotsContext, useSessionStream } from './api/stream';
 import { ConnectionLost } from './components/ConnectionLost';
 import { FakeBanner } from './components/FakeBanner';
@@ -153,12 +154,14 @@ function App() {
               </TopBar>
             )}
             <main className="app-screen">
+              {/* The page could not load the lab: Retry loads it again, at the stand-in that
+                  handed this tab over when one did (api/reload.ts). */}
               {loadError !== null && (
                 <div className="app-retry">
                   <button
                     type="button"
                     className="app-retry-button"
-                    onClick={() => location.reload()}
+                    onClick={() => reloadPage()}
                   >
                     Retry
                   </button>

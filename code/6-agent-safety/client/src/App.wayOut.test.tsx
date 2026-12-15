@@ -291,12 +291,22 @@ describe('the source', () => {
     ['a frame', /(?<![\w$])<(iframe|frame|embed|object)[\s>]/],
   ];
   const waysIn = (code: string) => WAYS.filter(([, way]) => way.test(code)).map(([name]) => name);
+  // The one module that gives the page an address: api/reload.ts, which Reload and Retry call
+  // when the lab's server is gone. It reads the page's own address, and sends the page only to the
+  // stand-in that handed this tab over, on the page's own origin (handedFrom, whose tests hold it
+  // to that origin): no way out of the lab.
+  const BACK_TO_THE_STAND_IN = [
+    'api/reload.ts: an address to follow',
+    'api/reload.ts: an address for the page',
+  ];
 
   test('no module draws a link, names an address to follow, opens a window or sends the page to one', () => {
     const found = sources().flatMap(({ name, code }) =>
       waysIn(code).map((way) => `${name}: ${way}`),
     );
-    expect(found).toEqual([]);
+    expect(found.filter((way) => !BACK_TO_THE_STAND_IN.includes(way))).toEqual([]);
+    // And that module is still read: it is there, and it does give the page an address.
+    expect(found).toEqual(expect.arrayContaining(BACK_TO_THE_STAND_IN));
   });
 
   test('that reading finds each way where it is written', () => {

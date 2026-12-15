@@ -857,6 +857,13 @@ What a second walk of the real room asked for. All paths are under `src/`.
   and that the reference built says why, in one line over "The real thing behind it", from the
   session's piece when it is this one ("The reference built this piece: …"). Once another piece
   was asked for, the line says where to read why.
+- `api/reload.ts` (new), `components/ConnectionLost.tsx`, `App.tsx`: Reload, on the lost
+  connection's screen, and Retry, when the page could not load the lab, load the page at the
+  stand-in that handed this tab over, when one did, and otherwise reload it as before. A second
+  opening of the lab's tile starts a stand-in that hands its tab to the server that runs and
+  names the tab `m6lab:` and its own address (`lab/server/handover.py`): once the server that ran
+  first is gone, its address answers nothing, and the stand-in takes over. Only an http or https
+  address on the page's own origin is taken from the tab's name. The words are as they were.
 
 ### Tests
 
@@ -879,6 +886,12 @@ What a second walk of the real room asked for. All paths are under `src/`.
   another piece was asked for, and for no other piece.
 - `test/fixtures.ts`, `technical/dockFixtures.ts` and the tests that write a `PieceView` out in
   full: `note: null`.
+- `api/reload.test.ts` (new), `components/ConnectionLost.test.tsx`, `App.test.tsx`: the stand-in's
+  address read from the tab's name, and every other name ignored (none, another page's, the
+  prefix in other letters or not first, words, a path, another host, scheme or port, a script, a
+  file); Reload and Retry going there, and reloading the page otherwise.
+- `App.wayOut.test.tsx`: `api/reload.ts` is the one module that may give the page an address, as
+  it gives it only the stand-in's, on the page's own origin. Every other module is read as before.
 
 `site/` is built again from this source, in the same commit.
 

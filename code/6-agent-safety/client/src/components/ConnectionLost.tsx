@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { giveFocusBack, topLayer } from '../a11y/layers';
+import { reloadPage } from '../api/reload';
 import './ConnectionLost.css';
 
 // How long the stream may be down before the screen says so: a blip passes unremarked. The stream
@@ -10,7 +11,9 @@ const LOST_AFTER_MS = 5000;
 
 // The screen while the event stream is down, which App mounts for as long as it is: nothing for
 // LOST_AFTER_MS, then a dim over everything. `closed` says the browser gave up reconnecting, and
-// then only a reload brings the stream back.
+// then only a reload brings the stream back: Reload loads the page again, at the stand-in that
+// handed this tab over when one did (api/reload.ts), since the server it handed the tab to may be
+// the one that is gone.
 //
 // It is a modal alert dialog, the top layer of the page: the focus comes into it, onto Reload once
 // there is one, so that no key reaches the screen under it (Enter does not start a pass, and the
@@ -74,7 +77,7 @@ export function ConnectionLost({ closed }: { closed: boolean }) {
             ref={reload}
             type="button"
             className="connection-lost-reload"
-            onClick={() => location.reload()}
+            onClick={() => reloadPage()}
           >
             Reload
           </button>

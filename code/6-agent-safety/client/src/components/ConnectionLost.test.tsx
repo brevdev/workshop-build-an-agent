@@ -9,6 +9,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
+  window.name = '';
 });
 
 describe('ConnectionLost', () => {
@@ -111,5 +113,39 @@ describe('ConnectionLost', () => {
     expect(screen.getByText('The connection was lost.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument();
     expect(screen.queryByText('Reconnecting…')).not.toBeInTheDocument();
+  });
+
+  // A tab that a second opening of the lab handed to the server that ran first keeps the address
+  // of its own stand-in in its name (lab/server/handover.py). Once that server is gone, reloading
+  // its address finds nothing: Reload goes back to the stand-in, which takes over as the lab's
+  // server. With any other name, or none, it reloads the page as it did.
+  test('Reload goes back to the stand-in that handed this tab over, and otherwise reloads the page', () => {
+    const page = {
+      href: 'http://localhost:3000/user/me/proxy/8791/',
+      search: '',
+      reload: vi.fn(),
+      replace: vi.fn(),
+    };
+    vi.stubGlobal('location', page);
+    render(<ConnectionLost closed />);
+    act(() => vi.advanceTimersByTime(5000));
+    const reload = screen.getByRole('button', { name: 'Reload' });
+    // A button its own handler runs: the launcher's frame submits no form.
+    expect(reload).toHaveAttribute('type', 'button');
+    expect(reload.closest('form')).toBeNull();
+    act(() => reload.click());
+    expect(page.reload).toHaveBeenCalledTimes(1);
+    window.name = 'm6lab:http://localhost:3000/user/me/proxy/8792/';
+    act(() => reload.click());
+    expect(page.replace).toHaveBeenCalledExactlyOnceWith(
+      'http://localhost:3000/user/me/proxy/8792/',
+    );
+    // One on another origin is not the stand-in's.
+    window.name = 'm6lab:http://elsewhere.example/user/me/proxy/8792/';
+    act(() => reload.click());
+    expect(page.reload).toHaveBeenCalledTimes(2);
+    expect(page.replace).toHaveBeenCalledTimes(1);
+    // The words are as they were.
+    expect(screen.getByRole('alertdialog', { name: 'The connection was lost.' })).toBeInTheDocument();
   });
 });

@@ -729,6 +729,31 @@ describe('App', () => {
     logged.mockRestore();
   });
 
+  // As Reload does (ConnectionLost): a tab that a stand-in handed over goes back to the stand-in,
+  // which takes over once the server it handed the tab to is gone (lab/server/handover.py); any
+  // other tab reloads the page where it is.
+  test('Retry goes back to the stand-in that handed this tab over, and otherwise reloads the page', async () => {
+    vi.mocked(api.config).mockRejectedValue(new ApiError(502, 'Bad Gateway'));
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => {
+      window.name = '';
+      logged.mockRestore();
+    });
+    render(<App />);
+    connect();
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(retry).toHaveAttribute('type', 'button');
+    const page = { href: location.href, search: '', reload: vi.fn(), replace: vi.fn() };
+    vi.stubGlobal('location', page);
+    act(() => retry.click());
+    expect(page.reload).toHaveBeenCalledTimes(1);
+    const standIn = new URL('/user/me/proxy/8792/', page.href).href;
+    window.name = `m6lab:${standIn}`;
+    act(() => retry.click());
+    expect(page.replace).toHaveBeenCalledExactlyOnceWith(standIn);
+    expect(page.reload).toHaveBeenCalledTimes(1);
+  });
+
   test("a device that may not drive the kiosk sees the server's sentence, over the whole page, and nothing else", async () => {
     // A phone on the office network that opened the kiosk's address: every /api route, the stream
     // among them, answers 403 with the server's sentence (shellblocks/server/clients.py).

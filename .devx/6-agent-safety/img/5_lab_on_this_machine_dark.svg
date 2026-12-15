@@ -37,6 +37,11 @@
   <!-- edge: the gate hands the agent's model and search calls to the relay -->
   <line x1="358" y1="226" x2="324" y2="226" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
 
+  <!-- edge: the lab passes your chat to the gate, which forwards it to the agent -->
+  <path d="M322,362 H395 V296" fill="none" stroke="#6e6e6e" stroke-width="1.2" marker-end="url(#ah)"/>
+  <rect x="359" y="320" width="72" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="395" y="329" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">your chat</text>
+
   <!-- edge: the agent and the gate, its one way in and out -->
   <line x1="552" y1="244" x2="638" y2="244" stroke="#6e6e6e" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
 

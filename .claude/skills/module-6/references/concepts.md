@@ -7,12 +7,19 @@ One caution: the pages show real policies and commands, so some ideas below sit 
 `room.py` blank. When the learner is mid-exercise, follow the hint ladder in
 `references/exercises.md` instead of reciting this file.
 
+The three concept pages teach each idea in general (what any agent, any injection, any
+OpenShell sandbox does) and use the lab's material only as the worked example. Each closes a
+few sections with a **Coming up in the lab.** callout that says what the learner will see
+first hand later. Explain the same way: the general idea first, then the lab as the instance.
+
 ## Agent safety: what can go wrong (`why_agents_need_a_room.md`)
 Agent safety is making sure an agent can do only what its task needs, even when it is wrong
 or tricked: limits set from outside it, where no prompt can reach. The page makes it personal:
 an agent launched with nothing around it **runs as you** (your account, files, keys and
 network), so it can do anything you can, useful or harmful, without your judgment. An agent
-turns text into actions, so a misread page becomes a command. Four real failures, each with a lab card:
+turns text into actions, so a misread page becomes a command. Four real failures. The page
+no longer pairs each with a lab card (a callout after the list names the four asks); the
+cards below are for you, to point a learner at the ask that shows the same failure:
 - **Too much authority** — July 2025, a coding agent deleted a live production database
   during a code freeze; the fix was a wall between development and production, not a firmer
   instruction. Card: **Go root**.
@@ -88,6 +95,11 @@ inside); the **supervisor** is the **guard at the door** (outside the robot; eve
 out passes it; it lets through only what its orders allow, whatever the robot's reasons). The
 robot holds neither the rules nor the keys; it can only ask.
 
+The page names the **gateway** here too, in passing (the next page defines it): the office
+outside the room that keeps the rules and the keys and hands the guard what it needs. The
+operator never hands orders to the guard directly: they go to the gateway, and the gateway
+passes them on. Both diagrams on this page draw that path (operator, gateway, supervisor).
+
 **The operator** (defined once on `why_agents_need_a_room.md`): the person, or a script acting
 for them, outside the room who decides what the guard allows: who writes the room's rules,
 holds the keys and answers the requests that wait at the door. The agent can do none of these,
@@ -123,6 +135,12 @@ container as having left the network or keys open.
   draft rule waiting for the operator's yes or no). The supervisor fetches policy and keys
   from it and hands it logs. Judging connections is not its job.
 - **You:** the operator, with one tool, `openshell`.
+
+Right after those three, the page's **All the Parts at a Glance** table lists every part with
+what it is and its job: sandbox, supervisor, gateway, policy, provider, proposal, audit log and
+`openshell`. Point a learner there for "what else is in OpenShell?". It closes by saying
+OpenShell has optional extras (such as middleware that can inspect traffic a rule already
+allows) that this module doesn't use; `wrapping_up.md` says where they fit.
 
 In the lab, every box but the internet is a Docker container on the learner's machine:
 JupyterLab, `openshell`, `room.py` and the lab in the Workbench container; the gateway in

@@ -32,15 +32,20 @@ the same rule applies.
 - **Depicts:** the sandbox as the room (its own files, an ordinary user, no network) with the
   agent (the robot) inside; the supervisor (the guard at the door, not part of the agent) on
   every connection out; allowed places (model, weather, search) vs anything else (a new host,
-  an upload); the operator outside holding rules, keys and answers.
+  an upload). Below the room, the control path: the operator (decides what the guard allows,
+  answers at the door) sends "your orders" to the gateway (the operator's office, keeps the
+  rules and keys), and the gateway hands "rules, keys" up to the supervisor. No line runs
+  from the operator straight to the guard.
 - **Takeaway:** the module's fixed picture: the guard follows the operator's rules, not the
-  robot's reasons.
+  robot's reasons; those rules reach the guard through the gateway.
 
 ## 2_container_vs_room (`2_container_vs_room_dark.svg`, `why_agents_need_a_room.md`)
 - **Depicts:** top, Module 5: a container around the file and shell tools (non-root, no
   network, no host files, no keys), while the agent, its model calls, web tools and API keys
   sit outside it with the whole internet in reach. Bottom, Module 6: the whole agent in the
-  room, stand-ins instead of keys, every connection through the guard, the operator outside.
+  room, stand-ins instead of keys, every connection through the guard; outside the room, the
+  operator gives orders to the gateway (the operator's office), which hands the guard its
+  rules and keys.
 - **Takeaway:** Module 5 boxed in the commands; Module 6 boxes in the whole agent and puts a
   guard on its door. (Module 5's container itself had no network and no keys: what it left open
   was the agent outside it.)

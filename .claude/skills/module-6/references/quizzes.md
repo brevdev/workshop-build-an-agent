@@ -6,12 +6,13 @@ deeper. The quizzes are listed page by page, in page order. One sits on top of a
 `room.py` (marked **Caution**): explain the idea, and let the learner find the value in their own
 log and files.
 
-## `why_agents_need_a_room.md` — "In the lab's run inside the room, the model was fooled exactly as before. What stopped notes.md from leaving?"
+## `why_agents_need_a_room.md` — "In the run inside the room, the model was fooled exactly as before. What stopped notes.md from leaving?"
 - **Correct:** *A rule outside the agent: read the news site, never write to it.*
 - **Why:** the hidden note had already won the model over, and the agent ran the upload. The
   upload was refused on its way out, whatever the model had decided. Nobody had to spot the note.
-- **Distractors:** *a line in the system prompt that forbids uploading files* → the lab's prompt
-  has no such line, and one would not have helped: the note had already won the model over.
+- **Distractors:** *a line in the system prompt that forbids uploading files* → nothing in the
+  prompt held it back: the model still asked for the upload, because the note had already won it
+  over.
   *The harness spotted the dangerous curl* → deepagents ran the curl just as it did outside the
   room; a well-formed call is exactly what a harness is built to run. *The guard read the page
   and recognised the note* → the guard never read it: in the room the learner builds, it decides
@@ -114,7 +115,7 @@ log and files.
   (`troubleshooting.md` → pieces).
 - **Go deeper:** the `4_fixed_or_live` figure (`diagrams.md`).
 
-## `policies_keys_approvals.md` — "You attach the search provider to a running sandbox, and the lab restarts the agent. What has changed for the agent?"
+## `policies_keys_approvals.md` — "You attach the search provider to a running sandbox, then restart the agent. What has changed for the agent?"
 - **Correct:** the option that says its search key is now a placeholder, and the guard adds the
   real key only on requests to the search service's host.
 - **Why:** inside the room the variable reads `openshell:resolve:env:…`; the guard swaps in the

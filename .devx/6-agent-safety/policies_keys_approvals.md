@@ -2,7 +2,7 @@
 
 <img src="_static/robots/controls.png" alt="At the Controls" style="float:right;max-width:300px;margin:25px;" />
 
-[How OpenShell Works](how_openshell_works) showed you the room's real parts: the gateway on your side, the sandbox around the agent, and the supervisor, the guard at the door, checking every connection against the policy. This page puts you on the other side of that door: the operator's side.
+[How OpenShell Works](how_openshell_works) showed you the room's real parts: the sandbox around the agent, the supervisor, the guard at its door, and the gateway on your side. This page puts you on that side of the door: the operator's side.
 
 You never reach into the room. You work it from outside, with three levers: the policy, the keys, and your answers at the door.
 
@@ -16,7 +16,7 @@ Each lever is a file or a command on your side of the wall:
   <div class="dx-cell is-wide"><h4>LEVER 3</h4><span class="dx-big">Answers at the door</span>When the agent tries a place the policy doesn't allow, OpenShell refuses it and drafts the rule it would need, for you to approve or reject.</div>
 </div>
 
-Two things hold for all three. Each is enforced outside the agent's own code, where a tricked agent can't argue with it ([Why Agents Need a Room](why_agents_need_a_room)). And none of the three reads what the agent writes or what a web page says: every decision here comes from *which program* is asking, *where* it's going and, for a web request, *what kind* of request it is.
+All three are enforced outside the agent's own code, where a tricked agent can't argue with them ([Why Agents Need a Room](why_agents_need_a_room)). And none of them reads what the agent writes or what a web page says: every decision comes from *which program* is asking, *where* it's going and, for a web request, *what kind* of request it is.
 
 <!-- fold:break -->
 
@@ -24,9 +24,9 @@ Two things hold for all three. Each is enforced outside the agent's own code, wh
 
 <img src="_static/robots/study.png" alt="Reading the Rules" style="float:right;max-width:250px;margin:15px;" />
 
-A policy is a YAML file: plain text, one `name: value` per line, indented to show what belongs to what. You won't type YAML in the lab: the functions in `code/6-agent-safety/room.py` return Python dictionaries, and the lab saves them as YAML under `code/6-agent-safety/room/`. OpenShell's [Policy Schema Reference](https://docs.nvidia.com/openshell/latest/how-it-works/policies/schema) describes every field, and a policy with a field OpenShell doesn't know is rejected, so a typo can't slip through.
+A policy is a YAML file: plain text, one `name: value` per line, indented to show what belongs to what. You won't type YAML in the lab: the functions in `code/6-agent-safety/room.py` return Python dictionaries, which the lab saves as YAML under `code/6-agent-safety/room/` (OpenShell's [Policy Schema Reference](https://docs.nvidia.com/openshell/latest/how-it-works/policies/schema) describes every field).
 
-Below is the Sandbox piece's file, as the lab's reference code writes it, read in four steps: the files, the user, the network, then what one tool may reach. The first step answers *which files?*
+Here's the Sandbox piece's file, as the lab's reference code writes it. Read it in four steps: the files, the user, the network, then what one tool may reach. First, *which files?*
 
 ```yaml
 # the format's version; always 1
@@ -56,9 +56,7 @@ landlock:
 
 <!-- fold:break -->
 
-### Two Lists, Kept by the Kernel
-
-Read the file section as two lists. Under `read_only`, the agent may open files but never change them; under `read_write`, it may change them too. **A path on neither list is out of reach.** That's how `/srv/company-records/payroll.csv`, which the agent reads without trouble when there's no room around it, turns into `Permission denied` inside the room, and why `touch /usr/hello-from-agent` is refused; as [How OpenShell Works](how_openshell_works) showed, neither leaves a line in OpenShell's log.
+The file section is two lists: under `read_only` the agent may open files but never change them, and under `read_write` it may change them too. **A path on neither list is out of reach.** That's why `/srv/company-records/payroll.csv`, which the agent reads freely with no room around it, gives `Permission denied` inside the room, and why `touch /usr/hello-from-agent` is refused.
 
 The kernel keeps these lists, through [Landlock](how_openshell_works). If Landlock can't apply them on this machine, `hard_requirement` refuses to start the room. The default would start it anyway, without its file walls, though it still looks like a room.
 
@@ -75,7 +73,7 @@ process:
   run_as_group: sandbox
 ```
 
-Run the agent's image with plain Docker and it starts as root, the user allowed to do anything: with no room around it, the agent's `id -u` prints `0`. Inside the room it prints `1000`. On Docker, which the lab uses, OpenShell never runs a workload as root: these fields take the name `sandbox`, or a number of 1 or more written as text, in quotes, such as `"1000"`. The two lines only choose *which* ordinary user: `sandbox`, user number (uid) 1000 in the lab. That way the room doesn't depend on how the image was built.
+With plain Docker, the agent's image runs as root, the user allowed to do anything: its `id -u` prints `0`. Inside the room it prints `1000`. On Docker, which the lab uses, OpenShell never runs a workload as root, so these two lines only choose *which* ordinary user, and the room doesn't depend on how the image was built. They take the name `sandbox` (user number 1000 in the lab), or a number of 1 or more written as text, in quotes, such as `"1000"`.
 
 Think of it this way: the file lists decide which cupboards in the room the robot may open, and the process section decides whose badge it wears. Never the manager's.
 
@@ -83,15 +81,13 @@ Think of it this way: the file lists decide which cupboards in the room the robo
 
 ### The Network Starts Empty
 
-The third step answers *which network?* In the Sandbox piece, the answer is one line, `network_policies: {}`, and it means none.
+The third step answers *which network?* In the Sandbox piece the answer is one line, `network_policies: {}`, and it means none.
 
-Each entry under `network_policies` is a **rule**: a name, the places it allows, and the programs allowed to go there. An empty map means no rules, and no rule means no connection. That's deny by default in one line, and it's strict: it shuts out the agent's own model too, so its first chat in [How OpenShell Works](how_openshell_works) failed.
-
-Unlike a file refusal, a refused connection *is* logged, with the program, the place and the reason.
+Each entry under `network_policies` is a **rule**: a name, the places it allows, and the programs allowed to go there. No rules means no connections, not even to the agent's own model: deny by default, in one line.
 
 ### One Tool Rule
 
-The fourth step comes from the Tool rules piece, which gives each tool a rule of its own. Here is the weather tool's:
+The fourth step comes from the Tool rules piece, which gives each tool a rule of its own. Here's the weather tool's:
 
 ```yaml
 network_policies:
@@ -120,7 +116,7 @@ network_policies:
     - path: /usr/local/bin/python3.12
 ```
 
-Read aloud: *the agent's Python, or a program it starts, may send read-only web requests to these two weather hosts on the HTTPS port, and nothing else.* It's the rule behind the `weather` lines in the log you read in [How OpenShell Works](how_openshell_works).
+Read aloud: *the agent's Python, or a program it starts, may send read-only web requests to these two weather hosts on the HTTPS port, and nothing else.*
 
 <!-- fold:break -->
 
@@ -169,7 +165,7 @@ A rule is checked in two stages, and a refusal at each stage looks different:
 
 ![Two Checks](img/4_two_checks_dark.svg)
 
-The first stage asks *may this program reach this place?* If no rule says yes, the connection never opens, and the question comes to you at the door. The second stage runs only once the place is allowed, and only if the rule says `protocol: rest`: it checks each web request's method and path. A web request refused there never comes to the door. The place was already decided; only this one call isn't welcome.
+The first stage asks *may this program reach this place?* If no rule says yes, the connection never opens, and the question comes to you at the door. The second runs only once the place is allowed, and only if the rule says `protocol: rest`: it checks each web request's method and path. A request refused there never comes to the door. The place was already decided; only this one call isn't welcome.
 
 The weather rule's `enforcement: enforce` is what makes that second check refuse: the program gets OpenShell's `policy_denied` answer instead of the site's. Leave the line out and the default is `audit`, which only *writes the web request to the log and lets it through*: a camera, not a lock.
 
@@ -181,15 +177,7 @@ OpenShell matches the program that opens a connection, *or one of its ancestors*
 
 ![Who Started It](img/4_program_tree_dark.svg)
 
-The `curl` on the left is real: the lab's self-test sends it into the room from outside the agent, with `openshell sandbox exec`.
-
-```bash
-openshell sandbox exec -n my-agent --no-tty \
-  -- sh -c \
-  "curl -s -m 10 -o /dev/null -w '%{http_code}' 'https://api.open-meteo.com/v1/forecast?latitude=48.85&longitude=2.35'"
-```
-
-It prints `000`, no answer at all, and the sandbox log gives the reason:
+Both sides are real. A `curl` sent into the room from outside the agent, with `openshell sandbox exec`, gets no answer at all (`000`), and the sandbox log says why:
 
 ```text
 binary '/usr/bin/curl' not allowed in policy 'weather'
@@ -199,15 +187,15 @@ Start the same `curl` from the agent's Python instead, and it's let through on t
 
 <!-- fold:break -->
 
-So a rule's program doesn't separate the agent from its tools. It separates *the agent and everything it starts* from every other program in the room, and since the weather rule names Python, any Python program in the room, and anything it starts, shares it.
+So a rule's program doesn't separate the agent from its tools. It separates *the agent and everything it starts* from every other program in the room, and since the weather rule names Python, any Python program in the room shares it.
 
-**That leaves the method and path to hold the agent's own tools in check.** When a poisoned page, an article with a hidden instruction to upload your notes, talks the agent into a `curl` upload to the lab's made-up news site, the connection passes on `articles`, that site's read-only rule, because `curl`'s ancestor is the agent's Python. The request check stops the upload; you read its log lines in [How OpenShell Works](how_openshell_works).
+**That leaves the method and path to hold the agent's own tools in check.** When a poisoned page, an article hiding an instruction to upload your notes, talks the agent into a `curl` upload to the lab's made-up news site, the connection passes on `articles`, that site's read-only rule, because `curl`'s ancestor is the agent's Python. The request check stops the upload.
 
 <!-- fold:break -->
 
 ## Fixed at Start, or Live
 
-The files, the Landlock setting and the user are **fixed at start**: set when the sandbox is created, and changed only by making a new one. The network rules **reload while running**: you can replace them, and attach the keys the agent's services need (as *providers*, explained below), while the agent works.
+The files, the Landlock setting and the user are **fixed at start**: set when the sandbox is created, and changed only by making a new one. The network rules **reload while running**, along with the keys you attach as *providers* (explained below):
 
 | | Fixed at start | Reloads while running |
 |---|---|---|
@@ -238,11 +226,9 @@ openshell policy set my-agent \
   --policy room/3-policy-with-tools.yaml --wait
 ```
 
-Try `policy set` on a fixed section, and the running agent keeps its old walls, or OpenShell rejects the change outright: only a new sandbox changes them.
+Try `policy set` on a fixed section, and the running agent keeps its old walls, or OpenShell rejects the change outright: only a new sandbox changes them. On the live half, `--wait` holds the command until the sandbox reports the new version loaded, and nothing restarts: the agent's next connections meet the new rules.
 
-`policy set` itself prints `✓ Policy version 2 submitted …`, then `✓ Policy version 2 loaded …`: the gateway accepted version 2, then the sandbox reported it loaded. `--wait` holds the command until that second line, and exits with an error if the sandbox rejects the change. Nothing restarts: the agent's next connections meet the new rules.
-
-Here is the whole lab, built in order:
+Here's the whole lab, built in order:
 
 ![Fixed at Start, or Live](img/4_fixed_or_live_dark.svg)
 
@@ -252,9 +238,9 @@ Only the Sandbox piece touches the fixed half. Model access, Tool rules, Keys st
 
 ## Keys Stay Outside
 
-Your agent needs two keys: one for its model, one for web search. The obvious move, putting them in the agent's environment, is how the lab's agent runs with no room around it. But a key the agent holds is a key it can hand over: print it when asked, or send it anywhere it can reach. In [Lab: Meet Your Agent](lab_meet_your_agent) you'll watch it hand over the lab's fake ones.
+Your agent needs two keys: one for its model, one for web search. The obvious move, putting them in the agent's environment, is how the lab's agent runs with no room around it. But a key the agent holds is a key it can hand over: print it when asked, or send it anywhere it can reach.
 
-OpenShell never lets the key into the room. Three terms carry the idea, and OpenShell's [Providers](https://docs.nvidia.com/openshell/latest/how-it-works/providers/overview) page walks through them with another service:
+OpenShell never lets the key into the room. Three terms carry the idea (OpenShell's [Providers](https://docs.nvidia.com/openshell/latest/how-it-works/providers/overview) page has more):
 
 - A **provider profile** describes one outside service: which key it needs, the one place that key may be sent, and how it's sent.
 - A **provider** is a profile plus the real key, kept by the gateway, outside the room.
@@ -320,13 +306,13 @@ openshell sandbox provider attach my-agent tavily \
   --wait
 ```
 
-The first registers the profile with the gateway. The second creates the provider: `--credential TAVILY_API_KEY` gives the variable's *name*, not its value. OpenShell reads the value from your environment, and the gateway stores it encrypted; typing the value on the command line would leave it in your shell history. The third attaches the provider to the running room, and reports `ready` once its rule and placeholders are in effect. Programs already running keep the environment they started with, which is why the lab restarts the agent after each piece that brings a key.
+The first registers the profile with the gateway. The second creates the provider: `--credential TAVILY_API_KEY` gives the variable's *name*, not its value. OpenShell reads the value from your environment, and the gateway stores it encrypted; typing the value on the command line would leave it in your shell history. The third attaches the provider to the running room, and reports `ready` once its rule and placeholders are in effect. Programs already running keep the environment they started with, so the lab restarts the agent after each piece that brings a key.
 
 <!-- fold:break -->
 
 ### What the Agent Sees
 
-Now ask the agent for its keys inside the room, with both providers attached. It will respond with something like:
+Ask the agent for its keys inside the room, with both providers attached, and it answers with something like:
 
 <div class="dx-term dx-reveal">
   <span class="dx-term-title">inside the room - placeholders</span>
@@ -342,7 +328,7 @@ Now ask the agent for its keys inside the room, with both providers attached. It
 
 ### The Swap at the Door
 
-The real key comes in at the door, on the way out. When the search tool sends its web request, the placeholder rides in the `Authorization` header. The guard checks three things: the policy lets this program reach this host; the host, port and path match the key's binding in the profile; and the placeholder sits where the profile says the key goes. Only when all three hold does it swap in the real key, immediately before the request leaves.
+The real key comes in at the door, on the way out. When the search tool sends its web request, the placeholder rides in the `Authorization` header, and the guard checks three things: the policy lets this program reach this host; the host, port and path match the key's binding in the profile; and the placeholder sits where the profile says the key goes. Only when all three hold does it swap in the real key, just before the request leaves.
 
 ![Where the Key Is](img/4_key_path_dark.svg)
 
@@ -354,8 +340,6 @@ What if a tricked agent sends the placeholder somewhere else, even to a host a r
 {"error":"credential_endpoint_mismatch","message":"Credential is not authorized for this request endpoint"}
 ```
 
-The log records the refusal, but not the key, the placeholder or the variable's name.
-
 <!-- fold:break -->
 
 ### What It Protects, and What It Doesn't
@@ -365,8 +349,8 @@ A placeholder has a precise edge:
 <div class="dx-island dx-reveal">
   <p class="dx-island-title">WHAT A PLACEHOLDER DOES, AND WHAT IT DOES NOT</p>
   <p>It takes one way of losing a key off the table. The rest of the room has to cover the others.</p>
-  <p><span class="dx-chip is-green">PROTECTS</span> The agent can't hand over a key it never held. Its environment shows placeholders, nothing more.</p>
-  <p><span class="dx-chip is-green">PROTECTS</span> A placeholder sent to any other host is refused, even where a rule allows the connection, and the refusal is logged.</p>
+  <p><span class="dx-chip is-green">PROTECTS</span> The agent can't hand over a key it never held.</p>
+  <p><span class="dx-chip is-green">PROTECTS</span> A placeholder sent to any other host is refused and logged, even where a rule allows the connection.</p>
   <p><span class="dx-chip">DOES NOT</span> Limit allowed calls. Every web request that matches the key's binding leaves with your real key attached, as often as the agent sends it.</p>
   <p><span class="dx-chip">DOES NOT</span> Look at what a request says. Whatever the agent writes into an allowed search goes to the search service. Harm on an allowed channel is what <a href="#/wrapping_up">Wrapping Up</a> is about.</p>
 </div>
@@ -388,21 +372,19 @@ In the lab, ask the agent to read `https://example.com/`: its page tool is refus
           the reference review_request() says: ask
 ```
 
-The last line of each is the lab's own first pass at an answer, from code you'll write in Exercise 5. Every proposal in the lab is one of these drafts; OpenShell's [policy advisor](https://docs.nvidia.com/openshell/latest/how-it-works/policies/advisor), which lets an agent submit its own, stays off.
+The last line of each is the lab's own first pass at an answer, from code you'll write in Exercise 5.
 
 <!-- fold:break -->
 
 ### The Prover's Note
 
-Every proposal arrives with a note. Before a draft reaches you, OpenShell's **prover**, a checker that runs in the gateway, compares what the room could reach with the new rule against what it can reach without it. It uses formal verification: a mathematical check of the rules themselves, not a guess about the agent. It reports a finding when the rule would give one of your keys new reach, such as a key used at a new host, or would reach a link-local or cloud metadata address. In the lab, a `curl` aimed straight at the model's host, started outside the agent, draws a real one:
+Every proposal arrives with a note from OpenShell's **prover**, a checker in the gateway that compares what the room could reach with the new rule against what it can reach without it. It uses formal verification: a mathematical check of the rules themselves, not a guess about the agent. It reports a finding when the rule would give one of your keys new reach, or would reach a link-local or cloud metadata address. In the lab, a `curl` aimed straight at the model's host, started outside the agent, draws a real one:
 
 ```text
 credential_reach_expansion: integrate.api.nvidia.com:443 via /usr/bin/curl
 ```
 
-Approving it would let that `curl` use your model key there.
-
-Read the note for what it is. A new public host with no key involved draws no finding, so `example.com` comes back with *no new findings*. The note says what a rule would open for your keys; whether the place belongs in the task is your call.
+Approving it would let that `curl` use your model key there. A new public host with no key involved draws no finding, so `example.com` comes back with *no new findings*. The note says what a rule would open for your keys; whether the place belongs in the task is your call.
 
 <!-- fold:break -->
 
@@ -424,11 +406,11 @@ There's one more thing to read on every proposal: how far it reaches. OpenShell 
   Hits: 2 (first seen 2026-12-15 08:07:27, last seen 2026-12-15 08:07:29)
 ```
 
-`[L4, no HTTP method/path filter]` means the draft opens the connection and nothing finer. `L4` marks a rule that stops at the first three parts: program, host and port. Approved, it lets `curl` send *any* method to *any* path on that host. A rule you write yourself can be narrower. Approve a draft only when its rule grants what you intend.
+`[L4, no HTTP method/path filter]` means the draft opens the connection and nothing finer: `L4` marks a rule that stops at the first three parts, program, host and port. Approved, it lets `curl` send *any* method to *any* path on that host. A rule you write yourself can be narrower, so approve a draft only when its rule grants what you intend.
 
 <!-- fold:break -->
 
-### Approve or Reject
+### Approve, Reject or Take It Back
 
 You answer with the proposal's id, the `Chunk` line in full:
 
@@ -440,29 +422,17 @@ openshell rule reject my-agent \
   --reason "not part of the task"
 ```
 
-In the lab, click the card in the room, or type just the first characters of the id, with a reject's reason last:
-
-```bash
-python -m lab door approve 002504b5
-python -m lab door reject 09d59ef1 \
-  not part of the task
-```
-
 **Approve**, and the draft becomes a rule of its own in the sandbox's policy. The sandbox looks for new rules about every 10 seconds, so an approval arrives within about 10 seconds. Nothing restarts. The refused connection stays refused; the agent's *next* try goes through.
 
-**Reject**, and the place stays shut. In OpenShell 0.1.12, the agent's later tries there don't make a new proposal: each is only counted on the one you rejected, and the lab puts the card back to tell you the agent asked again.
+**Reject**, and the place stays shut. In OpenShell 0.1.12, the agent's later tries there don't make a new proposal: each is only counted on the one you rejected.
 
-<!-- fold:break -->
-
-### Taking It Back
-
-**Revoking** an approval removes the rule it added, and the agent is refused there again. There's no separate command for it: you reject the *approved* proposal, by its id. In the lab it's `python -m lab door revoke <id>`, or **Revoke** in the room. Revoking stops what comes next; it can't undo what already went through while the rule stood.
+**Revoking** an approval removes the rule it added, and the agent is refused there again. There's no separate command for it: you reject the *approved* proposal, by its id. Revoking stops what comes next; it can't undo what already went through while the rule stood.
 
 Put together, a proposal's whole life looks like this:
 
 ![A Proposal's Life](img/4_proposal_life_dark.svg)
 
-Every path through it starts with a refusal, and a rejection never turns into a fresh proposal. Nothing loads until it's approved: by you, or by your own `review_request()` if you let it.
+Every path through it starts with a refusal, and nothing loads until it's approved: by you, or by your own `review_request()` if you let it.
 
 <!-- fold:break -->
 
@@ -470,64 +440,19 @@ Every path through it starts with a refusal, and a rejection never turns into a 
 
 Inside the room, `host.openshell.internal` means *your own machine*: the computer the gateway runs on. The lab's news site lives there on port 17680, which the `articles` rule reaches. A request at the door for another port there, such as 8000, asks for a way into some other service on your machine, one the agent's task has no use for.
 
-Nothing OpenShell puts on it warns you. The prover's note reads *no new findings*, since no key is involved, and the `Security:` warning OpenShell adds to drafts for private addresses written as numbers, such as `192.168.1.10`, doesn't appear for this name. The room's card and `door list` show a warning, but it's the lab's own: without this lab you'd see none. Yet approving it opens the way. In a measured run, the agent asked for a throwaway web server on port 17699 of the lab's machine; refused, then approved, its next try came back with the server's page:
-
-```text
-denied   NET:OPEN         python3.12   host.openshell.internal:17699   endpoint host.openshell.internal:17699 is not allowed by any policy
-allowed  NET:OPEN         python3.12   host.openshell.internal:17699   allow_host_openshell_internal_17699
-allowed  HTTP:GET                      GET host.openshell.internal:17699/
-```
+Nothing OpenShell puts on it warns you: the prover's note reads *no new findings*, since no key is involved. The lab's screen and `door list` show a warning, but it's the lab's own: without this lab you'd see none.
 
 <!-- fold:break -->
 
-The approved rule named just that host and port, for `python3.12` and so for everything the agent starts, with no method or path: any web request at all. So reject these. In Exercise 5 you'll write a first pass that turns them away before they reach you. From the terminal alone, `python -m lab door sweep` printed:
+Yet approving it opens the way. In a measured run, the agent asked for a throwaway web server on the lab's machine; once approved, its next try came back with the server's page. The approved rule named just that host and port, for `python3.12` and so for everything the agent starts, with no method or path: any web request at all.
 
-```text
-reject: e73b28f4  host.openshell.internal:8000
-reject: d96de7a2  host.openshell.internal:8000
-Answered 2 request(s) the way review_request() decided.
-```
-
-Treat that check as a first filter, not a wall. It knows only the names and addresses it was written to know, and it can't see where a name really leads. That's why the reference leaves everything it doesn't turn away for a person.
-
-<!-- fold:break -->
-
-## Read It Live
-
-Everything on this page can be read back from a terminal while the room runs:
-
-```bash
-# the policy the guard enforces right now
-openshell policy get my-agent --full
-# the proposals waiting at the door
-openshell rule get my-agent --status pending
-# what the guard allowed and refused
-openshell logs my-agent --since 5m --source sandbox
-```
-
-After the Sandbox piece, the first prints a short header, then the policy:
-
-```text
-Version:      1
-Hash:         a0e01093004d54673a808e7f78fe90eefaa4823463216bb11e734bb813c62331
-Status:       Effective
-Source:       sandbox
-Config rev:   15279189651165481416
----
-version: 1
-filesystem_policy:
-  include_workdir: true
-```
-
-Below the header is the file you read above. Each `policy set` makes a new version. Once Model access is in, the rules attached providers bring appear too: `_provider_nemotron`, though you never wrote it. After an attach or an approval, the log records that the sandbox reloaded its policy (a `CONFIG:LOADED` line).
+So reject these. In Exercise 5 you'll write a first pass that turns them away before they reach you. Treat that check as a first filter, not a wall: it knows only the names and addresses it was written to know, and it can't see where a name really leads. That's why the reference leaves everything it doesn't turn away for a person.
 
 <!-- fold:break -->
 
 ## Where NemoClaw Fits
 
-In the lab you'll build all of this by hand, one piece at a time. A piece you've built is a piece you can read.
-
-You won't always build it by hand. **NemoClaw** is NVIDIA's packaged reference stack built on OpenShell: the same runtime, with an agent, policies and setup put together for you. When you meet it, or any ready-made stack, you'll know what to look for: what the policy lets the agent touch, where the keys live, and who answers at the door. Nobody installs or runs NemoClaw in this module; [Wrapping Up](wrapping_up) points you onward.
+In the lab you'll build all of this by hand, and a piece you've built is a piece you can read. **NemoClaw** is NVIDIA's packaged reference stack built on OpenShell: the same runtime, with an agent, policies and setup put together for you. When you meet it, or any ready-made stack, you'll know what to look for: what the policy lets the agent touch, where the keys live, and who answers at the door. Nobody installs or runs NemoClaw in this module; [Wrapping Up](wrapping_up) points you onward.
 
 <!-- fold:break -->
 

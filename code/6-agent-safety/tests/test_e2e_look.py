@@ -25,6 +25,11 @@ from lab import __main__ as cli
 from lab import pieces, runtime, settings
 from lab.shell import Ran
 
+# The runner imports tests/e2e/kernel.py, which needs jupyter_client: the workshop's container has
+# it. Anywhere without it, this whole file is skipped, and says why.
+pytest.importorskip("jupyter_client", reason="jupyter_client is not installed here, and tests/e2e/run_e2e.py "
+                    "needs it (through tests/e2e/kernel.py); the workshop's container has it")
+
 RUNNER = Path(__file__).resolve().parents[3] / "tests" / "e2e" / "run_e2e.py"
 LOOK = "M6 lab selftest: no lab is in use here"         # how the look's step name starts
 CANNOT = "So the run cannot tell whether a lab is in use, and the self-test was not run."

@@ -79,6 +79,7 @@ def test_base_env_points_openshell_at_the_lab_and_loads_keys(tmp_path, monkeypat
     env = shell.base_env()
     assert env["OPENSHELL_GATEWAY"] == settings.GATEWAY == "m6lab"
     assert env["OPENSHELL_TELEMETRY_ENABLED"] == "false"
+    assert env["OPENSHELL_COLOR"] == "never"
     assert env["NVIDIA_API_KEY"] == "nvapi-test-0123456789"
     assert "EMPTY_KEY" not in env
     assert shell.mask("key nvapi-test-0123456789") == "key ••••"

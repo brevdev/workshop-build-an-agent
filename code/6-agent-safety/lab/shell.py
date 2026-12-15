@@ -91,6 +91,7 @@ def base_env() -> dict[str, str]:
     env["PATH"] = f"{settings.STATE_DIR / 'bin'}:{env.get('PATH', '')}"   # the lab's pinned openshell first
     env["OPENSHELL_GATEWAY"] = settings.GATEWAY
     env["OPENSHELL_TELEMETRY_ENABLED"] = "false"
+    env["OPENSHELL_COLOR"] = "never"                # plain text: output is shown and parsed
     return env
 
 

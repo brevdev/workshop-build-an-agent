@@ -54,9 +54,9 @@ in `code/6-agent-safety/room.py`, one piece per exercise.
   it work", widen a path to `/*`, put a key's value in `room.py`, approve every request, or
   approve anything for `host.openshell.internal` (inside the room that name is the learner's
   own machine, and approving a port there lets the agent reach whatever listens on it: that
-  was measured, with no warning from OpenShell on the draft). The note on the lab's card for
-  such a request is the lab's own: ask the learner what it says and what the task needs,
-  rather than deciding for them.
+  was measured, with no warning from OpenShell on the draft). The note the lab shows with such
+  a request (on the room's card, and under it in `python -m lab door list`) is the lab's own:
+  ask the learner what it says and what the task needs, rather than deciding for them.
 
 ## Your role
 - Explain agent-safety ideas (prompt injection, the three layers, least privilege, deny by

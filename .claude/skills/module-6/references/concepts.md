@@ -190,16 +190,18 @@ The operator works the room from outside with three levers: **the policy**, **th
 **answers at the door**. None of them reads what the agent writes or what a page says.
 - **A policy file**, read in four steps: *which files* (`filesystem_policy`: `read_only` and
   `read_write` lists; a path on neither is out of reach; `landlock: compatibility:
-  hard_requirement`, without which a machine lacking Landlock would start the room with no walls
-  that still looks like a room), *which user* (`process`), *which network* (`network_policies`,
-  empty in the Sandbox piece), then *what one tool may reach* (a rule from the Tool rules piece).
+  hard_requirement`, without which a machine lacking Landlock would start the room without its
+  file walls, though it still looks like a room), *which user* (`process`), *which network*
+  (`network_policies`, empty in the Sandbox piece), then *what one tool may reach* (a rule from
+  the Tool rules piece).
   `room.py` returns Python dictionaries; the lab saves them as YAML under
   `code/6-agent-safety/room/`. OpenShell rejects a field it doesn't know, so a typo can't slip
   through; `openshell policy lint <file>` checks a policy offline.
 - **Who the agent runs as:** with plain Docker the agent's image starts as root (`id -u` prints
   `0`); in the room it prints `1000`. On Docker, OpenShell never runs a workload as root (the
-  fields accept only ids of 1 or more), so the process lines choose *which* ordinary user, and the
-  room doesn't depend on how the image was built.
+  fields take the image's ordinary user by name, or a number of 1 or more, never root), so the
+  process lines choose *which* ordinary user, and the room doesn't depend on how the image was
+  built.
 - **A rule names five things:** program (`binaries`, by real path, matched with ancestors),
   host, port (another port is another place), method, path. The first three decide the
   connection; the last two, with `protocol: rest`, the web requests over it. `access: read-only`
@@ -283,9 +285,10 @@ A key the agent holds is a key it can hand over (print it, or send it anywhere i
   A request for another port there is a way into some other service on the machine. Nothing
   OpenShell puts on the request warns: the prover says *no new findings* (no key involved), and
   the `Security:` warning OpenShell adds to drafts for numeric private addresses doesn't appear
-  for this name. The note on the lab's card (this address is on this machine or its own network,
-  and approving it lets the agent reach services here) is the lab's own; a deployment without
-  this lab would show none. Measured: a throwaway server on port 17699 was refused, then
+  for this name. The lab's note on such a request (this address is on this machine or its own
+  network, and approving it lets the agent reach services here), shown on the room's card and
+  under the request in `python -m lab door list`, is the lab's own; a deployment without this
+  lab would show none. Measured: a throwaway server on port 17699 was refused, then
   approved, and the agent's next try got its page; the approved rule named just that host and
   port, for `python3.12` (and so everything the agent starts), with no method or path. So reject
   these. Tutor move: when a learner asks whether to approve, ask what the lab's note on the

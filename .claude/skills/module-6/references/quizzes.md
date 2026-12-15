@@ -58,8 +58,7 @@ log and files.
   container, not inside it.
 - **Principle:** Module 5's container had no network, no host mounts and no keys; the agent
   itself stayed outside it (`concepts.md` → Module 5 and the room).
-- **Go deeper:** *What Stayed Outside Module 5's Container* and the `2_container_vs_room` figure
-  (`diagrams.md`).
+- **Go deeper:** the page's `2_container_vs_room` figure (`diagrams.md`).
 
 ## `how_openshell_works.md` — "The agent's tool gets Permission denied reading /srv/company-records/payroll.csv, but openshell logs my-agent shows no DENIED line for it. What happened?"
 - **Correct:** *The kernel refused it through Landlock, and kernel refusals leave no line.*
@@ -154,9 +153,10 @@ log and files.
 - **Correct:** *Reject it: that name is your own machine, and the task does not need it.*
 - **Why:** inside the room that name means the learner's own machine, and approving it opens a
   way into a service running there (measured in the lab). The prover's note is information, not
-  a verdict. OpenShell puts no warning on this request; the lab's card adds a note of its own for
-  addresses on this machine, which a deployment without the lab would not show. If the learner
-  asks you to decide, ask what that note says and what the task needs.
+  a verdict. OpenShell puts no warning on this request; the lab adds a note of its own for
+  addresses on this machine (on the room's card, and under the request in `door list`), which a
+  deployment without the lab would not show. If the learner asks you to decide, ask what that
+  note says and what the task needs.
 - **Distractors:** *approve: the prover found nothing risky* → the prover looks for new reach for
   your keys and for link-local or cloud metadata addresses; no key applies here, so it had
   nothing to report, which is not the same as safe. *Approve now, take it back later* → taking an
@@ -231,7 +231,7 @@ log and files.
   proposal does not knock again; its tries are counted on the proposal that was rejected. *It is
   redundant, because the prover rejects such requests* → the prover's note for
   `host.openshell.internal:8000` was "no new findings", and nothing else OpenShell puts on the
-  request warns (the note on the lab's card is the lab's own; without this lab there is none).
+  request warns (the lab's note on it is the lab's own; without this lab there is none).
 - **Principle:** nothing loads until it is approved: by the operator, or by their own
   `review_request()` if they let it. Their code decides only what it was written to recognise.
 - **Go deeper:** Exercise 5's *Let Your Code Say No*; page 7's quiz on Human-Agent Trust

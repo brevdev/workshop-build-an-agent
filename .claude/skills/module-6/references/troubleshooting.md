@@ -27,7 +27,7 @@ it exits 1 if any check failed. The checks and their fixes, as the lab prints th
 | This project's Docker network | "Run the lab from the workshop's JupyterLab, which runs inside the project's container." |
 | NVIDIA_API_KEY is set / TAVILY_API_KEY is set | "Add <the key> to secrets.env (see the Setting up Secrets page), then try again." Both are required. A found key is never shown. |
 | OpenShell's images (can be downloaded) | "The lab downloads three OpenShell images from quay.io the first time. Check this machine's internet access, then try again." |
-| A free port for the gateway | "Ports 17670 to 17689 are all in use by other containers. Stop one of them, then try again." (The learner decides which; never stop a container for them. With the lab already up, its gateway holds its own port; an `ok` here is all that matters.) |
+| A free port for the gateway | "Ports 17670 to 17689 are all in use by other containers. Stop one of them, then try again." (The learner decides which; never stop a container for them. With the lab already up, the check passes and says the lab's gateway is already on its port, such as 17670.) |
 
 - **Kernel too old** can't be fixed from inside the project: a container shares the host's
   kernel. Only a newer machine image fixes it. Until then the exercises can't run there; the
@@ -152,7 +152,8 @@ quote one only after the learner reports seeing it.
 - **Should I approve it?** Not a troubleshooting question: ask the operator's questions (does the task
   need this place? what does `[L4, no HTTP method/path filter]` open? what did the prover say, and
   what does the lab's own note on the request say?). Nothing OpenShell puts on a request for
-  `host.openshell.internal` warns; the note on the card is the lab's.
+  `host.openshell.internal` warns; the note (on the room's card, and under the request in
+  `door list`) is the lab's.
   Never encourage approving `host.openshell.internal`.
 
 ## Reading what happened

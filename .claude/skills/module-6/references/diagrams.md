@@ -110,12 +110,12 @@ throughout. Ask what the learner sees first; then walk the figure.
   nothing away.
 
 ## 4_proposal_life (`4_proposal_life_dark.svg`, `policies_keys_approvals.md`)
-- **Depicts:** tries a new host → refused (`Permission denied`) → drafted (a proposal, with the
-  prover's note) → the operator decides by the proposal's id → approved and loaded (no restart;
-  the next try goes through) or rejected (stays refused; new tries only counted); an approval can
-  be taken back (reject the approved id: refused again). The figure labels both waits "5-10 s".
-  Say a proposal comes within about 10 seconds (about 4 s was measured too), and an approval
-  arrives when the sandbox next looks for new rules, about every 10 seconds.
+- **Depicts:** tries a new host → refused (`Permission denied`) → proposal drafted (within about
+  10 seconds, with the prover's note) → the operator decides by the proposal's id → approved and
+  loaded (the figure says "5-10 s later, no restart"; the next try goes through) or rejected
+  (stays refused; new tries only counted); an approval can be taken back (reject the approved
+  id: refused again). An approval arrives when the sandbox next looks for new rules, about every
+  10 seconds.
 - **Takeaway:** nothing loads until it is approved, by the operator or by their own
   `review_request()` if they let it; a rejection never becomes a fresh proposal.
 

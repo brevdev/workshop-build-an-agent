@@ -43,7 +43,7 @@ pytestmark = pytest.mark.skipif(
 
 TITLE = "OpenShell Lab"
 CATALOG = "NVIDIA DevX Learning Path"
-COMMAND = "bash /project/code/6-agent-safety/start_lab.sh $PORT"
+COMMAND = "exec bash /project/code/6-agent-safety/start_lab.sh $PORT >/dev/null 2>&1"
 RELEASES = settings.CLI_URL.split("v{version}")[0]      # where OpenShell's release archives are published
 REAL_UNAME = shutil.which("uname") or "/bin/uname"
 WORST_CASE_SECONDS = 300            # the whole download gives up within five minutes, like the lab's own
@@ -78,7 +78,7 @@ def test_the_launcher_opens_the_openshell_lab_with_start_lab_sh():
 def test_what_the_tile_names_is_in_the_repository():
     tile = lab_tile()
     assert in_repo(tile["cwd"]).is_dir()
-    assert in_repo(tile["args"][-1].split()[1]).is_file()
+    assert in_repo(tile["args"][-1].split()[2]).is_file()
     assert in_repo(tile["icon"]).is_file()
 
 

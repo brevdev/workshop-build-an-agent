@@ -1,15 +1,18 @@
 # ref: https://jupyter-app-launcher.readthedocs.io/en/stable/usage.html
 
+# The launcher gives each local-server tile pipes for its output and never reads them, so a server
+# stops answering once one fills. Each command below sends its output to /dev/null instead, and
+# execs, so that the process the launcher stops when the tile closes is the server itself.
+
 - title: "1. Introduction to Agents"
   description: ""
   source: http://localhost:$PORT/
   cwd: "/project/.devx/1-build-an-agent"
   type: local-server
   args:
-    - "python"
-    - "-m"
-    - "http.server"
-    - $PORT
+    - bash
+    - -c
+    - exec python -m http.server $PORT >/dev/null 2>&1
   icon: /project/.devx/_static/img/nvidia-icon.svg
   catalog: NVIDIA DevX Learning Path
 
@@ -19,10 +22,9 @@
   cwd: "/project/.devx/2-agentic-rag"
   type: local-server
   args:
-    - "python"
-    - "-m"
-    - "http.server"
-    - $PORT
+    - bash
+    - -c
+    - exec python -m http.server $PORT >/dev/null 2>&1
   icon: /project/.devx/_static/img/nvidia-icon.svg
   catalog: NVIDIA DevX Learning Path
 
@@ -32,10 +34,9 @@
   cwd: "/project/.devx/3-agent-evaluation"
   type: local-server
   args:
-    - "python"
-    - "-m"
-    - "http.server"
-    - $PORT
+    - bash
+    - -c
+    - exec python -m http.server $PORT >/dev/null 2>&1
   icon: /project/.devx/_static/img/nvidia-icon.svg
   catalog: NVIDIA DevX Learning Path
 
@@ -45,10 +46,9 @@
   cwd: "/project/.devx/4-agent-customization"
   type: local-server
   args:
-    - "python"
-    - "-m"
-    - "http.server"
-    - $PORT
+    - bash
+    - -c
+    - exec python -m http.server $PORT >/dev/null 2>&1
   icon: /project/.devx/_static/img/nvidia-icon.svg
   catalog: NVIDIA DevX Learning Path
 
@@ -58,10 +58,9 @@
   cwd: "/project/.devx/5-deep-agents"
   type: local-server
   args:
-    - "python"
-    - "-m"
-    - "http.server"
-    - $PORT
+    - bash
+    - -c
+    - exec python -m http.server $PORT >/dev/null 2>&1
   icon: /project/.devx/_static/img/nvidia-icon.svg
   catalog: NVIDIA DevX Learning Path
 
@@ -71,10 +70,9 @@
   cwd: "/project/.devx/6-agent-safety"
   type: local-server
   args:
-    - "python"
-    - "-m"
-    - "http.server"
-    - $PORT
+    - bash
+    - -c
+    - exec python -m http.server $PORT >/dev/null 2>&1
   icon: /project/.devx/_static/img/nvidia-icon.svg
   catalog: NVIDIA DevX Learning Path
 
@@ -84,10 +82,9 @@
   cwd: "/project/.devx/7-agent-harnesses"
   type: local-server
   args:
-    - "python"
-    - "-m"
-    - "http.server"
-    - $PORT
+    - bash
+    - -c
+    - exec python -m http.server $PORT >/dev/null 2>&1
   icon: /project/.devx/_static/img/nvidia-icon.svg
   catalog: NVIDIA DevX Learning Path
 
@@ -105,11 +102,9 @@
   cwd: /project/code
   type: local-server
   args:
-    - python
-    - -m
-    - workshop_support.health
-    - --port
-    - $PORT
+    - bash
+    - -c
+    - exec python -m workshop_support.health --port $PORT >/dev/null 2>&1
   icon: /project/.devx/_static/img/health.svg
   catalog: Workshop Utilities
 
@@ -118,11 +113,9 @@
   cwd: /project/code/2-agentic-rag
   type: local-server
   args:
-    - streamlit
-    - run
-    - simple_client.py
-    - --server.port
-    - $PORT
+    - bash
+    - -c
+    - exec streamlit run simple_client.py --server.port $PORT >/dev/null 2>&1
   icon: /project/.devx/_static/img/chatbot.svg
   catalog: NVIDIA DevX Learning Path
 
@@ -133,7 +126,7 @@
   args:
     - bash
     - -c
-    - bash /project/demo/start_client.sh $PORT
+    - exec bash /project/demo/start_client.sh $PORT >/dev/null 2>&1
   icon: /project/.devx/_static/img/chatbot.svg
   catalog: NVIDIA DevX Learning Path
 
@@ -144,7 +137,7 @@
   args:
     - bash
     - -c
-    - bash /project/code/6-agent-safety/start_lab.sh $PORT
+    - exec bash /project/code/6-agent-safety/start_lab.sh $PORT >/dev/null 2>&1
   icon: /project/.devx/_static/img/chatbot.svg
   catalog: NVIDIA DevX Learning Path
 

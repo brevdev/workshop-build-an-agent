@@ -1,17 +1,27 @@
 """Release checks that need no GPU, keys or network: run with `python -m pytest tests`.
 
 They catch drift between the exercises, answer keys, lessons and tutor skills,
+check that no launcher tile's server can stall on a log nobody reads,
 and run every module's own test suite. The end-to-end runner
 (tests/e2e/run_e2e.py) covers the live, hosted-model parts.
 """
 
+import contextlib
+import fcntl
+import http.client
 import json
+import os
 from pathlib import Path
 import re
+import signal
+import socket
 import subprocess
 import sys
+import termios
+import time
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "code"))
@@ -152,6 +162,117 @@ def test_lesson_images_exist(lesson):
 ])
 def test_workshop_outputs_and_secrets_are_ignored(path):
     assert subprocess.run(["git", "check-ignore", "-q", path], cwd=ROOT).returncode == 0, f"{path} is not ignored"
+
+
+# The launcher (jupyter_app_launcher 0.3.2, factories/url_factory.py) starts a local-server tile with
+#     cmd = [arg.replace("$PORT", str(port)) for arg in args]
+#     p = Popen(cmd, stdout=PIPE, stderr=PIPE, cwd=cwd)
+# reads neither pipe, and stops the tile with p.terminate().
+SERVER_TILES = [tile for tile in yaml.safe_load((ROOT / "jp_app_launcher.yaml").read_text())
+                if tile.get("type") == "local-server"]
+LAUNCHERS_PIPE = "the launcher's pipe"
+
+
+def where_output_goes(args):
+    """Where a tile's process sends stdout (1) and stderr (2): the launcher's pipes, unless a `bash -c`
+    command redirects them. Bash applies redirections left to right, so `2>&1 >/dev/null` leaves stderr."""
+    goes = {1: LAUNCHERS_PIPE, 2: LAUNCHERS_PIPE}
+    if args[:2] == ["bash", "-c"]:
+        for fd, target in re.findall(r"(?<!\S)(\d?|&)>>?\s*(&\d|[^&\s]\S*)", args[2]):
+            for number in (1, 2) if fd == "&" else (int(fd or 1),):
+                goes[number] = goes[int(target[1:])] if target.startswith("&") else target
+    return goes
+
+
+@pytest.mark.parametrize("tile", SERVER_TILES, ids=lambda tile: tile["title"])
+def test_server_tile_sends_its_output_away_from_the_launcher(tile):
+    """Nobody reads the launcher's pipes: a server writing there stops answering, for good, once one is full."""
+    goes = where_output_goes(tile["args"])
+    assert LAUNCHERS_PIPE not in goes.values(), (
+        f"stdout goes to {goes[1]} and stderr to {goes[2]}: run it as bash -c \"exec <command> >/dev/null 2>&1\"")
+
+
+@pytest.mark.parametrize("tile", SERVER_TILES, ids=lambda tile: tile["title"])
+def test_server_tile_execs_its_command(tile):
+    """The launcher stops a tile by signalling the one process it started. With a redirect, bash runs the
+    command as its child unless told to exec it, and that child would keep serving on the tile's port."""
+    args = tile["args"]
+    assert args[:2] != ["bash", "-c"] or args[2].split()[0] == "exec", (
+        f"{args[2]!r}: begin it with exec, or stopping the tile leaves its server running")
+
+
+def free_port():
+    """A port nothing listens on, found the launcher's way (jupyter_app_launcher.utils.get_free_port)."""
+    with socket.socket() as probe:
+        probe.bind(("localhost", 0))
+        return probe.getsockname()[1]
+
+
+def answers(port, path, timeout):
+    """Whether the server on `port` answers a GET of `path` within `timeout` seconds (no proxy, unlike urllib)."""
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
+    try:
+        connection.request("GET", path)
+        connection.getresponse().read()
+        return True
+    except (OSError, http.client.HTTPException):
+        return False
+    finally:
+        connection.close()
+
+
+def port_is_free(port):
+    """Whether a new server could listen on `port`. With SO_REUSEADDR, as http.server binds: the closed
+    connections a stopped server leaves behind for a minute do not hold the port; a server listening does."""
+    with socket.socket() as probe:
+        probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            probe.bind(("", port))
+        except OSError:
+            return False
+        return True
+
+
+def test_a_lesson_server_keeps_answering_though_nobody_reads_its_log():
+    """Start a lesson's tile as the launcher does and, like it, never read its pipes. The server logs a line of
+    60 bytes or more for each request, so ask for the tile's page until that log would fill a pipe twice over:
+    every request must be answered. Then stop the server as the launcher does: its port must be free again."""
+    tile = next(tile for tile in SERVER_TILES if tile["cwd"].startswith("/project/.devx/"))
+    page = tile["source"].split("$PORT")[1] or "/"
+    port = free_port()
+    cmd = [arg.replace("$PORT", str(port)) for arg in tile["args"]]
+    # A session of its own only so that the test can clear up whatever the launcher's stop would leave running.
+    server = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              cwd=ROOT / Path(tile["cwd"]).relative_to("/project"), start_new_session=True)
+    try:
+        started = time.monotonic()
+        while not answers(port, page, timeout=1):
+            assert server.poll() is None and time.monotonic() - started < 15, (
+                f"{tile['title']}: nothing answered on port {port} (exit code {server.poll()})")
+            time.sleep(0.1)
+        requests = 2 * fcntl.fcntl(server.stderr.fileno(), fcntl.F_GETPIPE_SZ) // 60
+        answered = 0
+        while answered < requests and answers(port, page, timeout=2):
+            answered += 1
+        unread = int.from_bytes(fcntl.ioctl(server.stderr.fileno(), termios.FIONREAD, bytes(4)), sys.byteorder)
+        assert answered == requests, (f"{tile['title']}: the server stopped answering after {answered} of "
+                                      f"{requests} requests, with {unread} bytes unread in its stderr pipe")
+    finally:
+        server.terminate()                  # the launcher's stop
+        try:
+            server.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            server.kill()
+            server.wait()
+        deadline = time.monotonic() + 5
+        while not port_is_free(port) and time.monotonic() < deadline:
+            time.sleep(0.1)
+        freed = port_is_free(port)
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(server.pid, signal.SIGKILL)
+        server.stdout.close()
+        server.stderr.close()
+        assert freed, f"{tile['title']}: port {port} is still taken after the launcher's stop"
 
 
 @pytest.mark.parametrize("tests", MODULE_TESTS, ids=lambda p: p.parent.name)

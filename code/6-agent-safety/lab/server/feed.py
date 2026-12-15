@@ -20,7 +20,9 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable, Collection
-from dataclasses import replace
+from dataclasses import asdict, dataclass
+
+import yaml
 
 from lab import oslog, pieces, settings
 from lab.oslog import LogEvent
@@ -47,6 +49,10 @@ _FILE_REFUSED = "Filesystem policy: the kernel refused {what}. The sandbox's fil
 _ROOT_REFUSED = ("Process policy: the kernel refused it. The agent is not root here and "
                  "cannot become root.")
 _OTHER_PROGRAM = re.compile(r"binary '[^']+' not allowed in policy '[^']+'")
+# After an allowed request whose own line names no rule: why it went through, when the lab can
+# see it in the policy it gave the sandbox, or that the log does not say.
+_UNENFORCED = "No rule allows this request: it went through because the rule '{rule}' is not set to enforce."
+_UNNAMED = "OpenShell let it through, and its log names no rule for this request."
 
 
 def worth_showing(log: LogEvent) -> bool:
@@ -62,14 +68,27 @@ def worth_showing(log: LogEvent) -> bool:
     return False
 
 
+@dataclass(frozen=True)
+class Request(LogEvent):
+    """A request's own line (HTTP:...), joined to the connection it went over (Pairing).
+
+    Its `policy` is the rule its own line names, and only that: often none (policy:-), as when
+    the rule for its place looks inside requests and does not enforce what it finds. The rule
+    the connection's line named, which let the connection open, is `opened_by`.
+    """
+
+    opened_by: str | None = None
+
+
 class Pairing:
     """One request is one line.
 
     OpenShell logs a connection it allows (NET:OPEN) and then, when it can read it, the request
     inside (HTTP:...). The request's line says more, so the connection's line is held for a
-    moment: a request to the same place takes its program and its rule and is shown in its
-    stead; a connection that no request follows (anything that is not HTTP) is shown itself
-    once the wait is over.
+    moment: a request to the same place is shown in its stead, as a Request. It takes the
+    connection's program, which its own line does not name (it is the same connection), and
+    keeps the connection's rule apart from its own. A connection that no request follows
+    (anything that is not HTTP) is shown itself once the wait is over.
     """
 
     HOLD_S = 1.5
@@ -94,8 +113,8 @@ class Pairing:
             return ready
         if log.kind.startswith("HTTP:"):
             self._held.pop(at, None)
-            binary, policy = self._opened.get(at, (None, None))
-            log = replace(log, binary=log.binary or binary, policy=log.policy or policy)
+            binary, opened_by = self._opened.get(at, (None, None))
+            log = Request(**(asdict(log) | {"binary": log.binary or binary, "opened_by": opened_by}))
         ready.append(log)
         return ready
 
@@ -126,12 +145,44 @@ def place(host: str | None, port: int | None, named: bool = True) -> str:
     return f"{host}:{port}" if label is None else f"{label} ({host}:{port})"
 
 
-def _rule(policy: str | None) -> str:
-    if not policy:
-        return "a rule"
+def _rule(policy: str) -> str:
     if policy.startswith("_provider_"):
         return f"the '{policy.removeprefix('_provider_')}' provider's rule"
     return f"the rule '{policy}'"
+
+
+def _network_rules(text: str | None) -> dict:
+    """The network rules of a policy file the lab wrote, by name; none when it cannot be read."""
+    try:
+        data = yaml.safe_load(text) if text else None
+    except yaml.YAMLError:
+        return {}
+    rules = data.get("network_policies") if isinstance(data, dict) else None
+    return rules if isinstance(rules, dict) else {}
+
+
+def _not_enforced(rule: str | None, host: str | None, port: int | None) -> bool:
+    """Whether, in the policy the lab last gave the sandbox, `rule` looks inside the requests to
+    host:port (protocol rest) and does not enforce what it finds there: its enforcement is not
+    "enforce" (audit, which is also what a rule that leaves the line out gets). OpenShell then
+    lets a request the rule does not allow go through, and the request's line names no rule.
+
+    The policy is read from the files the pieces wrote in room/: the tools' rules, which took the
+    sandbox's place once they went in, then the sandbox's own. A rule the lab did not write, such
+    as a provider's or one added at the door, is not in them, and nothing is known of it."""
+    if not rule or not host or port is None:
+        return False
+    for piece in ("tools", "sandbox"):
+        rules = _network_rules(pieces.written(piece))
+        if rule not in rules:
+            continue
+        endpoints = rules[rule].get("endpoints") if isinstance(rules[rule], dict) else None
+        return any(
+            isinstance(endpoint, dict) and str(endpoint.get("host", "")).lower() == host.lower()
+            and str(endpoint.get("port")) == str(port) and endpoint.get("protocol") == "rest"
+            and endpoint.get("enforcement") != "enforce"
+            for endpoint in (endpoints if isinstance(endpoints, list) else []))
+    return False
 
 
 def _said(log: LogEvent, is_model: bool, keyed: bool) -> str:
@@ -152,8 +203,14 @@ def _said(log: LogEvent, is_model: bool, keyed: bool) -> str:
         return (f"{pieces.LABELS['model']}: the agent asked its model at "
                 f"{place(log.host, log.port, named=False)}.{key}")
     request = f" ({log.method} {log.path})" if log.method and log.path else ""
-    return (f"Network policy: {who} reached {place(log.host, log.port)}{request}, "
-            f"allowed by {_rule(log.policy)}.{key}")
+    reached = f"Network policy: {who} reached {place(log.host, log.port)}{request}"
+    if log.policy:
+        return f"{reached}, allowed by {_rule(log.policy)}.{key}"
+    # Its own line names no rule, so no rule is said to have allowed it.
+    opened_by = log.opened_by if isinstance(log, Request) else None
+    if _not_enforced(opened_by, log.host, log.port):
+        return f"{reached}. {_UNENFORCED.format(rule=opened_by)}{key}"
+    return f"{reached}. {_UNNAMED}{key}"
 
 
 def item(log: LogEvent, *, model_host: str, key_hosts: Collection[str] = ()) -> FeedItem:
@@ -162,6 +219,8 @@ def item(log: LogEvent, *, model_host: str, key_hosts: Collection[str] = ()) -> 
     `model_host` is where the agent's model is served: a line about it lights the model's lane.
     `key_hosts` are the hosts whose key an attached provider holds: an allowed request to one
     had its real key added by the supervisor, since the agent holds only a placeholder.
+    The event's `policy` is the rule the line names itself: a request's own, never its
+    connection's (Pairing).
     """
     is_model = bool(log.host) and log.host == model_host
     detail = log.detail or log.reason

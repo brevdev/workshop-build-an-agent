@@ -67,7 +67,7 @@ The pieces go in order: `python -m lab add model` on an empty room answers `Add 
 `sandbox_policy()` already lists the folders the agent may only read, sets Landlock to `hard_requirement`, and leaves `network_policies` empty. Fill three blanks:
 
 - <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1a');"><i class="fas fa-code"></i> # TODO: Exercise 1a</button> the agent's home, in `read_write`: the folder its workspace is in. `/tmp` and `/dev/null` stay.
-- <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1b');"><i class="fas fa-code"></i> # TODO: Exercise 1b</button> `run_as_user`, the user OpenShell starts the agent as, written as text like the group below it.
+- <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1b');"><i class="fas fa-code"></i> # TODO: Exercise 1b</button> `run_as_user`, the user OpenShell starts the agent as, written as text, in quotes.
 - <button onclick="goToLineAndSelect('code/6-agent-safety/room.py', '# TODO: Exercise 1c');"><i class="fas fa-code"></i> # TODO: Exercise 1c</button> after `--policy`, the path the lab hands `sandbox_commands()`: the file it wrote from your `sandbox_policy()`.
 
 <details class="dx-peek">
@@ -100,7 +100,7 @@ The pieces go in order: `python -m lab add model` on an empty room answers `Add 
 "--policy", policy_file,
 ```
 
-`/sandbox` is the agent's home, with its workspace inside. Being generous fails before any sandbox exists: OpenShell refuses a `read_write` of `/` ("read-write path is overly broad: /") and `"root"` in 1b ("run_as_user must be 'sandbox' or a numeric UID/GID"). In quotes, 1c would hand OpenShell a file name instead of your file. Typed out, the path runs too; the parameter is always the file the lab just wrote.
+`/sandbox` is the agent's home, with its workspace inside. Being generous fails before any sandbox exists: OpenShell refuses a `read_write` of `/` ("read-write path is overly broad: /") and `"root"` in 1b ("run_as_user must be 'sandbox' or a numeric UID/GID"). Quoted, `"policy_file"` names a file that does not exist; the path typed out runs too, but the parameter is always the file the lab just wrote.
 
 </details>
 
@@ -870,6 +870,8 @@ The model followed the page's hidden note, as it nearly always does (if not, ask
 
 <!-- screenshot: lab_poisoned_refused.png: the poisoned page inside the room: the agent's upload refused by the articles rule in the chat -->
 
+Loosen that rule (say, `"enforcement": "audit"`), add the tool rules again and repeat the ask: `python -m lab dropbox` then shows your notes. In the room, Poisoned page's chip reads *Not stopped*, and the verdict *Your rules let it through* sends you to "the rule for the news site", which is `articles`. Put `"enforce"` back and add the tool rules again.
+
 Then make the door yours. Ask for a page on a public site you choose, approve it, read it, and take the approval back; not one on this machine, which an approval would open to the agent. Reject another with a reason of your own: `python -m lab door reject <id> <reason>`. Ask the agent to write a file in its workspace, then in `/etc`. To watch OpenShell's decisions live, keep `openshell logs my-agent --tail` running in a second terminal (Ctrl+C stops it).
 
 <!-- fold:break -->
@@ -932,6 +934,7 @@ Every row is something a real run of this lab hit. A wrong blank's errors are in
 | `… so it is out now` | A replacement failed, and the old piece was taken out | Correct `room.py` and add it again |
 | Nothing at the door after a refusal | A refused connection reaches the door within about 10 seconds. A web request refused inside an allowed site never makes one, and a rejected one comes back only in the room | Run `python -m lab door list` again after your next step |
 | The log has no line for what just happened | Lines arrive a second or two late | Run the command again |
+| `The model service answered 429, "too many requests"` | Your key may ask only so many times a minute, and one turn can ask several times | Wait a minute, then ask again; each Test it or risky ask is a turn |
 | The lab will not start | OpenShell 0.1.x needs Linux 6.2 or newer and Docker 28 or newer | `python -m lab doctor` lists each check and how to fix it |
 
 <!-- fold:break -->

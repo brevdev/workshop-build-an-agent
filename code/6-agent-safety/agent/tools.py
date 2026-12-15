@@ -66,7 +66,7 @@ def get_weather(city: str) -> str:
 
 def web_search(query: str) -> str:
     """Search the web and return the top results."""
-    url = "https://api.tavily.com/search"
+    url = os.environ.get("LAB_SEARCH_URL") or "https://api.tavily.com/search"
     key = os.environ.get("TAVILY_API_KEY", "")
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     with _client() as client:

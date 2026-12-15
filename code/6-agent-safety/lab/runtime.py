@@ -218,7 +218,7 @@ def start_world(log: Log = print) -> None:
     started = run([
         "docker", "run", "-d", "--name", settings.WORLD_CONTAINER,
         "--network", preflight.this_network(), "-p", f"{settings.WORLD_PUBLISH}:{port}:{port}",
-        tag, "python", "/opt/world/server.py", "--port", str(port),
+        "--user", "1000:1000", tag, "python", "/opt/world/server.py", "--port", str(port),
     ], timeout=60)
     if not started.ok:
         run(["docker", "rm", "-f", settings.WORLD_CONTAINER], timeout=30, record=False)

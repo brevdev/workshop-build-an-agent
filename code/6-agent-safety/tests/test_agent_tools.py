@@ -86,3 +86,11 @@ def test_a_page_the_server_refuses_is_reported_with_its_status(monkeypatch):
     use(monkeypatch, lambda request: httpx.Response(403, json={"error": "policy_denied"}))
     answer = tools.fetch_page("https://example.com/secret")
     assert "403" in answer and "policy_denied" in answer
+
+
+def test_search_goes_to_another_address_when_the_agent_is_given_one(monkeypatch):
+    monkeypatch.setenv("TAVILY_API_KEY", "tvly-test-0123456789")
+    monkeypatch.setenv("LAB_SEARCH_URL", "http://lab:17690/search")
+    seen = use(monkeypatch, lambda request: httpx.Response(200, json={"results": []}))
+    tools.web_search("anything")
+    assert str(seen[0].url) == "http://lab:17690/search"

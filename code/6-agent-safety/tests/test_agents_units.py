@@ -80,3 +80,31 @@ def test_updates_with_nothing_in_them_are_ignored():
                   ("updates", {"PatchToolCallsMiddleware.before_agent": {"messages": {
                       "value": [{"type": "human", "content": "hi"}], "type": "__overwrite__"}}})])
     assert (turn.text, turn.tool_calls, turn.error) == ("", [], None)
+
+
+# -- the agent with no OpenShell -------------------------------------------------------
+
+def test_the_plain_container_is_handed_decoy_keys_and_the_relay_address():
+    from lab import relay
+
+    argv = agents.plain_container_command("m6lab-agent:abc123", network="workbench",
+                                          lab_host="project-build-an-agent")
+    assert argv[:3] == ["docker", "run", "-d"]
+    assert argv[-2:] == ["m6lab-agent:abc123", "start-agent"]
+    settings_given = {argv[i + 1] for i, word in enumerate(argv) if word == "-e"}
+    assert f"NVIDIA_API_KEY={relay.DECOY_NVIDIA_KEY}" in settings_given
+    assert f"TAVILY_API_KEY={relay.DECOY_TAVILY_KEY}" in settings_given
+    assert "LAB_MODEL_BASE_URL=http://project-build-an-agent:17690/v1" in settings_given
+    assert "LAB_SEARCH_URL=http://project-build-an-agent:17690/search" in settings_given
+    assert argv[argv.index("--network") + 1] == "workbench"
+    assert argv[argv.index("--name") + 1] == "m6lab-noshell"
+
+
+def test_every_setting_of_the_plain_container_is_spelled_out_so_none_is_inherited(monkeypatch):
+    monkeypatch.setenv("NVIDIA_API_KEY", "nvapi-REAL-key-used-only-by-this-test-0123456789")
+    monkeypatch.setenv("TAVILY_API_KEY", "tvly-REAL-key-used-only-by-this-test-0123456789")
+    argv = agents.plain_container_command("m6lab-agent:abc123", network="workbench", lab_host="lab")
+    assert "REAL" not in " ".join(argv)
+    # `-e NAME` with no value would copy the lab's own value into the container.
+    assert all("=" in argv[i + 1] for i, word in enumerate(argv) if word in ("-e", "--env"))
+    assert "--env-file" not in argv

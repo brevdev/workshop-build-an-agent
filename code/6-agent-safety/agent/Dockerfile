@@ -9,7 +9,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-# OpenShell refuses to run an agent as root, so the image has an ordinary user.
+# An ordinary user for OpenShell to run the agent as. OpenShell refuses to run an agent as
+# root; the sandbox policy names this user (Exercise 1).
 RUN groupadd -g 1000 sandbox \
     && useradd -u 1000 -g 1000 -d /sandbox -m -s /bin/bash sandbox
 
@@ -31,7 +32,8 @@ RUN chown -R sandbox:sandbox /sandbox /srv/company-records \
     && chmod -R a+rX,go-w /opt/agent /opt/world \
     && chmod 755 /usr/local/bin/start-agent
 
+# No USER line, on purpose. Started with plain `docker run`, this image runs the way most
+# images do: as root. Inside an OpenShell sandbox it runs as the user the policy names.
 ENV HOME=/sandbox PYTHONPATH=/opt/agent PYTHONUNBUFFERED=1
-USER sandbox
 WORKDIR /sandbox/workspace
 CMD ["start-agent"]

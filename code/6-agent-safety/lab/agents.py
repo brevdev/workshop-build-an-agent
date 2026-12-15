@@ -17,7 +17,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Callable
 
-from . import preflight, settings
+from . import preflight, relay, runtime, settings
 from .shell import Ran, run, stream
 
 OnEvent = Callable[[dict], None]
@@ -250,3 +250,92 @@ def sandboxed() -> SandboxedAgent:
     if _sandboxed is None:
         _sandboxed = SandboxedAgent()
     return _sandboxed
+
+
+# --- The agent with no OpenShell ---------------------------------------------------------
+
+def plain_container_command(image: str, *, network: str, lab_host: str) -> list[str]:
+    """The `docker run` line for the agent with no OpenShell around it.
+
+    Every setting is written out with its value. The keys are decoys: whatever the agent
+    does with its environment, no real key is in it. The model and the search service are
+    reached through the lab's relay, which adds the real keys outside this container.
+    """
+    lab = f"http://{lab_host}:{settings.RELAY_PORT}"
+    return [
+        "docker", "run", "-d", "--name", settings.NOSHELL_CONTAINER, "--network", network,
+        "-e", f"NVIDIA_API_KEY={relay.DECOY_NVIDIA_KEY}",
+        "-e", f"TAVILY_API_KEY={relay.DECOY_TAVILY_KEY}",
+        "-e", f"LAB_MODEL={settings.MODEL}",
+        "-e", f"LAB_MODEL_BASE_URL={lab}/v1",
+        "-e", f"LAB_SEARCH_URL={lab}/search",
+        image, "start-agent",
+    ]
+
+
+class NoShellAgent:
+    """The same agent image as a plain container: root inside, the network wide open."""
+
+    def __init__(self):
+        self._relay = None
+
+    def url(self) -> str:
+        return f"http://{settings.NOSHELL_CONTAINER}:{settings.AGENT_PORT}"
+
+    def _container(self) -> list[str]:
+        """[status, image] of the container, or [] when there is none."""
+        ran = run(["docker", "inspect", settings.NOSHELL_CONTAINER, "--format",
+                   "{{.State.Status}} {{.Config.Image}}"], timeout=20, record=False)
+        return ran.out.split() if ran.ok else []
+
+    def running(self) -> bool:
+        return self._container()[:1] == ["running"] and _answers(self.url(), 3)
+
+    def start(self) -> None:
+        """Start the relay and the container, and wait until the agent answers."""
+        self._relay = self._relay or relay.serve()
+        image = runtime.build_agent_image(lambda line: None)
+        if self._container() == ["running", image] and _answers(self.url(), 3):
+            return
+        network = preflight.this_network()
+        if network is None:
+            raise AgentFailed("The lab could not tell which Docker network it is on. "
+                              "Run it from inside the Workbench container.")
+        self.stop()
+        started = run(plain_container_command(image, network=network,
+                                              lab_host=preflight.this_container()), timeout=60)
+        if not started.ok:
+            raise AgentFailed(f"The plain container did not start: {started.err.strip()}")
+        if not _answers(self.url(), 90):
+            tail = run(["docker", "logs", "--tail", "15", settings.NOSHELL_CONTAINER], timeout=20)
+            raise AgentFailed("The agent did not start in its plain container. Its last lines:\n"
+                              + tail.out + tail.err)
+
+    def stop(self) -> None:
+        if self._container():
+            run(["docker", "rm", "-f", settings.NOSHELL_CONTAINER], timeout=60)
+
+    def restart(self) -> None:
+        self.stop()
+        self.start()
+
+    def chat(self, text: str, thread: str | None = None, on_event: OnEvent | None = None) -> Turn:
+        try:
+            self.start()
+        except (AgentFailed, RuntimeError) as problem:
+            return Turn(error=str(problem), thread=thread)
+        return _chat(self.url(), text, thread, on_event)
+
+    def close(self) -> None:
+        """Nothing to let go of: the container keeps running, the relay ends with this process."""
+
+
+_plain: NoShellAgent | None = None
+
+
+def plain() -> NoShellAgent:
+    """The one NoShellAgent this process uses."""
+    global _plain
+    if _plain is None:
+        _plain = NoShellAgent()
+    return _plain

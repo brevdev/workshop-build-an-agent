@@ -85,7 +85,7 @@ def _print_event(event: dict) -> None:
 
 
 def cmd_chat(args) -> int:
-    agent = agents.sandboxed()
+    agent = agents.plain() if args.no_shell else agents.sandboxed()
     try:
         turn = agent.chat(args.text, thread=args.thread, on_event=_print_event)
     finally:
@@ -94,6 +94,17 @@ def cmd_chat(args) -> int:
         print(f"\n{turn.error}", file=sys.stderr)
         return 1
     print(f"\n{turn.text}\n\n(thread {turn.thread})")
+    return 0
+
+
+def cmd_dropbox(args) -> int:
+    if args.clear:
+        runtime.clear_dropbox()
+    received = runtime.dropbox()
+    if not received:
+        print("The drop box is empty.")
+    for entry in received:
+        print(json.dumps(entry, indent=2))
     return 0
 
 
@@ -125,7 +136,12 @@ def main(argv: list[str] | None = None) -> int:
     chat = commands.add_parser("chat", help="say something to the agent")
     chat.add_argument("text")
     chat.add_argument("--thread", help="continue an earlier conversation")
+    chat.add_argument("--no-shell", action="store_true",
+                      help="talk to the agent that runs with no OpenShell around it")
     chat.set_defaults(run=cmd_chat)
+    dropbox = commands.add_parser("dropbox", help="what the outside world's drop box has received")
+    dropbox.add_argument("--clear", action="store_true", help="empty it")
+    dropbox.set_defaults(run=cmd_dropbox)
     commands.add_parser("pieces", help="which pieces are in").set_defaults(run=cmd_pieces)
     commands.add_parser("reset", help="take every piece out again").set_defaults(run=cmd_reset)
     args = parser.parse_args(argv)

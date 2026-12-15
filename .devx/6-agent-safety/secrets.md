@@ -30,7 +30,7 @@ Manage your API Keys from the [NGC console](https://org.ngc.nvidia.com/setup/api
 
 ## Tavily API Key <span class="dx-chip is-green">REQUIRED</span>
 
-Tavily is a search API designed for AI agents. Your agent's web search tool calls it, and the lab's fourth exercise is about keeping this key outside the agent's room.
+Tavily is a search API designed for AI agents. Your agent's web search tool calls it, and keeping it out of the agent's room is the lab's Exercise 4, Keys stay outside.
 
 <details class="dx-peek is-setup">
 <summary>⚠️ Don't have an account?</summary>
@@ -55,7 +55,7 @@ The Secrets Manager also has a field for a LangSmith key. Nothing in this module
 
 The lab reads both keys from `secrets.env`, the file the Secrets Manager saves them to. The agent itself never holds either one:
 
-- **With nothing around it**, in [Lab: Meet Your Agent](lab_meet_your_agent), the agent holds fake keys. A small relay inside the workshop's container swaps in your real key on the agent's calls to its model and to web search, and on nothing else.
+- **With nothing around it**, in [Lab: Meet Your Agent](lab_meet_your_agent), the agent holds fake keys. A small relay inside the workshop's container swaps in your real key on calls to the agent's model and to web search, and on nothing else.
 - **Inside its room**, the agent holds a stand-in for each key, which is not a key at all. OpenShell keeps the real key outside the room and adds it on the way out, only on a call to the one host that key belongs to. [Policies, Keys and Approvals](policies_keys_approvals) shows how.
 - **In what the lab shows you**, from the commands it runs to what they print, your keys are masked out. The files the lab writes from your code name a key, such as `NVIDIA_API_KEY`, and never hold its value.
 

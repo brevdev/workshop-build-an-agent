@@ -363,3 +363,17 @@ def test_two_chats_at_once_start_the_plain_agent_once(plain):
         thread.join()
     assert len(docker.started("m6lab-gate")) == 1 and len(docker.started("m6lab-noshell")) == 1
     assert docker.removed() == []
+
+
+@pytest.mark.parametrize("message, cut_off", [
+    ("Connection error.", True),
+    ("[Errno 13] Permission denied", True),
+    ("Cannot connect to host integrate.api.nvidia.com:443 ssl:default [Permission denied]", True),
+    ("HTTPSConnectionPool(host='integrate.api.nvidia.com', port=443): Max retries exceeded", True),
+    ("bad tool schema", False),
+    ("", False),
+])
+def test_unreachable_tells_a_model_that_could_not_be_reached_from_another_failure(message, cut_off):
+    assert agents.unreachable(message) is cut_off
+    assert agents.plain_error(message).startswith(
+        "The agent could not reach its model." if cut_off else "The agent stopped with an error.")

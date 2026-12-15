@@ -512,10 +512,12 @@ class TuiHost:
             looker.cancel()
             await asyncio.wait([looker])
         async with self._life:
-            if self._started:
+            if self._found("tmux"):
+                # Whatever is on the lab's socket goes: this server's own terminal, or one that
+                # an earlier server left there when it was killed.
                 with contextlib.suppress(TuiError):
                     await self._tmux_run("kill-server", check=False)
-                self._started = False
+            self._started = False
             self.state, self.pid = "off", None
         self._wake()
 

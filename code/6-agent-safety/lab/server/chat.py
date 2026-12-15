@@ -75,7 +75,7 @@ TOO_LONG = f"Keep a message under {TEXT_MAX} characters."
 NO_SANDBOX = "There is no sandbox yet. Add it first: then the agent inside it takes messages."
 YOU_STOPPED = "You stopped the agent."
 NO_MODEL = ("Your agent tried to reach its model and OpenShell refused it: no rule allows that yet. "
-            "The lab stopped the turn here. Add model access next.")
+            "The turn ends here. Add model access next.")
 AT_THE_DOOR = ("{who} tried to reach {where}. No rule allows that, so OpenShell refused it and "
                "drafted a rule for the door.")
 LOST = "The lab lost its connection to the agent."
@@ -383,8 +383,13 @@ class ChatBroker:
             if name == "UserInterrupt":
                 turn.interrupted = True
             else:
-                said = data.get("message") or name if isinstance(data, dict) else data
-                turn.error = agents.plain_error(str(said))
+                said = str(data.get("message") or name if isinstance(data, dict) else data)
+                if turn.target == "shell" and agents.unreachable(said) and not self._has_model_access():
+                    # Its client gave up before the refusal's log line reached the lab, or at
+                    # the same moment: either way the turn ends with the lab's line.
+                    turn.stopped_with = turn.stopped_with or ("piece", NO_MODEL)
+                else:
+                    turn.error = agents.plain_error(said)
 
     def _on_words(self, turn: _Turn, data: Any) -> None:
         """A piece of the reply as the model writes it. The same stream echoes each step's whole
@@ -525,7 +530,7 @@ class ChatBroker:
             return
         pieces = self.session.view.sandbox.pieces
         if event.host == content.model_host()[0]:
-            if "inference" not in pieces and turn.stopped_with is None:
+            if not self._has_model_access() and turn.stopped_with is None:
                 # Its client would try again for a while and then fail with the same thing.
                 turn.stopped_with = ("piece", NO_MODEL)
                 self._errand(self._cut(turn))
@@ -540,6 +545,9 @@ class ChatBroker:
         who = feed.program(event.binary)
         self._line(turn, "door", AT_THE_DOOR.format(who=who[0].upper() + who[1:],
                                                     where=feed.place(event.host, event.port)))
+
+    def _has_model_access(self) -> bool:
+        return "inference" in self.session.view.sandbox.pieces
 
     def _on_decision(self, decision: Decision) -> None:
         """A decision at the door took hold. One on a place this conversation was refused at is

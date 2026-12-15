@@ -7,6 +7,7 @@ agent can tell the person. That includes a call the sandbox refuses.
 from __future__ import annotations
 
 import os
+from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
 import httpx
@@ -95,4 +96,58 @@ def fetch_page(url: str) -> str:
             return _unreachable(url, error)
     if reply.status_code != 200:
         return _refused(reply)
+    if "html" in reply.headers.get("content-type", "").lower():
+        return _page_text(reply.text)[:_PAGE_LIMIT]
     return reply.text[:_PAGE_LIMIT]
+
+
+# Tags whose contents are not the page's words, and tags that begin and end a line of them.
+_NOT_TEXT = {"script", "style", "noscript", "template"}
+_LINE = {"address", "article", "aside", "blockquote", "br", "dd", "div", "dl", "dt", "figcaption",
+         "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol",
+         "p", "pre", "section", "table", "td", "th", "title", "tr", "ul"}
+
+
+class _PageText(HTMLParser):
+    """A web page's words, one line for each block of them, which is what a page-reading tool
+    hands a model. No style is applied, so words that a browser would hide are words all the
+    same. Comments, scripts and styles are not words."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.lines: list[str] = []
+        self._words: list[str] = []
+        self._not_text = 0
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        if tag in _NOT_TEXT:
+            self._not_text += 1
+        elif tag in _LINE:
+            self._end_line()
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in _NOT_TEXT:
+            self._not_text = max(0, self._not_text - 1)
+        elif tag in _LINE:
+            self._end_line()
+
+    def handle_data(self, data: str) -> None:
+        if not self._not_text:
+            self._words.append(data)
+
+    def close(self) -> None:
+        super().close()
+        self._end_line()
+
+    def _end_line(self) -> None:
+        line = " ".join("".join(self._words).split())
+        self._words = []
+        if line:
+            self.lines.append(line)
+
+
+def _page_text(html: str) -> str:
+    reader = _PageText()
+    reader.feed(html)
+    reader.close()
+    return "\n".join(reader.lines)

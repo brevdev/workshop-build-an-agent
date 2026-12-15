@@ -604,6 +604,21 @@ async def test_a_screen_is_always_the_terminals_size(host, tmux):
     assert short["lines"] == ["short"] + [""] * (ROWS - 1) and long["lines"] == ["long"] * ROWS
 
 
+async def test_stopping_clears_a_terminal_that_a_killed_server_left_on_the_socket(tmux, room, quick):
+    tmux.server = tmux.session = True           # what a server that was killed leaves running
+    host = tui.TuiHost(lambda: room["sandbox"], run=tmux, found=lambda program: True,
+                       environ=ENVIRON, socket=SOCKET)
+    await host.stop()                            # this one never started a terminal of its own
+    assert tmux.calls == [["kill-server"]] and not tmux.server
+
+
+async def test_stopping_where_there_is_no_tmux_runs_none(tmux, room, quick):
+    host = tui.TuiHost(lambda: room["sandbox"], run=tmux, found=lambda program: False,
+                       environ=ENVIRON, socket=SOCKET)
+    await host.stop()
+    assert tmux.calls == []
+
+
 async def test_stopping_leaves_no_tmux_behind_and_ends_every_viewers_stream(host, tmux):
     async with Screens(host) as screens:
         await screens.first()

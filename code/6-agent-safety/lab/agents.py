@@ -60,8 +60,13 @@ def _text(content) -> str:
     return "" if content is None else str(content)
 
 
+def unreachable(message: str) -> bool:
+    """Whether an error the agent reported says that it could not reach its model at all."""
+    return any(sign in message.lower() for sign in _UNREACHABLE)
+
+
 def plain_error(message: str) -> str:
-    if any(sign in message.lower() for sign in _UNREACHABLE):
+    if unreachable(message):
         return f"The agent could not reach its model. ({message})"
     return f"The agent stopped with an error. ({message})"
 

@@ -598,9 +598,49 @@ async def test_with_no_way_to_its_model_the_turn_stops_at_the_first_refusal(page
     [line] = latest(page, role="assistant")
     assert (line["note"], line["status"]) == ("piece", "error")
     assert line["text"] == ("Your agent tried to reach its model and OpenShell refused it: no rule allows "
-                            "that yet. The lab stopped the turn here. Add model access next.")
+                            "that yet. The turn ends here. Add model access next.")
     assert latest(page, id=sent["message_id"])[0]["status"] == "error"
     assert [item.run for item in page.view.feed if item.event.kind == "denied"] == [1, 1]
+
+
+# What the agent's own client says when the sandbox refuses it the way to its model (seen on
+# OpenShell 0.1.12: it gives up in under a second, before the refusal's log line reaches the lab).
+GAVE_UP = Part("error", {"error": "ClientConnectorError", "message": (
+    "Cannot connect to host integrate.api.nvidia.com:443 ssl:default [Permission denied]")})
+
+
+async def test_an_agent_that_gives_up_on_its_model_first_gets_the_labs_line_too(page, broker, server, lab):
+    await built(page, "sandbox")
+    server.scripts = [[named("run-3"), GAVE_UP]]
+    sent = await broker.ask("shell", card="hello")
+    await answered(broker, "shell")
+    [line] = latest(page, role="assistant")
+    assert (line["note"], line["status"]) == ("piece", "error")
+    assert line["text"] == chat.NO_MODEL
+    assert latest(page, id=sent["message_id"])[0]["status"] == "error"
+    assert [call for call in server.calls if call[0] == "cancel"] == []      # nothing was left to stop
+    await logged(page, lab, refused(content.model_host()[0]))               # the log line, late
+    assert len(latest(page, role="assistant")) == 1
+
+
+async def test_with_model_access_in_an_agent_that_cannot_reach_its_model_says_so_itself(page, broker, server):
+    await built(page, "inference")
+    server.scripts = [[named(), GAVE_UP]]
+    await broker.ask("shell", card="hello")
+    await answered(broker, "shell")
+    [said] = latest(page, role="assistant")
+    assert (said["note"], said["status"]) == (None, "error")
+    assert said["text"] == ("The agent could not reach its model. (Cannot connect to host "
+                            "integrate.api.nvidia.com:443 ssl:default [Permission denied])")
+
+
+async def test_another_error_with_no_model_access_is_not_taken_for_the_missing_piece(page, broker, server):
+    await built(page, "sandbox")
+    server.scripts = [[named(), Part("error", {"error": "ValueError", "message": "bad tool schema"})]]
+    await broker.ask("shell", card="hello")
+    await answered(broker, "shell")
+    [said] = latest(page, role="assistant")
+    assert (said["note"], said["text"]) == (None, "The agent stopped with an error. (bad tool schema)")
 
 
 async def test_a_refusal_at_the_models_host_stops_nothing_once_model_access_is_in(page, broker, server, lab):

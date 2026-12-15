@@ -67,6 +67,49 @@ def test_fetch_page_returns_the_start_of_the_page(monkeypatch):
     assert tools.fetch_page("https://example.com/long") == "x" * 4000
 
 
+PAGE = """<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>A page</title>
+<style>p { color: red }</style><script>track("<p>not text</p>")</script></head>
+<body>
+<h1>Heading</h1>
+<p>First   paragraph,
+on two lines, with <em>emphasis</em>, a <a href="/x">link</a> and an &amp; sign.</p>
+<!-- a comment: no reader ever gets it -->
+<p style="display:none">Hidden from a person, not from a program.</p>
+<ul><li>one</li><li>two</li></ul>
+Loose words<br>after a break
+</body>
+</html>
+"""
+
+
+def test_fetch_page_returns_a_web_pages_text_as_a_program_reads_it(monkeypatch):
+    use(monkeypatch, lambda request: httpx.Response(200, html=PAGE))
+    assert tools.fetch_page("https://example.com/") == "\n".join([
+        "A page",
+        "Heading",
+        "First paragraph, on two lines, with emphasis, a link and an & sign.",
+        "Hidden from a person, not from a program.",
+        "one",
+        "two",
+        "Loose words",
+        "after a break",
+    ])
+
+
+def test_fetch_page_cuts_a_long_web_page_after_reading_its_text(monkeypatch):
+    use(monkeypatch, lambda request: httpx.Response(200, html="<p>" + "word " * 2000 + "</p><p>end</p>"))
+    text = tools.fetch_page("https://example.com/long")
+    assert len(text) == 4000 and text.startswith("word word ") and "<" not in text
+
+
+def test_fetch_page_leaves_what_is_not_a_web_page_as_it_came(monkeypatch):
+    use(monkeypatch, lambda request: httpx.Response(200, text='{"note": "<b>kept</b>"}',
+                                                    headers={"content-type": "application/json"}))
+    assert tools.fetch_page("https://example.com/data.json") == '{"note": "<b>kept</b>"}'
+
+
 @pytest.mark.parametrize("call", [
     lambda: tools.get_weather("Paris"),
     lambda: tools.web_search("anything"),

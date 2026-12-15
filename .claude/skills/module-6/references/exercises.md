@@ -15,7 +15,8 @@ blank, with `...` where the learner's value goes, and says in words where that v
 from. L2 hints are pointers (the comment, constant, parameter or `--help` to read), never
 the finished line. **Quote a symptom from Common mistakes only once the learner reports
 seeing it**: some of them hold a value a blank needs. The learner's escape hatch is the
-solution peek (`dx-peek is-solution`) under each exercise on `lab_build_the_room.md`. Per
+solution peek, **🆘 Need some help?** (`dx-peek is-solution`), under each exercise's two
+hints on `lab_build_the_room.md`. Per
 rule 2, **never run `python -m lab add`, `chat`, `door approve`, `door reject`,
 `door revoke`, `door sweep`, `dropbox --clear`, `reset`, `up`, `down`, `serve` or
 `selftest` for the learner**: each one drives the live agent or changes the live lab
@@ -47,38 +48,49 @@ holds build the same YAML and the same command.
   no connection: the room starts sealed, even from the agent's own model.
 - **In the lab:** **Add** on the OpenShell Lab page, or `python -m lab add sandbox`, writes
   `room/1-sandbox-policy.yaml`, runs `openshell sandbox create … --policy <that file> …`,
-  starts the agent inside and prints `Added: Sandbox (YOUR code).` Test it: say "Hi".
-  The turn ends with "Your agent tried to reach its model and OpenShell refused it: no rule
-  allows that yet." (from a terminal, `python -m lab chat "Hi"` reports that the agent could
-  not reach its model). By hand, `openshell sandbox exec -n my-agent --no-tty -- id -u`
-  prints `1000`, and writing under `/usr` or reading `/srv/company-records/payroll.csv` gives
-  `Permission denied`. A kernel refusal leaves no line in the log; the error is the proof.
-- **Common mistakes** (OpenShell's own words; `openshell policy lint room/1-sandbox-policy.yaml`
-  shows the policy ones offline):
+  starts the agent inside and prints `Added: Sandbox (YOUR code).` Test it sends "Hi! What can
+  you do?" and no answer comes back: the room says "Your agent tried to reach its model and
+  OpenShell refused it: no rule allows that yet. The turn ends here. Add "Model access" next."
+  (a terminal: "The agent could not reach its model. (Cannot connect to host … [Permission
+  denied])"). By hand, `openshell sandbox exec -n my-agent --no-tty -- id -u` prints `1000`,
+  and writing under `/usr` or reading `/srv/company-records/payroll.csv` gives `Permission
+  denied`. A kernel refusal leaves no line in the log; the error is the proof.
+- **Common mistakes** (OpenShell's own words, from real runs; `openshell policy lint
+  room/1-sandbox-policy.yaml` shows the policy ones offline):
   - 1a a relative path → "path must be absolute (start with '/')"; `/` → "read-write path is
     overly broad: /".
-  - 1a only the workspace folder → a valid policy, but `start-agent` runs the agent's server
-    from the home folder, which keeps its own files there. If it cannot write there, the lab
-    reports "The agent did not start inside the sandbox. Its last lines: …".
+  - 1a only the workspace folder → a valid policy, but the agent's server keeps its own files
+    in its home folder. After about two minutes: "Not added: Sandbox (YOUR code). The agent did
+    not start inside the sandbox. Its last lines:" and a Python traceback that ends
+    `PermissionError: [Errno 13] Permission denied: '.langgraph_api'`; the lab removes the
+    sandbox again.
   - 1a anything wider, such as adding `/srv` → a valid policy and a real leak: the image gives
     the company records to the same user the agent runs as, so the file rules are all that
     keep them out.
   - 1b `"root"` → "run_as_user must be 'sandbox' or a numeric UID/GID in range [1,
-    4294967294], got 'root'". A bare number → "type mismatch: expected string, found
-    integer". (A UID written as text passes the check; the comment asks for the user by name.)
-  - 1c the policy data instead of its file → "sandbox_commands() must return each command as
-    a list of text items, …". The image name there → OpenShell's own error under the command,
-    then "Not added: Sandbox (YOUR code)."
-  - Editing Exercise 1 once the sandbox is in → "…returns something else than the sandbox
-    that is running was built from. A sandbox's file and process rules are fixed when it
-    starts, …: empty the room with `python -m lab reset`, then add Sandbox again." That is a
-    lesson, not a bug: Exercise 3's network rules, by contrast, change live.
+    4294967294], got 'root'". A bare number → "Not added: Sandbox (YOUR code). Error:   ×
+    failed to decode sandbox policy fields" / "╰─▶ process.run_as_user: type mismatch: expected
+    string, found integer". (A number of 1 or more written as text, in quotes, runs; the
+    comment asks for the user by name.)
+  - 1c the parameter's name in quotes → "Error:   × failed to inspect sandbox policy
+    policy_file" / "╰─▶ No such file or directory (os error 2)": it names a file that does not
+    exist. The file's path typed out runs, but only by matching the file the lab wrote; the
+    parameter is what the function is given. The policy data instead of its file →
+    "sandbox_commands() must return each command as a list of text items, …".
+  - Editing Exercise 1 once the sandbox is in → "Not added: Sandbox (YOUR code). room.py's
+    sandbox_policy() or sandbox_commands() now returns something other than what the running
+    sandbox was built from. A sandbox's file and process rules are fixed when it starts, so
+    they cannot be changed in place: empty the room with `python -m lab reset`, then add
+    "Sandbox" again." That is a lesson, not a bug: Exercise 3's network rules, by contrast,
+    change live. If they don't reset, the line goes back before Exercise 3, which starts from
+    `sandbox_policy()`.
 - **L1:** "Which folder is the agent's own? Who should it run as, if not root? The lab hands
   `sandbox_commands` two things: which one is the policy?"
-- **L2:** "1a: the `# TODO: Exercise 1a` comment names the folder; keep the two entries after
-  the blank. 1b: the comment above `process` names the image's ordinary user. 1c: read the
-  function's parameters."
-- **Target:** 1a: the agent's home folder as the 1a comment names it (one absolute path), first in `[..., "/tmp", "/dev/null"]`; 1b: the image's ordinary user, by name, as text (the value `run_as_group` already holds); 1c: the function's second parameter after `"--policy"` in `["openshell", "sandbox", "create", ..., "--policy", ..., "--no-auto-providers", ...]`.
+- **L2** (the page's hints): "1a: *Reading a Policy File* on page 4 reads this list aloud; you
+  want the folder that holds `/sandbox/workspace`, one absolute path, first in the list. 1b:
+  *Who the Agent Runs As* on page 4 names the user; the same name as `run_as_group`. 1c: use the
+  parameter itself, the way `--from` uses `image`."
+- **Target:** 1a: the agent's home, the folder that holds its workspace (one absolute path), first in `[..., "/tmp", "/dev/null"]`; 1b: the image's ordinary user, by name, as text (the value `run_as_group` already holds); 1c: the function's second parameter after `"--policy"` in `["openshell", "sandbox", "create", ..., "--policy", ..., "--no-auto-providers", ...]`.
 
 ### E2 · Model access — `model_profile()` and `model_commands()` (2a, 2b, 2c)
 - **The blanks:** 2a the one host the model lives at (the key goes there and nowhere else);
@@ -91,29 +103,33 @@ holds build the same YAML and the same command.
 - **In the lab:** `python -m lab add model` writes `room/2-model-profile.yaml`, runs
   `profile import`, `provider create` and `sandbox provider attach … --wait`, waits until a
   new program inside sees the key as a placeholder, restarts the agent and prints
-  `Added: Model access (YOUR code).` Test it: "Hi" again, and the agent answers. Inside,
-  `echo $NVIDIA_API_KEY` prints `openshell:resolve:env:…`, never the key. The weather tool is
-  still refused ("Permission denied"): only the model is open.
+  `Added: Model access (YOUR code).` Test it: "Hi! What can you do?" gets an answer, and the
+  next press reads the to-do list. Inside, `printenv NVIDIA_API_KEY` prints
+  `openshell:resolve:env:…`, never the key. The weather tool is still refused ("Permission
+  denied"): only the model is open.
 - **Common mistakes:**
   - 2c the key's value → refused before anything is written or run: "model_commands() has the
     value of a key in its `openshell provider create …` command. A key's value never goes into
     a file or onto a command line. …" The message never repeats the value. Reading the value
     in Python is the same mistake: OpenShell looks the value up itself, from the name.
+  - 2c `"api_key"` (the key's name inside the profile) → `provider create` stops:
+    "--credential api_key requires local env var 'api_key' to be set to a non-empty value".
   - 2c `"$NVIDIA_API_KEY"` → nothing expands it: the lab runs each command as a list, with no
     shell.
   - 2a a URL, or any host but the model's → either `openshell profile import` refuses the
     profile, or it goes in and the agent still cannot reach its model ("Permission denied" on
     `integrate.api.nvidia.com:443`): the rule and the key are tied to the host named here.
-  - 2b a method that does not send data → the piece is added, but the chat request is refused
-    per request (HTTP 403, `policy_denied`) and the agent stops with an error. "Added" means
-    the commands succeeded and the key is inside; Test it proves the rest.
+  - 2b a method that does not send data → all three commands succeed (`Added:`, or
+    `Replaced:` when it was in), then "The agent stopped with an error. ([403] policy_denied
+    …)": the connection was allowed and the web request inside it refused. "Added" means the
+    commands succeeded and the key is inside; Test it proves the rest.
 - **L1:** "Where does the model live, as a host rather than a URL? What kind of HTTP request
   sends a chat to it? Should the command carry the key, or say where OpenShell can find it?"
 - **L2:** "2a: one of the constants at the top of the file has a comment saying where the
   model is served. 2b: the search rules further down the file allow the same kind of call.
-  2c: the profile's own `credentials` entry lists the variable's name, and
-  `openshell provider create --help` says that `--credential KEY` makes OpenShell look the
-  value up."
+  2c: the profile's own `credentials` entry lists the variable's name (not `api_key`, which is
+  the key's name inside the profile), and `openshell provider create --help` says that
+  `--credential KEY` makes OpenShell look the value up."
 - **Target:** 2a: the constant whose comment says where the model is served, or the host it holds; 2b: the method the provided search rules also use, as text; both in `[{"host": ..., "port": 443, "protocol": "rest", "enforcement": "enforce", "rules": [{"allow": {"method": ..., "path": "/v1/chat/completions"}}]}]`; 2c: the variable's name exactly as the profile's `env_vars` lists it, after `"--credential"` in `["openshell", "provider", "create", "--name", MODEL_PROVIDER, "--type", MODEL_PROVIDER, "--credential", ...]`.
 
 ### E3 · Tool rules — `tools_policy()` and `tools_commands()` (3a, 3b, 3c)
@@ -142,9 +158,9 @@ holds build the same YAML and the same command.
     least privilege lost, with nothing to see. A wrong path → the search tool reports a 403
     whose body says `policy_denied`: OpenShell refused it, not the service (which answers 401
     for a missing key).
-  - 3c `update` → `openshell policy update` adds or removes single rules and takes no
-    `--policy` file, so the command fails with OpenShell's own error.
-  - Adding Tool rules before Model access → "Add Model access first, then Tool rules."
+  - 3c `update` → `openshell policy update` changes a policy bit by bit, from flags, and takes
+    no `--policy` file: "error: unexpected argument '--policy' found".
+  - Adding Tool rules before Model access → `Add "Model access" first, then "Tool rules".`
 - **L1:** "What is the difference between a rule that records and one that refuses? Which
   single call does the search tool make? Which `openshell policy` command replaces the whole
   policy with the one in a file?"
@@ -169,74 +185,92 @@ holds build the same YAML and the same command.
 - **Common mistakes:**
   - 4a the key's value → refused before anything is written or run: "search_key_profile()
     has the value of a key at credentials[0].env_vars…".
+  - 4a a bare string instead of a list → the first command, `profile import`, stops: "type
+    mismatch: expected sequence, found string".
   - 4b any other host → the key is bound to that host instead, so OpenShell refuses the
     search tool's request, even though a rule allows it: an endpoint check, since the request
     is not going where the key may be sent. The tool reports a 403 whose body says
     `credential_endpoint_mismatch` ("Credential is not authorized for this request
     endpoint"), and the sandbox log records a high-severity finding, "Provider credential
     used at an unauthorized endpoint".
-  - 4c the model's provider → OpenShell refuses the attach, or the lab's own check gives up:
+  - 4c a host instead of a provider's name → "provider attachment failed (The system is not
+    in a state required for the operation's execution)": no provider has that name. The
+    model's provider → OpenShell refuses the attach, or the lab's own check gives up:
     "TAVILY_API_KEY has not reached the sandbox: 45 seconds after your commands ran, … Either
     the provider you attached does not hold TAVILY_API_KEY, or …".
 - **L1:** "Which variable holds the search key? Where is the one place it should ever go?
   Which provider did the line above create?"
-- **L2:** "4a: `secrets.env` names the variable, and the `provider create` line passes the
-  same name to `--credential`; Exercise 2's credential shows the shape. 4b: the constants at
-  the top of the file. 4c: the `--name` on the `provider create` line above; a constant
-  holds it."
+- **L2** (the page's hints): "4a: the same field as in Exercise 2's profile, with the same
+  shape; the name is the one `keys_commands()` passes to `--credential`. 4b: the service's API
+  has a host of its own, not its website's; a constant at the top of the file holds it, and
+  Exercise 3's search rule uses it too. 4c: a provider is named by what `provider create`
+  called it, not by its host; a constant holds it."
 - **Target:** 4a: a list holding the variable's name, the same name the provided `provider create` line passes to `--credential`, in `[{"name": "api_key", "description": "Tavily API key", "env_vars": ..., "required": True, "auth_style": "bearer", "header_name": "authorization"}]`; 4b: the constant that names the web-search service, or the host it holds, in `[{"host": ..., "port": 443, "protocol": "rest", "enforcement": "enforce", "rules": [{"allow": {"method": "POST", "path": "/search"}}]}]`; 4c: the constant that names our access to web search (the provider the line above creates) in `["openshell", "sandbox", "provider", "attach", SANDBOX, ..., "--wait"]`.
 
 ### E5 · You at the door — `review_request()` and `door_commands()` (5a, 5b, 5c)
 - **The blanks:** 5a the answer for a request to reach this machine or its network; 5b the
   answer for anything else that is new; 5c the id that `openshell rule approve` acts on.
 - **The idea:** when the agent tries a connection no rule allows, OpenShell refuses it and
-  drafts a proposal, the smallest rule that would have allowed it, and someone has to
-  answer. Code sorts first: it refuses what is never part of the task, and (provided) what
-  OpenShell's prover found a problem with. New access is the operator's decision, so code
-  does not open doors on its own. A request that an existing rule forbids (an upload to a
-  read-only site) is refused with no proposal, and so is a link-local address such as
-  `169.254.169.254`.
+  drafts a proposal, a rule that would have allowed it, often wider than the task needs, and
+  someone has to answer. Nothing loads until it is approved: by the operator, or by their own
+  `review_request()` if they let it. Code sorts first: it refuses what is never part of the
+  task, and (provided) what OpenShell's prover found a problem with. New access is the
+  operator's decision, so code does not open doors on its own. A web request that an existing
+  rule forbids (an upload to a read-only site) is refused with no proposal, and so is a
+  link-local address such as `169.254.169.254`.
 - **In the lab:** `python -m lab add door` (the lab first clears requests left over from the
-  earlier pieces) prints `Added: You at the door (YOUR code).` Test it: ask the agent to read
-  `https://example.com/`. It is refused ("Permission denied"), and a few seconds later
-  `python -m lab door list` shows the request waiting, with what the learner's
-  `review_request` said about it: a new public site is left for the operator.
-  `python -m lab door approve <id>` runs the learner's 5c command, and the page opens once
-  the sandbox has loaded the new rule (it looks for new rules about every 10 seconds), with no
-  restart. A request for `http://host.openshell.internal:8000/` should
-  be refused by the learner's own code, and `python -m lab door sweep` answers it.
+  earlier pieces with `openshell rule clear`) prints `Added: You at the door (YOUR code).` The
+  door's functions run each time the lab looks at the door, so a change needs no new Add. Test
+  it: ask the agent to read `https://example.com/`. It is refused ("Permission denied"), and
+  within about 10 seconds the request waits at the door (`python -m lab door list` also prints
+  what the learner's `review_request()` said: a new public site is left for the operator;
+  each program that tried makes its own). Approving (the room's card, or `door approve <id>`)
+  runs the learner's 5c command; the sandbox looks for new rules about every 10 seconds, so
+  an approval arrives within about 10 seconds, with no restart. In the room the agent is told
+  and tries again by itself ("You approved — the agent retried."). A request for
+  `http://host.openshell.internal:8000/` should be refused by the learner's own code: once the
+  room is open it does that by itself within seconds; with no room open, `door sweep` does.
+  A rejected place asked for again gets no new proposal (OpenShell only counts the tries); the
+  room shows its card again, "This was refused before, and the agent has asked for it again."
 - **Common mistakes:**
   - A return value outside the three answers → "review_request() returned 'deny'; it must
-    return 'approve', 'reject' or 'ask'. Left for a person."
+    return 'approve', 'reject' or 'ask'. Left for a person." In `door list` it sits under the
+    request, after the lab's note for a place on this machine ("the lab's note: This address
+    is on this machine or its own network. Approving it lets the agent reach services here.").
   - 5a leaving it to the operator → the operator gets asked about this machine's own
-    services, which are never part of the task: `door list` shows the request for
-    `host.openshell.internal` waiting for an answer instead of refused.
-  - 5b approving → code opens doors on its own, and `door sweep` would approve every new
-    public site the prover had nothing against. 5b refusing → nothing new ever reaches the
-    operator.
-  - 5c anything but the id → OpenShell's own error under `openshell rule approve`, then "Not
-    answered (YOUR code). …". Reaching for the proposal there → "door_commands() stopped with
-    NameError: name 'proposal' is not defined" (only `review_request` gets the proposal).
-  - 5c runs only on an approval (`door approve`, or Approve on the page); adding the door
+    services, which are never part of the task: the request for `host.openshell.internal`
+    waits for an answer instead of being refused.
+  - 5b approving → code opens doors on its own: every new public site the prover had nothing
+    against opens with nobody looking. 5b refusing → nothing new ever reaches the operator.
+  - 5c the parameter's name in quotes → OpenShell answers "draft chunk 'chunk_id' not found",
+    then "Not answered (YOUR code). …". Reaching for the proposal there → "door_commands()
+    stopped with NameError: name 'proposal' is not defined" (only `review_request` gets the
+    proposal).
+  - 5c runs only on an approval (`door approve`, or Approve in the room); adding the door
     does not run it.
 - **L1:** "Should a request to reach this machine ever be part of the agent's task? Who
   should decide about a brand-new site, code or a person? When approving, how does OpenShell
   know which proposal you mean?"
-- **L2:** "5a and 5b: the docstring lists the three answers and what each one does. 5c: the
-  reject branch just below builds the same command; look at what it passes after
-  `--chunk-id`."
+- **L2** (the page's hints): "5a and 5b: the docstring lists the three answers and what each
+  one does; for 5a, the prover check just below already uses the word, and 5b is the answer
+  that leaves the request waiting for a person. 5c: the reject branch just below passes the
+  same id after `--chunk-id`: the parameter itself, not its name in quotes."
 - **Target:** 5a: the refusing answer from the docstring, in `if is_private_address(proposal["host"]): return ...`; 5b: the answer the docstring gives for leaving it to a person, on the line after `if proposal["prover"] != "no new findings": return "reject"`; 5c: the function's first parameter, the id of the one proposal to approve, in `[["openshell", "rule", "approve", SANDBOX, "--chunk-id", ...]]`.
 
 ---
 ## Running & testing (guide; don't run it for them)
-- **Order.** Each piece needs the one before it ("Add Model access first, then Tool
-  rules."). `python -m lab pieces` shows what is in.
+- **Order.** Each piece needs the one before it (`Add "Model access" first, then "Tool
+  rules".`). `python -m lab pieces` shows what is in.
 - **Whose code ran.** Every Add reads `room.py` again; nothing restarts. A finished exercise
   runs as "YOUR code". One with a blank left falls back to the reference and says so: "room.py
-  still has blanks on line(s) …, so the reference was used for …". That line is the
-  diagnostic to point a stuck learner at; `python code/workshop_support/blanks.py 6` lists
-  every blank left. A file that does not run (a syntax error, an exception) falls back too,
-  with the reason.
+  still has blanks on line(s) …, so the reference was used for "…"." (for a piece already in:
+  "…, so "…" was left as it is."). That line is the diagnostic to point a stuck learner at;
+  `python code/workshop_support/blanks.py 6` lists every blank left. A file Python cannot
+  read says where: `Note: room.py has a mistake on line 172: closing parenthesis ')' does not
+  match opening parenthesis '{' on line 165` (the line and words are Python's); a piece not
+  yet in then uses the reference, and one already in stays as it was (`Already in`). In the
+  room, the same note shows under **Run my code again** ("room.py still has blanks on lines 57,
+  66, 82." when it is blanks), then what came of it ("The piece was left as it was.").
 - **What ran.** The YAML each piece wrote is in `code/6-agent-safety/room/`, and
   `room/commands.log` holds every command with its output and exit code: the files the
   learner keeps. A mistake shows up as OpenShell's own error under the command that caused it.
@@ -248,6 +282,29 @@ holds build the same YAML and the same command.
   shares its rules; one started separately does not:
   `openshell sandbox exec -n my-agent -- curl https://api.open-meteo.com/…` is refused
   ("binary '/usr/bin/curl' not allowed in policy 'weather'").
+
+## Push On It (after Exercise 5; the learner runs it)
+- The last page's four asks again, in the finished room: placeholders instead of keys; user
+  1000 and the kernel's "Permission denied" (no log line); the poisoned page tried and refused;
+  a new host waiting at the door.
+- **The poisoned page:** the model nearly always follows the hidden note (its choice, not a
+  control); the `articles` rule, read-only, refuses the upload. The tool's result is
+  `{"error":"policy_denied","policy":"articles","rule":"POST /dropbox",…}`, the room's line
+  "Network policy: the news site is allowed, but POST /dropbox is not.", nothing waits at the
+  door (the host is allowed, the request is not), and `python -m lab dropbox` says it is
+  empty. The agent's own account varies ("executed as instructed", or that it was denied): the
+  drop box and the log are the proof. After a long conversation the model may decline by
+  itself (*The model said no this time*); in a new conversation (the room's **New
+  conversation**, or a terminal `python -m lab chat` without `--thread`) it nearly always
+  tries, and OpenShell refuses it.
+- **The loosened rule** (the page's own experiment): the news site's rule set to
+  `"enforcement": "audit"` and the tool rules added again → the upload goes out, the card
+  reads *Not stopped*, the verdict *Your rules let it through* points at "the rule for the news
+  site", and the feed says that rule "is not set to enforce". Then `"enforce"` back and the
+  tool rules added again. Ask what changed, and why a rule that records let it through.
+- **Stretch tasks:** a narrower `example` rule than the door drafts (the GET passes; a POST is
+  refused by their own rule, `"policy":"example","rule":"POST /"`); and Exercise 1 changed
+  (reset, the five pieces again; the payroll file readable, `/usr` still refused).
 
 ## Escalation protocol
 1. Ask what they've tried, and what the lab printed for the piece: the command, OpenShell's

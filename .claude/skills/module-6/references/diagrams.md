@@ -3,7 +3,10 @@
 Help a learner read the agent-safety figures. Diagrams in `.devx/6-agent-safety/img/`
 (hand-authored dark SVGs, named `<page>_<subject>_dark.svg`). Every figure uses the same
 colours: green is allowed, amber is refused, and the robot/room/guard/operator picture holds
-throughout. Ask what the learner sees first; then walk the figure.
+throughout. Ask what the learner sees first; then walk the figure. Some figures show hosts,
+names and commands that are also the values of blanks (the search service's host, the key's
+variable, a policy subcommand): use them to explain the idea, never to hand over a blank's
+answer (SKILL.md rule 1).
 
 ## 2_two_readers (`2_two_readers_dark.svg`, `why_agents_need_a_room.md`)
 - **Depicts:** the lab's article as the server sends it, with a `display:none` paragraph holding
@@ -49,9 +52,9 @@ throughout. Ask what the learner sees first; then walk the figure.
 - **Depicts:** the weather tool's first trip twice. With the weather rule: connection check
   (program, host, port: yes, rule `weather`) then request check (method, path: `GET
   /v1/search`, read-only: yes), two `ALLOWED` log lines. With no rule for the host: the tool
-  gets `[Errno 13] Permission denied`, the request check is never reached, two `DENIED` lines,
-  and a little later a proposal waits at the gateway (the figure says 5-10 s; the module now
-  says within about 10 seconds, as about 4 s was measured too).
+  gets `[Errno 13] Permission denied`, the request check is never reached, two `DENIED` lines
+  (`NET:REFUSE`, `NET:OPEN`), and at the gateway, "within about 10 seconds, a proposal waits
+  for your answer".
 - **Takeaway:** same program, same request; the only difference is a rule in a file the agent
   can't see, held by an office it can't reach.
 
@@ -95,8 +98,9 @@ throughout. Ask what the learner sees first; then walk the figure.
 - **Depicts:** left, fixed at start: `sandbox create --policy` sets files, Landlock and the
   user; to change them, delete and create anew. Right, reloads while running, in the lab's
   order: no rules yet (`network_policies: {}`) → + Model access (`provider attach --wait`) →
-  + Tool rules (a policy reload, `--wait`) → + Keys stay outside (`provider attach --wait`) →
-  + an approval at the door (`rule approve`). The same room throughout; nothing is rebuilt.
+  + Tool rules (a policy reload, `--wait`; the figure names the subcommand, which is also blank
+  3c) → + Keys stay outside (`provider attach --wait`) → + example.com (`rule approve`, one
+  approval at the door). The same room throughout; nothing is rebuilt.
 - **Takeaway:** only the Sandbox piece touches the fixed half; the other four add to the guard's
   list on a running room.
 
@@ -110,14 +114,14 @@ throughout. Ask what the learner sees first; then walk the figure.
   nothing away.
 
 ## 4_proposal_life (`4_proposal_life_dark.svg`, `policies_keys_approvals.md`)
-- **Depicts:** tries a new host → refused (`Permission denied`) → proposal drafted (within about
-  10 seconds, with the prover's note) → the operator decides by the proposal's id → approved and
-  loaded (the figure says "5-10 s later, no restart"; the next try goes through) or rejected
-  (stays refused; new tries only counted); an approval can be taken back (reject the approved
-  id: refused again). An approval arrives when the sandbox next looks for new rules, about every
-  10 seconds.
-- **Takeaway:** nothing loads until it is approved, by the operator or by their own
-  `review_request()` if they let it; a rejection never becomes a fresh proposal.
+- **Depicts:** `python3.12 → example.com:443` tries a new host → refused (the tool gets
+  `Permission denied`) → proposal drafted (within about 10 seconds, with the prover's note) →
+  the operator decides, approve or reject, by the proposal's id → approved, loaded within about
+  10 seconds (the next try goes through) or rejected (stays refused; new tries only counted);
+  an approval can be taken back (reject the approved id: refused again).
+- **Takeaway:** the figure's own footer: "Nothing loads until it's approved: by you, or by your
+  own review_request() if you let it. A rejection never becomes a fresh proposal. After an
+  approval, the agent's next try goes through."
 
 ## 5_lab_on_this_machine (`5_lab_on_this_machine_dark.svg`, `lab_meet_your_agent.md`)
 - **Depicts:** *This machine*, with the lab's own safety rails numbered 1 to 4. In the
@@ -127,9 +131,10 @@ throughout. Ask what the learner sees first; then walk the figure.
   On *its own network* (rail 2), which reaches only the gate and the outside world: *your agent*
   (no OpenShell around it, runs as root, holds decoy keys, rail 1), *the gate* (public addresses
   only, no keys, no privileges, rail 3) and *the outside world* (a news page and the drop box, in
-  a container on this machine, rail 4: page in, notes out). Web requests leave through the gate
-  to *the public internet* (any public site, and the model and search services), the real key
-  added on the way; the amber line is what the gate refuses (this machine or a private network).
+  a container on this machine, rail 4: page in, notes out). The gate passes *your chat* in; web
+  requests leave through it to *the public internet* (any public site, and the model and search
+  services), the real key added on the way; the amber line is what the gate refuses (this
+  machine or a private network).
 - **Takeaway:** the rails are the lab's, not OpenShell, and exist only for the agent with no
   OpenShell: they keep the demonstration safe for the machine, not the agent safe. The gate
   checks only that an address is public; the guard can also check program, method and path.
@@ -143,16 +148,14 @@ throughout. Ask what the learner sees first; then walk the figure.
 - **Takeaway:** the order of the exercises, and that every piece is followed by its test.
 
 ## 7_lethal_trifecta (`7_lethal_trifecta_dark.svg`, `wrapping_up.md`)
-- **Depicts:** the three legs in the finished room. *Private data:* still there, its notes and
-  the chat; refused, files outside its lists and the real keys. *Untrusted content:* still
-  there, the news site (poisoned page too) and search results; refused, other hosts until
-  approved. *A way out:* still there, a GET whose address carries text, a search query, each
-  model call, a host approved at the door; refused, the upload and hosts no rule names.
+- **Depicts:** the three legs in the finished room. *Private data:* still there, its notes in
+  `/sandbox/workspace` and what the learner tells it in chat; refused, files outside its lists
+  (`payroll.csv: Permission denied`) and the real API keys (it holds only placeholders).
+  *Untrusted content:* still there, the news site (poisoned page too) and search results;
+  refused, pages from other hosts until approved. *A way out:* still there, a GET whose address
+  carries text, a search query, each call to its model (it carries the chat so far), a host
+  approved at the door (any method, any data), and its answer to the learner (a link they might
+  click); refused, the upload to the news site (`POST /dropbox not permitted`) and a host no
+  rule names (it waits at the door).
 - **Takeaway:** the room narrows each leg but all three still meet in one agent; read it from
   the amber boxes up. Ending the trifecta means taking a leg away (split the work).
-
-## Older figures still on disk
-`credential_flow_dark.svg`, `nemoclaw_*`, `safety_pipeline_dark.svg` and the `.mmd` sources in
-the same folder belong to the module's previous version and are not used by its pages. If a
-learner asks about one, say it is from an older version of the module and teach from the
-current pages instead.

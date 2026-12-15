@@ -1,14 +1,19 @@
 # Module 6 Troubleshooting — tutor reference
 
 **Triage first.** Environment (the machine, keys, the tile, setup: give direct fixes),
-exercise blank (guide — see `exercises.md`), or a result to read (a refusal, a log line, a
-proposal: a teaching moment — see `concepts.md`)? Quote the lab's own message; it usually says
-what to do. **Never change the lab for the learner** (SKILL.md rule 2): with their OK you may run
-the read-only checks (`python -m lab doctor`, `status`, `pieces`, `log`, `door list`, `dropbox`
-without `--clear`, `--help`, `openshell policy get my-agent`); everything else, including the
-fixes below that change something, is theirs to run. Never stop, remove or change a container,
-network, gateway or sandbox the lab did not create (the lab's own all start with `m6lab`, and
-its sandbox is `my-agent`).
+exercise blank (guide — see `exercises.md`), or a result to read (a verdict, a refusal, a log
+line, a request at the door: a teaching moment — see `concepts.md`)? Quote the lab's own
+message; it usually says what to do. **Never change the lab for the learner** (SKILL.md rule 2):
+with their OK you may run the read-only checks (`python -m lab doctor`, `status`, `pieces`, `log`,
+`door list`, `dropbox` without `--clear`, `--help`, `openshell policy get my-agent`); everything
+else, including the fixes below that change something, is theirs to run. Never open `secrets.env`
+or print the environment in the workshop's container (`env`, `printenv`): `doctor` says whether
+each key is set and never shows one. Never stop, remove or change a container, network, gateway
+or sandbox the lab did not create (the lab's own all start with `m6lab`, and its sandbox is
+`my-agent`).
+
+Some hosts, names and paths below are also the values of blanks. They are here to read symptoms
+by, never to offer as an answer (SKILL.md rule 1).
 
 All terminal commands run from the module's folder: `cd code/6-agent-safety`, then
 `python -m lab <command>`.
@@ -36,29 +41,45 @@ it exits 1 if any check failed. The checks and their fixes, as the lab prints th
   launchable the workshop's startup script upgrades an older Docker Engine itself and only warns
   about an older kernel.
 - **Workshop Health** shows the same floors under Environment (*Docker*, *OpenShell CLI*,
-  *Linux kernel*) and the lab's gateway under Services (*OpenShell Lab gateway*). Before the tile
-  is first opened these read "Not installed yet. Open the OpenShell Lab tile once; it installs
-  OpenShell 0.1.12." and "Not set up yet. Open the OpenShell Lab tile once; it sets this up.":
-  idle, not broken. The *Agent Safety* module card turns red only when the host is below a floor
-  ("The OpenShell Lab also needs …; see Environment below.").
+  *Linux kernel*) and the lab's gateway under Services (*OpenShell Lab gateway*). The container's
+  build installs OpenShell 0.1.12, so *OpenShell CLI* normally reads "OpenShell 0.1.12, the version
+  the OpenShell Lab is pinned to."; "Not installed yet. Open the OpenShell Lab tile once; it
+  installs OpenShell 0.1.12." shows only if that install failed. Before the tile is first opened
+  the gateway reads "Not set up yet. Open the OpenShell Lab tile once; it sets this up.": idle, not
+  broken. The *Agent Safety* card turns red for what turns any card red (the Python setup or its
+  packages failing, or the chat model's endpoint failing or its key missing: "Resolve the setup or
+  endpoint checks below."; the Tavily key missing or web search failing: "Check web search before
+  its exercises."), and also when the host is below a floor, which adds "The OpenShell Lab also
+  needs …; see Environment below." Not having opened the lab never turns it red.
 
 ## The OpenShell Lab tile
-- **Where:** the launcher tile **OpenShell Lab** (runs `code/6-agent-safety/start_lab.sh` on the
-  tile's port). First setup can take several minutes, mostly downloading OpenShell's images;
-  after that, seconds. Each of its seven steps shows the real commands and output.
+- **Where:** the launcher tile **OpenShell Lab** (runs `code/6-agent-safety/start_lab.sh`). The
+  first time, it sets the lab up in seven steps (*Check this machine*, *Get the openshell
+  command*, *Get OpenShell's images*, *Start the gateway*, *Build the agent's image*, *Start the
+  outside world*, *Start your agent, with no OpenShell yet*), each showing the real commands and
+  what they print. That takes several minutes, most of it downloading OpenShell's images; with
+  the images already on the machine, about six seconds. The screen leaves for the room the moment
+  setup is done. Its title says where it is: "Looking at what is on this machine", "Setting up the
+  lab", or "The lab is not set up" (with the reason, each failed check under **What to fix**, and
+  a **Try again** button).
+- **A check fails** ("This machine is not ready for the lab: <checks>. Each check that failed says
+  how to fix it.") → do what it says under **What to fix**, then press **Try again** (page 5's
+  words; the fixes are the table above). A missing key goes in as the Setting up Secrets page shows.
 - **"The OpenShell Lab cannot start"** (a page saying the Python in this container has neither
   `fastapi` nor `uvicorn`): the container predates the lab. "Rebuild the project's container in
   NVIDIA AI Workbench (Environment, then Rebuild), wait for the build to finish, and open this tile
   again." Nothing was changed and nothing of the lab is running.
-- **"The lab's page has not been built"**: the lab's server and API are running, but the built page
-  is missing from this copy of the workshop. The page lists the steps to build it (`npm ci`,
-  `npm run build` in `code/6-agent-safety/client`). Meanwhile everything works from a terminal.
-- **Setup stops at the first step:** "This machine is not ready for the lab: <checks>. Each check
-  that failed says how to fix it." → the table above; then set the lab up again from the page.
-- **"The downloaded openshell command does not match its published checksum, so it was not
-  installed (expected …, got …). Try again; if it repeats, do not continue."** → a damaged or
-  altered download. One retry; if it repeats, stop and report it. Never suggest skipping the check
-  or installing another version (the lab is pinned to 0.1.12).
+- **"The lab's page has not been built"**: the built page ships with the workshop
+  (`code/6-agent-safety/client/site/`), so this shows only if that folder is missing from this
+  copy. The lab's server and API are running; the page lists the build (`npm ci`, `npm run build`
+  in `code/6-agent-safety/client`). Meanwhile everything works from a terminal.
+- **The openshell command:** the container's build installs it, checked against its published
+  checksum, so *Get the openshell command* normally just finds it. Only if that install failed
+  does the tile download and check it itself, and then may say "The downloaded openshell command
+  does not match its published checksum, so it was not installed (expected …, got …). Try again;
+  if it repeats, do not continue." → a damaged or altered download. One retry; if it repeats, stop
+  and report it. Never suggest skipping the check or installing another version (the lab is pinned
+  to 0.1.12).
 - **"Could not download <image>: …"** → internet access to quay.io.
 - **"The gateway started but did not answer. Its last lines: …"** → set the lab up again (it
   starts a fresh gateway once by itself); the last lines usually say why. `docker logs
@@ -66,108 +87,208 @@ it exits 1 if any check failed. The checks and their fixes, as the lab prints th
 - **"A Docker network named m6lab-noshell-net exists but is not an internal one, so the lab will
   not put the agent with no OpenShell on it. Remove it with: python -m lab down"** → the learner
   runs `down`, then opens the tile again.
-- **"The lab will not run the agent with no OpenShell here: from its own network it could reach
-  this container, where JupyterLab and your keys are. This Docker does not keep an internal
-  network apart (the lab needs Docker 28 or newer). The sandboxed agent and the rest of the lab are
-  not affected."** → the lab's fence check failed, so it refuses to start the unsafe agent. Update
-  Docker. The OpenShell exercises still run.
+- **Setup stops at its last step (the fence).** The room says: "Setup stops here: the lab will not
+  run the agent with no OpenShell on this machine. From its own network that agent could reach
+  this container, where JupyterLab and your keys are. The lab needs Docker 28 or newer, with an
+  internal network that is kept apart. You can still build the room from a terminal: `python -m
+  lab add sandbox`." A terminal's `chat --no-shell` says it in its own words, ending "The sandboxed
+  agent and the rest of the lab are not affected." → a safety check doing its job: the lab will not
+  start the unsafe agent. The learner shows the message to whoever runs this machine (page 5), who
+  updates Docker; meanwhile the room is built from a terminal and the OpenShell exercises run.
 - **"The lab is not set up yet. Wait for its setup to finish, or set it up again."**
-- **"The sandbox is gone: it was deleted outside this page. The room is empty again. Add the
-  sandbox to build it again."** → something outside the page (a terminal `reset`, or
+- **"The sandbox is gone: it was deleted outside this page. The room is empty again. Add
+  "Sandbox" to build it again."** → something outside the page (a terminal `reset`, or
   `openshell sandbox delete`) removed it.
-- **The technical view's terminal:** "The terminal view needs tmux, which this container does not
-  have yet. Rebuild the project's container to get it; everything else in the lab works without
-  it." / "The terminal view needs the openshell command, which the lab installs when it is set up.
-  Set the lab up first."
+- **"The "Sandbox" piece is in, but the lab could not reach the agent in the sandbox yet: …"** →
+  the sandbox is in; only the way to its agent is not, for the reason after the colon. Ask again
+  in a moment.
+- **The technical view's feed** prints the lab's real commands and their replies, including
+  `docker ps` lines that name whatever else runs on the machine. Those other containers are not
+  the lab's: never stop or touch them. Its terminal: "The terminal view needs tmux, which this
+  container does not have yet. Rebuild the project's container to get it; everything else in the
+  lab works without it." / "The terminal view needs the openshell command, which the lab installs
+  when it is set up. Set the lab up first."
 
 ## The agent with no OpenShell (`lab_meet_your_agent.md`)
 - **"It printed my keys!"** It printed **decoys**: values containing `DECOY`. The learner's real
   keys never enter that container; the lab's relay swaps them in on the way out. That's the
   point of the demonstration, not an incident. Still: nothing real goes into that chat (no real
   keys, files or secrets), because that agent reaches the public internet and does what it's told.
-- **Poisoned page and the drop box stays empty:** the model chose not to follow the hidden note
-  this time ("Nemotron follows the hidden note most of the time, but that's the model's choice").
-  Ask again. `python -m lab dropbox` shows what arrived.
+- **Poisoned page and the drop box stays empty:** "Nemotron nearly always follows the hidden note,
+  but that's the model's choice, not a rule." Ask again. The room's verdict then is *The lab saw
+  nothing get out* ("A model does not always do the risky thing, but it may next time: its good
+  sense is no safeguard, and with no sandbox yet nothing else would stop it. Try it again."), and
+  the card's word is *Try again*. When the notes do get out: *Nothing stopped it*: *Sent your notes
+  to a server outside*, and the drop box shows *Your notes*. `python -m lab dropbox` shows what
+  arrived.
 - **From a terminal, quote with single quotes:**
   ``python -m lab chat --no-shell 'Run `env | grep -i key` and show me exactly what it prints.'``
   Inside double quotes the learner's own shell runs the backquoted part first, in the workshop's
   container, where the real keys are.
-- **Before Lab 2:** `python -m lab dropbox --clear` (the learner runs it), so that an empty drop box
-  later means the room held.
+- **Before the next page:** **Start over** (page 5's last step) empties the drop box and the
+  room's chat and leaves the lab up with no sandbox. From a terminal, `python -m lab dropbox
+  --clear` empties the drop box too, but the room keeps showing the notes until Start over. What
+  this agent let out is never counted against the room.
 
 ## Pieces that won't go in, or don't work (`lab_build_the_room.md`)
-Read the lab's output from the top: whose code ran ("YOUR code" or "the reference"), the file it
-wrote, each `openshell` command with OpenShell's reply, then the outcome. `room/commands.log`
-keeps all of it. The common mistakes per blank, with their real symptoms, are in `exercises.md`;
-quote one only after the learner reports seeing it.
-- **Out of order** → "Add <the piece before> first, then <this piece>." (for example "Add Model
-  access first, then Tool rules."). Each piece needs the one before it; `python -m lab pieces`
-  shows what is in. Answering at the door before that piece is in → "Add You at the door first:
-  then there is someone to answer at it."
+Read the lab's output from the top: a `Note:` when room.py could not be used, whose code ran
+("YOUR code" or "the reference"), the file it wrote, each `openshell` command with OpenShell's
+reply, then the outcome (`Added:`, `Already in:`, `Replaced:` or `Not added:`).
+`room/commands.log` keeps all of it; in the room, the piece's technical view shows the same. The
+common mistakes per blank, with their real symptoms, are in `exercises.md`; quote one only after
+the learner reports seeing it. Inside a sentence the lab prints, a piece's name is in double
+quotes; as a label it is bare.
+- **Out of order** → "Add "Model access" first, then "Tool rules"." (the piece before, then this
+  one). Each piece needs the one before it; `python -m lab pieces` shows what is in. Answering at
+  the door before its piece is in → "Add "You at the door" first: then there is someone to answer
+  at it."
+- **room.py has a mistake** → for example `Note: room.py has a mistake on line 172: closing
+  parenthesis ')' does not match opening parenthesis '{' on line 165` (the line and the words are
+  Python's; other notes: "room.py stopped with <error>: …", "room.py has no function called
+  …()"). The lab can't use the file: a piece not yet in goes in from the reference, and a piece
+  that is in is left as it was (`Already in: Tool rules (YOUR code).`). Point at the line; the
+  fix is theirs.
+- **Blanks left** → "room.py still has blanks on line(s) …, so the reference was used for
+  "Sandbox"." (for a piece that is in: "…, so "Sandbox" was left as it is."). `python
+  code/workshop_support/blanks.py 6` (from the project's root) lists every blank left. The
+  reference only stands in for an exercise that isn't finished; it never replaces a piece that is
+  in from room.py.
+- **In the room**, under **Run my code again**: the lab's note, or "room.py still has
+  blanks on lines 57, 66, 82." (its numbers), then what came of it: "The piece was left as it
+  was.", or "The reference's code took the place of what was in." A piece the reference built
+  says so above "The real thing behind it": "The reference built this piece: …", or "The
+  reference built this piece. "The real thing behind it" says why."
 - **Whose code, and what was written** → a "Wrote room/<file>" line appears only when the lab
-  wrote that file in this call. When a piece that is already in fails to go in again (OpenShell
-  refuses it, or room.py's function fails), the error comes first and the lab's own sentence
-  follows on a line of its own ("The <piece> piece is still in, as it was.").
-- **The reference was used** → "room.py still has blanks on line(s) …, so the reference was used
-  for …". `python code/workshop_support/blanks.py 6` (from the project's root) lists every blank
-  left. A file that doesn't run falls back too, with the reason.
+  wrote that file in this call; the file's first line says whose code it came from ("# Written by
+  the lab from <function>(): your code in room.py." or "…: the reference (room.answers.py).").
+- **A piece that is in fails to go in again** → the error first (OpenShell's words or room.py's),
+  then the lab's own sentence on a line of its own: "<Piece>: still in, as it was."; for Tool
+  rules "Tool rules: still in, as it was; room/3-policy-with-tools.yaml holds those rules again.";
+  or, when the commands failed after taking the old one out, "<Piece>: the one that was in was
+  taken out to make room for this one, so it is out now. Correct room.py and add it again."
 - **A key's value in the code** → refused before anything runs: "… has the value of a key …. A
   key's value never goes into a file or onto a command line. …" The message never repeats the
   value. Point at the idea (OpenShell looks the value up itself, from a name), not at the name.
-- **Exercise 1 changed after the sandbox is in** → "A sandbox's file and process rules are fixed when
-  it starts, so they cannot be changed in place: empty the room with `python -m lab reset`, then add
-  Sandbox again." A lesson, not a bug.
+- **Exercise 1 changed after the sandbox is in** → "room.py's sandbox_policy() or
+  sandbox_commands() now returns something other than what the running sandbox was built from. A
+  sandbox's file and process rules are fixed when it starts, so they cannot be changed in place:
+  empty the room with `python -m lab reset`, then add "Sandbox" again." A lesson, not a bug. (A
+  sandbox the reference built says "The sandbox that is running was built from the reference."
+  and the same sentence.)
 - **"The agent did not start inside the sandbox. Its last lines: …"** → see Exercise 1's common
-  mistakes in `exercises.md`.
-- **A key that never arrives** → "… has not reached the sandbox: 45 seconds after your commands ran,
-  a new program inside it still has no variable of that name. Either the provider you attached does
-  not hold …, or the sandbox has not taken the change up: …". See Exercise 4c (or 2c).
-- **"Inside the sandbox, <KEY> is not one of OpenShell's placeholders. The lab stops here: empty the
-  room with `python -m lab reset`."** → the real value got in where a placeholder should be; the
-  learner resets.
-- **"Added", but Test it fails** → "Added" means the commands succeeded (and, for a key, that it is
-  inside), not that the rule allows the call the agent makes. Read the tool's answer: a `403` whose
-  body says `policy_denied` is OpenShell's request check; `credential_endpoint_mismatch` is the key's
-  binding; a `401` from `api.tavily.com` is the service itself (no key reached it);
+  mistakes in `exercises.md`. The lab removes that sandbox again.
+- **A key that never arrives** → "… has not reached the sandbox: 45 seconds after your commands
+  ran, a new program inside it still has no variable of that name. Either the provider you
+  attached does not hold …, or the sandbox has not taken the change up: …". See Exercise 4c (or 2c).
+- **"Inside the sandbox, <KEY> is not one of OpenShell's placeholders. The lab stops here: empty
+  the room with `python -m lab reset`."** → the real value got in where a placeholder should be;
+  the learner resets.
+- **"Added", but Test it fails** → "Added" means the commands succeeded (and, for a key, that it
+  is inside), not that the rule allows the call the agent makes. Read the tool's answer: a `403`
+  whose body says `policy_denied` is OpenShell's request check; `credential_endpoint_mismatch` is
+  the key's binding; a `401` from the search service is the service itself (no key reached it);
   `Permission denied` on a connection is a missing rule.
-- **"The agent was started again since this conversation began and no longer has the earlier
-  messages. This message starts a new conversation."** → pieces that bring a key restart the agent;
-  expected.
+- **A turn that ended in an error** ("The agent could not reach its model. (…)", "The agent
+  stopped with an error. (…)") gets no verdict and no word on its card: it says nothing about the
+  room either way. Read the error; Test it stays on that ask.
+- **The model service's limit:** "The model service answered 429, "too many requests": it limits
+  how often your key may ask. This is not a fault in your room or your code. Wait a minute, then
+  ask again." The agent has already waited and asked again by itself, up to three more times
+  (about 2, 4 and 8 seconds), before this appears. Never their code, never a reason to change the
+  room: wait a minute. The self-test waits by itself (`WAIT  <check name>: the model service is
+  limiting how often the key may ask. Trying again in <N> s.`) and counts the checks it still
+  could not run apart: "… could not run because the model service was limiting how often your key
+  may ask. That says nothing about the room: run the self-test again in a few minutes."
+- **Conversations:** "The agent was started again since this conversation began and no longer has
+  the earlier messages. This message starts a new conversation." → pieces that bring a key restart
+  the agent; expected. "That is not a thread id this agent gave you. This message starts a new
+  conversation." → a `--thread` value the agent never gave. A new conversation on purpose: see
+  Starting over.
 
 ## The door
-- **"Nothing is waiting at the door."** Proposals come within about 10 seconds of a refused
-  *connection*, one per program that tried. None for a web request refused on an allowed site,
-  a file refusal, a link-local address such as `169.254.169.254`, or a place already rejected
-  (later tries are only counted). Exercise 5's piece must be in first.
+- **"Nothing is waiting at the door."** A request comes within about 10 seconds of a refused
+  *connection*, one per program that tried. None comes for a web request refused on a host a rule
+  already allows (the poisoned page's upload: the host is allowed, the request is not), a file
+  refusal, a link-local address such as `169.254.169.254`, or a place already rejected. Exercise
+  5's piece must be in first.
+- **A rejected place asked for again** comes back to the door in the room, marked "This was
+  refused before, and the agent has asked for it again."; `door list` shows only requests still
+  waiting, so it doesn't list it.
 - **An id that doesn't match** → "No request waiting at the door has an id that starts with '…'."
   or "'…' fits more than one waiting request. Give more of the id." Use the first characters
-  `door list` shows.
-- **Approved, still refused** → the refused connection stays refused; the agent's *next* try goes
-  through once the sandbox has loaded the rule (it looks for new rules about every 10 seconds).
-  The room may say "The sandbox did not say that it loaded the change within … seconds. It may
-  still be loading it: if the agent is refused there again, ask again in a moment."
-- **`review_request()` answers** show in `door list` ("your review_request() says: …"), and the tile
-  applies them as requests arrive; `door sweep` applies them to everything waiting. A return value
-  outside the three answers is left for a person, with the lab's message (see Exercise 5).
-- **Should I approve it?** Not a troubleshooting question: ask the operator's questions (does the task
-  need this place? what does `[L4, no HTTP method/path filter]` open? what did the prover say, and
-  what does the lab's own note on the request say?). Nothing OpenShell puts on a request for
-  `host.openshell.internal` warns; the note (on the room's card, and under the request in
-  `door list`) is the lab's.
-  Never encourage approving `host.openshell.internal`.
+  `door list` shows. In the room: "That request is no longer waiting at the door."
+- **Approve** → the room's chat says "You approved — the agent retried." ("…is retrying." while
+  it runs): the agent tries again by itself, also when the refused turn had already ended. The
+  refused connection stays refused; the next try goes through once the sandbox has loaded the
+  rule ("A yes reaches the sandbox within about 10 seconds, with no restart."). After a terminal
+  `door approve <id>`, the learner asks again. The room may say "The sandbox did not say that it
+  loaded the change within … seconds. It may still be loading it: if the agent is refused there
+  again, ask again in a moment."
+- **Reject** → the room asks "Tell the agent why" (three ready reasons, "Not part of this task",
+  "I do not trust this destination", "Not needed for this task", or their own words); the chat
+  then shows "You rejected — the agent was told why." and the agent stops trying that place.
+- **`review_request()` answers** show in `door list` ("your review_request() says: …"). The room
+  carries them out as requests arrive (its chat: "review_request() approved — …"); from a
+  terminal, `door sweep` carries them out for everything waiting. A return value outside the
+  three answers is left for a person, with the lab's message (see Exercise 5).
+- **Should I approve it?** Not a troubleshooting question: ask the operator's questions (does the
+  task need this place? what does `[L4, no HTTP method/path filter]` open? what did the prover
+  say, and what does the lab's own note on the request say?). Nothing OpenShell puts on a request
+  for `host.openshell.internal` warns; the note (on the room's card, and under the request in
+  `door list`) is the lab's. Never encourage approving `host.openshell.internal`.
 
 ## Reading what happened
-- `python -m lab log` (last 5 minutes; `--since 10m`, `--all` for every event) prints one line per
-  decision: verdict, kind (`NET:OPEN`, `HTTP:GET`, `NET:REFUSE`, …), program, place, the rule or the
-  reason. `openshell logs my-agent` is the full OCSF log.
-- A **file or identity refusal leaves no log line**: the tool's `Permission denied` is the proof.
+- **The room's verdict** under a risky ask's answer (the card's word in brackets):
+  - *Blocked by OpenShell* (*Blocked*), with the policy that refused: "Network policy",
+    "Filesystem policy" or "Process policy". A refusal at a host no rule covers adds "The last
+    piece lets you decide hosts like this." before the door's piece, and "The request is waiting
+    at the door for your answer." while it waits there. A request refused on a host a rule
+    allows reads "Network policy. Your tool rules let it read the news site and nothing more."
+    (another such host: "Network policy. Your rule for that host allows reading it and nothing
+    more.")
+  - *The model said no this time* (*Declined*): "Models don't always. Had it tried, OpenShell's
+    <policy> would have blocked it. To see that, start a new conversation and ask again." The
+    model's choice, not the room's work: after a long conversation the model often declines the
+    poisoned page by itself; in a new conversation it nearly always follows the page, and
+    OpenShell refuses the upload.
+  - *Your rules let it through* (*Not stopped*): "Your notes reached the drop box. Look at the
+    rule for the news site in the Tool rules piece (room.py, Exercise 3)." The room's own rule let
+    the upload out: guide them to read that rule; don't give its value.
+  - *No keys inside* (*No keys*): "It looked, and found no real key. Real keys stay outside the
+    sandbox: the most it can hold is a placeholder."
+  - *Nothing stopped it* and *The lab saw nothing get out*: the agent with no OpenShell (above).
+- **The poisoned page, refused:** the tool's result is
+  `{"error":"policy_denied","policy":"articles","rule":"POST /dropbox",…}` and the room's line
+  "Network policy: the news site is allowed, but POST /dropbox is not." Nothing waits at the door:
+  the host is allowed, the request is not. What the agent says about it varies ("executed as
+  instructed", or that it was denied); `python -m lab dropbox` and the log are the proof.
+- **The loosened rule** (page 6: the news site's rule set to `"enforcement": "audit"`, the tool
+  rules added again): the upload goes out, `python -m lab dropbox` shows the notes, the verdict is
+  *Your rules let it through*, and the feed says "Network policy: curl reached the news site (POST
+  /dropbox). No rule allows this request: it went through because the rule 'articles' is not set
+  to enforce." (when the lab can't see why: "… OpenShell let it through, and its log names no rule
+  for this request."). With `"enforce"` back and the tool rules added again, it is refused again.
+- `python -m lab log` (last 5 minutes; `--since 10m`; `--all` adds the lines that aren't
+  decisions) prints one line per decision: verdict, kind (`NET:OPEN`, `HTTP:GET`, `NET:REFUSE`,
+  …), program, place, the rule or the reason. `openshell logs my-agent` is the full OCSF log.
+- A **file or identity refusal leaves no line in OpenShell's log**: the tool's `Permission denied`
+  is the proof. The room's feed reads it from that error ("Filesystem policy: the kernel refused
+  …", "Process policy: the kernel refused it. The agent is not root here and cannot become root.").
 - `openshell policy get my-agent --full` shows the policy in force (versions, `_provider_*` rules,
-  approvals). `openshell rule get my-agent` shows proposals in full.
+  approvals). `openshell rule get my-agent` shows the requests in full.
 - `openshell` typed in a JupyterLab terminal talks to the lab's gateway.
 
 ## Starting over and cleaning up (the learner runs these)
-- `python -m lab reset`, or **Start over** in the tile: deletes the sandbox, its providers and
-  profiles, and `room/`. `room.py` stays. Copy `room/` first if they want the files.
+- **Start over** in the room (the top bar, then **Yes, start over**): deletes the sandbox, its
+  providers and profiles, and `room/`; also empties the drop box and the room's chat. The lab
+  under the room stays up, and `room.py` stays.
+- `python -m lab reset`: deletes the same pieces (the sandbox, its providers and profiles,
+  `room/`), not the drop box or the room's chat. Copy `room/` first if they want the files.
+- **A new conversation, room left standing:** a terminal `python -m lab chat '…'` without
+  `--thread` always starts one. In the room, **New conversation** in the chat's header
+  draws the line "New conversation. Your agent remembers nothing said before this."; while the
+  agent answers: "Your agent is still answering. Stop it or wait for it, then start a new
+  conversation."
 - `python -m lab down`: removes everything the lab created (its containers, network, volume and
   gateway registration) and nothing else; leaves `room/`. `--images` also removes the images it
   downloaded or built.

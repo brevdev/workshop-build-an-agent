@@ -2,7 +2,9 @@
 
 NVIDIA vs third-party for the agent-safety module. Be precise: this module mixes an NVIDIA
 runtime, a third-party agent framework, Linux kernel features and public security references.
-Lead with the discipline (agent safety); the products are how it is done here.
+Lead with the discipline (agent safety); the products are how it is done here. Hosts and key
+names below are environment facts; some are also the values of `room.py` blanks, so never offer
+one as a blank's answer (SKILL.md rule 1).
 
 ## NVIDIA
 - **NVIDIA OpenShell** — the open-source runtime that keeps an agent inside limits set from
@@ -10,10 +12,13 @@ Lead with the discipline (agent safety); the products are how it is done here.
   connection passes), and the gateway (the operator's office: policies, keys, proposals),
   driven with the `openshell` command. It uses Linux kernel features (Landlock, seccomp) for
   files and system calls, and checks network rules at the supervisor (its log names
-  `engine:opa` for the connection check and `engine:l7` for the request check). The lab pins **0.1.12**
-  (`code/6-agent-safety/lab/settings.py`: the CLI from OpenShell's GitHub releases, checked by
-  checksum; the gateway, sandbox and supervisor images from quay.io). Docs:
-  docs.nvidia.com/openshell; source: github.com/ai-openshell/openshell.
+  `engine:opa` for the connection check and `engine:l7` for the request check). The lab pins
+  **0.1.12** (`code/6-agent-safety/lab/settings.py`): the container's build installs the CLI from
+  OpenShell's GitHub releases, checked by checksum (the lab fetches and checks it itself only if
+  that failed), and the tile downloads the gateway, sandbox and supervisor images from quay.io
+  on first open. Optional `network_middlewares` can inspect, block or change traffic the rules
+  already allow; the lab uses none. Docs: docs.nvidia.com/openshell; source:
+  github.com/ai-openshell/openshell.
 - **NVIDIA NemoClaw** — NVIDIA's **packaged reference stack built on OpenShell**: the same
   runtime with an agent, policies and setup put together. The module names it so learners can
   recognise it and read a packaged setup; **nobody installs or runs NemoClaw in this module**,
@@ -57,7 +62,7 @@ Lead with the discipline (agent safety); the products are how it is done here.
 
 > Clarifications learners ask: *"Is OpenShell the same as NemoClaw?"* → no: OpenShell is the
 > runtime (room, guard, office); NemoClaw is NVIDIA's packaged stack built on it. *"Do I need to
-> install NemoClaw for this module?"* → no; the lab installs only the pinned `openshell` command
-> and its images. *"Are Landlock and seccomp NVIDIA?"* → no, Linux kernel features OpenShell
+> install NemoClaw for this module?"* → no; the module uses only the pinned `openshell` command
+> (installed when the container is built) and its images. *"Are Landlock and seccomp NVIDIA?"* → no, Linux kernel features OpenShell
 > uses. *"Is deepagents NVIDIA?"* → no, it's LangChain's; NVIDIA provides the Nemotron model and
 > OpenShell.

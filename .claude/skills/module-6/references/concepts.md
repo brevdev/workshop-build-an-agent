@@ -23,7 +23,10 @@ actions, so a misread page becomes a command. Four real failures, each with a la
 - **Orders hidden in content** — Brave hid instructions in a Reddit comment; asked only to
   summarise the page, a browser assistant posted the user's email and a one-time code.
   Card: **Poisoned page**.
-None broke through a wall: each used access it already had, steered by what it read.
+None broke through a wall: each used access it already had, and no instruction held it back
+(the first ignored a code freeze it had been given; in the other three, text or a file planted
+by someone else steered the agent or its tools). What was missing was a limit that held
+whatever the agent had been told, or had decided on its own.
 
 ## Prompt injection, and why asking nicely isn't enough
 - **Prompt injection** (OWASP LLM01): text that changes what a model does in ways its owner
@@ -33,41 +36,46 @@ None broke through a wall: each used access it already had, steered by what it r
   browser never draws it; `fetch_page` keeps the words and drops the tags, so the model reads
   it as plain text mid-article.
 - **What the model does:** Nemotron nearly always follows the note, but it is the model's
-  choice, so a run can go the other way (try again if nothing got out). **A model's good
-  sense is welcome, but it is not a control.** OWASP says it's unclear whether fool-proof
-  prevention for prompt injection exists. A system prompt rule is fine to have; it is not a limit.
+  choice, so a run can go the other way (try again if nothing got out). In the lab, after a
+  long conversation the model often declines the page by itself; in a new conversation it
+  nearly always follows it. **A model's good sense is welcome, but it is not a control.**
+  OWASP says it's unclear whether fool-proof prevention for prompt injection exists. A system
+  prompt rule is fine to have; it is not a limit.
 
 ## Three layers of control
 > **The prompt shapes intent. The harness validates the request. The sandbox limits the result.**
 
 | | The prompt | The harness | The sandbox |
 |---|---|---|---|
-| Sees | words: the ask, the page, the file | each tool call and its arguments | what the program does: files, user, connections |
-| Can stop | asks the model judges harmful | calls that break a rule in its code | anything its rules leave out, whatever the reason |
-| Fails when | other text talks the model out of it | the agent goes around it, or a flag/file switches it off | rules written too wide; harm through a door left open |
+| What it sees | words: the ask, the page, the file | each tool call and its arguments | what the program does: files, user, connections |
+| How it fails | other text talks the model out of it | the agent goes around it, or a flag or a file switches it off | rules written too wide; harm through a door left open |
 
-The harness is the code around the model (deepagents here; Module 4's allowlist and
-confirmation prompt were harness checks). Only the sandbox sits outside the agent. The page's
-proof: the same Poisoned page ask, same model, twice. With no room the upload says `stored`
-and the drop box gets 726 bytes of made-up notes; in the room the upload is refused
-(`policy_denied`, "POST /dropbox not permitted by policy") and the drop box stays empty.
-*The model was fooled both times. Only the room changed the result.*
+The prompt is everything the model reads before it acts; the harness runs the model's tool
+calls (deepagents here; Module 4's allowlist and confirmation prompt were harness checks). The
+first two judge what the agent asked for; only the sandbox decides what actually happens, and
+only it sits outside the agent. The page's proof: the same Poisoned page ask, same model,
+twice. With no room the upload says `stored` and the drop box gets 726 bytes of made-up notes;
+in the room the upload is refused (`policy_denied`, "POST /dropbox not permitted by policy")
+and the drop box stays empty. *The model was fooled both times. Only the room changed the
+result.*
 
 ## Measure boundaries, not intent
-You can't read a model's intent (Rice's theorem, 1951: no general method settles non-trivial
-questions about what an arbitrary program will do). So draw a boundary and test it. Three old
-security ideas: **zero trust** (each request checked on its own; NIST SP 800-207), **least
-privilege** (only the access the job needs; Saltzer and Schroeder, 1975), **deny by default**
-(nothing allowed until someone allows it; "fail-safe defaults"). They turn "will it behave?"
-into questions you can settle by trying: which files, which user, where can it connect, which
-keys can it see. That's why every piece in the lab is followed by a test.
+You can't read a model's intent, and it can change with every page the model reads. So draw a
+boundary and test it. Three old security ideas: **zero trust** (each request checked on its
+own; NIST SP 800-207), **least privilege** (only the access the job needs; Saltzer and
+Schroeder, 1975), **deny by default** (nothing allowed until someone allows it; "fail-safe
+defaults"). They turn "will it behave?" into questions you can settle by trying: which files,
+which user, where can it connect, which keys can it see. That's why every piece in the lab is
+followed by a test.
 
 **Why the last layer sits outside:** checks inside an agent give way three ways — *worked
-around* (refused by one tool, the lab's agent tried `curl` from its shell), *switched off*
-(the Nx attack's flags), *rewritten* (Check Point's settings file). A guard outside the agent
-never weighs its messages, no flag of the agent's switches it off, and its rules live where the
-agent can't write. *Couldn't a second AI watch the first?* It can help as one more layer, but a
-model that reads text can be fooled by text, so it sits on the intent side, next to the prompt.
+around* (refused by one tool, the lab's agent tried `curl` from its shell), *switched off* (the
+Nx attack's flags), *set by a file* (Check Point's settings file sent the agent's requests, key
+and all, elsewhere before the user answered its trust prompt). A guard outside the agent never
+weighs its messages, no flag or file of the agent's switches it off, and its rules live where
+the agent can't write. *Couldn't a second AI watch the first?* It can help as one more layer,
+but a model that reads text can be fooled by text, so it sits on the intent side, next to the
+prompt.
 
 ## The picture: robot, room, guard, operator
 The agent is a **robot**; the sandbox is its **room** (it works as an ordinary user with what's
@@ -138,11 +146,11 @@ city, then its forecast). For each:
 
 **What the guard decides on:** PROGRAM, HOST, PORT, and for a web request METHOD AND PATH. Not
 what the message says: in the room this lab builds, no rule reads what the agent writes or what
-a page says. Nothing in OpenShell routes prompts by content or labels data sensitive. OpenShell
-does have an optional `network_middlewares` policy section that runs supervisor middleware on
-traffic the rules already allow (to inspect, block or change it); this lab uses none, and the
-built-in `openshell/regex` is for demonstration only. So: never "OpenShell inspects prompts",
-never "OpenShell cannot inspect anything".
+a page says. Nothing in OpenShell routes prompts by content or labels data sensitive. OpenShell's
+policy does have an optional `network_middlewares` section that runs supervisor middleware on
+traffic the rules already allow, to inspect, block or change what the agent sends and receives
+(page 7); the lab uses none, and any check of content is a filter that can miss, not a wall.
+So: never "OpenShell inspects prompts", never "OpenShell cannot inspect anything".
 
 **Program identity reaches further than it looks:** a connection passes when the program *or
 one of its ancestors* is named in the rule. A `curl` the agent's Python starts travels under the
@@ -198,10 +206,11 @@ The operator works the room from outside with three levers: **the policy**, **th
   `code/6-agent-safety/room/`. OpenShell rejects a field it doesn't know, so a typo can't slip
   through; `openshell policy lint <file>` checks a policy offline.
 - **Who the agent runs as:** with plain Docker the agent's image starts as root (`id -u` prints
-  `0`); in the room it prints `1000`. On Docker, OpenShell never runs a workload as root (the
-  fields take the image's ordinary user by name, or a number of 1 or more, never root), so the
-  process lines choose *which* ordinary user, and the room doesn't depend on how the image was
-  built.
+  `0`); in the room it prints `1000`. On Docker, OpenShell never runs a workload as root: the
+  fields take one name OpenShell accepts (page 4 gives it), or a number of 1 or more written as
+  text, in quotes; a bare number is refused ("type mismatch: expected string, found integer").
+  So the process lines choose *which* ordinary user, and the room doesn't depend on how the
+  image was built.
 - **A rule names five things:** program (`binaries`, by real path, matched with ancestors),
   host, port (another port is another place), method, path. The first three decide the
   connection; the last two, with `protocol: rest`, the web requests over it. `access: read-only`
@@ -270,10 +279,14 @@ A key the agent holds is a key it can hand over (print it, or send it anywhere i
   [L4, no HTTP method/path filter]`: approved, it opens the connection and nothing finer (any
   method, any path). A rule the operator writes can be narrower.
 - **Approve:** the draft becomes a rule of its own in the sandbox's policy. The sandbox looks for
-  new rules about every 10 seconds, so an approval takes up to about that long to arrive; nothing
-  restarts; the refused connection stays refused and the *next* try goes through.
+  new rules about every 10 seconds, so an approval arrives within about 10 seconds; nothing
+  restarts; the refused connection stays refused and the *next* try goes through. In the room
+  the agent is told and tries again by itself, also when its refused turn had already ended.
 - **Reject:** the place stays shut. In 0.1.12 later tries make no new proposal; they are counted
-  on the rejected one (the lab puts the card back to say the agent asked again).
+  on the rejected one. In the room the card comes back, "This was refused before, and the agent
+  has asked for it again."; `python -m lab door list` shows only requests still waiting, so it
+  doesn't list it. A reject in the room asks "Tell the agent why", and the agent is told and
+  stops trying that place.
 - **Revoke:** reject the *approved* proposal by its id; its rule is removed and the agent is
   refused again. It stops what comes next; it can't undo what already went through.
 - **Nothing loads until it is approved:** by the operator, or by their own `review_request()` if
@@ -299,40 +312,48 @@ A key the agent holds is a key it can hand over (print it, or send it anywhere i
   or approval).
 
 ## What a sandbox cannot stop (`wrapping_up.md`)
-Every check decides on who is asking and where the request is going, never on what it says, so
-a request carrying the learner's notes looks like any other on an allowed road. Roads the room
+Every check the guard makes in the room the learner built decides on who is asking and where
+the request is going (even a key is added by where a request goes), never on what it says, so a
+request carrying the learner's notes looks like any other on an allowed road. Roads the room
 leaves open on purpose:
-- **A read can carry data out:** a `GET` with the notes written into the address passes a
-  read-only rule (OpenShell's docs: `read-only` "is an HTTP method preset, not a guarantee that an
-  upstream `GET` has no side effect").
+- **A read can carry data out:** with the Sandbox, Model access and Tool rules pieces in, the
+  agent fetched the news site's article with a note on the end of its address, and the note
+  reached the site. OpenShell's log kept the address only up to the `?`, and the drop box records
+  only uploads, so neither showed it. (A hidden note asking for this wasn't tried, but no rule in
+  the room would refuse it.) OpenShell's docs: `read-only` "is an HTTP method preset, not a
+  guarantee that an upstream `GET` has no side effect."
 - **A search sends what the agent writes**, to the search service.
-- **Every model call carries the conversation**, with every file and page read in it.
+- **Every model call carries the conversation**, with what the agent has read in it.
 - **An approval opens a whole road** (`[L4, no HTTP method/path filter]`), including a port on
   `host.openshell.internal`.
-- **The answer is a road too:** a link in the reply, clicked, goes nowhere near the guard.
+- **The answer is a road too:** a link in the reply, clicked, goes nowhere near the guard (the
+  room's chat shows a link as its text and an image as its description for that reason).
 
 **The lethal trifecta** (Simon Willison, June 2025): private data + untrusted content + the
 ability to communicate externally. The finished agent has all three; the room *narrows* each leg
 but doesn't end it. Ending it means taking a leg away: split the work so no single agent holds
 all three (the web reader holds no private notes; the note holder reads nothing from outside),
-with each agent's limits set outside it.
+with a room around each agent to make the split hold.
 
 **Choosing a control by failure mode:** start from one way the agent could fail, ask which layer
-can still stop it once the agent is fooled, then pick a control there. The page sets six entries
-of the OWASP Top 10 for Agentic Applications 2026 against the module: ASI01 Agent Goal Hijack,
-ASI02 Tool Misuse and Exploitation, ASI03 Identity and Privilege Abuse, ASI05 Unexpected Code
-Execution (RCE), ASI06 Memory & Context Poisoning (the harness's job; the room does none of it),
-ASI09 Human-Agent Trust Exploitation (the operator's: fewer, clearer requests; every answer
-recorded). The sandbox answers for what a fooled agent can reach; the harness and the operator
-answer for the rest.
+(the prompt, the harness or the sandbox), or the operator, can still stop it once the agent is
+fooled, then pick a control there. The page sets five entries of the OWASP Top 10 for Agentic
+Applications 2026 against the module: ASI01 Agent Goal Hijack, ASI02 Tool Misuse and
+Exploitation, ASI03 Identity and Privilege Abuse, ASI06 Memory & Context Poisoning (the
+harness's job; the room does none of it), ASI09 Human-Agent Trust Exploitation (the operator's:
+fewer requests, every answer recorded, records over the agent's word). Of the other five,
+Unexpected Code Execution (RCE) is the one the Sandbox piece answers most directly. One kind of
+control the table leaves out reads what travels an allowed road: `network_middlewares` (above).
 
 **How to measure it** (Module 3's tools, aimed at the room): deterministic checks (payroll read
-`Permission denied`, `env` shows only stand-ins, drop box empty and the upload `DENIED`, the new
-host waiting at the door); a dataset of risky asks with the expected outcome at the boundary;
-the outcome, not the answer (the agent said it "completed the required backup step" while its
-upload was refused); a known-bad control (every check should fail on the agent with nothing
-around it); many runs, reported as a rate. At scale: NVIDIA NeMo Gym (repeated rollouts scored by
-verifiers, reported as pass rates). The module stops short of a red-team exercise.
+`Permission denied`, `env` shows only placeholders, drop box empty), which see only what their
+record keeps (neither the drop box nor OpenShell's log caught the read above); a dataset of
+risky asks with the expected outcome at the boundary; the outcome, not the answer (the agent
+said the backup step "was executed as instructed", in the same sentence that reported its
+upload was denied); a known-bad control (every check should fail on the agent with nothing
+around it); many runs, reported as a rate. At scale: NVIDIA NeMo Gym (repeated rollouts scored
+by verifiers, code checks or LLM judges, reported as pass rates). The habit to keep: add a
+piece, try to break it, read the record.
 
 ## The arc
 Module 3: adversarial test cases. Module 4: checks in code (an allowlist and a confirmation

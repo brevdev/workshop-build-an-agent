@@ -204,8 +204,8 @@ function waitLine(detail: string): string | null {
   return `${rowName(piece[1]) ?? 'A piece'}: still going in. Try again in a moment.`;
 }
 
-// What the lab says of a piece that did not go in (engine.py, PieceFailed: "The Tool rules
-// piece failed: …"), which names the piece by its name: that piece was not added.
+// What the lab says of a piece that did not go in (engine.py, PieceFailed: 'The "Tool rules"
+// piece failed: …'), which names the piece by its name: that piece was not added.
 function pieceFailed(text: string): string | null {
   const said = /^The (.+?) piece failed: /.exec(text);
   if (said === null) return null;

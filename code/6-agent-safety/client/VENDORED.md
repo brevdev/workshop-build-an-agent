@@ -561,6 +561,8 @@ The review of the rewritten words found these. One line each. All paths are unde
   `director/boothFeed.ts`: the demo's line of a connection with no key at the door ("Provider:
   no key is attached for it yet") is gone, with `unkeyed`, which read it. The lab's feed never
   writes it, so the room did the same without it.
+- `content/notices.ts`: comment only. It quotes the lab's sentence for a piece that failed as
+  the lab says it now, the name in double quotes.
 
 ### Test helpers
 
@@ -623,6 +625,15 @@ The review of the rewritten words found these. One line each. All paths are unde
   `state/bubblePace.test.ts`, `state/outcomes.test.ts`, `state/passSteps.test.ts`,
   `state/session.test.ts`, `technical/eventLog.test.ts`, `technical/TechnicalDock.test.tsx`,
   `technical/technicalLog.test.ts`.
+- The tests quote the lab's sentences as the lab sends them now: a piece's name in double quotes
+  inside a sentence, the room's answer for a piece it does not have (it names the five pieces),
+  Exercise 1 changed while its sandbox runs ("now returns something other than what the running
+  sandbox was built from"), and "Tool rules: still in, as it was." after a piece that was in
+  failed. Each test of a name in quotes or not holds the lab's form first, then the other:
+  `content/notices.test.ts`, `components/pieces/pieceActions.test.ts`,
+  `components/pieces/PiecesPanel.test.tsx`, `components/stage/StageLayout.test.tsx`,
+  `components/NoticeToasts.test.tsx`, `technical/technicalLog.test.ts`,
+  `components/risks/RisksPanel.test.tsx`, `technical/StepChips.test.tsx`.
 
 ## Left as the demo had them, on purpose
 

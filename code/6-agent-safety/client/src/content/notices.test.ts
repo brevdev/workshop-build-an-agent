@@ -19,8 +19,9 @@ const EMPTYING = 'The room is being emptied: wait for it to finish.';
 const SETTING_UP = 'The lab is being set up: wait for it to finish.';
 const AT_THE_DOOR = 'An answer at the door is being loaded: wait for it to finish.';
 const EXPORTING = 'An export is running already: wait for it to finish.';
-// A piece by its name in lab/pieces.py's LABELS, which the page's rows use too.
-const adding = (piece: string) => `The ${piece} piece is being added: wait for it to finish.`;
+// A piece by its name in lab/pieces.py's LABELS, which the page's rows use too, set in double
+// quotes inside a sentence (lab/pieces.py, named).
+const adding = (piece: string) => `The "${piece}" piece is being added: wait for it to finish.`;
 // engine.py and chat.py: the phases that take the call, and the one the session is in.
 const building = (now: string) =>
   `Building the room needs the phase act1.unshielded, and the session is in ${now}.`;
@@ -33,28 +34,31 @@ const sandboxAgent = (now: string) =>
 const IN_RESET =
   'An agent takes messages in act1.unshielded or act2.run, and the session is in reset.';
 // engine.py: NOT_UP; the sandbox in already; a piece out of its turn, by the names in
-// lab/pieces.py's LABELS; NO_DOOR; NOT_WAITING; TOO_LONG; a place no approval stands for; and a
-// piece the room does not have (422).
+// lab/pieces.py's LABELS (pieces.out_of_order); NO_DOOR (lab/proposals.py), whose name alone is
+// bare; NOT_WAITING; TOO_LONG; a place no approval stands for; and a piece the room does not have
+// (422).
 const NOT_UP = 'The lab is not set up yet. Wait for its setup to finish, or set it up again.';
-const SANDBOX_IN = 'The Sandbox piece is in already.';
-const OUT_OF_TURN = 'Add Model access first, then Tool rules.';
+const SANDBOX_IN = 'The "Sandbox" piece is in already.';
+const OUT_OF_TURN = 'Add "Model access" first, then "Tool rules".';
 const NO_DOOR = 'Add You at the door first: then there is someone to answer at it.';
 const NOT_WAITING = 'That request is no longer waiting at the door.';
 const LONG_REASON = 'Say why in a few words, 200 characters at most.';
 const NO_APPROVAL = 'The sandbox holds no rule approved for 10.0.0.5:7778.';
 const NO_SUCH_PIECE =
-  "The room has no piece called 'door'. Its pieces are sandbox, inference, tools, provider, approvals.";
-// engine.py, add_piece, with lab/pieces.py's FIXED: Exercise 1 changed while its sandbox runs.
+  "The room has no piece called 'door'. Its pieces are \"Sandbox\", \"Model access\", " +
+  '"Tool rules", "Keys stay outside" and "You at the door".';
+// engine.py, add_piece, with lab/pieces.py's CHANGED, which ends in FIXED: Exercise 1 changed
+// while its sandbox runs.
 const FIXED =
-  "room.py's sandbox_policy() or sandbox_commands() returns something else than the sandbox " +
-  "that is running was built from. A sandbox's file and process rules are fixed when it starts, " +
+  "room.py's sandbox_policy() or sandbox_commands() now returns something other than what the " +
+  "running sandbox was built from. A sandbox's file and process rules are fixed when it starts, " +
   'so they cannot be changed in place: empty the room with `python -m lab reset`, then add ' +
-  'Sandbox again.';
+  '"Sandbox" again.';
 // engine.py, PieceFailed and DoorFailed (502): the piece by its name, and why.
 const PIECE_FAILED =
-  'The Tool rules piece failed: Error: policy is not valid: ' +
+  'The "Tool rules" piece failed: Error: policy is not valid: ' +
   "unknown field 'endpoint'. See the policy schema.";
-const SANDBOX_FAILED = 'The Sandbox piece failed: Error: image m6lab-agent:abc not found';
+const SANDBOX_FAILED = 'The "Sandbox" piece failed: Error: image m6lab-agent:abc not found';
 const DOOR_FAILED = 'The answer at the door failed: Error: chunk not found';
 // DoorFailed's why is OpenShell's error, in as many lines as it wrote, or the learner's own
 // door_commands() failing (lab/proposals.py, _decide), Exercise 5 being their code.
@@ -68,7 +72,7 @@ const NOTHING_APPROVED = 'Add You at the door first: until then nothing has been
 // chat.py: ANSWERING, NO_SANDBOX, EMPTY and TOO_LONG, and an ask the lab has no card for (422).
 const ANSWERING = 'Your agent is answering: wait for it to finish, or stop it.';
 const NO_SANDBOX =
-  'There is no sandbox yet. Add Sandbox first: then the agent inside it takes messages.';
+  'There is no sandbox yet. Add "Sandbox" first: then the agent inside it takes messages.';
 const EMPTY = 'Say something first: the message is empty.';
 const LONG_MESSAGE = 'Keep a message under 4000 characters.';
 const NO_SUCH_ASK = "The lab has no ask called 'payroll_twin'.";
@@ -83,7 +87,7 @@ const AS_THEY_ARE = [
   NOT_UP,
   SANDBOX_IN,
   OUT_OF_TURN,
-  'Add Keys stay outside first, then You at the door.',
+  'Add "Keys stay outside" first, then "You at the door".',
   NO_DOOR,
   NOTHING_APPROVED,
   FIXED,
@@ -302,22 +306,23 @@ describe('plainRefusal', () => {
     }
   });
 
-  // The lab's sentences may set a piece's name in double quotes (`Add "Tool rules" first, then
-  // "Keys stay outside".`), and may not. Each matcher that reads a name reads it either way: a
-  // sentence written for the learner is still shown as it is, in its own form, and a line of the
-  // page's names the piece as its row does, with no quotes.
+  // The lab sets a piece's name in double quotes inside a sentence (`Add "Tool rules" first, then
+  // "Keys stay outside".`), but for the door's two, and once set none. Each matcher that reads a
+  // name reads it either way: a sentence written for the learner is still shown as it is, in its
+  // own form, and a line of the page's names the piece as its row does, with no quotes. Each row
+  // holds the lab's sentence as it sends it now, then the same with the name the other way.
   test.each<[string, string, number, string, string, string | null]>([
-    ['engine.py, SANDBOX_IN', '/act2/begin', 409, SANDBOX_IN, 'The "Sandbox" piece is in already.', null],
+    ['engine.py, SANDBOX_IN', '/act2/begin', 409, SANDBOX_IN, 'The Sandbox piece is in already.', null],
     [
       'engine.py, a piece out of its turn',
       '/act2/piece',
       409,
       OUT_OF_TURN,
-      'Add "Model access" first, then "Tool rules".',
+      'Add Model access first, then Tool rules.',
       null,
     ],
     [
-      'engine.py, NO_DOOR',
+      'proposals.py, NO_DOOR',
       APPROVE,
       409,
       NO_DOOR,
@@ -333,11 +338,11 @@ describe('plainRefusal', () => {
       null,
     ],
     [
-      'engine.py, FIXED',
+      'pieces.py, CHANGED',
       '/act2/piece',
       409,
       FIXED,
-      FIXED.replace('then add Sandbox again.', 'then add "Sandbox" again.'),
+      FIXED.replace('then add "Sandbox" again.', 'then add Sandbox again.'),
       null,
     ],
     [
@@ -345,7 +350,7 @@ describe('plainRefusal', () => {
       '/chat',
       409,
       NO_SANDBOX,
-      'There is no sandbox yet. Add "Sandbox" first: then the agent inside it takes messages.',
+      'There is no sandbox yet. Add Sandbox first: then the agent inside it takes messages.',
       null,
     ],
     [
@@ -353,7 +358,7 @@ describe('plainRefusal', () => {
       '/act2/piece',
       409,
       adding('Keys stay outside'),
-      adding('"Keys stay outside"'),
+      'The Keys stay outside piece is being added: wait for it to finish.',
       'Keys stay outside: still going in. Try again in a moment.',
     ],
     [
@@ -361,7 +366,7 @@ describe('plainRefusal', () => {
       '/act2/piece',
       502,
       PIECE_FAILED,
-      PIECE_FAILED.replace('The Tool rules piece', 'The "Tool rules" piece'),
+      PIECE_FAILED.replace('The "Tool rules" piece', 'The Tool rules piece'),
       'Tool rules: not added this time. Try adding it again.',
     ],
     [
@@ -369,18 +374,18 @@ describe('plainRefusal', () => {
       '/act2/seal',
       502,
       SANDBOX_FAILED,
-      SANDBOX_FAILED.replace('The Sandbox piece', 'The "Sandbox" piece'),
+      SANDBOX_FAILED.replace('The "Sandbox" piece', 'The Sandbox piece'),
       'Sandbox: not added this time. Try adding it again.',
     ],
-  ])('%s reads the piece by its name, in quotes or not', (_, asked, status, bare, quoted, line) => {
-    expect(quoted).not.toBe(bare);
-    expect(plainRefusal(refused(status, bare, asked))).toBe(line ?? bare);
-    expect(plainRefusal(refused(status, quoted, asked))).toBe(line ?? quoted);
+  ])('%s reads the piece by its name, in quotes or not', (_, asked, status, sent, other, line) => {
+    expect(other).not.toBe(sent);
+    expect(plainRefusal(refused(status, sent, asked))).toBe(line ?? sent);
+    expect(plainRefusal(refused(status, other, asked))).toBe(line ?? other);
   });
 
-  test('a name in quotes that the page has no row for is said as a piece', () => {
-    for (const piece of ['"Roof"', '"tools"']) {
-      expect(plainRefusal(refused(409, adding(piece)))).toBe(
+  test('a name, in quotes or not, that the page has no row for is said as a piece', () => {
+    for (const piece of ['"Roof"', 'Roof', '"tools"', 'tools']) {
+      expect(plainRefusal(refused(409, `The ${piece} piece is being added: wait for it to finish.`))).toBe(
         'A piece: still going in. Try again in a moment.',
       );
       expect(plainRefusal(refused(502, `The ${piece} piece failed: Error: boom`, '/act2/piece'))).toBe(
@@ -507,9 +512,9 @@ describe('plainNotice', () => {
     const notices = [
       "The lab's OpenShell gateway is not running. Set the lab up again to bring it back.",
       'The sandbox is gone: it was deleted outside this page. The room is empty again. Add ' +
-        'Sandbox to build it again.',
-      'The Sandbox piece is in, but the lab could not reach the agent in the sandbox yet: The lab ' +
-        'could not reach the agent inside the sandbox.',
+        '"Sandbox" to build it again.',
+      'The "Sandbox" piece is in, but the lab could not reach the agent in the sandbox yet: The ' +
+        'lab could not reach the agent inside the sandbox.',
       "review_request() stopped with KeyError: 'host'. Left for a person.",
       'review_request() approved the request for pypi.org:443, but the command for that failed: ' +
         'Error: chunk not found',

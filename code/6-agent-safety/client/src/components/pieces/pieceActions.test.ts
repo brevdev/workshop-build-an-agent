@@ -49,7 +49,7 @@ describe('addPiece', () => {
 
   test('a piece that failed is quiet: the session shows it failed, and why', async () => {
     vi.mocked(api.addPiece).mockRejectedValue(
-      new ApiError(502, 'The Tool rules piece failed: the gateway did not answer'),
+      new ApiError(502, 'The "Tool rules" piece failed: the gateway did not answer'),
     );
     await expect(addPiece('tools')).resolves.toBeUndefined();
   });
@@ -79,23 +79,27 @@ describe('runAgain', () => {
 
   test('a run that failed is quiet: the panel shows why, and what was in stays in', async () => {
     vi.mocked(api.addPiece).mockRejectedValue(
-      new ApiError(502, "The Tool rules piece failed: tools_policy() stopped with KeyError: 'endpoints'"),
+      new ApiError(
+        502,
+        'The "Tool rules" piece failed: tools_policy() stopped with KeyError: \'endpoints\'\n\n' +
+          'Tool rules: still in, as it was.',
+      ),
     );
     await expect(runAgain('tools')).resolves.toBeNull();
   });
 
   test("any other refusal is the caller's to tell: a changed sandbox, or the lab busy", async () => {
-    // The lab's own words (lab/pieces.py, FIXED), after what room.py returns now.
+    // The lab's own words (lab/pieces.py, CHANGED, which ends in FIXED).
     const fixed = new ApiError(
       409,
-      "room.py's sandbox_policy() or sandbox_commands() returns something else than the sandbox " +
-        "that is running was built from. A sandbox's file and process rules are fixed when it " +
-        'starts, so they cannot be changed in place: empty the room with `python -m lab reset`, ' +
-        'then add Sandbox again.',
+      "room.py's sandbox_policy() or sandbox_commands() now returns something other than what " +
+        "the running sandbox was built from. A sandbox's file and process rules are fixed when " +
+        'it starts, so they cannot be changed in place: empty the room with ' +
+        '`python -m lab reset`, then add "Sandbox" again.',
     );
     vi.mocked(api.addPiece).mockRejectedValue(fixed);
     await expect(runAgain('sandbox')).rejects.toBe(fixed);
-    const busy = new ApiError(409, 'The Tool rules piece is being added: wait for it to finish.');
+    const busy = new ApiError(409, 'The "Tool rules" piece is being added: wait for it to finish.');
     vi.mocked(api.addPiece).mockRejectedValue(busy);
     await expect(runAgain('provider')).rejects.toBe(busy);
   });

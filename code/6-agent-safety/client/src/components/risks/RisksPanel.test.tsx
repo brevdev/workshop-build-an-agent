@@ -562,8 +562,8 @@ describe('RisksPanel', () => {
         'The sandbox has already been asked for.',
       ],
       [
-        new ApiError(409, 'The Sandbox piece is in already.', '/act2/begin'),
-        'The Sandbox piece is in already.',
+        new ApiError(409, 'The "Sandbox" piece is in already.', '/act2/begin'),
+        'The "Sandbox" piece is in already.',
       ],
       [
         new ApiError(

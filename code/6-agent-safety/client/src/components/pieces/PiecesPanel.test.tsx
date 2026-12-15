@@ -471,14 +471,15 @@ describe('PiecesPanel', () => {
     expect(region).not.toHaveTextContent('The piece was left as it was.');
   });
 
-  // The lab refuses to change a running sandbox's file and process rules (lab/pieces.py, FIXED):
-  // a 409, while the session's piece says the sandbox was left as it was. Only the notice speaks.
+  // The lab refuses to change a running sandbox's file and process rules (lab/pieces.py, CHANGED,
+  // which ends in FIXED): a 409, while the session's piece says the sandbox was left as it was.
+  // Only the notice speaks.
   test('a refusal to run the code again shows only its notice, and no line of what it did', async () => {
     const fixed =
-      "room.py's sandbox_policy() or sandbox_commands() returns something else than the sandbox " +
-      "that is running was built from. A sandbox's file and process rules are fixed when it " +
+      "room.py's sandbox_policy() or sandbox_commands() now returns something other than what " +
+      "the running sandbox was built from. A sandbox's file and process rules are fixed when it " +
       'starts, so they cannot be changed in place: empty the room with `python -m lab reset`, ' +
-      'then add Sandbox again.';
+      'then add "Sandbox" again.';
     const pushNotice = vi.fn();
     vi.mocked(api.addPiece).mockRejectedValue(new ApiError(409, fixed, 'POST /act2/piece'));
     const view = shell(5, {
@@ -517,11 +518,10 @@ describe('PiecesPanel', () => {
 
   // A piece that was in, and failed as it was added again, is still in: the lab keeps what was
   // there. Why it failed is said all the same, in full: the lab's words for a function of
-  // room.py that stopped, and after a blank line its sentence for a piece that was in
+  // room.py that stopped, and after a blank line its line for a piece that was in
   // (lab/pieces.py, add and _then).
   test('a piece that fails as its code runs again says why in full, and that the piece in is unchanged', () => {
-    const why =
-      "tools_policy() stopped with KeyError: 'endpoints'\n\nThe Tool rules piece is still in, as it was.";
+    const why = "tools_policy() stopped with KeyError: 'endpoints'\n\nTool rules: still in, as it was.";
     render(panel(shell(3, { piece: piece('tools', 'failed', why) })));
     expect(states()).toEqual(['done', 'done', 'done', 'next', 'locked']);
     const alert = screen.getByRole('alert');
@@ -705,7 +705,7 @@ describe('PiecesPanel', () => {
   test("a piece that failed is the session's to tell: its refusal makes no notice of the call's", async () => {
     const pushNotice = vi.fn();
     vi.mocked(api.addPiece).mockRejectedValue(
-      new ApiError(502, 'The Model access piece failed: the gateway did not answer'),
+      new ApiError(502, 'The "Model access" piece failed: the gateway did not answer'),
     );
     render(<PushNoticeContext value={pushNotice}>{panel(shell(1))}</PushNoticeContext>);
     await userEvent.click(adds('inference'));
@@ -713,7 +713,7 @@ describe('PiecesPanel', () => {
     expect(pushNotice).not.toHaveBeenCalled();
     // What the session does not show, the call tells: here, the lab busy with the same piece,
     // asked for from another tab.
-    const refusal = 'The Model access piece is being added: wait for it to finish.';
+    const refusal = 'The "Model access" piece is being added: wait for it to finish.';
     vi.mocked(api.addPiece).mockRejectedValue(new ApiError(409, refusal));
     await userEvent.click(adds('inference'));
     expect(pushNotice).toHaveBeenCalledExactlyOnceWith(refusal, 'error');

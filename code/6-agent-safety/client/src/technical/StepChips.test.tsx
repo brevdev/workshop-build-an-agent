@@ -552,7 +552,7 @@ describe('the step chips', () => {
     // Its row and the web app's own notice say so.
     expect(notice).not.toHaveBeenCalled();
 
-    const busy = 'The Model access piece is being added: wait for it to finish.';
+    const busy = 'The "Model access" piece is being added: wait for it to finish.';
     vi.mocked(api.addPiece).mockRejectedValueOnce(new ApiError(409, busy));
     await press(chip('Add Model access'));
     expect(notice).toHaveBeenCalledExactlyOnceWith(busy, 'error');

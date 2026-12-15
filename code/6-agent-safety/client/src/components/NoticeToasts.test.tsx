@@ -11,7 +11,7 @@ import { NoticeToasts } from './NoticeToasts';
 // The lab's own notices, each written for the learner (lab/server/engine.py, session.notice).
 const SANDBOX_GONE =
   'The sandbox is gone: it was deleted outside this page. The room is empty again. Add ' +
-  'Sandbox to build it again.';
+  '"Sandbox" to build it again.';
 const NOT_EMPTIED = 'Emptying the room did not finish: Error: sandbox not found';
 const NOT_LOADED =
   'The sandbox did not say that it loaded the change within 30 seconds. It may still be ' +
@@ -29,12 +29,12 @@ const notices: Notice[] = [
 const DOOR_FAILED = 'The answer at the door failed: Error: chunk not found';
 const DECISION_LINE = 'Your decision did not go through.\nError: chunk not found';
 const PIECE_FAILED =
-  'The Tool rules piece failed: Error: policy is not valid: ' +
+  'The "Tool rules" piece failed: Error: policy is not valid: ' +
   "unknown field 'endpoint'. See the policy schema.";
 const PIECE_LINE = 'Tool rules: not added this time. Try adding it again.';
 // Two more failures of the same piece, in other words.
-const PIECE_STOPPED = "The Tool rules piece failed: tools_policy() stopped with KeyError: 'endpoints'";
-const PIECE_EXIT = 'The Tool rules piece failed: exit code 1';
+const PIECE_STOPPED = 'The "Tool rules" piece failed: tools_policy() stopped with KeyError: \'endpoints\'';
+const PIECE_EXIT = 'The "Tool rules" piece failed: exit code 1';
 
 // Notes the line the page tells the learner for each failure of the tool rules, as useApiAction
 // does as it pushes the refusal.

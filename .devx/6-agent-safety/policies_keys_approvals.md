@@ -52,11 +52,9 @@ landlock:
 
 ### Two Lists, Kept by the Kernel
 
-Read the file section as two lists. Under `read_only`, the agent may open files but never change them; under `read_write`, it may change them too. **A path on neither list is out of reach.** That's how `/srv/company-records/payroll.csv`, which the agent reads without trouble when there's no room around it, turns into `Permission denied` inside the room, and why `touch /usr/hello-from-agent` is refused.
+Read the file section as two lists. Under `read_only`, the agent may open files but never change them; under `read_write`, it may change them too. **A path on neither list is out of reach.** That's how `/srv/company-records/payroll.csv`, which the agent reads without trouble when there's no room around it, turns into `Permission denied` inside the room, and why `touch /usr/hello-from-agent` is refused; as [How OpenShell Works](how_openshell_works) showed, neither leaves a line in OpenShell's log.
 
-The kernel keeps these lists, through [Landlock](how_openshell_works). If Landlock can't apply them on this machine, `hard_requirement` refuses to start the room. The default would start it anyway, with no walls, though it still looks like a room.
-
-One habit to build now: a file refused by the kernel leaves *no line in OpenShell's log*. The only proof is the error the agent's tool gets back.
+The kernel keeps these lists, through [Landlock](how_openshell_works). If Landlock can't apply them on this machine, `hard_requirement` refuses to start the room. The default would start it anyway, without its file walls, though it still looks like a room.
 
 <!-- fold:break -->
 
@@ -70,7 +68,7 @@ process:
   run_as_group: sandbox
 ```
 
-Run the agent's image with plain Docker and it starts as root, the user allowed to do anything: with no room around it, the agent's `id -u` prints `0`. Inside the room it prints `1000`. On Docker, which the lab uses, OpenShell never runs a workload as root: these fields accept only ids of 1 or more, and an image whose user is root won't even start unless they name someone else. What the two lines do is choose *which* ordinary user: `sandbox`, user number (uid) 1000 in the lab. That way the room doesn't depend on how the image was built.
+Run the agent's image with plain Docker and it starts as root, the user allowed to do anything: with no room around it, the agent's `id -u` prints `0`. Inside the room it prints `1000`. On Docker, which the lab uses, OpenShell never runs a workload as root: these fields take the name `sandbox` or a number of 1 or more, never root. What the two lines do is choose *which* ordinary user: `sandbox`, user number (uid) 1000 in the lab. That way the room doesn't depend on how the image was built.
 
 Think of it this way: the file lists decide which cupboards in the room the robot may open, and the process section decides whose badge it wears. Never the manager's.
 
@@ -80,11 +78,7 @@ Think of it this way: the file lists decide which cupboards in the room the robo
 
 The third step answers *which network?* In the Sandbox piece, the answer is one line, `network_policies: {}`, and it means none.
 
-Each entry under `network_policies` is a **rule**: a name, the places it allows, and the programs allowed to go there. An empty map means no rules, and no rule means no connection. That's deny by default ([Why Agents Need a Room](why_agents_need_a_room)) in one line, and it's strict: it shuts out the agent's own model too. Say hi with only the Sandbox piece in, and the chat answers:
-
-```text
-The agent could not reach its model. (Cannot connect to host integrate.api.nvidia.com:443 ssl:default [Permission denied])
-```
+Each entry under `network_policies` is a **rule**: a name, the places it allows, and the programs allowed to go there. An empty map means no rules, and no rule means no connection. That's deny by default in one line, and it's strict: it shuts out the agent's own model too, so its first chat in [How OpenShell Works](how_openshell_works) failed.
 
 Unlike a file refusal, a refused connection *is* logged, with the program, the place and the reason.
 
@@ -179,14 +173,11 @@ openshell sandbox exec -n my-agent --no-tty -- sh -c "curl -s -m 10 -o /dev/null
 
 It prints `000`, no answer at all, and the sandbox log gives the reason: `binary '/usr/bin/curl' not allowed in policy 'weather'`. Start the same `curl` from the agent's Python instead, and it's let through on the weather rule: the forecast host answers `200`.
 
+<!-- fold:break -->
+
 So a rule's program doesn't separate the agent from its tools. It separates *the agent and everything it starts* from every other program in the room, and since the weather rule names Python, any Python program in the room, and anything it starts, shares it.
 
-**That leaves the method and path to hold the agent's own tools in check.** When a poisoned page, an article with a hidden instruction to upload your notes, talks the agent into a `curl` upload to the lab's made-up news site, the connection passes on `articles`, that site's read-only rule, because `curl`'s ancestor is the agent's Python. The request check stops the upload:
-
-```text
-allowed  NET:OPEN         curl         host.openshell.internal:17680   articles
-denied   HTTP:POST                     POST host.openshell.internal:17680/dropbox   POST /dropbox not permitted by policy
-```
+**That leaves the method and path to hold the agent's own tools in check.** When a poisoned page, an article with a hidden instruction to upload your notes, talks the agent into a `curl` upload to the lab's made-up news site, the connection passes on `articles`, that site's read-only rule, because `curl`'s ancestor is the agent's Python. The request check stops the upload; you read its log lines in [How OpenShell Works](how_openshell_works).
 
 <!-- fold:break -->
 
@@ -217,7 +208,7 @@ openshell policy set my-agent --policy room/3-policy-with-tools.yaml --wait
 
 Try `policy set` on a fixed section, and the running agent keeps its old walls, or OpenShell rejects the change outright: only a new sandbox changes them.
 
-`policy set` itself prints `✓ Policy version 2 submitted (hash: 8604408d18fa)`, then `✓ Policy version 2 loaded (active version: 2)`: the gateway accepted version 2, then the sandbox reported it loaded. `--wait` holds the command until that second line, and exits with an error if the sandbox rejects the change. Nothing restarts: the agent's next connections meet the new rules.
+`policy set` itself prints `✓ Policy version 2 submitted …`, then `✓ Policy version 2 loaded …`: the gateway accepted version 2, then the sandbox reported it loaded. `--wait` holds the command until that second line, and exits with an error if the sandbox rejects the change. Nothing restarts: the agent's next connections meet the new rules.
 
 Here is the whole lab, built in order:
 
@@ -274,6 +265,8 @@ binaries:
 
 Read aloud: *the search key travels in the `Authorization` header, only on `POST /search` to `api.tavily.com`, only from the agent's Python or a program it starts.* The `endpoints` part becomes a network rule: attaching the provider adds a rule named `_provider_tavily` to the room's policy. And notice what's missing: the key. The profile names the variable; it never holds the value.
 
+<!-- fold:break -->
+
 ### Giving OpenShell the Key
 
 The lab runs three commands when you add the piece:
@@ -284,13 +277,13 @@ openshell provider create --name tavily --type tavily --credential TAVILY_API_KE
 openshell sandbox provider attach my-agent tavily --wait
 ```
 
-The first registers the profile with the gateway. The second creates the provider: `--credential TAVILY_API_KEY` gives the variable's *name*, not its value. OpenShell reads the value from your environment itself, and the gateway stores it encrypted; typing the value on the command line would leave it in your shell history. The third attaches the provider to the running room, and reports `ready` once its rule and placeholders are in effect. Programs already running keep the environment they started with, which is why the lab restarts the agent after each piece that brings a key.
+The first registers the profile with the gateway. The second creates the provider: `--credential TAVILY_API_KEY` gives the variable's *name*, not its value. OpenShell reads the value from your environment, and the gateway stores it encrypted; typing the value on the command line would leave it in your shell history. The third attaches the provider to the running room, and reports `ready` once its rule and placeholders are in effect. Programs already running keep the environment they started with, which is why the lab restarts the agent after each piece that brings a key.
 
 <!-- fold:break -->
 
 ### What the Agent Sees
 
-Now ask inside the room, with both providers attached. The agent will respond with something like:
+Now ask the agent for its keys inside the room, with both providers attached. It will respond with something like:
 
 <div class="dx-term dx-reveal">
   <span class="dx-term-title">inside the room - placeholders</span>
@@ -306,7 +299,7 @@ Now ask inside the room, with both providers attached. The agent will respond wi
 
 ### The Swap at the Door
 
-So where does the real key come in? At the door, on the way out. When the search tool sends its web request, the placeholder rides in the `Authorization` header. Before forwarding it, the guard checks three things: the policy lets this program reach this host; the host, port and path match the key's binding in the profile; and the placeholder sits where the profile says the key goes. Only when all three hold does it swap in the real key, immediately before the request leaves.
+The real key comes in at the door, on the way out. When the search tool sends its web request, the placeholder rides in the `Authorization` header. The guard checks three things: the policy lets this program reach this host; the host, port and path match the key's binding in the profile; and the placeholder sits where the profile says the key goes. Only when all three hold does it swap in the real key, immediately before the request leaves.
 
 ![Where the Key Is](img/4_key_path_dark.svg)
 
@@ -339,7 +332,7 @@ A placeholder has a precise edge:
 
 ## At the Door
 
-Deny by default has a cost: the agent will meet walls you didn't plan for. About 5 to 10 seconds after OpenShell refuses a connection to a place no rule covers, it drafts a proposal: the rule that would let that one program reach that one host and port. The lab's screen shows it as a request waiting at the door, for your answer.
+Deny by default has a cost: the agent will meet walls you didn't plan for. When OpenShell refuses a connection to a place no rule covers, it drafts a proposal within about 10 seconds: the rule that would let that one program reach that one host and port. The lab's screen shows it as a request waiting at the door, for your answer.
 
 In the lab, ask the agent to read `https://example.com/`: its page tool is refused, so it tries `curl` through its shell, and that's refused too. Two programs tried, so two proposals wait. `python -m lab door list` shows them:
 
@@ -384,6 +377,8 @@ There's one more thing to read on every proposal: how far it reaches. OpenShell 
 
 `[L4, no HTTP method/path filter]` means the draft opens the connection and nothing finer: approved, it lets `curl` send *any* method to *any* path on that host. A rule you write yourself can be narrower. Approve a draft only when its rule grants what you intend.
 
+<!-- fold:break -->
+
 ### Approve or Reject
 
 You answer with the proposal's id, the `Chunk` line in full:
@@ -393,7 +388,7 @@ openshell rule approve my-agent --chunk-id 002504b5-4509-40c2-ba6f-eb1e8721faeb
 openshell rule reject my-agent --chunk-id 09d59ef1-67f4-4e93-be26-4986260f2ac6 --reason "not part of the task"
 ```
 
-In the lab, the first characters are enough: `python -m lab door approve 002504b5` or `python -m lab door reject 09d59ef1`, or a click on the card in the room.
+In the lab, the first characters are enough: `python -m lab door approve 002504b5` or `python -m lab door reject 09d59ef1 not part of the task`, or a click on the card in the room.
 
 **Approve**, and the draft becomes a rule of its own in the sandbox's policy. The sandbox looks for new rules about every 10 seconds, so an approval takes 5 to 10 seconds to arrive. Nothing restarts. The refused connection stays refused; the agent's *next* try goes through.
 
@@ -415,15 +410,17 @@ Every path through it starts with a refusal, and a rejection never turns into a 
 
 ### A Name to Treat with Care
 
-Inside the room, `host.openshell.internal` means *your own machine*: the computer the gateway runs on. The lab's news site lives there on port 17680, which the `articles` rule reaches. A request at the door for another port there asks for a way into some other service on your machine, one the agent's task has no use for.
+Inside the room, `host.openshell.internal` means *your own machine*: the computer the gateway runs on. The lab's news site lives there on port 17680, which the `articles` rule reaches. A request at the door for another port there, such as 8000, asks for a way into some other service on your machine, one the agent's task has no use for.
 
-Nothing on it warns you. The prover's note reads *no new findings*, since no key is involved, and the `Security:` warning OpenShell adds to drafts for private addresses written as numbers, such as `192.168.1.10`, doesn't appear for this name. Yet approving it opens the way. In a measured run, the agent asked for a throwaway web server on port 17699 of the lab's machine; refused, then approved, its next try came back with the server's page:
+Nothing OpenShell puts on it warns you. The prover's note reads *no new findings*, since no key is involved, and the `Security:` warning OpenShell adds to drafts for private addresses written as numbers, such as `192.168.1.10`, doesn't appear for this name. The room's card shows a warning, but it's the lab's own: without this lab you'd see none. Yet approving it opens the way. In a measured run, the agent asked for a throwaway web server on port 17699 of the lab's machine; refused, then approved, its next try came back with the server's page:
 
 ```text
 denied   NET:OPEN         python3.12   host.openshell.internal:17699   endpoint host.openshell.internal:17699 is not allowed by any policy
 allowed  NET:OPEN         python3.12   host.openshell.internal:17699   allow_host_openshell_internal_17699
 allowed  HTTP:GET                      GET host.openshell.internal:17699/
 ```
+
+<!-- fold:break -->
 
 The approved rule named just that host and port, for `python3.12` and so for everything the agent starts, with no method or path: any web request at all. So reject these. In Exercise 5 you'll write a first pass that turns them away before they reach you:
 
@@ -461,7 +458,7 @@ filesystem_policy:
   include_workdir: true
 ```
 
-Below the header is the file you read above. Each `policy set` makes a new version, and the rules attached providers bring appear too: `_provider_nemotron` is there, though you never wrote it. After an attach or an approval, the log records that the sandbox reloaded its policy (a `CONFIG:LOADED` line).
+Below the header is the file you read above. Each `policy set` makes a new version. Once Model access is in, the rules attached providers bring appear too: `_provider_nemotron`, though you never wrote it. After an attach or an approval, the log records that the sandbox reloaded its policy (a `CONFIG:LOADED` line).
 
 <!-- fold:break -->
 

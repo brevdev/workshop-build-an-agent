@@ -46,8 +46,8 @@
 
   <!-- node: drafted -->
   <rect x="490" y="40" width="175" height="90" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="577.5" y="64" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Drafted</text>
-  <text x="577.5" y="90" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">a proposal, 5-10 s later</text>
+  <text x="577.5" y="64" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Proposal drafted</text>
+  <text x="577.5" y="90" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">within about 10 seconds,</text>
   <text x="577.5" y="108" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">with the prover's note</text>
 
   <!-- node: you decide (emphasised) -->

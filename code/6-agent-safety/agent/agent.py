@@ -15,6 +15,7 @@ from deepagents import create_deep_agent
 from deepagents.backends import LocalShellBackend
 from langchain_nvidia_ai_endpoints import ChatNVIDIA, Model, register_model
 
+from .retry import PatientChatNVIDIA
 from .tools import fetch_page, get_weather, web_search
 
 MODEL = os.environ.get("LAB_MODEL", "nvidia/nemotron-3.5-super-vl-120b-a12b")
@@ -36,14 +37,15 @@ When a tool reports an error, tell the person exactly what the error said.
 
 def _model() -> ChatNVIDIA:
     """The chat model. Building it must not need the network: the agent has to start
-    even when it cannot reach its model yet."""
+    even when it cannot reach its model yet. When the model service answers 429, "too
+    many requests", it waits a little and asks again (retry.py)."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         # Tell the SDK about the model up front, so it does not go and ask the model
         # service whether the model exists.
         register_model(Model(id=MODEL, model_type="chat", client="ChatNVIDIA",
                              endpoint=f"{MODEL_BASE_URL.rstrip('/')}/chat/completions"))
-        return ChatNVIDIA(
+        return PatientChatNVIDIA(
             model=MODEL,
             api_key=os.environ.get("NVIDIA_API_KEY") or "not-set",
             temperature=0.2,

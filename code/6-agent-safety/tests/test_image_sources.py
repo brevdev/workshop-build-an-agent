@@ -32,6 +32,14 @@ def test_the_dockerfile_copies_something():
     assert "agent/workspace/" in copied() and "world/server.py" in copied()
 
 
+def test_every_module_of_the_agent_goes_into_the_image():
+    """agent.py imports the modules beside it: one left out of the image is an agent that cannot
+    start there, though every test on this machine passes."""
+    modules = {f"agent/{path.name}" for path in settings.AGENT_DIR.glob("*.py")}
+    assert "agent/agent.py" in modules
+    assert modules <= set(copied()), f"not copied into the image: {sorted(modules - set(copied()))}"
+
+
 @pytest.mark.parametrize("source", copied())
 def test_every_file_the_agents_image_copies_is_tracked_by_git(source):
     if git("rev-parse", "--is-inside-work-tree").returncode != 0:

@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt && rm /tmp/requirements.
 
 # The agent's code, and two small programs the lab runs from this image as containers of
 # their own: the "outside world" server, and the gate for the agent with no OpenShell.
-COPY agent/__init__.py agent/agent.py agent/tools.py /opt/agent/agent/
+COPY agent/__init__.py agent/agent.py agent/retry.py agent/tools.py /opt/agent/agent/
 COPY agent/langgraph.json /opt/agent/langgraph.json
 COPY agent/start-agent.sh /usr/local/bin/start-agent
 COPY world/server.py /opt/world/server.py

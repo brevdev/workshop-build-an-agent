@@ -164,8 +164,8 @@ the hard way (full rationale + diagnostics in `references/sandbox-internals.md`)
    configs from **both** cwd AND that path, so ALSO move the repo-root
    `jp_app_launcher.yaml` aside (to `/sandbox/original-root-jp_app_launcher.yaml.bak`),
    delete any stale `.ipynb_checkpoints/jp_app_launcher-checkpoint.yaml`, and
-   launch from cwd `/sandbox` — or you get **22 duplicate tiles** (the extra
-   set shows letter icons like 1A/2A/…). The **Secrets Manager tile MUST be
+   launch from cwd `/sandbox` — or you get **24 tiles**, the template's 10 plus the
+   repo root's 14 (that extra set shows letter icons like 1A/2A/…). The **Secrets Manager tile MUST be
    `type: jupyterlab-commands`** invoking `docmanager:open` with
    `factory: "Voila Preview"` — the authenticated in-app path the per-module
    buttons use. `type: notebook-voila` deadlocks behind jupyter-server-proxy
@@ -322,8 +322,8 @@ only inbound path. Details live in the operator skill.
 - A leftover `/sandbox/.jupyter/jupyter_server_config.py` forcing
   `transport = "ipc"` (an abandoned experiment) — remove it; IPC alone never
   fixes kernels and just adds moving parts. `setup.sh` cleans it up.
-- Not moving the root launcher YAML / launching from the repo root → 22
-  duplicate tiles.
+- Not moving the root launcher YAML / launching from the repo root → 24
+  tiles (the template's 10 plus the repo root's 14, letter-iconed).
 - Any `type: url` tile without `args: {}` → frontend crash
   (`Cannot read properties of undefined (reading 'createNewWindow')`).
 - Installing torch/unsloth/cudf → hangs, wasted egress; GPU-only (mod-4

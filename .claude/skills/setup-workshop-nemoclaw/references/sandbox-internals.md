@@ -125,11 +125,13 @@ copy (`/project` → `$REPO`) into `$REPO/.launcher-config/` and set
 that file, pre-rewritten for `/sandbox/workshop-build-an-agent`; setup.sh
 re-sed's if `$REPO` differs.
 
-**Duplicate tiles (20 instead of 10).** The `jupyter-app-launcher` extension
+**Duplicate tiles (24 instead of 10).** The `jupyter-app-launcher` extension
 merges configs from BOTH `os.getcwd()` AND `JUPYTER_APP_LAUNCHER_PATH`
 (source: its `handlers.py`; it also scans `<jupyter_data_path>/jupyter_app_launcher/`).
-Signature: a second set of tiles with letter icons (1A, 2A, … SM, SA, DA)
-because the duplicate set's `/project/...` icon paths are broken. Fix, all
+Signature: a second set of tiles with letter icons (1A, 2A, … SM, SA, DA, plus
+the root's own Workshop Health, OpenShell Lab, Claude Code and Codex CLI tiles: the
+template's 10 and the root's 14 make 24) because the duplicate set's `/project/...` icon
+paths are broken. Fix, all
 three layers (belt & braces): move the repo-root `jp_app_launcher.yaml` to
 `/sandbox/original-root-jp_app_launcher.yaml.bak`, delete
 `$REPO/.ipynb_checkpoints/jp_app_launcher-checkpoint.yaml`, and launch from

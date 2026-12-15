@@ -79,7 +79,7 @@ sed "s#/sandbox/workshop-build-an-agent#$REPO#g" \
     "$SKILL_DIR/templates/jp_app_launcher.yaml" > "$LAUNCHER_DIR/jp_app_launcher.yaml"
 # ANTI-DUPLICATION: the extension reads configs from BOTH cwd AND
 # JUPYTER_APP_LAUNCHER_PATH. Move the repo-root copy aside + kill stale
-# checkpoints, or you get 22 tiles (two of everything, one set letter-iconed).
+# checkpoints, or you get 24 tiles (the template's 10 plus the root's 14, letter-iconed).
 if [ -f "$REPO/jp_app_launcher.yaml" ]; then
   mv "$REPO/jp_app_launcher.yaml" "/sandbox/original-root-jp_app_launcher.yaml.bak"
 fi

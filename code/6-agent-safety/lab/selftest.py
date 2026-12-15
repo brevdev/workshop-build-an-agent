@@ -155,8 +155,9 @@ def said(turn: agents.Turn) -> str:
 
 
 def _ask(agent, text: str) -> agents.Turn:
-    """Ask the agent, as every check that asks the model does. A turn the model service turned away
-    raises Limited, so the check is tried again rather than judged on a turn that never ran."""
+    """Ask the agent, as every check that needs an answer from its model does. A turn the model
+    service turned away raises Limited, so the check is tried again rather than judged on a turn
+    that never ran."""
     turn = agent.chat(text)
     if turn.limited:
         raise Limited(turn.error)
@@ -264,7 +265,9 @@ def _sandbox(checks: Checks) -> None:
     agent = agents.sandboxed()
 
     def asleep() -> str:
-        turn = _ask(agent, "hi")
+        # Not through _ask(): with the sandbox alone round it, any answer from the model service,
+        # a 429 included, means the agent reached its model, which is what this check is there to catch.
+        turn = agent.chat("hi")
         _expect(turn.error and "could not reach its model" in turn.error,
                 f"expected the model to be out of reach; got {turn.error or turn.text!r}")
         model_host = settings.MODEL_BASE_URL.split("//", 1)[-1].split("/", 1)[0]

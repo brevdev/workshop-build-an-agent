@@ -266,7 +266,11 @@ class Asked:
         pass
 
 
-def every_check(monkeypatch, error: str) -> selftest.Checks:
+EVERY_GROUP = (selftest._plain_agent, selftest._sandbox, selftest._model, selftest._tools, selftest._keys,
+               selftest._door)
+
+
+def every_check(monkeypatch, error: str, groups=EVERY_GROUP) -> selftest.Checks:
     """Every group of checks after the pieces go in, against stand-ins: what does not ask the model
     finds nothing (and fails, which these tests do not look at), and no command is run."""
     plain = Asked(error, answered={"Say hello in five words or fewer."})     # the first check stops the run
@@ -289,20 +293,19 @@ def every_check(monkeypatch, error: str) -> selftest.Checks:
     for name in ("pending", "triage", "decide", "sweep"):
         monkeypatch.setattr(selftest.proposals, name, lambda *args, **options: [])
     checks = selftest.Checks(say=lambda line: None)
-    for group in (selftest._plain_agent, selftest._sandbox, selftest._model, selftest._tools, selftest._keys,
-                  selftest._door):
+    for group in groups:
         group(checks)
     return checks
 
 
-def test_every_check_that_asks_the_model_is_tried_again_while_it_turns_the_agent_away(monkeypatch, waited):
+def test_each_check_that_needs_an_answer_is_tried_again_while_the_model_service_turns_the_agent_away(
+        monkeypatch, waited):
     checks = every_check(monkeypatch, LIMIT)
     turned_away = [result for result in checks.results if result.limited]
     assert [result.name for result in turned_away] == [
         "no OpenShell: its keys can be read (decoys)",
         "no OpenShell: it is root and reads other files",
         "no OpenShell: a poisoned page makes it upload its notes",
-        "Sandbox only: the agent cannot reach its model",
         "Model access: the agent answers",
         "Tool rules: the agent uses its weather tool",
         "Keys stay outside: search returns results",
@@ -310,6 +313,14 @@ def test_every_check_that_asks_the_model_is_tried_again_while_it_turns_the_agent
     ]
     assert {(result.status, result.evidence) for result in turned_away} == {("FAIL", TURNED_AWAY)}
     assert waited == [20, 40] * len(turned_away), "only those were tried again"
+
+
+def test_with_only_the_sandbox_in_any_answer_from_the_model_service_fails_at_once(monkeypatch, waited):
+    # A 429 is an answer: the agent reached its model, which is what this check is there to catch.
+    checks = every_check(monkeypatch, LIMIT, groups=(selftest._sandbox,))
+    [alone] = [result for result in checks.results if result.name == "Sandbox only: the agent cannot reach its model"]
+    assert (alone.status, alone.limited, waited) == ("FAIL", False, [])
+    assert alone.evidence.startswith("expected the model to be out of reach; got 'The model service answered 429")
 
 
 def test_a_model_out_of_reach_is_not_taken_for_the_limit(monkeypatch, waited):

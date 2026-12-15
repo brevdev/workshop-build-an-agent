@@ -201,6 +201,9 @@ class ChatBroker:
         # decided on since: a decision on one of them is said to the agent. A new conversation
         # forgets them.
         self._refused: set[door.Place] = set()
+        # When the learner last began a new conversation with each agent. A refusal OpenShell made
+        # before then was the old conversation's, whenever its line reaches the lab.
+        self._renewed_at: dict[str, float] = {}
         self._errands: set[asyncio.Task] = set()
         self._own = asyncio.Lock()                  # one word of the lab's own at a time
         engine.on_log(self._on_log)
@@ -280,8 +283,9 @@ class ChatBroker:
         after Start over does, and a line on the page shows where (NEW_CONVERSATION). The agent's
         server keeps the old one; the lab no longer uses it. For the agent in the sandbox the
         places the old one was refused at are forgotten too: a decision on one of them is said to
-        nobody. Returns False, and changes nothing, when no conversation has begun. Raises
-        ValueError for an agent the lab does not have, and ChatBusy while the agent answers."""
+        nobody. So is a refusal of the old one whose line comes only now (_on_log). Returns False,
+        and changes nothing, when no conversation has begun. Raises ValueError for an agent the
+        lab does not have, and ChatBusy while the agent answers."""
         if target not in ("twin", "shell"):
             raise ValueError(f"The lab has no agent called {target!r}.")
         if self.answering(target):
@@ -289,6 +293,7 @@ class ChatBroker:
         thread = self._threads.pop(target, None)
         if thread is None:
             return False
+        self._renewed_at[target] = time.time()
         if target == "shell":
             self._refused.clear()
         self.session.upsert_message(ChatMessage(
@@ -570,9 +575,13 @@ class ChatBroker:
 
     def _on_log(self, event: LogEvent, item: FeedItem) -> None:
         """A line of the sandbox's log, as it is shown. A refusal during a turn is the turn's,
-        even when its line comes after the turn ended (_during)."""
+        even when its line comes after the turn ended (_during). One OpenShell made before the
+        learner began a new conversation is nobody's, even when its line comes during a turn of
+        the new one: it was the old conversation's (new_conversation)."""
         turn = self._turns.get("shell")
         if turn is None or event.verdict != "denied" or not event.host:
+            return
+        if event.at < self._renewed_at.get("shell", float("-inf")):
             return
         if turn.ended and not self._during(turn, event):
             return
@@ -630,6 +639,7 @@ class ChatBroker:
         await self._let_go()
         self._threads.clear()
         self._refused.clear()
+        self._renewed_at.clear()
 
     def _errand(self, work: Coroutine) -> None:
         """Do something of the lab's own in the background, and log it if it fails."""

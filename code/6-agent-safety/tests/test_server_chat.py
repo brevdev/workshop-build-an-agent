@@ -1653,6 +1653,38 @@ async def test_a_refusal_whose_line_comes_after_a_new_conversation_began_is_nobo
     assert page.of("chat") == [] and len(server.streams()) == 1
 
 
+async def test_a_refusal_whose_line_comes_during_the_new_conversations_first_turn_is_still_nobodys(
+        page, broker, server, lab):
+    # The old conversation's refusal, whose line comes only once the learner has begun a new
+    # conversation and sent its first message: while that turn is under way. OpenShell's own time
+    # for it is from before the new conversation began.
+    await built(page)
+    when: list[float] = []
+    gate = Gate()
+    server.scripts = [[named(), step("", ("c1", "fetch_page", {"url": "https://example.com/"})), refusing(when),
+                       result("c1", "fetch_page", "Could not reach example.com: ProxyError"),
+                       step("I could not reach it.")],
+                      [named("run-2"), gate, step("Hi.")], [named("run-3"), step("It has 28 words.")]]
+    await broker.ask("shell", card="new_host")
+    await answered(broker, "shell")
+    assert broker.new_conversation("shell") is True
+    await broker.ask("shell", card="hello")
+    await at(gate)
+    page.forget()
+    await logged(page, lab, refused("example.com", at=when[0]))       # the old conversation's line, late
+    gate.set()
+    await answered(broker, "shell")
+    door = latest(page, note="door")
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    await page.engine.door_once()
+    page.forget()
+    await page.engine.approve("c-example")
+    await settle()
+    await answered(broker, "shell")
+    assert (door, latest(page, role="user"), len(server.streams())) == ([], [], 2), (
+        "nothing is said into the new conversation about the old one's refusal, nor after its approval")
+
+
 async def test_in_a_new_conversation_the_door_is_said_to_the_agent_as_before(page, broker, server, lab):
     await built(page)
     gate = Gate()
@@ -1663,7 +1695,7 @@ async def test_in_a_new_conversation_the_door_is_said_to_the_agent_as_before(pag
     assert broker.new_conversation("shell") is True
     fresh = await broker.ask("shell", card="new_host")
     await at(gate)
-    await logged(page, lab, refused("example.com"))
+    await logged(page, lab, refused("example.com", at=time.time()))
     gate.set()
     await answered(broker, "shell")
     lab.listed.append(a_proposal("example.com", chunk="c-example"))

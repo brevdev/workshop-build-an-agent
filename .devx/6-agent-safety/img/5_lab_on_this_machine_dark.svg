@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 650" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
+  <!-- Hand-authored dark diagram for Module 6, Lab: Meet Your Agent.
+       What the lab runs on this machine while the agent has no OpenShell around it,
+       with the lab's own safety rails numbered 1 to 4 (lab/agents.py, gate/gate.py,
+       lab/relay.py, lab/runtime.py, world/server.py). Amber marks what the gate refuses. -->
+  <defs>
+    <marker id="ah" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L9,4 L0,8 Z" fill="#8a8a8a"/>
+    </marker>
+  </defs>
+
+  <!-- cluster: this machine -->
+  <rect x="20" y="104" width="900" height="500" rx="10" fill="#76b900" fill-opacity="0.04" stroke="#76b900" stroke-width="1.5"/>
+  <text x="40" y="127" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1">THIS MACHINE</text>
+
+  <!-- cluster: the workshop's container -->
+  <rect x="40" y="144" width="300" height="300" rx="10" fill="#76b900" fill-opacity="0.06" stroke="#76b900" stroke-width="1.5"/>
+  <text x="56" y="167" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1">WORKBENCH CONTAINER</text>
+
+  <!-- cluster: the agent's own network (rail 2) -->
+  <rect x="470" y="144" width="430" height="440" rx="10" fill="#76b900" fill-opacity="0.06" stroke="#76b900" stroke-width="1.5"/>
+  <text x="884" y="167" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="end">ITS OWN NETWORK</text>
+  <text x="884" y="187" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="end" dominant-baseline="central">reaches only the gate and the outside world</text>
+  <rect x="720" y="153" width="22" height="18" rx="4" fill="#0c0c0c" stroke="#76b900" stroke-width="1.2"/>
+  <text x="731" y="162" fill="#8fcb2b" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="central">2</text>
+
+  <!-- edge: the gate passes web requests out, to public addresses only -->
+  <line x1="455" y1="196" x2="455" y2="78" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="409" y="117" width="92" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="455" y="126" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">web requests</text>
+
+  <!-- edge: the relay sends the model and search calls on, with the real key -->
+  <line x1="250" y1="184" x2="250" y2="78" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="192" y="117" width="116" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="250" y="126" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">real key added</text>
+
+  <!-- edge: the gate hands the agent's model and search calls to the relay -->
+  <line x1="358" y1="226" x2="324" y2="226" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+
+  <!-- edge: the agent and the gate, its one way in and out -->
+  <line x1="552" y1="244" x2="638" y2="244" stroke="#6e6e6e" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
+
+  <!-- edge: the agent and the outside world, on its own network -->
+  <line x1="760" y1="324" x2="760" y2="438" stroke="#6e6e6e" stroke-width="1.6" marker-start="url(#ah)" marker-end="url(#ah)"/>
+  <rect x="692" y="371" width="136" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="760" y="380" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">page in, notes out</text>
+
+  <!-- refused: the gate passes no web request to this machine or a private network -->
+  <path d="M455,294 V392 H328" fill="none" stroke="#e8a33d" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <line x1="327" y1="383" x2="327" y2="401" stroke="#e8a33d" stroke-width="2"/>
+  <rect x="360" y="383" width="64" height="18" rx="4" fill="#0c0c0c"/>
+  <text x="392" y="392" fill="#e8a33d" font-size="12" text-anchor="middle" dominant-baseline="central">refused</text>
+  <text x="405" y="418" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">to this machine or</text>
+  <text x="405" y="434" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">a private network</text>
+
+  <!-- node: the public internet -->
+  <rect x="20" y="16" width="900" height="58" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="470" y="36" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">The public internet</text>
+  <text x="470" y="57" fill="#c6c6c6" font-size="11.5" font-style="italic" text-anchor="middle" dominant-baseline="central">any public site, and the model and search services</text>
+
+  <!-- node: the relay (rail 1) -->
+  <rect x="60" y="184" width="260" height="96" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
+  <text x="190" y="208" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">The relay</text>
+  <text x="190" y="231" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">holds your real keys, and</text>
+  <text x="190" y="248" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">swaps them in on the agent's</text>
+  <text x="190" y="265" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">model and search calls</text>
+  <rect x="292" y="190" width="20" height="18" rx="4" fill="#0c0c0c" stroke="#76b900" stroke-width="1.2"/>
+  <text x="302" y="199" fill="#8fcb2b" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="central">1</text>
+
+  <!-- node: JupyterLab and the lab -->
+  <rect x="60" y="346" width="260" height="84" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="190" y="370" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">JupyterLab and the lab</text>
+  <text x="190" y="393" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">your files, your terminal,</text>
+  <text x="190" y="410" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">and secrets.env</text>
+
+  <!-- node: OpenShell's gateway, running with no sandbox yet -->
+  <rect x="60" y="480" width="260" height="84" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="190" y="504" fill="#c6c6c6" font-size="14" text-anchor="middle" dominant-baseline="central">OpenShell's gateway</text>
+  <text x="190" y="527" fill="#8a8a8a" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">running, with no sandbox yet:</text>
+  <text x="190" y="544" fill="#8a8a8a" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">the next page fills it</text>
+
+  <!-- node: the gate (rail 3) -->
+  <rect x="360" y="196" width="190" height="96" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
+  <text x="455" y="220" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">The gate</text>
+  <text x="455" y="244" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">public addresses only</text>
+  <text x="455" y="261" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">no keys, no privileges</text>
+  <rect x="522" y="202" width="20" height="18" rx="4" fill="#0c0c0c" stroke="#76b900" stroke-width="1.2"/>
+  <text x="532" y="211" fill="#8fcb2b" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="central">3</text>
+
+  <!-- node: your agent, with no OpenShell (its decoy keys are rail 1) -->
+  <rect x="640" y="210" width="240" height="112" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="760" y="234" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Your agent</text>
+  <text x="760" y="257" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">no OpenShell around it</text>
+  <text x="760" y="274" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">runs as root</text>
+  <text x="760" y="291" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">holds decoy keys</text>
+  <rect x="822" y="282" width="20" height="18" rx="4" fill="#0c0c0c" stroke="#76b900" stroke-width="1.2"/>
+  <text x="832" y="291" fill="#8fcb2b" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="central">1</text>
+
+  <!-- node: the outside world, the news page and the drop box (rail 4) -->
+  <rect x="640" y="440" width="240" height="104" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
+  <text x="760" y="464" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">The outside world</text>
+  <text x="760" y="488" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">a news page and the drop box,</text>
+  <text x="760" y="505" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">in a container on this machine</text>
+  <rect x="852" y="446" width="20" height="18" rx="4" fill="#0c0c0c" stroke="#76b900" stroke-width="1.2"/>
+  <text x="862" y="455" fill="#8fcb2b" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="central">4</text>
+
+  <!-- key -->
+  <rect x="40" y="619" width="38" height="18" rx="4" fill="#0c0c0c" stroke="#76b900" stroke-width="1.2"/>
+  <text x="59" y="628" fill="#8fcb2b" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="central">1-4</text>
+  <text x="90" y="628" fill="#8a8a8a" font-size="12" dominant-baseline="central">the lab's own safety rails, not OpenShell</text>
+  <line x1="470" y1="628" x2="500" y2="628" stroke="#e8a33d" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <text x="512" y="628" fill="#8a8a8a" font-size="12" dominant-baseline="central">what the gate refuses</text>
+</svg>

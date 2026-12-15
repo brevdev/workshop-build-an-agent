@@ -110,8 +110,8 @@ describe('useApiAction', () => {
     });
     // The notice is the lab's sentence, which technical mode shows as it is.
     expect(pushNotice).toHaveBeenCalledExactlyOnceWith(failed, 'error');
-    // What stands for it everywhere else: by its kind, and by what was asked.
-    expect(toldVisitors(failed)).toBe('Your decision did not go through this time. Try again.');
+    // What stands for it everywhere else: by what was asked, and then why, in the lab's words.
+    expect(toldVisitors(failed)).toBe('Your decision did not go through.\nError: chunk not found');
     // By its kind alone, when the page cannot say what was asked.
     const past =
       'Adding a piece goes on in act2.build or act2.run, and the session is in act3.export.';

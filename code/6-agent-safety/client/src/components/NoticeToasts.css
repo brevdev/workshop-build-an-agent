@@ -11,11 +11,17 @@
   pointer-events: none;
 }
 
-/* blocky-bits' toast, in three tones. */
+/* blocky-bits' toast, in three tones. What it says may hold the lab's reason, in as many lines as
+   OpenShell wrote: its line breaks are kept, a long word wraps, and past a height it scrolls. A
+   toast is a button, so the keyboard reaches it, and scrolls it from there. */
 .notice-toast {
   --toast-color: var(--accent-color);
   --toast-glow: var(--accent-glow);
   pointer-events: auto;
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   padding: var(--space-3) var(--space-6);
   background: var(--bg-secondary);
   border: 1px solid var(--toast-color);

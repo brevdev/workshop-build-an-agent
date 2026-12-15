@@ -392,6 +392,20 @@ describe('LiveChat: the log', () => {
     expect(log().querySelector('.from-agent')).toBeNull();
   });
 
+  test("why a turn failed keeps the lab's own lines, in a box the keyboard reaches", () => {
+    // A reason of several lines, as the lab gives one when the agent's container stops.
+    const why = 'The agent stopped before it answered. Its last lines:\nStarting the agent\nKilled';
+    const view = withShell(
+      sandbox(first(2), [{ card: 'hello', status: 'error', text: 'Hi!' }]),
+      inRun(1, 2, 'assistant', why, { note: 'error', status: 'error' }),
+    );
+    show(view);
+    const words = log().querySelector('.live-chat-error .live-chat-error-text');
+    expect(words?.textContent).toBe(why);
+    // It scrolls past its height (LiveChat.css): the keyboard reaches it, to scroll it.
+    expect(words).toHaveAttribute('tabindex', '0');
+  });
+
   test('a reply cut off by an error keeps its words, and the lab\'s reason follows them', () => {
     const lost =
       'The lab lost its connection to the agent. (Type: ConnectionError: peer closed the connection)';
@@ -2725,6 +2739,16 @@ describe('LiveChat.css', () => {
   };
   // What the list's being open lays out: the selector of the asks' box while it holds the list.
   const OPEN = '.live-chat-asks:has(.live-chat-rest)';
+
+  test('why a turn failed keeps its lines, wraps a long word, and scrolls past a height, in a box that shows where the keyboard is', () => {
+    const why = rule('.live-chat-error-text');
+    expect(declared(why, 'display')).toBe('block');
+    expect(declared(why, 'white-space')).toBe('pre-wrap');
+    expect(declared(why, 'overflow-wrap')).toBe('anywhere');
+    expect(declared(why, 'max-height')).toBeDefined();
+    expect(declared(why, 'overflow')).toBe('auto');
+    expect(declared(rule('.live-chat-error-text:focus-visible'), 'outline')).toBeDefined();
+  });
 
   test('the asks stand against the input, so that what More asks opens goes upward and its own row stays', () => {
     // The log takes what is left, the asks their own height, the input none of the slack.

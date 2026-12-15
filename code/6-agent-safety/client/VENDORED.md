@@ -486,7 +486,8 @@ are under `src/`.
 - `components/chat/LiveChat.test.tsx`: a failed turn with no reply, with part of one, with no
   model access yet, and with the connection lost. The nudge's approver. The header's model.
 - `components/chat/AuditLine.test.tsx`, `content/room.test.ts`, `content/roomLabels.test.ts`,
-  `state/chatLanding.room.test.ts`: the key lines in the lab's words.
+  `state/chatLanding.room.test.ts`, `components/Room3D/BoothWords.test.tsx`,
+  `components/Room3D/useDoorNews.test.ts`: the key lines in the lab's words.
 - `hooks/useBoothBubble.test.ts`: the error line ends no run.
 - `components/pieces/PiecesPanel.test.tsx`, `components/pieces/pieceActions.test.ts`: "Run my
   code again" after a refusal, and while the session's piece says it was left as it was. Why a
@@ -546,6 +547,16 @@ The review of the rewritten words found these. One line each. All paths are unde
 - `content/models.ts`, `api/types.ts`, `state/bubblePace.ts`, `components/ToolChip.tsx`,
   `components/ChatMessageView.css`, `components/RecapCard.css`: comments only. They name no other
   maker's model.
+- `content/notices.ts`: an answer at the door that failed says the door's line, then why, in the
+  lab's words as they came: OpenShell's error, or the learner's own `door_commands()` failing.
+  It no longer says "Try again", which mends neither. A failure the lab gives no reason for
+  keeps the old line.
+- `content/notices.ts`: the lab's "Add You at the door first: until then nothing has been
+  approved at it." (Revoke before the door is in) is shown as it is, in quotes or not.
+- `components/chat/ChatEntries.tsx`, `components/chat/LiveChat.css`,
+  `components/NoticeToasts.css`: the lab's reasons in the chat's error line and in the toasts
+  keep their line breaks, wrap a long word, and scroll past a height. The error line's words
+  are reached with the keyboard, and show where it is; a toast is a button already.
 
 ### Test helpers
 
@@ -577,6 +588,13 @@ The review of the rewritten words found these. One line each. All paths are unde
   plain names of the things the lab's room never stands in.
 - `content/roomLabels.test.ts`: `makerOf` for a Nemotron, and for any other name. The tests of
   other makers' names and marks are gone.
+- `content/notices.test.ts`, `hooks/useApiAction.test.tsx`, `technical/TechnicalDock.test.tsx`,
+  `components/NoticeToasts.test.tsx`: why an answer at the door failed, under the door's line,
+  its own lines kept; Revoke before the door is in. The test of the page's own lines now fails
+  for a lab sentence shown as it is that is not one written for the learner; before, it let
+  every such echo through.
+- `components/chat/LiveChat.test.tsx`, `components/NoticeToasts.test.tsx`: the error line's and
+  the toast's long reasons, by their stylesheets and their boxes.
 - `components/Room3D/BoothWords.test.tsx`, `components/Room3D/BoothWords.marksAbsent.test.tsx`:
   the tests of other makers' words on the room's badges are gone. One stand-in still shows that
   another maker's word is white, and NVIDIA's green.

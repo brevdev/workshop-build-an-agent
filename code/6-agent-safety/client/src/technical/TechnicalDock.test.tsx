@@ -558,10 +558,11 @@ describe('TechnicalDock', () => {
     const toasts = () =>
       [...document.querySelectorAll('.notice-toast')].map((toast) => toast.textContent);
 
-    // The learner's stage: the refusal in plain words, with nothing of its id or OpenShell's
-    // error, and the lab's notice as it is.
-    expect(toasts()).toEqual(['Your decision did not go through this time. Try again.', failed]);
-    expect(document.body).not.toHaveTextContent(/097cc892|chunk not found/);
+    // The learner's stage: the door's line, then why, in the lab's words (OpenShell's error),
+    // with nothing of the request's id; and the lab's notice as it is.
+    const plainly = 'Your decision did not go through.\nError: chunk not found';
+    expect(toasts()).toEqual([plainly, failed]);
+    expect(document.body).not.toHaveTextContent(/097cc892/);
 
     // Technical mode: the same notices in the lab's words, and the strip has both as they came,
     // the page's call with the lab's answer and the lab's notice.
@@ -574,7 +575,7 @@ describe('TechnicalDock', () => {
 
     // And plain words again as it goes off.
     fireEvent.click(pill());
-    expect(toasts()[0]).toBe('Your decision did not go through this time. Try again.');
+    expect(toasts()[0]).toBe(plainly);
   });
 
   test('the log can be scrolled from the keyboard', () => {

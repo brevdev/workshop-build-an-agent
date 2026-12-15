@@ -65,12 +65,15 @@ function approverOf(message: ChatMessage): Decision['by'] | null {
   return message.card === 'nudge' ? (message.by ?? null) : null;
 }
 
-// A line in the error look: red-edged, "Error" in small capitals over what it says.
+// A line in the error look: red-edged, "Error" in small capitals over what it says, with its own
+// line breaks. Past a height it scrolls in its box, which the keyboard reaches (LiveChat.css).
 function ErrorLine({ text }: { text: string }) {
   return (
     <div className="live-chat-error">
       <b>Error</b>
-      <span>{text}</span>
+      <span className="live-chat-error-text" tabIndex={0}>
+        {text}
+      </span>
     </div>
   );
 }

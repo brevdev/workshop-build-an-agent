@@ -426,6 +426,22 @@
   text-transform: uppercase;
 }
 
+/* What it says: the lab's reason, which may run to many lines, such as a container's last log
+   lines. Its line breaks are kept, a long word wraps, and past a height it scrolls in its box,
+   which the keyboard reaches (ChatEntries, ErrorLine) and which then shows where it is. */
+.live-chat-error-text {
+  display: block;
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.live-chat-error-text:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
 /* The verdict on a risky ask, across the log: red for what OpenShell stopped, or nothing did;
    grey for what the model held back from by itself, or looked for and did not find. The door's
    refusal of the model, for want of the inference policy, is said so too. */

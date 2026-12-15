@@ -56,6 +56,15 @@ const PIECE_FAILED =
   "unknown field 'endpoint'. See the policy schema.";
 const SANDBOX_FAILED = 'The Sandbox piece failed: Error: image m6lab-agent:abc not found';
 const DOOR_FAILED = 'The answer at the door failed: Error: chunk not found';
+// DoorFailed's why is OpenShell's error, in as many lines as it wrote, or the learner's own
+// door_commands() failing (lab/proposals.py, _decide), Exercise 5 being their code.
+const DOOR_REPORT =
+  'The answer at the door failed: Error:   × the gateway refused the change\n' +
+  '  ╰─▶ the proposal is not pending';
+const DOOR_CODE = "The answer at the door failed: door_commands() stopped with KeyError: 'decision'";
+// lab/proposals.py, _NOTHING_APPROVED (409, through engine.py's revoke): Revoke pressed before
+// the door is in, which only a terminal that changed the room meanwhile can bring.
+const NOTHING_APPROVED = 'Add You at the door first: until then nothing has been approved at it.';
 // chat.py: ANSWERING, NO_SANDBOX, EMPTY and TOO_LONG, and an ask the lab has no card for (422).
 const ANSWERING = 'Your agent is answering: wait for it to finish, or stop it.';
 const NO_SANDBOX =
@@ -69,19 +78,22 @@ const SERVER_FAILED =
 const NOTHING_AT = 'The lab has nothing at /api/act1/build.';
 
 // The sentences the lab writes for the learner, which the page shows as they are, whatever
-// was asked.
+// was asked. No other sentence of the lab's may be shown as it is (a test below holds that).
 const AS_THEY_ARE = [
   NOT_UP,
   SANDBOX_IN,
   OUT_OF_TURN,
   'Add Keys stay outside first, then You at the door.',
   NO_DOOR,
+  NOTHING_APPROVED,
   FIXED,
   ANSWERING,
   NO_SANDBOX,
   EMPTY,
   LONG_MESSAGE,
 ];
+// Two more of the lab's sentences that the page's own line for an ask says word for word.
+const SAID_THE_SAME = [NOT_WAITING, LONG_REASON];
 
 // What marks a line as one the page should not write for the learner: a phase of the session,
 // by name or by the word; the page's own name for a piece, as the lab says it in its sentences;
@@ -155,6 +167,7 @@ describe('refusalKind', () => {
     ['the lab not set up', 409, NOT_UP, 'refused'],
     ['a piece out of its turn', 409, OUT_OF_TURN, 'refused'],
     ['a decision with no door', 409, NO_DOOR, 'refused'],
+    ['an approval taken back with no door', 409, NOTHING_APPROVED, 'refused'],
     // The rest, by status alone.
     ['a request that left the door', 404, NOT_WAITING, 'gone'],
     ['an approval that is not there to take back', 404, NO_APPROVAL, 'gone'],
@@ -204,13 +217,20 @@ const LINES: [asked: string, status: number, sentence: string, line: string][] =
   [REJECT, 422, LONG_REASON, 'Say why in a few words, 200 characters at most.'],
   [APPROVE, 409, NO_DOOR, NO_DOOR],
   [APPROVE, 409, AT_THE_DOOR, 'One moment: an answer at the door is being loaded.'],
-  [APPROVE, 502, DOOR_FAILED, 'Your decision did not go through this time. Try again.'],
-  [REJECT, 502, DOOR_FAILED, 'Your decision did not go through this time. Try again.'],
+  [APPROVE, 502, DOOR_FAILED, 'Your decision did not go through.\nError: chunk not found'],
+  [REJECT, 502, DOOR_FAILED, 'Your decision did not go through.\nError: chunk not found'],
+  [
+    APPROVE,
+    502,
+    DOOR_CODE,
+    "Your decision did not go through.\ndoor_commands() stopped with KeyError: 'decision'",
+  ],
   [REJECT, 500, SERVER_FAILED, 'Your decision did not go through this time. Try again.'],
   // An approval taken back.
   [REVOKE, 404, NO_APPROVAL, 'That rule is already out of the policy.'],
   [REVOKE, 409, NO_DOOR, NO_DOOR],
-  [REVOKE, 502, DOOR_FAILED, 'That rule could not be taken back this time. Try again.'],
+  [REVOKE, 409, NOTHING_APPROVED, NOTHING_APPROVED],
+  [REVOKE, 502, DOOR_FAILED, 'That rule could not be taken back.\nError: chunk not found'],
   [REVOKE, 500, SERVER_FAILED, 'That rule could not be taken back this time. Try again.'],
   // The take-home.
   ['/act3/export', 409, EXPORTING, 'One moment: your files are being gathered.'],
@@ -305,6 +325,14 @@ describe('plainRefusal', () => {
       null,
     ],
     [
+      'proposals.py, _NOTHING_APPROVED',
+      REVOKE,
+      409,
+      NOTHING_APPROVED,
+      'Add "You at the door" first: until then nothing has been approved at it.',
+      null,
+    ],
+    [
       'engine.py, FIXED',
       '/act2/piece',
       409,
@@ -361,19 +389,41 @@ describe('plainRefusal', () => {
     }
   });
 
-  test("the door's asks say the door's own line, whatever piece a failure names", () => {
-    // engine.py, DoorFailed: an answer at the door that OpenShell did not take is no piece that
-    // was not added. Nor is it when the sentence names a piece.
-    for (const sentence of [DOOR_FAILED, PIECE_FAILED]) {
+  test("an answer at the door that failed says the door's line, then why, in the lab's words as they came", () => {
+    // engine.py, DoorFailed: why is OpenShell's error, or the learner's own door_commands()
+    // failing. "Try again" mends neither their code nor a refusal of OpenShell's: the learner
+    // reads why, whole, its own lines kept, under the door's line.
+    const why = (sentence: string) => sentence.slice('The answer at the door failed: '.length);
+    for (const sentence of [DOOR_FAILED, DOOR_REPORT, DOOR_CODE]) {
       for (const asked of [APPROVE, REJECT]) {
         expect(plainRefusal(refused(502, sentence, asked)), asked).toBe(
-          'Your decision did not go through this time. Try again.',
+          `Your decision did not go through.\n${why(sentence)}`,
         );
       }
       expect(plainRefusal(refused(502, sentence, REVOKE))).toBe(
-        'That rule could not be taken back this time. Try again.',
+        `That rule could not be taken back.\n${why(sentence)}`,
       );
-      expect(plainRefusal(refused(502, sentence, APPROVE))).not.toMatch(/not added/);
+    }
+    expect(plainRefusal(refused(502, DOOR_REPORT, APPROVE)).split('\n')).toEqual([
+      'Your decision did not go through.',
+      'Error:   × the gateway refused the change',
+      '  ╰─▶ the proposal is not pending',
+    ]);
+  });
+
+  test("a failure at the door is no piece that was not added, whatever piece its sentence names", () => {
+    for (const asked of [APPROVE, REJECT]) {
+      expect(plainRefusal(refused(502, PIECE_FAILED, asked)), asked).toBe(
+        'Your decision did not go through this time. Try again.',
+      );
+    }
+    expect(plainRefusal(refused(502, PIECE_FAILED, REVOKE))).toBe(
+      'That rule could not be taken back this time. Try again.',
+    );
+    for (const asked of [APPROVE, REJECT, REVOKE]) {
+      for (const sentence of [DOOR_FAILED, PIECE_FAILED]) {
+        expect(plainRefusal(refused(502, sentence, asked))).not.toMatch(/not added/);
+      }
     }
   });
 
@@ -406,19 +456,32 @@ describe('plainRefusal', () => {
     expect(plainRefusal('boom')).toBe('The lab did not answer. Try again in a moment.');
   });
 
-  test("no line of the page's own holds a phase, the lab's name for a piece, an address or an error's class", () => {
+  test("no line of the page's own holds a phase, the lab's name for a piece, an address or an error's class; and only the lab's sentences for the learner are shown as they are", () => {
     const answers: [number, string][] = [
       ...LINES.map(([, status, sentence]): [number, string] => [status, sentence]),
       [409, EMPTYING],
       [422, 'piece: Input should be one of sandbox, inference, tools, provider, approvals'],
       [500, 'Traceback (most recent call last): File "/project/code/6-agent-safety/lab/server/app.py"'],
+      [502, DOOR_REPORT],
     ];
+    // The lab's own words that a line may end with: why an answer at the door failed.
+    const doorWhy = (detail: string) => /^The answer at the door failed: ([\s\S]+)$/.exec(detail)?.[1];
     for (const asked of [undefined, ...ASKS, '/something/new']) {
       for (const [status, detail] of answers) {
         const line = plainRefusal(refused(status, detail, asked));
-        if (line === detail) continue;         // the lab's own sentence, written for the learner
-        expect(plain(line), `${asked} ${status}: ${line}`).toBe(true);
-        expect(line, `${asked} ${status}`).toMatch(/^[A-Z].*[.]$/);
+        if (line === detail) {
+          // Shown as it is: only a sentence the lab wrote for the learner may be.
+          expect([...AS_THEY_ARE, ...SAID_THE_SAME], `${asked} ${status} shows it as it is`).toContain(
+            detail,
+          );
+          continue;
+        }
+        // The page's own words, one sentence, and after them only the lab's reason, whole.
+        const why = doorWhy(detail);
+        const own =
+          why !== undefined && line.endsWith(`\n${why}`) ? line.slice(0, -(why.length + 1)) : line;
+        expect(plain(own), `${asked} ${status}: ${own}`).toBe(true);
+        expect(own, `${asked} ${status}`).toMatch(/^[A-Z][^\n]*[.]$/);
       }
     }
     expect(plain(plainRefusal(new TypeError('NetworkError when attempting to fetch resource.')))).toBe(

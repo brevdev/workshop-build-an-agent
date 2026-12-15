@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Notice } from '../api/stream';
 import { forgetTold, tellVisitors } from '../hooks/useApiAction';
 import { setCalmMotion } from '../hooks/useCalmMotion';
+import { declared, stylesheetRules } from '../test/stylesheets';
 import { NoticeToasts } from './NoticeToasts';
 
 // The lab's own notices, each written for the learner (lab/server/engine.py, session.notice).
@@ -23,9 +24,10 @@ const notices: Notice[] = [
 ];
 
 // Refusals of the lab's, as the page pushes them (engine.py, DoorFailed and PieceFailed), with
-// the line the page tells the learner in their place.
+// the line the page tells the learner in their place (content/notices.ts): the door's line and
+// why, in the lab's words; a piece by its name, whose why shows under its row.
 const DOOR_FAILED = 'The answer at the door failed: Error: chunk not found';
-const DECISION_LINE = 'Your decision did not go through this time. Try again.';
+const DECISION_LINE = 'Your decision did not go through.\nError: chunk not found';
 const PIECE_FAILED =
   'The Tool rules piece failed: Error: policy is not valid: ' +
   "unknown field 'endpoint'. See the policy schema.";
@@ -83,9 +85,24 @@ describe('NoticeToasts', () => {
       />,
     );
     expect(shown()).toEqual([DECISION_LINE, PIECE_LINE, SANDBOX_GONE]);
-    // Nothing of the lab's own words for a refusal is on the page, nor behind a pointer.
-    expect(document.body).not.toHaveTextContent(/chunk not found|policy is not valid/);
+    // Of the lab's own words for a refusal, a toast says only why an answer at the door failed:
+    // a piece's why shows under its row (PiecesPanel). Nothing is behind a pointer.
+    expect(document.body).not.toHaveTextContent(/policy is not valid/);
     for (const toast of screen.getAllByRole('button')) expect(toast).not.toHaveAttribute('title');
+  });
+
+  test('a reason of several lines is whole in its toast, which the keyboard reaches', async () => {
+    const report =
+      'The answer at the door failed: Error:   × the gateway refused the change\n' +
+      '  ╰─▶ the proposal is not pending';
+    const line =
+      'Your decision did not go through.\nError:   × the gateway refused the change\n' +
+      '  ╰─▶ the proposal is not pending';
+    tellVisitors(report, line, '/rules/097cc892/approve');
+    render(<NoticeToasts notices={[notice(1, report)]} onDismiss={() => {}} />);
+    expect(shown()).toEqual([line]);
+    await userEvent.tab();
+    expect(screen.getByRole('button')).toHaveFocus();
   });
 
   test("in technical mode each notice says the lab's own words", () => {
@@ -221,5 +238,26 @@ describe('NoticeToasts', () => {
     // And it goes as it came: at once, with nothing left on the page to fade out.
     calm.rerender(<NoticeToasts notices={[]} onDismiss={() => {}} />);
     await waitFor(() => expect(screen.queryByRole('button')).toBeNull());
+  });
+});
+
+// jsdom applies no stylesheet: the rules are read as written.
+describe('NoticeToasts.css', () => {
+  const rule = (selector: string) => {
+    const found = stylesheetRules('./NoticeToasts.css', import.meta.url).find(
+      (each) => each.selector === selector,
+    );
+    if (found === undefined) throw new Error(`NoticeToasts.css has no rule for ${selector}`);
+    return found.body;
+  };
+
+  test("a toast keeps the lab's line breaks, wraps a long word, and scrolls past a height, and shows where the keyboard is", () => {
+    const toast = rule('.notice-toast');
+    expect(declared(toast, 'white-space')).toBe('pre-wrap');
+    expect(declared(toast, 'overflow-wrap')).toBe('anywhere');
+    expect(declared(toast, 'max-height')).toBeDefined();
+    expect(declared(toast, 'overflow')).toBe('auto');
+    // A toast is a button: the keyboard reaches it, to scroll it too.
+    expect(declared(rule('.notice-toast:focus-visible'), 'outline')).toBeDefined();
   });
 });

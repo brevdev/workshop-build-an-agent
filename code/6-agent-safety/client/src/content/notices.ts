@@ -120,7 +120,7 @@ const PIECE_FAILED = 'That piece was not added this time. Try adding it again.';
 // sends a sentence of that kind to that call (content/notices.test.ts sets every one against its
 // sentence, and fails for a line that none brings). A kind an ask has no line for is said as for
 // any ask. The door's two asks, a decision and an approval taken back, each say their own line of
-// an answer that OpenShell did not take (engine.py, DoorFailed).
+// a failure; one that the lab gives a reason for says it too (doorFailed).
 export const BY_ASK: Record<Ask, Partial<Record<RefusalKind, string>>> = {
   sandbox: {
     past: 'The sandbox has already been asked for.',
@@ -165,8 +165,10 @@ const AS_THEY_ARE: RegExp[] = [
   // engine.py, add_piece: a piece out of its turn, by the names in lab/pieces.py (LABELS), each
   // in quotes or not.
   /^Add [^.:]+ first, then [^.:]+\.$/,
-  // engine.py, NO_DOOR.
+  // engine.py, NO_DOOR; and lab/proposals.py's _NOTHING_APPROVED, for Revoke pressed before the
+  // door is in, which only a terminal that changed the room meanwhile can bring.
   /^Add "?You at the door"? first: then there is someone to answer at it\.$/,
+  /^Add "?You at the door"? first: until then nothing has been approved at it\.$/,
   // engine.py, add_piece, with lab/pieces.py's FIXED: Exercise 1 changed while its sandbox runs,
   // and the sandbox cannot take that in place. It names room.py's functions, the learner's own.
   /\bcannot be changed in place: empty the room with `python -m lab reset`, then add "?Sandbox"? again\.$/,
@@ -211,19 +213,36 @@ function pieceFailed(text: string): string | null {
   return name === null ? PIECE_FAILED : `${name}: not added this time. Try adding it again.`;
 }
 
+// What the lab says of an answer at the door that could not be given (engine.py, DoorFailed:
+// "The answer at the door failed: …"), and why: OpenShell's error, in as many lines as it wrote,
+// or the learner's own door_commands() failing (lab/proposals.py, _decide), which trying again
+// does not mend. The door's line for the ask, then the reason on the lines under it, as the lab
+// gave it, masked.
+const DOOR_FAILED = /^The answer at the door failed: ([\s\S]+)$/;
+const DOOR_LINES = {
+  decide: 'Your decision did not go through.',
+  revoke: 'That rule could not be taken back.',
+};
+
+function doorFailed(ask: 'decide' | 'revoke', detail: string): string | null {
+  const said = DOOR_FAILED.exec(detail);
+  return said === null ? null : `${DOOR_LINES[ask]}\n${said[1]}`;
+}
+
 // What the learner is told of a call that failed, `error` being what the call threw: an ApiError
 // for a refusal, with its status, the lab's sentence and what was asked, and anything else when
 // no answer came. A sentence written for the learner is shown as it is; one that names what is
 // under way, or a piece that was not added, is said in plain words of it; any other by its kind
 // and by what was asked. The door's asks say their own line of a failure, whatever piece it
-// names.
+// names, and why, where the lab says why.
 export function plainRefusal(error: unknown): string {
   if (!(error instanceof ApiError)) return ANY.silent ?? REFUSED;
   const { status, detail } = error;
   if (AS_THEY_ARE.some((sentence) => sentence.test(detail))) return detail;
   const ask = askOf(error.asked);
-  const atTheDoor = ask === 'decide' || ask === 'revoke';
-  const said = waitLine(detail) ?? (atTheDoor ? null : pieceFailed(detail));
+  const atTheDoor = ask === 'decide' || ask === 'revoke' ? ask : null;
+  const said =
+    waitLine(detail) ?? (atTheDoor !== null ? doorFailed(atTheDoor, detail) : pieceFailed(detail));
   if (said !== null) return said;
   const kind = refusalKind(status, detail);
   return (ask === null ? undefined : BY_ASK[ask][kind]) ?? ANY[kind] ?? REFUSED;

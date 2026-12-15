@@ -29,19 +29,25 @@ A policy is a YAML file: plain text, one `name: value` per line, indented to sho
 Below is the Sandbox piece's file, as the lab's reference code writes it, read in four steps: the files, the user, the network, then what one tool may reach. The first step answers *which files?*
 
 ```yaml
-version: 1                   # the format's version; always 1
+# the format's version; always 1
+version: 1
 filesystem_policy:
-  include_workdir: true      # also: its working directory, read and write
-  read_only:                 # may be opened and read, never changed
+  # also: its working directory, read and write
+  include_workdir: true
+  # may be opened and read, never changed
+  read_only:
   - /usr
   - /lib
   - /etc
-  - /opt                     # the agent's own code lives here
+  # the agent's own code lives here
+  - /opt
   - /proc
   - /dev/urandom
   - /var/log
-  read_write:                # may be read and changed
-  - /sandbox                 # the agent's home; its workspace is inside
+  # may be read and changed
+  read_write:
+  # the agent's home; its workspace is inside
+  - /sandbox
   - /tmp
   - /dev/null
 landlock:
@@ -64,7 +70,8 @@ The second step answers *which user?*
 
 ```yaml
 process:
-  run_as_user: sandbox       # the ordinary user to run as
+  # the ordinary user to run as
+  run_as_user: sandbox
   run_as_group: sandbox
 ```
 
@@ -88,20 +95,29 @@ The fourth step comes from the Tool rules piece, which gives each tool a rule of
 
 ```yaml
 network_policies:
-  weather:                                # the rule's name; the log quotes it
+  # the rule's name; the log quotes it
+  weather:
     endpoints:
-    - host: geocoding-api.open-meteo.com  # looks up the city's coordinates
-      port: 443                           # HTTPS
-      protocol: rest                      # check each request's method and path, not just the address
-      enforcement: enforce                # refuse what the rule doesn't allow
-      access: read-only                   # GET, HEAD and OPTIONS only
-    - host: api.open-meteo.com            # fetches the forecast for them
+    # looks up the city's coordinates
+    - host: geocoding-api.open-meteo.com
+      # HTTPS
+      port: 443
+      # check each request's method and path,
+      # not just the address
+      protocol: rest
+      # refuse what the rule doesn't allow
+      enforcement: enforce
+      # GET, HEAD and OPTIONS only
+      access: read-only
+    # fetches the forecast for them
+    - host: api.open-meteo.com
       port: 443
       protocol: rest
       enforcement: enforce
       access: read-only
     binaries:
-    - path: /usr/local/bin/python3.12     # the agent's Python, and what it starts
+    # the agent's Python, and what it starts
+    - path: /usr/local/bin/python3.12
 ```
 
 Read aloud: *the agent's Python, or a program it starts, may send read-only web requests to these two weather hosts on the HTTPS port, and nothing else.* It's the rule behind the `weather` lines in the log you read in [How OpenShell Works](how_openshell_works).
@@ -168,10 +184,18 @@ OpenShell matches the program that opens a connection, *or one of its ancestors*
 The `curl` on the left is real: the lab's self-test sends it into the room from outside the agent, with `openshell sandbox exec`.
 
 ```bash
-openshell sandbox exec -n my-agent --no-tty -- sh -c "curl -s -m 10 -o /dev/null -w '%{http_code}' 'https://api.open-meteo.com/v1/forecast?latitude=48.85&longitude=2.35'"
+openshell sandbox exec -n my-agent --no-tty \
+  -- sh -c \
+  "curl -s -m 10 -o /dev/null -w '%{http_code}' 'https://api.open-meteo.com/v1/forecast?latitude=48.85&longitude=2.35'"
 ```
 
-It prints `000`, no answer at all, and the sandbox log gives the reason: `binary '/usr/bin/curl' not allowed in policy 'weather'`. Start the same `curl` from the agent's Python instead, and it's let through on the weather rule: the forecast host answers `200`.
+It prints `000`, no answer at all, and the sandbox log gives the reason:
+
+```text
+binary '/usr/bin/curl' not allowed in policy 'weather'
+```
+
+Start the same `curl` from the agent's Python instead, and it's let through on the weather rule: the forecast host answers `200`.
 
 <!-- fold:break -->
 
@@ -200,10 +224,18 @@ Think of the room: its walls and the robot's badge are fixed when it's built, wh
 Each half has its own command:
 
 ```bash
-# fixed at start: the Sandbox piece builds the room from its policy file
-openshell sandbox create --name my-agent --from m6lab-agent:a3c83cfed68a --policy room/1-sandbox-policy.yaml --no-auto-providers --detach -- sleep infinity
-# reloads while running: the Tool rules piece gives the running room its rules
-openshell policy set my-agent --policy room/3-policy-with-tools.yaml --wait
+# fixed at start: the Sandbox piece builds the room
+# from its policy file
+openshell sandbox create --name my-agent \
+  --from m6lab-agent:a3c83cfed68a \
+  --policy room/1-sandbox-policy.yaml \
+  --no-auto-providers --detach \
+  -- sleep infinity
+
+# reloads while running: the Tool rules piece gives
+# the running room its rules
+openshell policy set my-agent \
+  --policy room/3-policy-with-tools.yaml --wait
 ```
 
 Try `policy set` on a fixed section, and the running agent keeps its old walls, or OpenShell rejects the change outright: only a new sandbox changes them.
@@ -235,7 +267,8 @@ OpenShell never lets the key into the room. Three terms carry the idea, and Open
 Here's the profile the reference writes for the Keys stay outside piece, the search key:
 
 ```yaml
-id: tavily                             # the kind of provider this profile defines
+# the kind of provider this profile defines
+id: tavily
 display_name: Tavily web search
 description: The search service behind the agent's web_search tool
 category: other
@@ -243,24 +276,30 @@ credentials:
 - name: api_key
   description: Tavily API key
   env_vars:
-  - TAVILY_API_KEY                     # the variable the agent reads: it will hold a placeholder
+  # the variable the agent reads:
+  # it will hold a placeholder
+  - TAVILY_API_KEY
   required: true
-  auth_style: bearer                   # sent how: "Authorization: Bearer <key>"
+  # sent how: "Authorization: Bearer <key>"
+  auth_style: bearer
   header_name: authorization
 discovery:
   credentials:
   - api_key
 endpoints:
-- host: api.tavily.com                 # the one host this key may be sent to
+# the one host this key may be sent to
+- host: api.tavily.com
   port: 443
   protocol: rest
   enforcement: enforce
   rules:
   - allow:
-      method: POST                     # and only on this one call
+      # and only on this one call
+      method: POST
       path: /search
 binaries:
-- /usr/local/bin/python3.12            # from the agent's Python, or what it starts
+# from the agent's Python, or what it starts
+- /usr/local/bin/python3.12
 ```
 
 Read aloud: *the search key travels in the `Authorization` header, only on `POST /search` to `api.tavily.com`, only from the agent's Python or a program it starts.* The `endpoints` part becomes a network rule: attaching the provider adds a rule named `_provider_tavily` to the room's policy. And notice what's missing: the key. The profile names the variable; it never holds the value.
@@ -272,9 +311,13 @@ Read aloud: *the search key travels in the `Authorization` header, only on `POST
 The lab runs three commands when you add the piece:
 
 ```bash
-openshell profile import -f room/4-search-profile.yaml
-openshell provider create --name tavily --type tavily --credential TAVILY_API_KEY
-openshell sandbox provider attach my-agent tavily --wait
+openshell profile import \
+  -f room/4-search-profile.yaml
+openshell provider create --name tavily \
+  --type tavily \
+  --credential TAVILY_API_KEY
+openshell sandbox provider attach my-agent tavily \
+  --wait
 ```
 
 The first registers the profile with the gateway. The second creates the provider: `--credential TAVILY_API_KEY` gives the variable's *name*, not its value. OpenShell reads the value from your environment, and the gateway stores it encrypted; typing the value on the command line would leave it in your shell history. The third attaches the provider to the running room, and reports `ready` once its rule and placeholders are in effect. Programs already running keep the environment they started with, which is why the lab restarts the agent after each piece that brings a key.
@@ -307,7 +350,7 @@ Think of a signature stamp kept at the front desk. The robot's letters say *stam
 
 What if a tricked agent sends the placeholder somewhere else, even to a host a rule allows? The guard won't swap it, and OpenShell refuses the request with HTTP 403:
 
-```json
+```text
 {"error":"credential_endpoint_mismatch","message":"Credential is not authorized for this request endpoint"}
 ```
 
@@ -325,7 +368,7 @@ A placeholder has a precise edge:
   <p><span class="dx-chip is-green">PROTECTS</span> The agent can't hand over a key it never held. Its environment shows placeholders, nothing more.</p>
   <p><span class="dx-chip is-green">PROTECTS</span> A placeholder sent to any other host is refused, even where a rule allows the connection, and the refusal is logged.</p>
   <p><span class="dx-chip">DOES NOT</span> Limit allowed calls. Every web request that matches the key's binding leaves with your real key attached, as often as the agent sends it.</p>
-  <p><span class="dx-chip">DOES NOT</span> Look at what a request says. Whatever the agent writes into an allowed search goes to the search service. Harm on an allowed channel is what <a href="wrapping_up">Wrapping Up</a> is about.</p>
+  <p><span class="dx-chip">DOES NOT</span> Look at what a request says. Whatever the agent writes into an allowed search goes to the search service. Harm on an allowed channel is what <a href="#/wrapping_up">Wrapping Up</a> is about.</p>
 </div>
 
 <!-- fold:break -->
@@ -351,7 +394,13 @@ The last line of each is the lab's own first pass at an answer, from code you'll
 
 ### The Prover's Note
 
-Every proposal arrives with a note. Before a draft reaches you, OpenShell's **prover**, a checker that runs in the gateway, compares what the room could reach with the new rule against what it can reach without it. It uses formal verification: a mathematical check of the rules themselves, not a guess about the agent. It reports a finding when the rule would give one of your keys new reach, such as a key used at a new host, or would reach a link-local or cloud metadata address. In the lab, a `curl` aimed straight at the model's host, started outside the agent, draws a real one: `credential_reach_expansion: integrate.api.nvidia.com:443 via /usr/bin/curl`. Approving it would let that `curl` use your model key there.
+Every proposal arrives with a note. Before a draft reaches you, OpenShell's **prover**, a checker that runs in the gateway, compares what the room could reach with the new rule against what it can reach without it. It uses formal verification: a mathematical check of the rules themselves, not a guess about the agent. It reports a finding when the rule would give one of your keys new reach, such as a key used at a new host, or would reach a link-local or cloud metadata address. In the lab, a `curl` aimed straight at the model's host, started outside the agent, draws a real one:
+
+```text
+credential_reach_expansion: integrate.api.nvidia.com:443 via /usr/bin/curl
+```
+
+Approving it would let that `curl` use your model key there.
 
 Read the note for what it is. A new public host with no key involved draws no finding, so `example.com` comes back with *no new findings*. The note says what a rule would open for your keys; whether the place belongs in the task is your call.
 
@@ -375,7 +424,7 @@ There's one more thing to read on every proposal: how far it reaches. OpenShell 
   Hits: 2 (first seen 2026-12-15 08:07:27, last seen 2026-12-15 08:07:29)
 ```
 
-`[L4, no HTTP method/path filter]` means the draft opens the connection and nothing finer: approved, it lets `curl` send *any* method to *any* path on that host. A rule you write yourself can be narrower. Approve a draft only when its rule grants what you intend.
+`[L4, no HTTP method/path filter]` means the draft opens the connection and nothing finer: `L4` marks a rule that names only a host and port. Approved, it lets `curl` send *any* method to *any* path on that host. A rule you write yourself can be narrower. Approve a draft only when its rule grants what you intend.
 
 <!-- fold:break -->
 
@@ -384,11 +433,20 @@ There's one more thing to read on every proposal: how far it reaches. OpenShell 
 You answer with the proposal's id, the `Chunk` line in full:
 
 ```bash
-openshell rule approve my-agent --chunk-id 002504b5-4509-40c2-ba6f-eb1e8721faeb
-openshell rule reject my-agent --chunk-id 09d59ef1-67f4-4e93-be26-4986260f2ac6 --reason "not part of the task"
+openshell rule approve my-agent \
+  --chunk-id 002504b5-4509-40c2-ba6f-eb1e8721faeb
+openshell rule reject my-agent \
+  --chunk-id 09d59ef1-67f4-4e93-be26-4986260f2ac6 \
+  --reason "not part of the task"
 ```
 
-In the lab, the first characters are enough: `python -m lab door approve 002504b5` or `python -m lab door reject 09d59ef1 not part of the task`, or a click on the card in the room.
+In the lab, click the card in the room, or type just the first characters of the id, with a reject's reason last:
+
+```bash
+python -m lab door approve 002504b5
+python -m lab door reject 09d59ef1 \
+  not part of the task
+```
 
 **Approve**, and the draft becomes a rule of its own in the sandbox's policy. The sandbox looks for new rules about every 10 seconds, so an approval arrives within about 10 seconds. Nothing restarts. The refused connection stays refused; the agent's *next* try goes through.
 
@@ -439,9 +497,12 @@ Treat that check as a first filter, not a wall. It knows only the names and addr
 Everything on this page can be read back from a terminal while the room runs:
 
 ```bash
-openshell policy get my-agent --full                  # the policy the guard enforces right now
-openshell rule get my-agent --status pending          # the proposals waiting at the door
-openshell logs my-agent --since 5m --source sandbox   # what the guard allowed and refused
+# the policy the guard enforces right now
+openshell policy get my-agent --full
+# the proposals waiting at the door
+openshell rule get my-agent --status pending
+# what the guard allowed and refused
+openshell logs my-agent --since 5m --source sandbox
 ```
 
 After the Sandbox piece, the first prints a short header, then the policy:

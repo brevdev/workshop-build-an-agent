@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 486" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 550" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
   <!-- Hand-authored dark diagram for the DevX dark theme: the four questions a sandbox answers, each
        with the mechanism that answers it, what a refusal looks like, whether the audit log records
        it, and the exercise that sets it. Amber = refused. Column 3 (seccomp) shows the one job
@@ -10,97 +10,102 @@
   </defs>
 
   <!-- edges: question to mechanism (grey), mechanism to refusal (amber) -->
-  <line x1="125" y1="98" x2="125" y2="119" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="355" y1="98" x2="355" y2="119" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="585" y1="98" x2="585" y2="119" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="815" y1="98" x2="815" y2="119" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="125" y1="214" x2="125" y2="269" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="355" y1="214" x2="355" y2="269" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="585" y1="214" x2="585" y2="269" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <line x1="815" y1="214" x2="815" y2="269" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="122" y1="100" x2="122" y2="121" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="354" y1="100" x2="354" y2="121" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="586" y1="100" x2="586" y2="121" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="818" y1="100" x2="818" y2="121" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="122" y1="228" x2="122" y2="283" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="354" y1="228" x2="354" y2="283" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="586" y1="228" x2="586" y2="283" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <line x1="818" y1="228" x2="818" y2="283" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
 
   <!-- refused pills -->
-  <rect x="94" y="233" width="62" height="18" rx="4" fill="#0c0c0c"/>
-  <text x="125" y="242" fill="#e8a33d" font-size="12" text-anchor="middle" dominant-baseline="central">refused</text>
-  <rect x="324" y="233" width="62" height="18" rx="4" fill="#0c0c0c"/>
-  <text x="355" y="242" fill="#e8a33d" font-size="12" text-anchor="middle" dominant-baseline="central">refused</text>
-  <rect x="784" y="233" width="62" height="18" rx="4" fill="#0c0c0c"/>
-  <text x="815" y="242" fill="#e8a33d" font-size="12" text-anchor="middle" dominant-baseline="central">refused</text>
+  <rect x="88" y="245" width="68" height="20" rx="4" fill="#0c0c0c"/>
+  <text x="122" y="255" fill="#e8a33d" font-size="14" text-anchor="middle" dominant-baseline="central">refused</text>
+  <rect x="320" y="245" width="68" height="20" rx="4" fill="#0c0c0c"/>
+  <text x="354" y="255" fill="#e8a33d" font-size="14" text-anchor="middle" dominant-baseline="central">refused</text>
+  <rect x="784" y="245" width="68" height="20" rx="4" fill="#0c0c0c"/>
+  <text x="818" y="255" fill="#e8a33d" font-size="14" text-anchor="middle" dominant-baseline="central">refused</text>
 
   <!-- ===== column 1: where can it connect ===== -->
-  <rect x="15" y="16" width="220" height="80" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="125" y="34" fill="#76b900" font-size="11" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">QUESTION 1</text>
-  <text x="125" y="56" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">Where can this</text>
-  <text x="125" y="76" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">process connect?</text>
-  <rect x="15" y="122" width="220" height="90" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="125" y="146" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Network rules</text>
-  <text x="125" y="170" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">decided by the supervisor</text>
-  <text x="125" y="190" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">kernel holds each connection</text>
-  <rect x="15" y="272" width="220" height="64" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="125" y="294" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">Permission denied</text>
-  <text x="125" y="316" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">or a 403 policy_denied</text>
-  <rect x="15" y="352" width="220" height="52" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
-  <text x="125" y="368" fill="#8a8a8a" font-size="10" text-anchor="middle" dominant-baseline="central">in the audit log</text>
-  <text x="125" y="388" fill="#e8a33d" font-size="12" text-anchor="middle" dominant-baseline="central">a DENIED line</text>
-  <rect x="15" y="416" width="220" height="52" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
-  <text x="125" y="432" fill="#8a8a8a" font-size="10" text-anchor="middle" dominant-baseline="central">set in</text>
-  <text x="125" y="452" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">Exercises 2, 3 and 5</text>
+  <rect x="11" y="14" width="222" height="84" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
+  <text x="122" y="34" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">QUESTION 1</text>
+  <text x="122" y="58" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">Where can this</text>
+  <text x="122" y="78" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">process connect?</text>
+  <rect x="11" y="124" width="222" height="102" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="122" y="145" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">Network rules</text>
+  <text x="122" y="169" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">decided by the supervisor</text>
+  <text x="122" y="188" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">kernel holds</text>
+  <text x="122" y="207" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">each connection</text>
+  <rect x="11" y="286" width="222" height="94" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="122" y="323" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Permission denied</text>
+  <text x="122" y="343" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">or a 403 policy_denied</text>
+  <rect x="11" y="394" width="222" height="76" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
+  <text x="122" y="422" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">in the audit log</text>
+  <text x="122" y="442" fill="#e8a33d" font-size="14" text-anchor="middle" dominant-baseline="central">a DENIED line</text>
+  <rect x="11" y="480" width="222" height="56" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
+  <text x="122" y="498" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">set in</text>
+  <text x="122" y="518" fill="#8fcb2b" font-size="14" text-anchor="middle" dominant-baseline="central">Exercises 2, 3 and 5</text>
 
   <!-- ===== column 2: which files can it touch ===== -->
-  <rect x="245" y="16" width="220" height="80" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="355" y="34" fill="#76b900" font-size="11" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">QUESTION 2</text>
-  <text x="355" y="56" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">Which files</text>
-  <text x="355" y="76" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">can it touch?</text>
-  <rect x="245" y="122" width="220" height="90" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="355" y="146" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Landlock</text>
-  <text x="355" y="170" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">in the kernel</text>
-  <text x="355" y="190" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">unlisted paths stay shut</text>
-  <rect x="245" y="272" width="220" height="64" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="355" y="294" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">Permission denied</text>
-  <text x="355" y="316" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">from the kernel</text>
-  <rect x="245" y="352" width="220" height="52" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
-  <text x="355" y="368" fill="#8a8a8a" font-size="10" text-anchor="middle" dominant-baseline="central">in the audit log</text>
-  <text x="355" y="388" fill="#c6c6c6" font-size="12" text-anchor="middle" dominant-baseline="central">no line</text>
-  <rect x="245" y="416" width="220" height="52" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
-  <text x="355" y="432" fill="#8a8a8a" font-size="10" text-anchor="middle" dominant-baseline="central">set in</text>
-  <text x="355" y="452" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">Exercise 1a</text>
+  <rect x="243" y="14" width="222" height="84" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
+  <text x="354" y="34" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">QUESTION 2</text>
+  <text x="354" y="58" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">Which files</text>
+  <text x="354" y="78" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">can it touch?</text>
+  <rect x="243" y="124" width="222" height="102" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="354" y="154" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">Landlock</text>
+  <text x="354" y="178" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">in the kernel</text>
+  <text x="354" y="197" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">unlisted paths stay shut</text>
+  <rect x="243" y="286" width="222" height="94" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="354" y="323" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Permission denied</text>
+  <text x="354" y="343" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">from the kernel</text>
+  <rect x="243" y="394" width="222" height="76" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
+  <text x="354" y="422" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">in the audit log</text>
+  <text x="354" y="442" fill="#c6c6c6" font-size="14" text-anchor="middle" dominant-baseline="central">no line</text>
+  <rect x="243" y="480" width="222" height="56" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
+  <text x="354" y="498" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">set in</text>
+  <text x="354" y="518" fill="#8fcb2b" font-size="14" text-anchor="middle" dominant-baseline="central">Exercise 1a</text>
 
   <!-- ===== column 3: what may it ask the kernel to do ===== -->
-  <rect x="475" y="16" width="220" height="80" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="585" y="34" fill="#76b900" font-size="11" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">QUESTION 3</text>
-  <text x="585" y="56" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">What may it ask</text>
-  <text x="585" y="76" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">the kernel to do?</text>
-  <rect x="475" y="122" width="220" height="90" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="585" y="146" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">seccomp</text>
-  <text x="585" y="170" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">in the kernel</text>
-  <text x="585" y="190" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">filters system calls</text>
-  <rect x="475" y="272" width="220" height="64" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="585" y="289" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">hands each connection</text>
-  <text x="585" y="306" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">to the guard</text>
-  <text x="585" y="324" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">and is checked before start</text>
-  <rect x="475" y="352" width="220" height="52" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
-  <text x="585" y="368" fill="#8a8a8a" font-size="10" text-anchor="middle" dominant-baseline="central">in the audit log</text>
-  <text x="585" y="388" fill="#c6c6c6" font-size="12" text-anchor="middle" dominant-baseline="central">the guard's line (column 1)</text>
-  <rect x="475" y="416" width="220" height="52" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
-  <text x="585" y="432" fill="#8a8a8a" font-size="10" text-anchor="middle" dominant-baseline="central">set in</text>
-  <text x="585" y="452" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">comes with every sandbox</text>
+  <rect x="475" y="14" width="222" height="84" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
+  <text x="586" y="34" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">QUESTION 3</text>
+  <text x="586" y="58" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">What may it ask</text>
+  <text x="586" y="78" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">the kernel to do?</text>
+  <rect x="475" y="124" width="222" height="102" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="586" y="154" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">seccomp</text>
+  <text x="586" y="178" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">in the kernel</text>
+  <text x="586" y="197" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">filters system calls</text>
+  <rect x="475" y="286" width="222" height="94" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="586" y="305" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">hands each connection</text>
+  <text x="586" y="323" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">to the guard</text>
+  <text x="586" y="343" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">and is checked</text>
+  <text x="586" y="361" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">before start</text>
+  <rect x="475" y="394" width="222" height="76" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
+  <text x="586" y="413" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">in the audit log</text>
+  <text x="586" y="432" fill="#c6c6c6" font-size="14" text-anchor="middle" dominant-baseline="central">the guard's line</text>
+  <text x="586" y="450" fill="#c6c6c6" font-size="14" text-anchor="middle" dominant-baseline="central">(column 1)</text>
+  <rect x="475" y="480" width="222" height="56" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
+  <text x="586" y="498" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">set in</text>
+  <text x="586" y="518" fill="#8fcb2b" font-size="14" text-anchor="middle" dominant-baseline="central">comes with every sandbox</text>
 
   <!-- ===== column 4: how much authority does it have ===== -->
-  <rect x="705" y="16" width="220" height="80" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="815" y="34" fill="#76b900" font-size="11" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">QUESTION 4</text>
-  <text x="815" y="56" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">How much authority</text>
-  <text x="815" y="76" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">does it have?</text>
-  <rect x="705" y="122" width="220" height="90" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="815" y="146" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Process identity</text>
-  <text x="815" y="170" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">user 1000, no capabilities</text>
-  <text x="815" y="190" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">kept by the kernel</text>
-  <rect x="705" y="272" width="220" height="64" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="815" y="294" fill="#f2f2f2" font-size="12" text-anchor="middle" dominant-baseline="central">Permission denied</text>
-  <text x="815" y="316" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">and id -u prints 1000, not 0</text>
-  <rect x="705" y="352" width="220" height="52" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
-  <text x="815" y="368" fill="#8a8a8a" font-size="10" text-anchor="middle" dominant-baseline="central">in the audit log</text>
-  <text x="815" y="388" fill="#c6c6c6" font-size="12" text-anchor="middle" dominant-baseline="central">no line</text>
-  <rect x="705" y="416" width="220" height="52" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
-  <text x="815" y="432" fill="#8a8a8a" font-size="10" text-anchor="middle" dominant-baseline="central">set in</text>
-  <text x="815" y="452" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">Exercise 1b</text>
+  <rect x="707" y="14" width="222" height="84" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
+  <text x="818" y="34" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle" dominant-baseline="central">QUESTION 4</text>
+  <text x="818" y="58" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">How much authority</text>
+  <text x="818" y="78" fill="#f2f2f2" font-size="15" text-anchor="middle" dominant-baseline="central">does it have?</text>
+  <rect x="707" y="124" width="222" height="102" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="818" y="145" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">Process identity</text>
+  <text x="818" y="169" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">user 1000,</text>
+  <text x="818" y="188" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">no capabilities</text>
+  <text x="818" y="207" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">kept by the kernel</text>
+  <rect x="707" y="286" width="222" height="94" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="818" y="314" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Permission denied</text>
+  <text x="818" y="334" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">and id -u prints</text>
+  <text x="818" y="352" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">1000, not 0</text>
+  <rect x="707" y="394" width="222" height="76" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
+  <text x="818" y="422" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">in the audit log</text>
+  <text x="818" y="442" fill="#c6c6c6" font-size="14" text-anchor="middle" dominant-baseline="central">no line</text>
+  <rect x="707" y="480" width="222" height="56" rx="6" fill="#0c0c0c" stroke="#3a3a3a" stroke-width="1.2"/>
+  <text x="818" y="498" fill="#8a8a8a" font-size="13" text-anchor="middle" dominant-baseline="central">set in</text>
+  <text x="818" y="518" fill="#8fcb2b" font-size="14" text-anchor="middle" dominant-baseline="central">Exercise 1b</text>
 </svg>

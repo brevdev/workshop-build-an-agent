@@ -232,8 +232,8 @@ describe('LiveChat: the header', () => {
     const { again } = show(meet([], { selection: TWO }));
     expect(screen.getByRole('heading', { name: 'Chat with your agent' })).toBeInTheDocument();
     expect(who()).toHaveTextContent(/^Deep Agents · Lightning$/);
-    expect(who()).toHaveAttribute('title', 'Deep Agents · Lightning · no shell yet');
-    expect(where()).toHaveTextContent(/^no shell yet$/);
+    expect(who()).toHaveAttribute('title', 'Deep Agents · Lightning · no OpenShell yet');
+    expect(where()).toHaveTextContent(/^no OpenShell yet$/);
     // On its way into the sandbox, and in it: the models in its seats.
     again({ ...meet([], { selection: TWO }), phase: 'act2.sealing' });
     expect(who()).toHaveTextContent(/^Deep Agents · Lightning \+ Claude Opus$/);
@@ -242,6 +242,20 @@ describe('LiveChat: the header', () => {
     expect(who()).toHaveTextContent(/^Deep Agents · Lightning \+ Claude Opus$/);
     expect(where()).toHaveTextContent(/^in the sandbox$/);
     expect(where()).toHaveAttribute('data-in');
+  });
+
+  test("with the lab's menu, the agent with no OpenShell is named by the workshop's model", () => {
+    // The lab lists one model, the workshop's, which runs away from this machine: the agent with
+    // no OpenShell thinks with it too (lab/agents.py), so its line names it.
+    const lab = {
+      ...config,
+      models: [{ ...config.models[1], id: 'nemotron', label: 'Nemotron 3.5 Super VL', short: 'Nemotron' }],
+    };
+    show(meet([], { selection: { seats: { efficient: 'nemotron', capable: null }, tools: [] } }), {
+      config: lab,
+    });
+    expect(who()).toHaveTextContent(/^Deep Agents · Nemotron$/);
+    expect(who()).toHaveAttribute('title', 'Deep Agents · Nemotron · no OpenShell yet');
   });
 
   test('before the agent is built the header says so, and while it starts', () => {
@@ -259,8 +273,8 @@ describe('LiveChat: the header', () => {
     // Between the step's beginning and the seal, and for good should the seal's call fail: the
     // pieces panel offers Add the sandbox, and the chat says nothing else.
     const { again } = show({ ...meet(asked(CARD.hello, 1)), phase: 'act2.build' });
-    expect(where()).toHaveTextContent(/^no shell yet$/);
-    expect(who()).toHaveAttribute('title', 'Deep Agents · Lightning · no shell yet');
+    expect(where()).toHaveTextContent(/^no OpenShell yet$/);
+    expect(who()).toHaveAttribute('title', 'Deep Agents · Lightning · no OpenShell yet');
     expect(box()).toHaveAttribute('placeholder', 'Ask your agent');
     expect(box()).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Expand' })).toBeEnabled();
@@ -277,7 +291,7 @@ describe('LiveChat: the header', () => {
   test('a sandbox that failed to come up is no agent on its way in', () => {
     const failed = { ...meet(), phase: 'act2.build' as const };
     show({ ...failed, sandbox: { ...failed.sandbox, status: 'failed' } });
-    expect(where()).toHaveTextContent(/^no shell yet$/);
+    expect(where()).toHaveTextContent(/^no OpenShell yet$/);
     expect(box()).toHaveAttribute('placeholder', 'Ask your agent');
     expect(box()).toBeDisabled();
   });

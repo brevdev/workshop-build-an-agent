@@ -4,9 +4,10 @@ import { runAgain } from './pieceActions';
 import { answering } from './pieceState';
 
 // What running a piece's code again did, by what the lab said of the piece it tried last
-// (PieceView.outcome). A piece added for the first time says nothing here.
+// (PieceView.outcome). A piece added for the first time says nothing here. The lab says `already`
+// whenever it left the piece in exactly as it was, for whatever reason, so its words say no more.
 const OUTCOMES: Partial<Record<NonNullable<PieceView['outcome']>, string>> = {
-  already: 'room.py returns the same as before: the piece is as it was.',
+  already: 'The piece was left as it was.',
   replaced: 'What room.py returns now took the place of what was in.',
 };
 

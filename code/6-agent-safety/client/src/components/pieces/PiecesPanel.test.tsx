@@ -460,7 +460,7 @@ describe('PiecesPanel', () => {
       panel(shell(3, { piece: piece('tools', 'in', '', { outcome: 'already' }) }), 'tools'),
     );
     expect(screen.getByRole('region')).toHaveTextContent(
-      'room.py returns the same as before: the piece is as it was.',
+      'The piece was left as it was.',
     );
     rerender(panel(shell(3, { piece: piece('tools', 'in', '', { outcome: 'replaced' }) }), 'tools'));
     expect(screen.getByRole('region')).toHaveTextContent(

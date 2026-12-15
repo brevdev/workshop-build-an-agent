@@ -85,7 +85,7 @@ const address = (card: HTMLElement) => card.querySelector('.door-card-address');
 
 // What the card says of a request that a program other than the agent's own leads.
 const askedBy = (program: string) =>
-  `Asked by ${program}, a program your agent ran. A yes lets ${program} through, and nothing else.`;
+  `Asked by ${program}, a program your agent ran. A yes is for ${program} and the programs it starts, not for your agent.`;
 
 // The destination on show as the line may break it: its pieces, which do not break, and a `|` for
 // each place between them where the line may break. Anything else in it shows as `?`.

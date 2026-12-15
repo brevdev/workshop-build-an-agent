@@ -14,7 +14,7 @@ describe('StatusPill', () => {
     (phase) => {
       render(<StatusPill view={inPhase(phase, { status: 'ready', policy_version: 3 })} />);
       const pill = screen.getByRole('status');
-      expect(pill).toHaveTextContent('Sandbox sealed · policy v3');
+      expect(pill).toHaveTextContent('Sandbox ready · policy v3');
       expect(pill).toHaveAttribute('data-tone', 'green');
     },
   );

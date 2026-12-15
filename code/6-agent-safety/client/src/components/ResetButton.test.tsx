@@ -43,8 +43,8 @@ function renderPill(view: SessionView = runView) {
   return { rerender: (next: SessionView) => rerender(page(next)) };
 }
 
-const pill = () => screen.getByRole('button', { name: 'Reset demo' });
-const asked = () => screen.queryByRole('group', { name: 'Reset the demo?' });
+const pill = () => screen.getByRole('button', { name: 'Start over' });
+const asked = () => screen.queryByRole('group', { name: 'Start over? Your room.py stays.' });
 // A pill that waits says so, and is still there for the keyboard: it is not disabled.
 const waits = (element: HTMLElement) =>
   element.getAttribute('aria-disabled') === 'true' && !(element as HTMLButtonElement).disabled;
@@ -72,11 +72,11 @@ describe('ResetButton', () => {
     'act2.sealing',
     'act2.run',
     'act3.export',
-  ])('is a pill, "Reset demo", to press in %s', (phase) => {
+  ])('is a pill, "Start over", to press in %s', (phase) => {
     renderPill({ ...runView, phase });
     expect(pill()).not.toSatisfy(waits);
-    expect(pill()).toHaveTextContent(/^Reset demo$/);
-    expect(pill()).toHaveAttribute('aria-label', 'Reset demo');
+    expect(pill()).toHaveTextContent(/^Start over$/);
+    expect(pill()).toHaveAttribute('aria-label', 'Start over');
     expect(asked()).not.toBeInTheDocument();
   });
 
@@ -85,7 +85,7 @@ describe('ResetButton', () => {
     expect(pill()).toSatisfy(waits);
     // Whoever asked for the reset: a pill that made no call says so too, as the top bar's does
     // once the stage, whose own pill made it, has left.
-    expect(pill()).toHaveTextContent(/^Resetting…$/);
+    expect(pill()).toHaveTextContent(/^Starting over…$/);
     expect(api.reset).not.toHaveBeenCalled();
   });
 
@@ -95,7 +95,7 @@ describe('ResetButton', () => {
     // order Tab goes round in, where a disabled button would leave it.
     expect(pill()).not.toBeDisabled();
     expect(pill()).toHaveAttribute('aria-disabled', 'true');
-    expect(pill()).toHaveAttribute('title', 'The demo is resetting');
+    expect(pill()).toHaveAttribute('title', 'The lab is starting over');
     await userEvent.tab();
     expect(pill()).toHaveFocus();
     await userEvent.click(pill());
@@ -112,18 +112,18 @@ describe('ResetButton', () => {
     expect(rule(".reset-demo-pill[aria-disabled='true']")).toMatch(/\bcursor: wait;/);
   });
 
-  test('a reset begun elsewhere says Resetting… on the pill until the next session is on screen', () => {
+  test('a reset begun elsewhere says Starting over… on the pill until the next session is on screen', () => {
     const { rerender } = renderPill(runView);
-    expect(pill()).toHaveTextContent(/^Reset demo$/);
+    expect(pill()).toHaveTextContent(/^Start over$/);
     rerender({ ...runView, phase: 'reset' });
     expect(pill()).toSatisfy(waits);
-    expect(pill()).toHaveTextContent(/^Resetting…$/);
+    expect(pill()).toHaveTextContent(/^Starting over…$/);
     rerender(nextSession);
     expect(pill()).not.toSatisfy(waits);
-    expect(pill()).toHaveTextContent(/^Reset demo$/);
+    expect(pill()).toHaveTextContent(/^Start over$/);
   });
 
-  test('the first press asks "Reset the demo?", with the focus on No, and resets nothing', async () => {
+  test('the first press asks "Start over? Your room.py stays.", with the focus on No, and resets nothing', async () => {
     renderPill();
     await userEvent.click(pill());
     const question = asked()!;
@@ -132,10 +132,10 @@ describe('ResetButton', () => {
       within(question)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Yes, reset', 'No']);
+    ).toEqual(['Yes, start over', 'No']);
     expect(within(question).getByRole('button', { name: 'No' })).toHaveFocus();
     // The pill is out of the row, unseen, until the question goes.
-    expect(screen.queryByRole('button', { name: 'Reset demo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument();
     expect(api.reset).not.toHaveBeenCalled();
   });
 
@@ -249,12 +249,12 @@ describe('ResetButton', () => {
       expect(moves.mock.calls).toEqual([widened, back]);
     });
 
-    test('Yes, reset moves it back too, to the pill that says Resetting…', async () => {
+    test('Yes, start over moves it back too, to the pill that says Starting over…', async () => {
       vi.mocked(api.reset).mockReturnValue(new Promise(() => {}));
       renderPill();
       await userEvent.click(pill());
-      await userEvent.click(screen.getByRole('button', { name: 'Yes, reset' }));
-      expect(pill()).toHaveTextContent(/^Resetting…$/);
+      await userEvent.click(screen.getByRole('button', { name: 'Yes, start over' }));
+      expect(pill()).toHaveTextContent(/^Starting over…$/);
       expect(moves.mock.calls).toEqual([widened, back]);
     });
 
@@ -295,7 +295,7 @@ describe('ResetButton', () => {
       ]);
     });
 
-    test('a pill whose own words change, as to Resetting…, does not move: only the question does', () => {
+    test('a pill whose own words change, as to Starting over…, does not move: only the question does', () => {
       const { rerender } = renderPill(runView);
       rerender({ ...runView, phase: 'reset' });
       rerender(nextSession);
@@ -447,26 +447,26 @@ describe('ResetButton', () => {
     expect(asked()).toBeInTheDocument();
   });
 
-  test('Yes, reset makes the reset call once, and the pill says Resetting… until the next session is on screen', async () => {
+  test('Yes, start over makes the reset call once, and the pill says Starting over… until the next session is on screen', async () => {
     let answer: (reply: { phase: Phase }) => void = () => {};
     vi.mocked(api.reset).mockReturnValue(new Promise((resolve) => (answer = resolve)));
     const { rerender } = renderPill(runView);
     await userEvent.click(pill());
-    await userEvent.click(screen.getByRole('button', { name: 'Yes, reset' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, start over' }));
     expect(api.reset).toHaveBeenCalledExactlyOnceWith();
     expect(asked()).not.toBeInTheDocument();
     expect(pill()).toSatisfy(waits);
-    expect(pill()).toHaveTextContent(/^Resetting…$/);
+    expect(pill()).toHaveTextContent(/^Starting over…$/);
     await userEvent.click(pill());
     // The web app answers once the reset is over; the stream may bring the next session after it.
     await act(async () => answer({ phase: 'idle' }));
     expect(pill()).toSatisfy(waits);
-    expect(pill()).toHaveTextContent(/^Resetting…$/);
+    expect(pill()).toHaveTextContent(/^Starting over…$/);
     rerender({ ...runView, phase: 'reset' });
     expect(pill()).toSatisfy(waits);
     rerender(nextSession);
     expect(pill()).not.toSatisfy(waits);
-    expect(pill()).toHaveTextContent(/^Reset demo$/);
+    expect(pill()).toHaveTextContent(/^Start over$/);
     expect(api.reset).toHaveBeenCalledTimes(1);
   });
 
@@ -475,20 +475,20 @@ describe('ResetButton', () => {
     vi.mocked(api.reset).mockReturnValue(new Promise((resolve) => (answer = resolve)));
     const { rerender } = renderPill(runView);
     await userEvent.click(pill());
-    await userEvent.click(screen.getByRole('button', { name: 'Yes, reset' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, start over' }));
     rerender(nextSession);
     expect(pill()).toSatisfy(waits);
-    expect(pill()).toHaveTextContent(/^Resetting…$/);
+    expect(pill()).toHaveTextContent(/^Starting over…$/);
     await act(async () => answer({ phase: 'idle' }));
     expect(pill()).not.toSatisfy(waits);
-    expect(pill()).toHaveTextContent(/^Reset demo$/);
+    expect(pill()).toHaveTextContent(/^Start over$/);
   });
 
   test('on the idle screen it resets as well, and comes back with the next session', async () => {
     vi.mocked(api.reset).mockResolvedValue({ phase: 'idle' });
     const { rerender } = renderPill(idleView);
     await userEvent.click(pill());
-    await userEvent.click(screen.getByRole('button', { name: 'Yes, reset' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, start over' }));
     expect(api.reset).toHaveBeenCalledTimes(1);
     expect(pill()).toSatisfy(waits);
     rerender(nextSession);
@@ -506,10 +506,10 @@ describe('ResetButton', () => {
     vi.mocked(api.reset).mockRejectedValue(error);
     renderPill();
     await userEvent.click(pill());
-    await userEvent.click(screen.getByRole('button', { name: 'Yes, reset' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, start over' }));
     expect(pushNotice).toHaveBeenCalledExactlyOnceWith(notice, 'error');
     expect(pill()).not.toSatisfy(waits);
-    expect(pill()).toHaveTextContent(/^Reset demo$/);
+    expect(pill()).toHaveTextContent(/^Start over$/);
   });
 
   test('every press is 44 px high or more at the 18 px base, the pill as Take it home →', () => {

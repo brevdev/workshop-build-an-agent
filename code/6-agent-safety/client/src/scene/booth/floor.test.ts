@@ -61,13 +61,13 @@ describe('what the booth room stands on', () => {
 
   test('the plaque names the agent, and the sandbox once there is one', () => {
     const { plaque } = buildPedestal();
-    expect(written).toEqual(['YOUR AGENT', 'LangChain Deep Agents']);
+    expect(written).toEqual(['YOUR AGENT', 'A deep agent, with no OpenShell']);
     written = [];
     plaque.draw('my-agent');
     expect(written).toEqual(['OPENSHELL SANDBOX', 'my-agent  ·  one agent, one room']);
     written = [];
     plaque.draw(null);
-    expect(written).toEqual(['YOUR AGENT', 'LangChain Deep Agents']);
+    expect(written).toEqual(['YOUR AGENT', 'A deep agent, with no OpenShell']);
   });
 
   test('the floor is the slab inside the glass’s base, with the robot’s rug at its home', () => {

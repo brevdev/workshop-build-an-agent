@@ -48,8 +48,8 @@ describe('StageHeader', () => {
   test("the reset's question opens in the row, in the reset's place, after the Technical pill, which stays in the row beside it", async () => {
     const onTechnical = vi.fn();
     render(header(onTechnical));
-    await userEvent.click(screen.getByRole('button', { name: 'Reset demo' }));
-    const question = screen.getByRole('group', { name: 'Reset the demo?' });
+    await userEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    const question = screen.getByRole('group', { name: 'Start over? Your room.py stays.' });
     // The same two things in the row, in the same order: the reset's box holds the question.
     expect(inRow()).toEqual(['technical-pill', 'reset-demo']);
     expect(row().lastElementChild).toContainElement(question);
@@ -61,7 +61,7 @@ describe('StageHeader', () => {
     expect(question).not.toContainElement(screen.getByRole('button', { name: 'Technical' }));
     await userEvent.click(screen.getByRole('button', { name: 'Technical' }));
     expect(onTechnical).toHaveBeenCalledExactlyOnceWith(true);
-    expect(screen.queryByRole('group', { name: 'Reset the demo?' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Start over? Your room.py stays.' })).not.toBeInTheDocument();
     expect(inRow()).toEqual(['technical-pill', 'reset-demo']);
   });
 });
@@ -129,12 +129,12 @@ describe('one reset on every screen', () => {
     expect(drawn(bar)).toBe(drawn(stage));
     // Each in its turn: a press on the other's pill is a press elsewhere, which closes this one's.
     const opened = async (place: HTMLElement) => {
-      await userEvent.click(within(place).getByRole('button', { name: 'Reset demo' }));
+      await userEvent.click(within(place).getByRole('button', { name: 'Start over' }));
       expect(within(place).getByRole('button', { name: 'No' })).toHaveFocus();
       return drawn(place);
     };
     const onStage = await opened(stage);
-    // The question, then Yes, reset, then No.
+    // The question, then Yes, start over, then No.
     expect(onStage).toMatch(/reset-demo-question.*reset-demo-yes.*reset-demo-no/s);
     expect(await opened(bar)).toBe(onStage);
   });

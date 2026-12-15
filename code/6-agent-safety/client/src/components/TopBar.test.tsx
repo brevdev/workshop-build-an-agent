@@ -12,27 +12,27 @@ describe('TopBar', () => {
       <TopBar view={{ ...runView, phase: 'act3.export', sandbox: sealed }} />,
     );
     expect(screen.getByRole('img', { name: 'NVIDIA' })).toBeInTheDocument();
-    expect(screen.getByText('OpenShell Building Blocks')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('Sandbox sealed · policy v3');
+    expect(screen.getByText('OpenShell Lab')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Sandbox ready · policy v3');
     unmount();
     // Given a session at idle, where there is no shell to speak of: the mark and the title alone.
     render(<TopBar view={idleView} />);
     expect(screen.getByRole('img', { name: 'NVIDIA' })).toBeInTheDocument();
-    expect(screen.getByText('OpenShell Building Blocks')).toBeInTheDocument();
+    expect(screen.getByText('OpenShell Lab')).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   test('puts what App gives it at the right end, after the status', () => {
     render(
       <TopBar view={runView}>
-        <button type="button">Reset demo</button>
+        <button type="button">Start over</button>
       </TopBar>,
     );
     const right = screen.getByRole('status').parentElement!;
     expect(within(right).getAllByRole('button').map((button) => button.textContent)).toEqual([
-      'Reset demo',
+      'Start over',
     ]);
-    expect(right.lastElementChild).toHaveTextContent('Reset demo');
+    expect(right.lastElementChild).toHaveTextContent('Start over');
   });
 
   test.each<Phase>([

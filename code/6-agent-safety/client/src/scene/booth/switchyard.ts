@@ -166,7 +166,7 @@ export function buildSwitchyard(calm: () => boolean): Switchyard {
     g.fillStyle = '#111111';
     g.font = `800 64px ${SANS}`;
     g.textAlign = 'center';
-    g.fillText('SWITCHYARD', w / 2, 70);
+    g.fillText('MODEL SWITCH', w / 2, 70);
   });
   const board = at(new Group(), -0.06, 0.09, -0.21);
   body.add(board);

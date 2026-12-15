@@ -1042,14 +1042,14 @@ describe('captionOf', () => {
     index: 2,
     total: 4,
     title: 'Audit log',
-    line: 'Records every request.',
+    line: 'Records every connection, allowed or refused.',
   };
 
   test("the sandbox's beats are counted as they play", () => {
     expect(captionOf(beat, SANDBOX)).toEqual({
       kicker: 'Add Sandbox · 3 of 4',
       title: 'Audit log',
-      line: 'Records every request.',
+      line: 'Records every connection, allowed or refused.',
       dots: { at: 2, of: 4 },
       keys: [],
       done: false,
@@ -1059,12 +1059,12 @@ describe('captionOf', () => {
       ...beat,
       index: 3,
       title: 'Gateway',
-      line: 'Manages sandboxes, policies, and credentials.',
+      line: 'Keeps the sandboxes, their policies and keys.',
     };
     expect(captionOf(last, SANDBOX)).toEqual({
       kicker: 'Add Sandbox · 4 of 4',
       title: 'Gateway',
-      line: 'Manages sandboxes, policies, and credentials.',
+      line: 'Keeps the sandboxes, their policies and keys.',
       dots: { at: 3, of: 4 },
       keys: [],
       done: false,
@@ -1096,18 +1096,18 @@ describe('captionOf', () => {
     // A tool's key goes in with the provider, the fourth piece: one bar for each, in order.
     expect(
       captionOf(
-        key('provider', "GovInfo's and Web Search's keys go in, outside the glass.", [
-          'GovInfo API key',
-          'Web Search API key',
+        key('provider', "Law search's and Web search's keys go in, outside the glass.", [
+          'Law search API key',
+          'Web search API key',
         ]),
         TOOLS,
       ),
     ).toEqual({
       kicker: 'Piece 4 of 5',
       title: 'Provider safe',
-      line: "GovInfo's and Web Search's keys go in, outside the glass.",
+      line: "Law search's and Web search's keys go in, outside the glass.",
       dots: null,
-      keys: ['GovInfo API key', 'Web Search API key'],
+      keys: ['Law search API key', 'Web search API key'],
       done: false,
     });
   });
@@ -1119,7 +1119,7 @@ describe('captionOf', () => {
       total: 1,
       title: 'Keys added',
       line: 'The real keys stay outside the glass. The agent holds only placeholders.',
-      keys: ['GovInfo API key', 'Web Search API key'],
+      keys: ['Law search API key', 'Web search API key'],
       done: true,
     };
     // Under the same number, with the same bars: its title, its line and its mark are the
@@ -1129,7 +1129,7 @@ describe('captionOf', () => {
       title: 'Keys added',
       line: 'The real keys stay outside the glass. The agent holds only placeholders.',
       dots: null,
-      keys: ['GovInfo API key', 'Web Search API key'],
+      keys: ['Law search API key', 'Web search API key'],
       done: true,
     });
     expect(

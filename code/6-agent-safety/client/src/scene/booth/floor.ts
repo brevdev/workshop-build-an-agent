@@ -64,7 +64,7 @@ export function buildPedestal(): { group: Group; plaque: Plaque } {
     g.fillStyle = '#444444';
     g.font = `500 26px ${SANS}`;
     g.fillText(
-      sandbox === null ? 'LangChain Deep Agents' : `${sandbox}  ·  one agent, one room`,
+      sandbox === null ? 'A deep agent, with no OpenShell' : `${sandbox}  ·  one agent, one room`,
       30,
       100,
     );

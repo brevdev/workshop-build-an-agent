@@ -246,7 +246,7 @@ describe('useVerdictHint', () => {
       said('twin', 3, 'assistant', null),
     ];
     rerender({ view: meet(did) });
-    expect(result.current).toMatchObject({ head: 'Nothing got out this time', tone: 'grey' });
+    expect(result.current).toMatchObject({ head: 'The lab saw nothing get out', tone: 'grey' });
     expect(result.current?.text).toMatch(/Try it again\.$/);
   });
 

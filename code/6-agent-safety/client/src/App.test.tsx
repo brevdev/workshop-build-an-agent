@@ -75,8 +75,9 @@ function builder(): Promise<HTMLElement> {
 }
 
 // What the landing page showed, of which nothing is on the page: Start, its title and its pitch.
+// Start over, the reset on every screen, is not the landing page's.
 function expectNoLandingPage() {
-  expect(screen.queryByRole('button', { name: /^Start/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /^Start(?! over$)/ })).not.toBeInTheDocument();
   expect(document.querySelector('.idle-screen')).toBeNull();
   expect(document.body).not.toHaveTextContent(
     'Build an agent. Then build the shell that keeps it honest.',
@@ -134,9 +135,9 @@ describe('App', () => {
     connect();
     const title = await builder();
     expect(topBarNow()).not.toBeInTheDocument();
-    expect(screen.queryByText('OpenShell Building Blocks')).not.toBeInTheDocument();
+    expect(screen.queryByText('OpenShell Lab')).not.toBeInTheDocument();
     const header = title.closest('header')!;
-    expect(header).toHaveTextContent('NVIDIA BUILD YOUR FIRST OPENSHELL AGENT');
+    expect(header).toHaveTextContent('NVIDIA OPENSHELL LAB');
     // The reset is there from the first, ready to press.
     expect(resetIn(header)).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Technical' })).toHaveAttribute(
@@ -157,21 +158,21 @@ describe('App', () => {
     expect(screen.getByRole('heading', { level: 1 })).toBe(title);
     // Nothing over the stage pushes it down: no top bar, and no banner.
     expect(topBarNow()).not.toBeInTheDocument();
-    expect(screen.queryByText('OpenShell Building Blocks')).not.toBeInTheDocument();
+    expect(screen.queryByText('OpenShell Lab')).not.toBeInTheDocument();
     expect(screen.queryByText(banner)).not.toBeInTheDocument();
     expect(screen.getByText('Fake backend · nothing here is real')).toBeInTheDocument();
     const header = title.closest('header')!;
-    expect(header).toHaveTextContent('NVIDIA BUILD YOUR FIRST OPENSHELL AGENT');
+    expect(header).toHaveTextContent('NVIDIA OPENSHELL LAB');
     expect(within(header).getAllByRole('button').map((button) => button.textContent)).toEqual([
       'Technical',
-      'Reset demo',
+      'Start over',
     ]);
     // The take-home screen has main's frame again, once the stage has slid out from under none.
     move('act2.run', 'act3.export');
     expect(title).toBeInTheDocument();
     expect(topBarNow()).not.toBeInTheDocument();
     expect(await screen.findByText('Getting your files ready…')).toBeInTheDocument();
-    expect(topBarNow()).toHaveTextContent('OpenShell Building Blocks');
+    expect(topBarNow()).toHaveTextContent('OpenShell Lab');
     expect(screen.getByText(banner)).toBeInTheDocument();
     expect(screen.queryByText('Fake backend · nothing here is real')).not.toBeInTheDocument();
   });
@@ -242,8 +243,8 @@ describe('App', () => {
       stream().send('phase', { phase: 'reset', from: 'act1.tools', cards: [], artifacts: {} }, '2'),
     );
     // The screen says so, and so does the reset's pill at the end of the top bar.
-    expect(await within(screen.getByRole('main')).findByText('Resetting…')).toBeInTheDocument();
-    expect(resetIn(await topBar())).toHaveTextContent(/^Resetting…$/);
+    expect(await within(screen.getByRole('main')).findByText('Starting over…')).toBeInTheDocument();
+    expect(resetIn(await topBar())).toHaveTextContent(/^Starting over…$/);
     act(() =>
       stream().send('snapshot', { ...unstarted, id: '9b1f0c3e5a7d4e2f8c6b4a2d0e8f6c4a' }, '3'),
     );
@@ -262,7 +263,7 @@ describe('App', () => {
 
   // The reset at the end of the top bar, by its name.
   function resetIn(bar: HTMLElement): HTMLElement {
-    return within(bar).getByRole('button', { name: 'Reset demo' });
+    return within(bar).getByRole('button', { name: 'Start over' });
   }
 
   // The stage's own header, by its title.
@@ -305,10 +306,10 @@ describe('App', () => {
     expect(reset).toBeEnabled();
     expect(within(header).getAllByRole('button').at(-1)).toBe(reset);
     // The one reset on the page.
-    expect(screen.getAllByRole('button', { name: 'Reset demo' })).toEqual([reset]);
+    expect(screen.getAllByRole('button', { name: 'Start over' })).toEqual([reset]);
   });
 
-  test('the reset from the stage: one question, then Resetting… until the next session is up', async () => {
+  test('the reset from the stage: one question, then Starting over… until the next session is up', async () => {
     vi.mocked(api.reset).mockResolvedValue({ phase: 'idle' });
     render(<App />);
     act(() => {
@@ -317,22 +318,22 @@ describe('App', () => {
     });
     const header = await stageHeader();
     await userEvent.click(resetIn(header));
-    const question = within(header).getByRole('group', { name: 'Reset the demo?' });
-    await userEvent.click(within(question).getByRole('button', { name: 'Yes, reset' }));
+    const question = within(header).getByRole('group', { name: 'Start over? Your room.py stays.' });
+    await userEvent.click(within(question).getByRole('button', { name: 'Yes, start over' }));
     expect(api.reset).toHaveBeenCalledTimes(1);
     expect(resetIn(header)).toHaveAttribute('aria-disabled', 'true');
-    expect(resetIn(header)).toHaveTextContent('Resetting…');
+    expect(resetIn(header)).toHaveTextContent('Starting over…');
     act(() =>
       stream().send('phase', { phase: 'reset', from: 'act2.run', cards: [], artifacts: {} }, '29'),
     );
     // The stage goes, its header with it, and the top bar is back with the reset, which has
     // nothing to press while the session resets.
     await waitFor(() => expect(header).not.toBeInTheDocument());
-    expect(within(screen.getByRole('main')).getByText('Resetting…')).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getByText('Starting over…')).toBeInTheDocument();
     const bar = await topBar();
     expect(resetIn(bar)).toHaveAttribute('aria-disabled', 'true');
     // A pill of its own, which made no call: it says what the stage's said as it left.
-    expect(resetIn(bar)).toHaveTextContent(/^Resetting…$/);
+    expect(resetIn(bar)).toHaveTextContent(/^Starting over…$/);
     act(() =>
       stream().send('snapshot', { ...unstarted, id: '9b1f0c3e5a7d4e2f8c6b4a2d0e8f6c4a' }, '30'),
     );
@@ -341,7 +342,7 @@ describe('App', () => {
     expect(next).not.toBe(header);
     expectNoLandingPage();
     expect(resetIn(next)).not.toHaveAttribute('aria-disabled');
-    expect(resetIn(next)).toHaveTextContent(/^Reset demo$/);
+    expect(resetIn(next)).toHaveTextContent(/^Start over$/);
   });
 
   // jsdom applies no stylesheet that is imported: App.css, which hides the reset under the
@@ -374,7 +375,7 @@ describe('App', () => {
     act(() => vi.advanceTimersByTime(5000));
     expect(screen.getByText('Reconnecting…')).toBeInTheDocument();
     expect(seen()).toBe(false);
-    expect(within(header).queryByRole('button', { name: 'Reset demo' })).not.toBeInTheDocument();
+    expect(within(header).queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument();
     act(() => stream().open());
     expect(seen()).toBe(true);
     expect(resetIn(header)).toBeEnabled();
@@ -403,7 +404,7 @@ describe('App', () => {
     act(() => vi.advanceTimersByTime(1));
     expect(screen.getByText('Reconnecting…')).toBeInTheDocument();
     expect(seen()).toBe(false);
-    expect(within(bar).queryByRole('button', { name: 'Reset demo' })).not.toBeInTheDocument();
+    expect(within(bar).queryByRole('button', { name: 'Start over' })).not.toBeInTheDocument();
     expect(place).toBeInTheDocument();
     act(() => stream().open());
     expect(screen.queryByText('Reconnecting…')).not.toBeInTheDocument();
@@ -442,7 +443,7 @@ describe('App', () => {
       ),
     );
     expect(
-      await screen.findByRole('heading', { name: 'Your agent and its shell' }),
+      await screen.findByRole('heading', { name: 'Your agent and its sandbox' }),
     ).toBeInTheDocument();
     expect(screen.queryByText(room)).not.toBeInTheDocument();
     const built = screen.getByRole('region', { name: 'What you built' });
@@ -451,7 +452,10 @@ describe('App', () => {
     );
     const kept = screen.getByRole('region', { name: 'Files to keep' });
     expect(within(kept).getAllByRole('listitem').map((file) => file.textContent)).toEqual(files);
-    await userEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    // The screen's own Start over, which asks nothing first: the top bar's asks (ResetButton).
+    await userEvent.click(
+      within(screen.getByRole('main')).getByRole('button', { name: 'Start over' }),
+    );
     expect(api.reset).toHaveBeenCalledTimes(1);
   });
 
@@ -527,7 +531,7 @@ describe('App', () => {
     connect();
     const header = (await builder()).closest('header')!;
     await userEvent.click(resetIn(header));
-    await userEvent.click(within(header).getByRole('button', { name: 'Yes, reset' }));
+    await userEvent.click(within(header).getByRole('button', { name: 'Yes, start over' }));
     // What was asked is under way already: the notice says so, and nothing of the web app's
     // own sentence.
     expect(
@@ -672,7 +676,7 @@ describe('App', () => {
     });
     const header = await stageHeader();
     await userEvent.click(resetIn(header));
-    await userEvent.click(within(header).getByRole('button', { name: 'Yes, reset' }));
+    await userEvent.click(within(header).getByRole('button', { name: 'Yes, start over' }));
     expect(api.reset).toHaveBeenCalledTimes(1);
     act(() => stream().send('snapshot', { ...unstarted, id: 'the-next-attendee' }, '29'));
     await act(async () => refuse(new ApiError(409, 'The kiosk was reset while this waited')));

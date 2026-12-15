@@ -101,7 +101,7 @@ afterEach(() => {
   history.replaceState(null, '', '/');
 });
 
-// The next attendee's session, as after "Reset demo".
+// The next attendee's session, as after "Start over".
 const NEXT_SESSION = '9b1f0c3e5a7d4e2f8c6b4a2d0e8f6c4a';
 
 // The room, as the stage draws it: the five-piece flow's session, told by its director.
@@ -383,7 +383,7 @@ describe('Room3D', () => {
       screen.getByText('3D room: off, drawing the flat room (too slow, under 24 fps)'),
     ).toBeInTheDocument();
     next.unmount();
-    // Until the next attendee's session, after "Reset demo": its room tries the 3D room again.
+    // Until the next attendee's session, after "Start over": its room tries the 3D room again.
     const fresh = await showBooth({ input: booth({ ...BOOTH_VIEW, id: NEXT_SESSION }) });
     expect(fresh.worlds).toHaveLength(1);
     expect(screen.queryByText('The flat room')).toBeNull();
@@ -706,7 +706,7 @@ describe('Room3D: the stage’s room', () => {
       index: 2,
       total: 4,
       title: 'Audit log',
-      line: 'Records every request.',
+      line: 'Records every connection, allowed or refused.',
     };
     options.onDragTool?.('weather', 'start', true);
     act(() => options.onBeat?.(beat));
@@ -934,11 +934,11 @@ describe('Room3D: the booth room', () => {
       index: 2,
       total: 4,
       title: 'Audit log',
-      line: 'Records every request.',
+      line: 'Records every connection, allowed or refused.',
     };
     act(() => shown.world().options.onBeat?.(beat));
     expect(boothGroup()).toHaveTextContent('Add Sandbox · 3 of 4');
-    expect(boothGroup()).toHaveTextContent('Records every request.');
+    expect(boothGroup()).toHaveTextContent('Records every connection, allowed or refused.');
     // The screen hears it too, as before.
     expect(onBeat).toHaveBeenCalledExactlyOnceWith(beat);
     act(() => shown.world().options.onBeat?.(null));
@@ -957,7 +957,7 @@ describe('Room3D: the booth room', () => {
       index: 3,
       total: 4,
       title: 'Gateway',
-      line: 'Manages sandboxes, policies, and credentials.',
+      line: 'Keeps the sandboxes, their policies and keys.',
     };
     // The sandbox is in while its beats still play, as a quick seal has it.
     act(() => shown.world().options.onBeat?.(beat));

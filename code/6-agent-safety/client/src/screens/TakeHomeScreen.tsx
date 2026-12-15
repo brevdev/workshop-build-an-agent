@@ -62,7 +62,7 @@ function Done({ view, config, content, recap }: ScreenProps & { recap: Recap }) 
 
   return (
     <div className="takehome-done">
-      <h1 className="takehome-title">Your agent and its shell</h1>
+      <h1 className="takehome-title">Your agent and its sandbox</h1>
       <div className="takehome-columns">
         <motion.div {...rise(0)}>
           <RecapCard recap={recap} view={view} config={config} content={content} />

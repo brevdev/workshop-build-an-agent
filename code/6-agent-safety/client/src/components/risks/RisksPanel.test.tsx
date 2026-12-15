@@ -594,7 +594,7 @@ describe('RisksPanel', () => {
     act(() => result.current.add());
     await waitFor(() => expect(result.current.failure).toMatch(/did not answer/));
     expect(result.current.failure).toBe(
-      'The sandbox was not added: the backend did not answer. Try again.',
+      'The sandbox was not added: the lab did not answer. Try again.',
     );
     expect(result.current.plainly).toBe('The lab did not answer. Try again in a moment.');
     // Both are of the session's time at What can go wrong.

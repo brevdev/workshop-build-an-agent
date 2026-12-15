@@ -366,7 +366,7 @@ describe('TechnicalDock', () => {
     }
     // The reset, the dock's chips, the row of keys under the screen with Expand, the strip,
     // then out of the dock: the room, and the chat.
-    expect(stops[0]).toBe('Reset demo');
+    expect(stops[0]).toBe('Start over');
     expect(stops).toContain('Policy');
     expect(stops).toContain('Expand');
     expect(stops.slice(-3)).toEqual(['Commands and log lines', 'The room', 'Your message']);
@@ -506,11 +506,11 @@ describe('TechnicalDock', () => {
     const rows = () => [...log.querySelectorAll('.tech-row')].map((row) => row.textContent);
     const said = [
       `# ${INTRO}`,
-      '# the backend: session 4d7cd626, phase idle',
+      '# the lab: session 4d7cd626, phase idle',
       '# seats: efficient empty, capable empty; tools: none',
       '# phase idle -> act1.tools',
       '# seats: efficient lightning, capable empty; tools: weather',
-      '# routing: Switchyard routed the turn to lightning (x-model-router-selected-model)',
+      '# model: lightning is answering',
     ];
     expect(rows()).toEqual(said);
 

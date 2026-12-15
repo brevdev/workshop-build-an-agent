@@ -195,7 +195,7 @@ describe('the booth room’s fixed objects', () => {
   test("the plaque says the sandbox's name once there is one", () => {
     const { part } = room();
     expect(words()).toContain('YOUR AGENT');
-    expect(words()).toContain('LangChain Deep Agents');
+    expect(words()).toContain('A deep agent, with no OpenShell');
     expect(words()).not.toContain('OPENSHELL SANDBOX');
 
     // A name with no sandbox in yet changes nothing.
@@ -896,13 +896,13 @@ describe('keys go into the safe', () => {
   const MODEL_KEY = caption('inference', "Your model's key goes in, outside the glass.", [
     'Model API key',
   ]);
-  const GOVINFO_KEY = caption('provider', "GovInfo's key goes in, outside the glass.", [
-    'GovInfo API key',
+  const GOVINFO_KEY = caption('provider', "Law search's key goes in, outside the glass.", [
+    'Law search API key',
   ]);
   const BOTH_KEYS = caption(
     'provider',
-    "GovInfo's and Web Search's keys go in, outside the glass.",
-    ['GovInfo API key', 'Web Search API key'],
+    "Law search's and Web search's keys go in, outside the glass.",
+    ['Law search API key', 'Web search API key'],
   );
   // The same caption once its keys are typed, as the scene says it a second time: done, under
   // "Key added" or "Keys added", with where the real keys stay.
@@ -1010,7 +1010,7 @@ describe('keys go into the safe', () => {
     [['weather', 'govinfo'], GOVINFO_KEY],
     [
       ['web_search', 'weather'],
-      caption('provider', "Web Search's key goes in, outside the glass.", ['Web Search API key']),
+      caption('provider', "Web search's key goes in, outside the glass.", ['Web search API key']),
     ],
     [['web_search', 'weather', 'govinfo'], BOTH_KEYS],
   ] as [ToolId[], typeof BOTH_KEYS][])(

@@ -9,7 +9,7 @@ import { stageStep } from '../stage/stageStep';
 import { canAddSandbox } from './risksState';
 
 // Why the sandbox was not added, when the web app gave no answer at all to say why.
-const NO_ANSWER = 'the backend did not answer. Try again.';
+const NO_ANSWER = 'the lab did not answer. Try again.';
 
 // Why a call to the web app failed, for the line that says so in technical mode: the web app's
 // own words for a refusal. With no answer at all, the error's words are the browser's, and a

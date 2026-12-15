@@ -57,7 +57,7 @@ function show(props: Partial<Props> = {}) {
 
 const CAPTION = 'A request is waiting at the door';
 const QUESTION = 'No rule covers this host. Let it through?';
-const FINE_PRINT = 'A yes takes effect in seconds, with no restart.';
+const FINE_PRINT = 'A yes reaches the sandbox a few seconds later, with no restart.';
 const WAITING = 'Waiting for the sandbox to load the new rule…';
 
 const door = () => screen.getByRole('region', { name: CAPTION });
@@ -135,7 +135,7 @@ describe('DoorCard', () => {
     expect(within(card).getByText(FINE_PRINT)).toHaveClass('door-card-fine');
     // In that order, with main's extras between the question and the decision.
     expect(card.textContent).toMatch(
-      /^A request is waiting at the doorYour agent wants to reach GitHubraw\.githubusercontent\.com:443No rule covers this host\. Let it through\?.*ApproveRejectA yes takes effect in seconds, with no restart\.$/,
+      /^A request is waiting at the doorYour agent wants to reach GitHubraw\.githubusercontent\.com:443No rule covers this host\. Let it through\?.*ApproveRejectA yes reaches the sandbox a few seconds later, with no restart\.$/,
     );
     // Not main's words for it: no program by its file, no brackets, no line for the draft's scope,
     // and none for a Policy Prover that found nothing.
@@ -205,7 +205,7 @@ describe('DoorCard', () => {
     ],
   };
   const asker = (program: string) =>
-    `Asked by ${program}, a program your agent ran. A yes lets ${program} through, and nothing else.`;
+    `Asked by ${program}, a program your agent ran. A yes is for ${program} and the programs it starts, not for your agent.`;
 
   test('a request that a program other than the agent leads says whose it is, under the question: a yes is for that program alone', async () => {
     show({ cards: [gitLed] });

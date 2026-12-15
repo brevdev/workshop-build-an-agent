@@ -348,8 +348,8 @@ function Request({
   const program = programOf(card, rule);
   const askedBy = program !== AGENT && !rejecting && unusable === null && (
     <p className="door-card-asker">
-      Asked by {program}, a program your agent ran. A yes lets {program} through, and nothing
-      else.
+      Asked by {program}, a program your agent ran. A yes is for {program} and the programs it
+      starts, not for your agent.
     </p>
   );
   return (
@@ -398,7 +398,9 @@ function Request({
         {!waiting && (rejecting ? reasons : buttons)}
         {/* What a yes does, under the two buttons, while a yes can be given. */}
         {!waiting && !rejecting && unusable === null && (
-          <p className="door-card-fine">A yes takes effect in seconds, with no restart.</p>
+          <p className="door-card-fine">
+            A yes reaches the sandbox a few seconds later, with no restart.
+          </p>
         )}
         {stack}
       </div>

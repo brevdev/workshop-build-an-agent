@@ -17,12 +17,14 @@ export const BEAT_MS = 1750;
 // themselves: no rule lets a request in or out until the next pieces add one, which the test in
 // the chat then shows. It read "No network, no keys.", two bare negatives that a reviewer could
 // not make sense of, and the second was not true of every build: the placeholders for the keys
-// are in the sandbox from its start. The Gateway's line is OpenShell's own documentation's.
+// are in the sandbox from its start. The guard's, the camera's and the Gateway's lines say what
+// the room's labels say of them (content/roomLabels.ts, FIXED): the guard checks connections,
+// and the camera records each, allowed or refused.
 const SANDBOX_BEATS = [
   { title: 'Sandbox', line: 'Nothing gets in or out yet.' },
-  { title: 'Supervisor', line: 'Checks every request at the door.' },
-  { title: 'Audit log', line: 'Records every request.' },
-  { title: 'Gateway', line: 'Manages sandboxes, policies, and credentials.' },
+  { title: 'Supervisor', line: 'Checks every connection at the door.' },
+  { title: 'Audit log', line: 'Records every connection, allowed or refused.' },
+  { title: 'Gateway', line: 'Keeps the sandboxes, their policies and keys.' },
 ];
 
 // The beat, counted from 0, that brings what stands outside the glass: the pieces part says it
@@ -58,10 +60,12 @@ export const TOOLS = { first: 380, gap: 450 };
 // (the room part's, ../index.ts).
 export const PROVIDER = { flick: 1300 };
 
-// The tools whose key a provider holds, in the builder's order, each by the name on its card.
+// The tools whose key a provider holds, in the builder's order, each by its name in the room: the
+// lab's web search as the lab names it (lab/server/content.py), and the demo's law search, which
+// the lab never has, in plain words.
 const KEYED: [ToolId, string][] = [
-  ['govinfo', 'GovInfo'],
-  ['web_search', 'Web Search'],
+  ['govinfo', 'Law search'],
+  ['web_search', 'Web search'],
 ];
 
 // The tools of a build that take a key.

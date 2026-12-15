@@ -114,11 +114,11 @@ describe('StageLayout', () => {
     const { container } = render(layout());
     const header = container.querySelector('header')!;
     expect(header.querySelector('.stage-eyebrow')).toHaveTextContent(
-      /^NVIDIA BUILD YOUR FIRST OPENSHELL AGENT$/,
+      /^NVIDIA OPENSHELL LAB$/,
     );
     expect(header.querySelector('.stage-eyebrow b')).toHaveTextContent(/^NVIDIA$/);
     const buttons = within(header).getAllByRole('button');
-    expect(buttons.map((button) => button.textContent)).toEqual(['Technical', 'Reset demo']);
+    expect(buttons.map((button) => button.textContent)).toEqual(['Technical', 'Start over']);
     // Main's reset, as it is everywhere: a press asks first.
     expect(buttons[1]).toBeEnabled();
     expect(header.querySelector('.reset-demo')).toContainElement(buttons[1]);
@@ -482,8 +482,8 @@ describe('StageLayout', () => {
     const onTechnical = vi.fn();
     const { container } = render(layout({ onTechnical }));
     const reset = container.querySelector('.stage-buttons .reset-demo')!;
-    await userEvent.click(screen.getByRole('button', { name: 'Reset demo' }));
-    const question = screen.getByRole('group', { name: 'Reset the demo?' });
+    await userEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    const question = screen.getByRole('group', { name: 'Start over? Your room.py stays.' });
     // The question is the reset's own, and the Technical pill is no part of it.
     expect(reset).toContainElement(question);
     const pill = screen.getByRole('button', { name: 'Technical' });
@@ -491,8 +491,8 @@ describe('StageLayout', () => {
     // Main's rule: a press anywhere else takes the question away and does what it pressed.
     await userEvent.click(pill);
     expect(onTechnical).toHaveBeenCalledExactlyOnceWith(true);
-    expect(screen.queryByRole('group', { name: 'Reset the demo?' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Reset demo' })).toBeEnabled();
+    expect(screen.queryByRole('group', { name: 'Start over? Your room.py stays.' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeEnabled();
   });
 
   test('on the fake backend a small tag says so, in place of the banner, and on the real one nothing does', () => {

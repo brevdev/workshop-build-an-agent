@@ -162,7 +162,7 @@ describe('TakeHomeScreen once the files are gathered', () => {
   test('names what the attendee takes home, and where the rules they approved went', () => {
     show(takeHome(DONE));
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Your agent and its shell' }),
+      screen.getByRole('heading', { level: 1, name: 'Your agent and its sandbox' }),
     ).toBeInTheDocument();
     expect(screen.getByText(APPROVED_NOTE)).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();

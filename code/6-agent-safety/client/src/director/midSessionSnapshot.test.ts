@@ -236,8 +236,8 @@ describe('a snapshot in the middle of a session', () => {
     expect(times('run 2: weather')).toBe(1);
     // The snapshot itself is one row: the session, where it now stands. It comes last, after
     // the phase that took the session there.
-    const session = `the backend: session ${SNAPSHOT.id.slice(0, 8)}, phase act2.build`;
-    expect(times(`${session} (its fake: no openshell command runs; a command shown is the one the real backend runs, with the fake's values)`) + times(session)).toBe(1);
+    const session = `the lab: session ${SNAPSHOT.id.slice(0, 8)}, phase act2.build`;
+    expect(times(`${session} (its fake: no openshell command runs; a command shown is the one the real lab runs, with the fake's values)`) + times(session)).toBe(1);
     expect(texts.at(-2)).toBe('phase act2.run -> act2.build');
     expect(texts.at(-1)?.startsWith(session)).toBe(true);
     // Nothing else is said twice either, but for what is said once of each state.

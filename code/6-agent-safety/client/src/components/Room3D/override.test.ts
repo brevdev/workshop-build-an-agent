@@ -14,7 +14,7 @@ async function loadedAt(address: string): Promise<typeof import('./override')> {
   return import('./override');
 }
 
-// The session on screen, and the next one, as after "Reset demo".
+// The session on screen, and the next one, as after "Start over".
 const SESSION = '4f0c9e2a7b1d4c3e8a6f5b2d1c0e9a8b';
 const NEXT = '9b1f0c3e5a7d4e2f8c6b4a2d0e8f6c4a';
 const SLOW = 'too slow, under 24 fps';
@@ -73,7 +73,7 @@ describe('what the tab remembers of the 3D room', () => {
     at('/?room=3d');
     expect(roomOverride()).toBe('3d');
     expect(rememberedFallback(SESSION)).toBe(SLOW);
-    // The next attendee's session, after "Reset demo", tries the 3D room again: the tab forgets.
+    // The next attendee's session, after "Start over", tries the 3D room again: the tab forgets.
     expect(rememberedFallback(NEXT)).toBeNull();
     expect(rememberedFallback(SESSION)).toBeNull();
   });

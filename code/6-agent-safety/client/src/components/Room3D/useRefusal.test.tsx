@@ -149,7 +149,7 @@ describe('useRefusal', () => {
     // What comes after it is news again.
     shown.then({ feed: [PAYROLL, ROOT, KEY], snapshots: 2 });
     expect(shown.now()?.thing).toBe('guard');
-    // Another session, as after "Reset demo".
+    // Another session, as after "Start over".
     shown.then({ feed: [], session: 's2', snapshots: 2 });
     expect(shown.now()).toBeNull();
     shown.then({ feed: [PAYROLL], session: 's2', snapshots: 2 });

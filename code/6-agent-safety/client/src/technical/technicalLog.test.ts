@@ -35,7 +35,7 @@ const BEHIND =
   'room/1-sandbox-policy.yaml --no-auto-providers --detach -- sleep infinity';
 
 const FAKE =
-  " (its fake: no openshell command runs; a command shown is the one the real backend runs, with the fake's values)";
+  " (its fake: no openshell command runs; a command shown is the one the real lab runs, with the fake's values)";
 
 // When the run's session began, in seconds since the epoch: the tests' moments are counted from
 // it.
@@ -176,20 +176,20 @@ describe('technicalRows, from the view', () => {
   test('the strip opens with what it is, the session, its seats and the agent with no shell', () => {
     const rows = derived({ ...VIEW, sandbox: runView.sandbox, artifacts: {} });
     expect(INTRO).toBe(
-      'Technical mode: the commands the backend runs, with their real arguments, and its log ' +
-        'lines, as they happen.',
+      "Technical mode: the commands the lab runs, with their real arguments, and OpenShell's " +
+        'log lines, as they happen.',
     );
     expect(rows.slice(0, 4)).toEqual([
       note(INTRO),
-      note('the backend: session 4d7cd626, phase act2.run'),
+      note('the lab: session 4d7cd626, phase act2.run'),
       note('seats: efficient lightning, capable empty; tools: govinfo'),
-      note('the agent with no shell, on the host: ready'),
+      note('the agent with no OpenShell: ready'),
     ]);
   });
 
   test('on the fake backend the session line says that no openshell command runs', () => {
     expect(derived({ ...VIEW, fake: true })[1]).toEqual(
-      note(`the backend: session 4d7cd626, phase act2.run${FAKE}`),
+      note(`the lab: session 4d7cd626, phase act2.run${FAKE}`),
     );
   });
 
@@ -203,7 +203,7 @@ describe('technicalRows, from the view', () => {
     };
     expect(derived(view)).toEqual([
       note(INTRO),
-      note('the backend: session 4d7cd626, phase act1.tools'),
+      note('the lab: session 4d7cd626, phase act1.tools'),
       note('seats: efficient empty, capable opus; tools: none'),
     ]);
   });
@@ -211,7 +211,7 @@ describe('technicalRows, from the view', () => {
   test('a twin that failed says why', () => {
     const twin = { ...VIEW.twin, status: 'failed' as const, detail: 'port 7790 is taken' };
     expect(derived({ ...VIEW, twin })[3]).toEqual(
-      note('the agent with no shell, on the host: failed, port 7790 is taken'),
+      note('the agent with no OpenShell: failed, port 7790 is taken'),
     );
   });
 
@@ -323,7 +323,7 @@ describe('technicalRows, from the view', () => {
     expect(derived(view).slice(4)).toEqual([
       ...SEALED,
       note('piece provider: applying, Attaching'),
-      note('routing: Switchyard routed the turn to lightning (x-model-router-selected-model)'),
+      note('model: lightning is answering'),
       note('take-home: running, zip'),
       log(MODEL_CALL),
     ]);
@@ -419,7 +419,7 @@ const NOW: SessionView = { ...IDLE, phase: 'act2.run', started_at: T0 };
 // What a strip that began at that snapshot opens with: the session as it was then.
 const OPENING: TechRow[] = [
   note(INTRO),
-  note('the backend: session 4d7cd626, phase idle'),
+  note('the lab: session 4d7cd626, phase idle'),
   note('seats: efficient empty, capable empty; tools: none'),
 ];
 
@@ -475,9 +475,9 @@ describe("technicalRows, from the backend's events", () => {
       event(30, 'twin', { ...twin, status: 'failed', detail: 'port 7790 is taken' }),
     ];
     expect(since(events)).toEqual([
-      note('the agent with no shell, on the host: starting'),
-      note('the agent with no shell, on the host: ready'),
-      note('the agent with no shell, on the host: failed, port 7790 is taken'),
+      note('the agent with no OpenShell: starting'),
+      note('the agent with no OpenShell: ready'),
+      note('the agent with no OpenShell: failed, port 7790 is taken'),
     ]);
   });
 
@@ -587,8 +587,8 @@ describe("technicalRows, from the backend's events", () => {
     ];
     expect(NOW.routing.shell).toBeNull();
     expect(since(events)).toEqual([
-      note('routing: Switchyard routed the turn to lightning (x-model-router-selected-model)'),
-      note('routing: Switchyard routed the turn to opus (x-model-router-selected-model)'),
+      note('model: lightning is answering'),
+      note('model: opus is answering'),
     ]);
   });
 
@@ -681,14 +681,14 @@ describe("technicalRows, from the backend's events", () => {
     const rows = technicalRows(loaded, [], events);
     expect(rows).toEqual([
       note(INTRO),
-      note('the backend: session 4d7cd626, phase act2.run'),
+      note('the lab: session 4d7cd626, phase act2.run'),
       note('seats: efficient lightning, capable empty; tools: govinfo'),
-      note('the agent with no shell, on the host: ready'),
+      note('the agent with no OpenShell: ready'),
       ...SEALED.slice(0, 4),
       note('sb-e35a31a1 is up, in 3.0 s, policy v2'),
       note('piece inference: in, Policy v2: model_local_vllm.'),
       // The twin's event is one more line: the other branch's page says each as it comes.
-      note('the agent with no shell, on the host: ready'),
+      note('the agent with no OpenShell: ready'),
     ]);
   });
 
@@ -729,7 +729,7 @@ describe("technicalRows, from the backend's events", () => {
       note('phase idle -> act1.tools'),
       // A line of the log that the page missed while the stream was away, at its own time.
       log(MODEL_CALL),
-      note('the backend: session 4d7cd626, phase act2.run'),
+      note('the lab: session 4d7cd626, phase act2.run'),
       // What the page missed of the sandbox: it came up meanwhile.
       note('sb-e35a31a1 is up, in 3.0 s, policy v1'),
       note('sb-e35a31a1: policy v2 is loaded'),
@@ -778,7 +778,7 @@ describe("technicalRows, from the backend's events", () => {
       note('phase act2.sealing -> act2.run'),
       note('run 1: keys'),
       note('page: POST /api/chat {"target":"shell","card":"keys"} -> 202 message m1'),
-      note('routing: Switchyard routed the turn to lightning (x-model-router-selected-model)'),
+      note('model: lightning is answering'),
       log(MODEL_CALL),
     ]);
   });

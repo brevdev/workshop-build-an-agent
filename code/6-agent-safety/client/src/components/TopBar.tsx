@@ -29,7 +29,7 @@ export function TopBar({ view, children }: { view: SessionView; children?: React
         <span className="top-bar-divider" aria-hidden="true">
           |
         </span>
-        <span className="top-bar-title">OpenShell Building Blocks</span>
+        <span className="top-bar-title">OpenShell Lab</span>
       </div>
       <div className="top-bar-right">
         <StatusPill view={view} />

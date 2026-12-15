@@ -222,9 +222,9 @@ describe('StageScreen', () => {
     const header = screen.getByRole('heading', { level: 1 }).closest('header')!;
     expect(within(header).getAllByRole('button').map((button) => button.textContent)).toEqual([
       'Technical',
-      'Reset demo',
+      'Start over',
     ]);
-    expect(header).toHaveTextContent('NVIDIA BUILD YOUR FIRST OPENSHELL AGENT');
+    expect(header).toHaveTextContent('NVIDIA OPENSHELL LAB');
   });
 
   test('the title, the sub and the hint say where the session is', () => {

@@ -12,12 +12,14 @@ type ChatHeaderProps = {
 };
 
 // Where the agent is, under its line.
-const NO_SHELL = 'no shell yet';
+const NO_SHELL = 'no OpenShell yet';
 const MOVING_IN = 'moving into the sandbox';
 const IN_THE_SANDBOX = 'in the sandbox';
 
-// The name of the model on this machine, should the menu not list one.
-const LOCAL_MODEL = 'Lightning';
+// The name of the twin's model when the menu lists none on this machine, as the lab's never does:
+// the lab's agent with no OpenShell thinks with the workshop's Nemotron, as the one in the
+// sandbox does (lab/agents.py).
+const LOCAL_MODEL = 'Nemotron';
 
 // The models behind the agent in front of the visitor, as its line names them. With no shell the
 // agent thinks with the model on this machine alone, whatever the seats hold: the seated models

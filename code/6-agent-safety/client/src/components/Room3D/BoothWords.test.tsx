@@ -2732,7 +2732,7 @@ describe('BoothWords', () => {
       index: 2,
       total: 4,
       title: 'Audit log',
-      line: 'Records every request.',
+      line: 'Records every connection, allowed or refused.',
     };
     const { container, rerender } = render(<Words />);
     // Its place is on the page while there is none, so that one is read out as it comes, as the
@@ -2745,7 +2745,7 @@ describe('BoothWords', () => {
     const caption = one(place, '.booth-beat')!;
     expect(one(caption, '.booth-beat-kicker')).toHaveTextContent('Add Sandbox · 3 of 4');
     expect(one(caption, '.booth-beat-title')).toHaveTextContent('Audit log');
-    expect(caption).toHaveTextContent('Records every request.');
+    expect(caption).toHaveTextContent('Records every connection, allowed or refused.');
     // Its dots: the beats played, the one playing, and those to come.
     expect(all(caption, '.booth-beat-dots i').map((dot) => dot.className)).toEqual([
       'on',
@@ -2762,14 +2762,14 @@ describe('BoothWords', () => {
       ...beat,
       index: 3,
       title: 'Gateway',
-      line: 'Manages sandboxes, policies, and credentials.',
+      line: 'Keeps the sandboxes, their policies and keys.',
     };
     rerender(<Words beat={next} />);
     expect(one(container, '.booth-beat-at')).toBe(place);
     expect(one(place, '.booth-beat-title')).toHaveTextContent('Gateway');
     expect(one(place, '.booth-beat-kicker')).toHaveTextContent('Add Sandbox · 4 of 4');
     expect(one(place, '.booth-beat-line')).toHaveTextContent(
-      'Manages sandboxes, policies, and credentials.',
+      'Keeps the sandboxes, their policies and keys.',
     );
     rerender(<Words />);
     expect(one(container, '.booth-beat-at')).toBe(place);
@@ -2783,8 +2783,8 @@ describe('BoothWords', () => {
     index: 0,
     total: 1,
     title: 'Provider safe',
-    line: "GovInfo's and Web Search's keys go in, outside the glass.",
-    keys: ['GovInfo API key', 'Web Search API key'],
+    line: "Law search's and Web search's keys go in, outside the glass.",
+    keys: ['Law search API key', 'Web search API key'],
   };
 
   test('a key going in has a bar under the caption’s line: whose API key it is, and eight dots typed into it', () => {
@@ -2794,7 +2794,7 @@ describe('BoothWords', () => {
     expect(one(caption, '.booth-beat-title')).toHaveTextContent('Provider safe');
     // One bar for each key, in their order, after the line: each reads as its name, and no more.
     const bars = all(caption, '.booth-beat-key');
-    expect(bars.map((bar) => bar.textContent)).toEqual(['GovInfo API key', 'Web Search API key']);
+    expect(bars.map((bar) => bar.textContent)).toEqual(['Law search API key', 'Web search API key']);
     expect([...caption.children].map((child) => child.className)).toEqual([
       'booth-beat-kicker',
       'booth-beat-title',
@@ -2927,8 +2927,8 @@ describe('BoothWords', () => {
       'Piece 4 of 5',
       'Keys added',
       'The real keys stay outside the glass. The agent holds only placeholders.',
-      'GovInfo API key',
-      'Web Search API key',
+      'Law search API key',
+      'Web search API key',
     ]);
     // Its bars are the same bars, and each dot the dot that was typed: none is typed again.
     const now = all(caption, '.booth-beat-key-dots i');
@@ -2998,7 +2998,7 @@ describe('BoothWords', () => {
       index: 3,
       total: 4,
       title: 'Gateway',
-      line: 'Manages sandboxes, policies, and credentials.',
+      line: 'Keeps the sandboxes, their policies and keys.',
     };
     // The safe as the room draws it at 1600 x 900: 90 px wide there under its point, less the
     // band's 5 in 100.
@@ -3033,7 +3033,7 @@ describe('BoothWords', () => {
     expect(beside.w).toBeLessThan(460);
     expect(beside.caption).toHaveClass('tight');
     expect(one(container, '.booth-beat-line')).toHaveTextContent(
-      'Manages sandboxes, policies, and credentials.',
+      'Keeps the sandboxes, their policies and keys.',
     );
   });
 

@@ -230,7 +230,7 @@ describe('the kiosk stays in the demo', () => {
       phase: 'act3.export',
       export: { ...exported, status: 'done', url: room, recap: RECAP },
     });
-    await screen.findByRole('heading', { name: 'Your agent and its shell' });
+    await screen.findByRole('heading', { name: 'Your agent and its sandbox' });
     expect(document.body).not.toHaveTextContent(room);
     expect(waysOut(), 'take-home').toEqual([]);
     // A take-home that failed says the lab's reason on the page, in its own words: an address in

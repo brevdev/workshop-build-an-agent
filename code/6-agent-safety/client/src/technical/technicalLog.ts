@@ -42,8 +42,8 @@ export type TechRow = {
 
 // The strip's first line.
 export const INTRO =
-  'Technical mode: the commands the backend runs, with their real arguments, and its log lines, ' +
-  'as they happen.';
+  "Technical mode: the commands the lab runs, with their real arguments, and OpenShell's log " +
+  'lines, as they happen.';
 
 // The strip keeps its newest rows, this many.
 const ROWS_KEPT = 200;
@@ -99,10 +99,10 @@ function notes(text: string): TechRow[] {
 
 function sessionLine({ id, phase, fake }: SessionView): string {
   const faked = fake
-    ? ' (its fake: no openshell command runs; a command shown is the one the real backend ' +
+    ? ' (its fake: no openshell command runs; a command shown is the one the real lab ' +
       "runs, with the fake's values)"
     : '';
-  return `the backend: session ${id.slice(0, 8)}, phase ${phase}${faked}`;
+  return `the lab: session ${id.slice(0, 8)}, phase ${phase}${faked}`;
 }
 
 function seatsLine({ seats, tools }: Selection): string {
@@ -113,7 +113,7 @@ function seatsLine({ seats, tools }: Selection): string {
 }
 
 function twinLine({ status, detail }: Pick<TwinView, 'status' | 'detail'>): string {
-  return `the agent with no shell, on the host: ${status}${detail ? `, ${detail}` : ''}`;
+  return `the agent with no OpenShell: ${status}${detail ? `, ${detail}` : ''}`;
 }
 
 // A piece as it stands, and for one that failed, why, in the lab's own words, all of them.
@@ -123,7 +123,7 @@ function pieceLine({ name, status, detail, error }: PieceView): string {
 }
 
 function routingLine(model: string): string {
-  return `routing: Switchyard routed the turn to ${model} (x-model-router-selected-model)`;
+  return `model: ${model} is answering`;
 }
 
 function exportLine({ status, step, url, error }: ExportView): string {

@@ -246,7 +246,7 @@ describe('the sandbox', () => {
     expect(r.shown('door')).toBe(false);
     expect(r.shown('guard')).toBe(false);
     r.run(FRAME);
-    expect(r.beats.at(-1)).toEqual(beat(1, 'Supervisor', 'Checks every request at the door.'));
+    expect(r.beats.at(-1)).toEqual(beat(1, 'Supervisor', 'Checks every connection at the door.'));
     expect(r.shown('door')).toBe(true);
     expect(r.shown('guard')).toBe(true);
     expect(r.shown('pane:solid')).toBe(false);
@@ -256,7 +256,7 @@ describe('the sandbox', () => {
     expect(r.shown('auditCam')).toBe(false);
 
     r.run(BEAT_MS);
-    expect(r.beats.at(-1)).toEqual(beat(2, 'Audit log', 'Records every request.'));
+    expect(r.beats.at(-1)).toEqual(beat(2, 'Audit log', 'Records every connection, allowed or refused.'));
     expect(r.shown('auditCam')).toBe(true);
     expect(r.get('door').position.y).toBeCloseTo(0);
 
@@ -264,7 +264,7 @@ describe('the sandbox', () => {
     // nothing of the pieces' own comes with it.
     r.run(BEAT_MS);
     expect(r.beats.at(-1)).toEqual(
-      beat(3, 'Gateway', 'Manages sandboxes, policies, and credentials.'),
+      beat(3, 'Gateway', 'Keeps the sandboxes, their policies and keys.'),
     );
 
     // The beats are over 200 ms after the fourth's time, and each thing stands where the layout
@@ -292,9 +292,9 @@ describe('the sandbox', () => {
     const said = () => r.beats.map((b) => (b === null ? null : [b.index, b.title, b.line]));
     const BEATS = [
       [0, 'Sandbox', 'Nothing gets in or out yet.'],
-      [1, 'Supervisor', 'Checks every request at the door.'],
-      [2, 'Audit log', 'Records every request.'],
-      [3, 'Gateway', 'Manages sandboxes, policies, and credentials.'],
+      [1, 'Supervisor', 'Checks every connection at the door.'],
+      [2, 'Audit log', 'Records every connection, allowed or refused.'],
+      [3, 'Gateway', 'Keeps the sandboxes, their policies and keys.'],
     ];
     expect(said()).toEqual(BEATS.slice(0, 1));
     for (const next of [1, 2, 3]) {
@@ -1003,12 +1003,12 @@ describe('the sub-step of a key going into the safe', () => {
       index: 0,
       total: 1,
       title: 'Provider safe',
-      line: "GovInfo's key goes in, outside the glass.",
-      keys: ['GovInfo API key'],
+      line: "Law search's key goes in, outside the glass.",
+      keys: ['Law search API key'],
     });
     expect(said('provider', ['web_search'])).toMatchObject({
-      line: "Web Search's key goes in, outside the glass.",
-      keys: ['Web Search API key'],
+      line: "Web search's key goes in, outside the glass.",
+      keys: ['Web search API key'],
     });
     // Both, in the builder's order whichever came first.
     for (const tools of [
@@ -1016,8 +1016,8 @@ describe('the sub-step of a key going into the safe', () => {
       ['web_search', 'calendar', 'govinfo'],
     ] as Parameters<typeof keyedTools>[0][]) {
       expect(said('provider', tools)).toMatchObject({
-        line: "GovInfo's and Web Search's keys go in, outside the glass.",
-        keys: ['GovInfo API key', 'Web Search API key'],
+        line: "Law search's and Web search's keys go in, outside the glass.",
+        keys: ['Law search API key', 'Web search API key'],
       });
     }
     // While a key is typed, its sub-step is not marked done.
@@ -1058,7 +1058,7 @@ describe('the sub-step of a key going into the safe', () => {
       keyBeat('provider', ['govinfo', 'web_search'], true),
     ];
     for (const { keys } of beats) {
-      for (const name of keys ?? []) expect(name).toMatch(/^(Model|GovInfo|Web Search) API key$/);
+      for (const name of keys ?? []) expect(name).toMatch(/^(Model|Law search|Web search) API key$/);
     }
   });
 

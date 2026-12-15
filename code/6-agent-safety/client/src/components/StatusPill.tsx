@@ -3,12 +3,12 @@ import './StatusPill.css';
 
 type Pill = { text: string; tone: 'green' };
 
-// What the shell around the agent is now, where there is something to say: that it is sealed,
-// with the policy's version, once the sandbox is ready.
+// What the sandbox around the agent is now, where there is something to say: that it is ready,
+// with the policy's version, once it is up.
 function pillFor({ phase, sandbox }: SessionView): Pill | null {
   if ((phase === 'act2.run' || phase === 'act3.export') && sandbox.status === 'ready') {
     const version = sandbox.policy_version === null ? '' : ` · policy v${sandbox.policy_version}`;
-    return { text: `Sandbox sealed${version}`, tone: 'green' };
+    return { text: `Sandbox ready${version}`, tone: 'green' };
   }
   return null;
 }

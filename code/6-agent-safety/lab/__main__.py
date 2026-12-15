@@ -159,6 +159,8 @@ def _waiting(item: proposals.Triaged) -> str:
              + (f", tried {proposal['hits']} times" if proposal["hits"] > 1 else ""),
              f"          OpenShell's check of the rule: {proposal['prover']}"]
     lines += [f"            {finding}" for finding in proposal["findings"]]
+    if proposals.is_private(proposal["host"] or ""):
+        lines.append(f"          the lab's note: {proposals.ON_THIS_MACHINE}")
     whose = "your" if item.which == "yours" else "the reference"
     lines.append(f"          {whose} review_request() says: {item.answer}")
     if item.error:

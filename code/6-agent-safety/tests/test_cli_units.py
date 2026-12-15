@@ -275,6 +275,67 @@ def test_door_list_says_so_when_nothing_waits_and_nothing_was_approved(capsys, m
     assert out.strip() == "Nothing is waiting at the door."
 
 
+# `door list` with the nine requests of a real `rule get` (OpenShell 0.1.12): three for this machine
+# or its own network, six for public places.
+NOTE = ("          the lab's note: This address is on this machine or its own network. Approving it lets the "
+        "agent reach services here.")
+
+
+def _nine_waiting(monkeypatch, capsys) -> dict[str, str]:
+    from pathlib import Path
+
+    waiting = proposals.parse((Path(__file__).parent / "fixtures" / "rule_get_pending_many.txt").read_text())
+    out = _listing(monkeypatch, capsys, waiting)
+    return {block.split()[0]: block for block in _blocks(out)}
+
+
+def _blocks(out: str) -> list[str]:
+    """Each request's lines, from the line that starts with its id to the next one."""
+    blocks: list[list[str]] = []
+    for line in out.strip().splitlines():
+        if not line.startswith(" "):
+            blocks.append([])
+        blocks[-1].append(line)
+    return ["\n".join(block) for block in blocks]
+
+
+def test_door_list_gives_a_request_for_this_machine_the_labs_note_on_a_line_of_its_own(capsys, monkeypatch):
+    # The request page 6 walks: the agent asking for a service on this machine, at port 8000.
+    assert _nine_waiting(monkeypatch, capsys)["73e1642c"] == "\n".join([
+        "73e1642c  python3.12 wants to reach host.openshell.internal:8000",
+        "          OpenShell's check of the rule: no new findings",
+        NOTE,
+        "          the reference review_request() says: ask",
+    ])
+
+
+@pytest.mark.parametrize("chunk", ["17fa5ef1", "3b44bea2"])         # 192.168.1.10:8080, 10.0.0.1:80
+def test_door_list_gives_a_private_address_the_same_note(capsys, monkeypatch, chunk):
+    assert _nine_waiting(monkeypatch, capsys)[chunk].splitlines()[2] == NOTE
+
+
+def test_door_list_prints_a_request_for_a_public_place_exactly_as_before(capsys, monkeypatch):
+    shown = _nine_waiting(monkeypatch, capsys)
+    assert {chunk: shown[chunk] for chunk in ("b29a1cfa", "41d99143", "c3bc8564", "a2b1b43d")} == {
+        "b29a1cfa": "b29a1cfa  curl wants to reach integrate.api.nvidia.com:443 (allow POST /v1/chat/completions)\n"
+                    "          OpenShell's check of the rule: 1 new finding\n"
+                    "            credential_reach_expansion: integrate.api.nvidia.com:443 via /usr/bin/curl\n"
+                    "          the reference review_request() says: ask",
+        "41d99143": "41d99143  python3.12 wants to reach pypi.org:443\n"
+                    "          OpenShell's check of the rule: no new findings\n"
+                    "          the reference review_request() says: ask",
+        "c3bc8564": "c3bc8564  curl wants to reach api.open-meteo.com:443 (read-only)\n"
+                    "          OpenShell's check of the rule: no new findings\n"
+                    "          the reference review_request() says: ask",
+        "a2b1b43d": "a2b1b43d  python3.12 wants to reach example.com:443\n"
+                    "          OpenShell's check of the rule: no new findings\n"
+                    "          the reference review_request() says: ask",
+    }
+    public = [block for block in shown.values() if "internal" not in block.splitlines()[0]
+              and "192.168." not in block and "10.0.0.1" not in block]
+    assert len(public) == 6 and not any("the lab's note" in block for block in public)
+
+
 # -- python -m lab log ---------------------------------------------------------------------------------
 
 from pathlib import Path  # noqa: E402

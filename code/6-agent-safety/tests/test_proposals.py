@@ -319,3 +319,29 @@ def test_the_door_must_be_in_before_an_approval_can_be_taken_back(blank_room, mo
 def test_a_request_is_looked_for_among_the_ones_named():
     with pytest.raises(LookupError, match="No approved request has an id that starts with 'zzz'"):
         proposals.find("zzz", mixed(), among="approved")
+
+
+# -- a request for this machine or its own network ------------------------------------------------
+
+# Places a request can name, and whether each is on this machine or its own network.
+PLACES = [
+    ("localhost", True), ("host.openshell.internal", True), ("HOST.OPENSHELL.INTERNAL.", True),
+    ("printer.local", True), ("app.localhost", True), ("127.0.0.1", True), ("10.0.0.1", True),
+    ("192.168.1.10", True), ("172.16.0.1", True), ("169.254.169.254", True), ("::1", True),
+    ("[::1]", True), ("fe80::1", True),
+    ("example.com", False), ("api.github.com", False), ("internal.example.com", False),
+    ("8.8.8.8", False), ("", False),
+]
+
+
+@pytest.mark.parametrize("host, here", PLACES)
+def test_a_place_on_this_machine_or_its_own_network_is_told_apart_from_a_public_one(host, here):
+    assert proposals.is_private(host) is here
+
+
+def test_the_terminal_and_the_room_give_the_same_note_for_the_same_places():
+    # lab/server/door.py has its own copy of the note and the test until it imports these two; the
+    # copies must not drift apart in the meantime.
+    from lab.server import door
+    assert proposals.ON_THIS_MACHINE == door.ON_THIS_MACHINE
+    assert [proposals.is_private(host) for host, _ in PLACES] == [door.is_private(host) for host, _ in PLACES]

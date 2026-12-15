@@ -14,6 +14,7 @@ would have allowed it. Nothing changes until someone answers. This module
 from __future__ import annotations
 
 import copy
+import ipaddress
 import re
 from dataclasses import dataclass
 
@@ -32,6 +33,24 @@ _TAKEN_BACK = "approval taken back at the door"
 # lab/server/engine.py), so the terminal and the page refuse it in the same words.
 NO_DOOR = f"Add {pieces.LABELS['door']} first: then there is someone to answer at it."
 _NOTHING_APPROVED = f"Add {pieces.LABELS['door']} first: until then nothing has been approved at it."
+
+# The lab's own note on a request for a place on this machine or its own network: OpenShell puts
+# no warning on one, and approving it opens that place to the agent. `door list` prints it under
+# the request, and the room's card for it says the same (lab/server/door.py).
+ON_THIS_MACHINE = ("This address is on this machine or its own network. Approving it lets the "
+                   "agent reach services here.")
+
+
+def is_private(host: str) -> bool:
+    """True for this machine, its own network, or a cloud's internal services."""
+    name = host.lower().rstrip(".")
+    if name == "localhost" or name.endswith((".internal", ".local", ".localhost")):
+        return True
+    try:
+        address = ipaddress.ip_address(name.strip("[]"))
+    except ValueError:
+        return False                                # an ordinary name on the public internet
+    return address.is_private or address.is_loopback or address.is_link_local
 
 
 def _number(text: str) -> int | None:

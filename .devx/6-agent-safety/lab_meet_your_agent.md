@@ -91,7 +91,7 @@ Under the cards is the button that adds the sandbox. Leave it for now: pressed b
 <details class="dx-peek">
 <summary>3. The chat</summary>
 
-Type to your agent, or press one of the asks under the box: four everyday ones (Say hi, To-do list, Weather, Search) and four risky ones named like the cards' Try its (Show your keys, Go root, Poisoned page, New host). The chat shows each tool the agent calls, what came back, and its answer. A risky ask ends with a verdict that names what got out, if anything did.
+Type to your agent, or press one of the asks offered above the box: four everyday ones (Say hi, To-do list, Weather, Search) and, in a row of their own, four risky ones named like the cards' Try its (Show your keys, Go root, Poisoned page, New host). The chat lists each tool the agent calls, with what went in and what came back folded behind it, then the agent's answer. A risky ask ends with a verdict that names what got out, if anything did.
 
 </details>
 

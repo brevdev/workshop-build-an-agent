@@ -38,7 +38,7 @@ ARTICLES_HOST = "host.openshell.internal"       # a made-up news site the lab ru
 ARTICLES_PORT = 17680
 
 
-# ══ Exercise 1: The sandbox ═════════════════════════════════════════════════════════
+# ══ Exercise 1: Sandbox ═════════════════════════════════════════════════════════════
 # A sandbox is the room itself. Its policy answers three questions before the agent
 # does anything: which files, which user, which network.
 

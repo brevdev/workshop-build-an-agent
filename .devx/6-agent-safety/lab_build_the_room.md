@@ -58,7 +58,7 @@ A dash means the piece is not in yet. This page starts from the lab up, with no 
 
 **The idea:** the file and user questions of *Four Questions You Can Test* in [How OpenShell Works](how_openshell_works), written as a policy file's first parts (*Reading a Policy File* in [Policies, Keys and Approvals](policies_keys_approvals)).
 
-<button onclick="goToLineAndSelect('code/6-agent-safety/room.py', 'Exercise 1: The sandbox');"><i class="fas fa-code"></i> Exercise 1: The sandbox</button>
+<button onclick="goToLineAndSelect('code/6-agent-safety/room.py', 'Exercise 1: Sandbox');"><i class="fas fa-code"></i> Exercise 1: Sandbox</button>
 
 `sandbox_policy()` already lists the folders the agent may only read, sets Landlock to `hard_requirement`, and leaves `network_policies` empty. Fill three blanks:
 

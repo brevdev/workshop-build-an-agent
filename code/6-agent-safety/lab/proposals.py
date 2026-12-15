@@ -167,6 +167,14 @@ def triage(waiting: list[dict] | None = None) -> list[Triaged]:
     return reviewed
 
 
+def clean_reason(reason: str | None) -> str:
+    """A reason for a rejection, as OpenShell is given it. OpenShell would read a word after
+    --reason that begins with "-" as an option, and refuse the command; the learner's
+    door_commands() builds the command, so the lab takes the dashes (and spaces) off the start
+    first, and the spaces off the end. Nothing left is no reason."""
+    return re.sub(r"^[\s-]+", "", reason or "").strip()
+
+
 def decide(chunk_id: str, decision: str, reason: str = "") -> Added:
     """Answer one proposal by running the learner's door_commands().
 
@@ -186,7 +194,7 @@ def _decide(chunk_id: str, decision: str, reason: str) -> Added:
         done.ok, done.error = False, f"The answer at the door is 'approve' or 'reject', not {decision!r}."
         return done
     try:
-        commands = source.module.door_commands(chunk_id, decision, reason)
+        commands = source.module.door_commands(chunk_id, decision, clean_reason(reason))
         pieces._check_commands(commands, "door_commands()")
     except Exception as problem:                    # the learner's function ran and failed
         done.ok = False
@@ -213,7 +221,7 @@ def revoke(chunk_id: str, reason: str = "") -> Added:
             raise pieces.OutOfOrder(_NOTHING_APPROVED)
         status = {proposal["chunk_id"]: proposal["status"] for proposal in listed()}.get(chunk_id)
         if status == "approved":
-            return _decide(chunk_id, "reject", reason or TAKEN_BACK)
+            return _decide(chunk_id, "reject", clean_reason(reason) or TAKEN_BACK)
         source = exercises.load("door")
         done = Added("door", source.which, ok=False, unfilled=source.unfilled, note=source.error)
         done.error = {

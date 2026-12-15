@@ -185,6 +185,16 @@ def test_rejecting_passes_the_reason_on(door):
     assert door == [["openshell", "rule", "reject", "my-agent", "--chunk-id", GITHUB, "--reason", "not needed"]]
 
 
+@pytest.mark.parametrize("reason, passed", [
+    ("- not needed", "not needed"), ("--force", "force"), (" - -not needed ", "not needed"), ("---", "")])
+def test_a_reason_that_begins_with_a_dash_is_passed_on_without_it(door, reason, passed):
+    # OpenShell would read a word after --reason that begins with "-" as an option, and refuse
+    # the command. The learner's door_commands() builds the command, so the lab cleans the reason
+    # first. One that is only dashes is no reason, as an empty one is.
+    proposals.decide(GITHUB, "reject", reason)
+    assert door == [["openshell", "rule", "reject", "my-agent", "--chunk-id", GITHUB, "--reason", passed]]
+
+
 def test_an_answer_that_is_neither_is_not_run(door):
     done = proposals.decide(GITHUB, "postpone")
     assert door == []
@@ -301,6 +311,15 @@ def test_taking_an_approval_back_gives_a_reason_of_its_own_when_none_is_given(do
     monkeypatch.setattr(proposals, "listed", lambda sandbox=settings.SANDBOX: mixed())
     proposals.revoke(APPROVED)
     assert door[0][-2:] == ["--reason", "approval taken back at the door"]
+
+
+@pytest.mark.parametrize("reason, passed", [
+    ("- no longer needed", "no longer needed"), ("--", "approval taken back at the door")])
+def test_taking_an_approval_back_passes_a_reason_that_begins_with_a_dash_on_without_it(door, monkeypatch,
+                                                                                         reason, passed):
+    monkeypatch.setattr(proposals, "listed", lambda sandbox=settings.SANDBOX: mixed())
+    proposals.revoke(APPROVED, reason)
+    assert door[0][-2:] == ["--reason", passed]
 
 
 @pytest.mark.parametrize("chunk_id, said", [

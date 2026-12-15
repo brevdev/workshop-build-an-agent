@@ -1089,7 +1089,7 @@ class Engine:
 
     async def reject(self, chunk_id: str, reason: str = "") -> Decision:
         """Refuse the request, for every program that asked for that place."""
-        reason = (reason or "").strip()
+        reason = proposals.clean_reason(reason)         # one that is only dashes is no reason
         if len(reason) > REASON_MAX:
             raise ValueError(TOO_LONG)
         self._needs_door()

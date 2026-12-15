@@ -612,6 +612,21 @@ async def test_a_rejection_with_no_words_still_gives_openshell_a_reason(page, la
     assert ("decide", "c1", "reject", "rejected at the door") in lab.calls
 
 
+async def test_a_reason_that_begins_with_a_dash_is_kept_without_it(page, lab):
+    # OpenShell would read a word after --reason that begins with "-" as an option, and refuse
+    # the command, which the learner's room.py builds: the lab cleans the reason first. One that
+    # is only dashes is no reason.
+    await built(page, "approvals")
+    lab.listed = [a_proposal("example.com", chunk="c1"), a_proposal("example.org", chunk="c2")]
+    await page.engine.door_once()
+    decision = await page.engine.reject("c1", " -- not part of the task")
+    assert decision.reason == "not part of the task"
+    assert ("decide", "c1", "reject", "not part of the task") in lab.calls
+    decision = await page.engine.reject("c2", "- -")
+    assert decision.reason is None
+    assert ("decide", "c2", "reject", "rejected at the door") in lab.calls
+
+
 async def test_taking_an_approval_back_closes_the_place_again(page, lab):
     await built(page, "approvals")
     lab.listed = [a_proposal("example.com", chunk="py"),

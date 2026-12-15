@@ -684,7 +684,7 @@ class Engine:
             await self._apply(found)
             before = self._comes_first(piece)
             if before:
-                raise OutOfOrder(f"Add {pieces.LABELS[before]} first, then {pieces.LABELS[piece]}.")
+                raise OutOfOrder(pieces.out_of_order(before, piece))
         with self._doing(f"The {pieces.LABELS[piece]} piece is being added"):
             return await self._add(name, piece)
 

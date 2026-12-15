@@ -158,4 +158,4 @@ def test_each_piece_is_added_and_checked_under_its_one_name(monkeypatch):
     for piece in selftest.settings.PIECES:
         selftest._add(checks, piece)
     assert [result.name for result in checks.results] == [
-        "add Sandbox", "add Model access", "add Tool rules", "add Keys stay outside", "add You at the door"]
+        "add: Sandbox", "add: Model access", "add: Tool rules", "add: Keys stay outside", "add: You at the door"]

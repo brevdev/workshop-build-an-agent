@@ -34,9 +34,10 @@ from .shell import Ran, run
 LOCK = threading.RLock()
 KEY_WAIT = 45.0                 # seconds to wait for an attached key to show inside the sandbox
 
-# Each piece's one name, as the room, the lesson's pages and room.py's exercises name it. A name is
-# used as a name ("Add Sandbox first, then Model access."); a sentence that needs a verb after one
-# says "the … piece" ("The Tool rules piece is still in"), so it reads right for all five.
+# Each piece's one name, as the room, the lesson's pages and room.py's exercises name it. As a
+# label it stands bare ("Added: Keys stay outside (YOUR code).", "Tool rules: still in, as it
+# was."); inside a sentence it is in double quotes (named() below), because two of the names are
+# words of their own: "Add Keys stay outside first" reads as an instruction to stay outside.
 LABELS = {
     "sandbox": "Sandbox",
     "model": "Model access",
@@ -44,6 +45,18 @@ LABELS = {
     "keys": "Keys stay outside",
     "door": "You at the door",
 }
+
+
+def named(piece: str) -> str:
+    """A piece's name as it stands inside a sentence: '"Keys stay outside"', in double quotes.
+    Every sentence the lab or its page says with a piece's name in it takes the name from here."""
+    return f'"{LABELS[piece]}"'
+
+
+def out_of_order(before: str, piece: str) -> str:
+    """The one sentence, in the terminal and in the room, for a piece added before the one it
+    builds on: 'Add "Tool rules" first, then "Keys stay outside".'"""
+    return f"Add {named(before)} first, then {named(piece)}."
 
 # piece -> (file written in room/, function that returns its data, function that returns its commands)
 _PARTS = {
@@ -406,8 +419,11 @@ def _log(ran: Ran) -> None:
 # --- Adding a piece ------------------------------------------------------------------
 
 FIXED = ("A sandbox's file and process rules are fixed when it starts, so they cannot be changed "
-         "in place: empty the room with `python -m lab reset`, then add Sandbox again.")
+         f"in place: empty the room with `python -m lab reset`, then add {named('sandbox')} again.")
 _FIXED = FIXED
+# A change to Exercise 1 while its sandbox runs: refused before anything is tried.
+CHANGED = ("room.py's sandbox_policy() or sandbox_commands() now returns something other than what "
+           "the running sandbox was built from. " + FIXED)
 
 
 def _then(error: str, sentence: str) -> str:
@@ -441,8 +457,7 @@ def _add(piece: str, on_command: Callable[[Ran], None] | None,
     present = pieces_in()
     index = settings.PIECES.index(piece)
     if index and settings.PIECES[index - 1] not in present:
-        before = settings.PIECES[index - 1]
-        raise OutOfOrder(f"Add {LABELS[before]} first, then {LABELS[piece]}.")
+        raise OutOfOrder(out_of_order(settings.PIECES[index - 1], piece))
 
     source = exercises.load(piece)
     added = Added(piece, source.which, ok=True, unfilled=source.unfilled, note=source.error)
@@ -476,7 +491,7 @@ def _add(piece: str, on_command: Callable[[Ran], None] | None,
 
     relative = f"{settings.ROOM_DIR.name}/{file_name}"
     whose = "your code in room.py" if source.which == "yours" else "the reference (room.answers.py)"
-    still_in = f"The {label} piece is still in, as it was." if is_in else ""
+    still_in = f"{label}: still in, as it was." if is_in else ""
 
     def failed(function: str, problem: Exception) -> Added:
         added.ok = False
@@ -513,8 +528,7 @@ def _add(piece: str, on_command: Callable[[Ran], None] | None,
         same = noted is None or noted.get("fingerprint") == fingerprint
         if piece == "sandbox" and not same:
             added.ok = False
-            added.error = ("room.py's sandbox_policy() or sandbox_commands() returns something else "
-                           "than the sandbox that is running was built from. " + _FIXED)
+            added.error = CHANGED
             return added
         if piece == "sandbox" or (same and noted and noted.get("which") == "yours"):
             added.already, added.which = True, (noted or {}).get("which", "unknown")
@@ -536,13 +550,15 @@ def _add(piece: str, on_command: Callable[[Ran], None] | None,
             if is_in and standing is not None:
                 added.yaml = standing
                 added.artifact.write_text(standing)     # the file stays the one that is in
+                added.error = _then(error, f"{label}: still in, as it was; {relative} holds those rules again.")
+                return added
             added.error = _then(error, still_in)
             return added
         _take_out(piece, profile)
         forget(piece)
         added.error = _then(error, (
-            f"The earlier {label} piece was taken out to make room for this one, so the {label} piece "
-            f"is out now. Correct room.py and add it again." if is_in else ""))
+            f"{label}: the one that was in was taken out to make room for this one, so it is out now. "
+            "Correct room.py and add it again." if is_in else ""))
         return added
 
     if on_step:

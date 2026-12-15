@@ -71,10 +71,10 @@ def test_every_verdict_names_the_piece_by_its_name(capsys, piece, name):
 @pytest.mark.parametrize("piece, name", list(zip(settings.PIECES, NAMES)))
 def test_blanks_in_room_py_are_said_with_the_piece_by_its_name(capsys, piece, name):
     left = report(pieces.Added(piece, "yours", ok=True, already=True, unfilled=[130]), capsys)[1]
-    assert left.splitlines()[0] == f"room.py still has blanks on line(s) 130, so the {name} piece was left as it is."
+    assert left.splitlines()[0] == f'room.py still has blanks on line(s) 130, so "{name}" was left as it is.'
     used = report(pieces.Added(piece, "reference", ok=True, unfilled=[216, 218]), capsys)[1]
     assert used.splitlines()[0] == \
-        f"room.py still has blanks on line(s) 216, 218, so the reference was used for the {name} piece."
+        f'room.py still has blanks on line(s) 216, 218, so the reference was used for "{name}".'
 
 
 def test_a_conversation_the_agent_no_longer_has_is_said_on_the_command_line(capsys):

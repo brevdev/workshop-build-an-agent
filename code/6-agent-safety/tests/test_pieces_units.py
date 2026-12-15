@@ -90,16 +90,26 @@ def test_a_piece_cannot_be_added_before_the_one_it_builds_on(lab):
 
 
 @pytest.mark.parametrize("present, piece, said", [
-    ([], "model", "Add Sandbox first, then Model access."),
-    (["sandbox"], "tools", "Add Model access first, then Tool rules."),
-    (["sandbox", "model"], "keys", "Add Tool rules first, then Keys stay outside."),
-    (["sandbox", "model", "tools"], "door", "Add Keys stay outside first, then You at the door."),
+    ([], "model", 'Add "Sandbox" first, then "Model access".'),
+    (["sandbox"], "tools", 'Add "Model access" first, then "Tool rules".'),
+    (["sandbox", "model"], "keys", 'Add "Tool rules" first, then "Keys stay outside".'),
+    (["sandbox", "model", "tools"], "door", 'Add "Keys stay outside" first, then "You at the door".'),
 ])
 def test_a_piece_out_of_order_names_both_pieces_by_their_names(lab, present, piece, said):
     lab.present = present
     with pytest.raises(pieces.OutOfOrder) as refused:
         pieces.add(piece)
-    assert str(refused.value) == said
+    assert str(refused.value) == said == pieces.out_of_order(settings.PIECES[settings.PIECES.index(piece) - 1],
+                                                            piece)
+
+
+@pytest.mark.parametrize("piece, said", [
+    ("sandbox", '"Sandbox"'), ("model", '"Model access"'), ("tools", '"Tool rules"'),
+    ("keys", '"Keys stay outside"'), ("door", '"You at the door"'),
+])
+def test_a_name_inside_a_sentence_is_in_double_quotes(piece, said):
+    # "Keys stay outside" and "You at the door" are words of their own: in quotes they read as names.
+    assert pieces.named(piece) == said
 
 
 def test_adding_a_piece_that_is_already_in_runs_nothing(lab):

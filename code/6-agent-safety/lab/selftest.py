@@ -210,7 +210,7 @@ def _add(checks: Checks, piece: str) -> None:
         whose = "your code" if added.which == "yours" else "the reference"
         return f"{len(added.ran)} command(s) from {whose}"
 
-    checks.check(f"add {pieces.LABELS[piece]}", add, fatal=True)
+    checks.check(f"add: {pieces.LABELS[piece]}", add, fatal=True)
 
 
 def _sandbox(checks: Checks) -> None:

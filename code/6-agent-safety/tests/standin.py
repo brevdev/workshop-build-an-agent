@@ -248,8 +248,7 @@ class StandIn:
         self.calls.append(("add", piece))
         index = settings.PIECES.index(piece)
         if index and settings.PIECES[index - 1] not in self.present:
-            before = settings.PIECES[index - 1]
-            raise pieces.OutOfOrder(f"Add {pieces.LABELS[before]} first, then {pieces.LABELS[piece]}.")
+            raise pieces.OutOfOrder(pieces.out_of_order(settings.PIECES[index - 1], piece))
         if piece in self.exits:
             raise SystemExit(3)
         which = self.sources.get(piece, "reference")
@@ -275,8 +274,7 @@ class StandIn:
         if is_in:
             if piece == "sandbox" and piece in self.changed:
                 added.ok = False
-                added.error = ("room.py's sandbox_policy() or sandbox_commands() returns something else "
-                               "than the sandbox that is running was built from. " + pieces.FIXED)
+                added.error = pieces.CHANGED
                 return added
             if which == "reference" or piece == "sandbox" or (
                     piece not in self.changed and self.notes.get(piece) == "yours"):

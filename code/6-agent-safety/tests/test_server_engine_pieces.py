@@ -7,7 +7,7 @@ import asyncio
 import pytest
 from standin import Page, StandIn, a_proposal, in_order, settle
 
-from lab import proposals, settings
+from lab import pieces, proposals, settings
 from lab.server import behind, content
 from lab.server.engine import Busy, Gone, OutOfOrder, PieceFailed, approved_places
 from lab.server.views import PieceView
@@ -197,8 +197,10 @@ async def test_a_piece_goes_in_with_what_it_opened(page, lab):
 
 async def test_a_piece_out_of_order_is_refused_and_names_the_one_that_comes_first(page, lab):
     await built(page)
-    with pytest.raises(OutOfOrder, match="Add Model access first, then Tool rules."):
+    with pytest.raises(OutOfOrder) as refused:
         await page.engine.add_piece("tools")
+    # The terminal's sentence, from the one definition both use.
+    assert str(refused.value) == 'Add "Model access" first, then "Tool rules".' == pieces.out_of_order("model", "tools")
     assert ("add", "tools") not in lab.calls
     assert page.events == []
     with pytest.raises(ValueError, match="no piece called 'roof'"):

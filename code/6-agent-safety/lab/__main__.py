@@ -53,13 +53,12 @@ def _whose(added: pieces.Added) -> str:
 
 def _preamble(added: pieces.Added) -> None:
     """What was used and what was run, before the outcome."""
-    label = pieces.LABELS[added.piece]
+    name = pieces.named(added.piece)
     if added.note:
         print(f"Note: {added.note}")
     if added.unfilled:
         print(f"room.py still has blanks on line(s) {', '.join(map(str, added.unfilled))}, "
-              + (f"so the {label} piece was left as it is." if added.already
-                 else f"so the reference was used for the {label} piece."))
+              + (f"so {name} was left as it is." if added.already else f"so the reference was used for {name}."))
     if added.artifact and added.wrote:
         print(f"Wrote {added.artifact.relative_to(settings.MODULE_DIR)}")
     for ran in added.ran:

@@ -386,7 +386,7 @@ def test_a_broken_edit_of_a_piece_that_is_in_is_reported_and_takes_nothing_out(r
     room.calls.clear()
     again = pieces.add("model")
     assert again.ok is False and "model_commands()" in again.error
-    assert "is still in" in again.error
+    assert again.error.endswith("\n\nModel access: still in, as it was.")
     assert changes(room) == [] and room.attached == ["nemotron"]
 
 
@@ -477,19 +477,22 @@ def test_a_replacement_that_fails_says_the_old_piece_is_out_on_a_line_of_its_own
     assert again.ok is False and pieces.pieces_in() == ["sandbox"]
     told, said = told_then_said(again.error)
     assert told == NO_KEY.strip(), "OpenShell's error, every line as it came"
-    assert said == ("The earlier Model access piece was taken out to make room for this one, so the "
-                    "Model access piece is out now. Correct room.py and add it again.")
+    assert said == ("Model access: the one that was in was taken out to make room for this one, so it is "
+                    "out now. Correct room.py and add it again.")
 
 
-def test_a_change_openshell_refuses_says_the_piece_is_still_in_on_a_line_of_its_own(room):
+def test_a_change_openshell_refuses_says_the_piece_is_still_in_and_its_file_holds_its_rules_again(room):
     add_all("sandbox", "model", "tools")
+    in_force = (room.room_dir / "3-policy-with-tools.yaml").read_text()
     edit(room.room_file, '"weather": {', '"forecast": {')
     room.fail, room.error = {"policy set": 1}, BOXED
     again = pieces.add("tools")
     assert again.ok is False and room.rules == ["weather", "search", "articles"]
     told, said = told_then_said(again.error)
     assert told == BOXED.strip()
-    assert said == "The Tool rules piece is still in, as it was."
+    # The lab wrote the refused rules to the file for OpenShell, then put back the rules in force.
+    assert said == "Tool rules: still in, as it was; room/3-policy-with-tools.yaml holds those rules again."
+    assert (room.room_dir / "3-policy-with-tools.yaml").read_text() == in_force
 
 
 def test_a_function_that_fails_on_a_piece_that_is_in_says_it_is_still_in_on_a_line_of_its_own(room):
@@ -498,7 +501,7 @@ def test_a_function_that_fails_on_a_piece_that_is_in_says_it_is_still_in_on_a_li
     again = pieces.add("model")
     told, said = told_then_said(again.error)
     assert told.startswith("model_commands() must return each command as a list of text items")
-    assert said == "The Model access piece is still in, as it was."
+    assert said == "Model access: still in, as it was."
 
 
 @pytest.mark.parametrize("piece, old, new, name", [
@@ -508,22 +511,22 @@ def test_a_function_that_fails_on_a_piece_that_is_in_says_it_is_still_in_on_a_li
     ("keys", '"--credential", "TAVILY_API_KEY"],', '"--credential", 5],', "Keys stay outside"),
 ])
 def test_a_piece_that_is_in_is_said_to_be_still_in_by_its_name(room, piece, old, new, name):
-    """One sentence for all of them, whatever their names: "The … piece is", never "Tool rules is"."""
+    """One sentence for all of them, whatever their names: the name, as a label, then what is so."""
     add_all(*settings.PIECES[:settings.PIECES.index(piece) + 1])
     edit(room.room_file, old, new)
     again = pieces.add(piece)
     assert again.ok is False and piece in pieces.pieces_in()
-    assert told_then_said(again.error)[1] == f"The {name} piece is still in, as it was."
+    assert told_then_said(again.error)[1] == f"{name}: still in, as it was."
 
 
 def test_a_change_to_the_running_sandbox_says_to_add_sandbox_again_by_its_name(room, capsys):
     add_all("sandbox")
     edit(room.room_file, '"run_as_user": "sandbox"', '"run_as_user": "agent"')
     assert printed(pieces.add("sandbox"), capsys) == (
-        "\nNot added: Sandbox (YOUR code). room.py's sandbox_policy() or sandbox_commands() returns something "
-        "else than the sandbox that is running was built from. A sandbox's file and process rules are fixed "
-        "when it starts, so they cannot be changed in place: empty the room with `python -m lab reset`, then "
-        "add Sandbox again.\n")
+        "\nNot added: Sandbox (YOUR code). room.py's sandbox_policy() or sandbox_commands() now returns "
+        "something other than what the running sandbox was built from. A sandbox's file and process rules "
+        "are fixed when it starts, so they cannot be changed in place: empty the room with `python -m lab "
+        'reset`, then add "Sandbox" again.\n')
 
 
 # -- a key never goes into a file or onto a command line -----------------------------------------

@@ -14,7 +14,6 @@ import {
   type PieceName,
   type SessionView,
 } from '../../api/types';
-import { seatedModels } from '../../content/models';
 import { pieceName } from '../../content/pieces';
 import { testAskFor, testedHere } from '../../state/outcomes';
 import { useAsk } from '../chat/useAsk';
@@ -97,10 +96,8 @@ export function PiecesPanel({ view, config, selected, onSelect }: PiecesPanelPro
 
   const pieces = piecesIn(view);
   const rows = PIECES.map((piece) => ({ piece, state: rowState(view, piece) }));
-  // Each piece by its name for this build: the inference policy's says where the visitor's
-  // models run.
-  const models = seatedModels(view, config);
-  const nameOf = (piece: PieceName) => pieceName(piece, models);
+  // Each piece by its name, as its row says it.
+  const nameOf = (piece: PieceName) => pieceName(piece);
   const applying = rows.some(({ state }) => state.kind === 'applying');
   const failed = rows.find(({ state }) => state.kind === 'failed');
   // Why the piece the lab tried last failed, in its own words (PieceView.error), and what that

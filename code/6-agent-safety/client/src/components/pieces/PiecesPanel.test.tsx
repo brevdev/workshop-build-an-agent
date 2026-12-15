@@ -1487,8 +1487,8 @@ describe('PiecesPanel', () => {
     'the real thing behind a piece is folded in its explainer: %s',
     async (name, real) => {
       render(panel(shell(5), name));
-      // Under its piece's name for this build, whose one model is on this machine.
-      const region = explainer(pieceName(name, [{ home: 'local' }]));
+      // Under its piece's name.
+      const region = explainer(pieceName(name));
       const fold = region.querySelector('details')!;
       expect(fold).not.toHaveAttribute('open');
       expect(within(fold).getByText('The real thing behind it')).toBeInTheDocument();
@@ -1555,7 +1555,7 @@ describe('PiecesPanel', () => {
     expect(points(sandbox)).toEqual([
       'The glass: nothing gets in or out except through the door.',
       'The guard at the door, the supervisor, checks every connection against the policy.',
-      "File and process rules: the kernel keeps it to its own files, as an ordinary user. It can't become root.",
+      "File and process rules: it runs as an ordinary user, and can't become root. The kernel lets it change only its own files, read the system's without changing them, and open nothing else.",
       'The camera, the audit log, records every connection the guard allows or refuses.',
       'Outside the room, the gateway keeps the sandboxes, their policies and the keys.',
     ]);

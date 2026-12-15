@@ -7,7 +7,7 @@ type PieceExplainerProps = {
   // The explainer's id, which the row of its piece names as what it opens.
   id: string;
   piece: PieceName;
-  // The piece's name for the visitor's build, as its row says it (content/pieces.ts, pieceName).
+  // The piece's name, as its row says it (content/pieces.ts, pieceName).
   name: string;
   // What of the build the explainer's words follow, so that it says only what is so for it:
   // its models, and whether a tool of it takes a key.

@@ -40,53 +40,15 @@ describe('PIECE_ROWS', () => {
 });
 
 describe('pieceName', () => {
-  // A model by where it runs: this machine, or one of the homes that are away from it.
-  const here = { home: 'local' } as const;
-  const away = [{ home: 'nvidia' }, { home: 'hub' }] as const;
-
-  test('model access keeps the name the lesson gives it, wherever the models of the build run', () => {
-    for (const models of [
-      [here],
-      [away[0]],
-      [away[1]],
-      [here, away[0]],
-      [away[0], here],
-      [away[0], away[1]],
-      [here, here],
-    ]) {
-      expect(pieceName('inference', models)).toBe('Model access');
-    }
-  });
-
-  test('never by the name of a model', () => {
-    const remote = { id: 'remote_model', label: 'A remote model', home: 'hub' } as const;
-    const local = { id: 'local_model', label: 'A local model', home: 'local' } as const;
-    expect(pieceName('inference', [remote])).toBe('Model access');
-    expect(pieceName('inference', [local])).toBe('Model access');
-  });
-
-  test('with no build known, it is the name of its row', () => {
-    expect(pieceName('inference', [])).toBe('Model access');
-    expect(pieceName('inference')).toBe('Model access');
-    expect(PIECE_ROWS.inference.label).toBe('Model access');
-  });
-
-  test('every name is plain words, whatever the build', () => {
-    for (const piece of PIECES) {
-      expect(pieceName(piece, [here, away[1]])).toMatch(/^[A-Za-z ]+$/);
-    }
-  });
-
-  test("every other piece is named as its row is, whatever the build's models", () => {
-    const others = PIECES.filter((piece) => piece !== 'inference');
-    for (const models of [[], [here], [away[1]], [here, away[1]]]) {
-      expect(others.map((piece) => pieceName(piece, models))).toEqual([
-        'Sandbox',
-        'Tool rules',
-        'Keys stay outside',
-        'You at the door',
-      ]);
-    }
+  test('each piece is named as its row is: the name the lesson and room.py give it', () => {
+    expect(PIECES.map((piece) => pieceName(piece))).toEqual([
+      'Sandbox',
+      'Model access',
+      'Tool rules',
+      'Keys stay outside',
+      'You at the door',
+    ]);
+    for (const piece of PIECES) expect(pieceName(piece)).toBe(PIECE_ROWS[piece].label);
   });
 });
 
@@ -104,7 +66,7 @@ describe('PIECE_EXPLAINERS', () => {
           points: [
             'The glass: nothing gets in or out except through the door.',
             'The guard at the door, the supervisor, checks every connection against the policy.',
-            "File and process rules: the kernel keeps it to its own files, as an ordinary user. It can't become root.",
+            "File and process rules: it runs as an ordinary user, and can't become root. The kernel lets it change only its own files, read the system's without changing them, and open nothing else.",
             'The camera, the audit log, records every connection the guard allows or refuses.',
             'Outside the room, the gateway keeps the sandboxes, their policies and the keys.',
           ],
@@ -158,7 +120,7 @@ describe('PIECE_EXPLAINERS', () => {
             'review_request() in room.py sees each one first: it may refuse it, approve it, or leave it to you.',
             "Only a refused connection waits here. A web request that a site's own rule refuses does not.",
             'A yes reaches the sandbox a few seconds later, with no restart.',
-            'A place you reject does not knock again. You can take a yes back with Revoke.',
+            'A host you reject stays closed. If the agent asks for it again, its card comes back, marked as refused before. You can take a yes back with Revoke.',
           ],
           watch: 'Watch: its request for example.com waits at the door. Approve it, and the agent tries again.',
           artifact: 'approver',

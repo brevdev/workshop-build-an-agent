@@ -16,8 +16,8 @@ const useCarry: (...carried: unknown[]) => {
 
 type PieceRowProps = {
   piece: PieceName;
-  // The piece's name for the visitor's build (content/pieces.ts, pieceName): what the row says
-  // where it does not say what a press does.
+  // The piece's name (content/pieces.ts, pieceName): what the row says where it does not say
+  // what a press does.
   name: string;
   // What the row is: in, being added, failed, the next to add, waiting, or locked
   // (pieceState.ts).

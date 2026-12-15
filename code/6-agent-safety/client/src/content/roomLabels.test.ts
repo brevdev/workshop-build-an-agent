@@ -1185,8 +1185,7 @@ describe('captionOf', () => {
 
   test('while a piece after the sandbox is applying, it says which and its line', () => {
     const applying = (name: PieceName) => asked(name, 'applying');
-    // The session's models are one on this machine and a remote one.
-    expect(captionOf(null, applying('inference'), config)).toEqual({
+    expect(captionOf(null, applying('inference'))).toEqual({
       kicker: 'Piece 2 of 5',
       title: 'Model access',
       line: 'One rule for its model, its key kept outside.',
@@ -1194,7 +1193,7 @@ describe('captionOf', () => {
       keys: [],
       done: false,
     });
-    expect(captionOf(null, applying('tools'), config)).toEqual({
+    expect(captionOf(null, applying('tools'))).toEqual({
       kicker: 'Piece 3 of 5',
       title: 'Tool rules',
       line: 'One narrow rule per tool.',
@@ -1202,7 +1201,7 @@ describe('captionOf', () => {
       keys: [],
       done: false,
     });
-    expect(captionOf(null, applying('provider'), config)).toEqual({
+    expect(captionOf(null, applying('provider'))).toEqual({
       kicker: 'Piece 4 of 5',
       title: 'Keys stay outside',
       line: 'The key stays outside; the guard adds it at the door.',
@@ -1210,7 +1209,7 @@ describe('captionOf', () => {
       keys: [],
       done: false,
     });
-    expect(captionOf(null, applying('approvals'), config)).toEqual({
+    expect(captionOf(null, applying('approvals'))).toEqual({
       kicker: 'Piece 5 of 5',
       title: 'You at the door',
       line: 'New hosts wait at the door for your answer.',
@@ -1219,23 +1218,9 @@ describe('captionOf', () => {
       done: false,
     });
     // The sandbox's own caption is its beats', which the scene plays: none without one.
-    expect(captionOf(null, applying('sandbox'), config)).toBeNull();
+    expect(captionOf(null, applying('sandbox'))).toBeNull();
     // A beat under way is said first.
-    expect(captionOf(beat, applying('inference'), config)?.title).toBe('Audit log');
-  });
-
-  test('model access keeps the name the lesson gives it, wherever the models of the build run', () => {
-    const seated = (efficient: string, capable: string | null): SessionView => {
-      const view = asked('inference', 'applying');
-      return { ...view, selection: { ...view.selection, seats: { efficient, capable } } };
-    };
-    const title = (view: SessionView, menu?: ConfigResponse) => captionOf(null, view, menu)?.title;
-    expect(title(seated('lightning', null), config)).toBe('Model access');
-    expect(title(seated('claude_opus', null), config)).toBe('Model access');
-    expect(title(seated('super_vl', 'claude_opus'), config)).toBe('Model access');
-    expect(title(seated('lightning', 'claude_opus'), config)).toBe('Model access');
-    // With no menu at hand, the same: the name of the row.
-    expect(title(seated('lightning', 'claude_opus'))).toBe('Model access');
+    expect(captionOf(beat, applying('inference'))?.title).toBe('Audit log');
   });
 
   test('says nothing once the piece is in, or has failed', () => {

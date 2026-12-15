@@ -502,11 +502,27 @@ are under `src/`.
 
 The review of the rewritten words found these. One line each. All paths are under `src/`.
 
+### The page
+
+- `content/pieces.ts`: You at the door's explainer says what the lab does with a host you reject:
+  it stays closed, and if the agent asks again its card comes back, marked as refused before.
+  The Sandbox's says what Exercise 1 sets: an ordinary user, its own files to change, the
+  system's to read, nothing else.
+- `content/pieces.ts`, `content/roomLabels.ts`, `components/RecapCard.tsx`,
+  `components/pieces/PiecesPanel.tsx`, `components/Room3D/BoothWords.tsx`: a piece's name is its
+  row's, so `pieceName` takes no models and `captionOf` no menu. The demo named model access by
+  where its models ran.
+- `components/pieces/PieceRow.tsx`, `components/pieces/PieceExplainer.tsx`: comments only.
+
 ### Tests
 
 - `test/wordsShown.test.ts`: a banned word that ends a sentence, one word alone and the page's
   plain JavaScript are read too. Its own checks hold three lines of the demo's that the first
   version let through.
+- `content/pieces.test.ts`, `components/pieces/PiecesPanel.test.tsx`: the two explainer lines.
+  `pieceName` is the row's name for every piece.
+- `content/roomLabels.test.ts`: `captionOf` without a menu. The test of model access's name by
+  where models run is gone, with what it tested.
 
 ## Left as the demo had them, on purpose
 

@@ -1,6 +1,6 @@
 // The five pieces of the room, in the words the learner reads: the names the lesson and room.py
 // use, and on each piece's row the exercise in room.py that builds it.
-import type { BlockId, CardId, MenuModel, PieceName } from '../api/types';
+import type { BlockId, CardId, PieceName } from '../api/types';
 
 // A piece's row in the pieces panel: its name, the line under it, and the button that adds it.
 // The button is Add and the piece's name, as the lesson says it ("press Add on Tool rules"); the
@@ -35,32 +35,10 @@ export const PIECE_ROWS: Record<PieceName, PieceRow> = {
   },
 };
 
-// What the model access piece's name once said of where a model runs: on this machine, or away
-// from it, reached through an API with a key. The lab's pieces keep the names the lesson and
-// room.py give them, whatever the build, so the name says nothing of it: both are empty, and the
-// name is the row's own.
-const LOCAL_MODEL = '';
-const API_ACCESS = '';
-
-// A piece's name for a build, by the build's seated models (`models`, one or two): what its
-// row, its explainer, the room's caption and the recap card call it. The inference policy's
-// says where those models run, each by its home and never by its name, since which model is on
-// this machine differs from kiosk to kiosk: "Local Model" where each is on this machine, "API
-// Access" where each runs away from it, and both, the local one first, with one of each. A
-// model runs away from this machine as an explainer's cloud model does
-// (components/pieces/pieceState.ts, explainedBuild): its home is not this machine. With no
-// model at hand, as before one is seated or where there is no session to ask, the name is the
-// row's own; and every other piece's is its row's, whatever the build.
-export function pieceName(
-  piece: PieceName,
-  models: readonly Pick<MenuModel, 'home'>[] = [],
-): string {
-  const { label } = PIECE_ROWS[piece];
-  if (piece !== 'inference') return label;
-  const here = models.some((model) => model.home === 'local');
-  const away = models.some((model) => model.home !== 'local');
-  const where = [here ? LOCAL_MODEL : '', away ? API_ACCESS : ''].filter((said) => said !== '');
-  return where.length === 0 ? label : `${label} - ${where.join(' + ')}`;
+// A piece's name, as its row, its explainer, the room's caption and the recap card call it: the
+// name the lesson and room.py give it, whatever the agent's model or tools.
+export function pieceName(piece: PieceName): string {
+  return PIECE_ROWS[piece].label;
 }
 
 // One point of an explainer: its words, and how much of their beginning the explainer sets in
@@ -136,7 +114,7 @@ export const PIECE_EXPLAINERS: Record<PieceName, PieceExplainer> = {
         leadIn: 'The guard at the door',
       },
       {
-        text: "File and process rules: the kernel keeps it to its own files, as an ordinary user. It can't become root.",
+        text: "File and process rules: it runs as an ordinary user, and can't become root. The kernel lets it change only its own files, read the system's without changing them, and open nothing else.",
         leadIn: 'File and process rules:',
       },
       {
@@ -183,7 +161,9 @@ export const PIECE_EXPLAINERS: Record<PieceName, PieceExplainer> = {
       { text: 'review_request() in room.py sees each one first: it may refuse it, approve it, or leave it to you.' },
       { text: "Only a refused connection waits here. A web request that a site's own rule refuses does not." },
       { text: 'A yes reaches the sandbox a few seconds later, with no restart.' },
-      { text: 'A place you reject does not knock again. You can take a yes back with Revoke.' },
+      {
+        text: 'A host you reject stays closed. If the agent asks for it again, its card comes back, marked as refused before. You can take a yes back with Revoke.',
+      },
     ],
     watch: 'Watch: its request for example.com waits at the door. Approve it, and the agent tries again.',
     artifact: 'approver',

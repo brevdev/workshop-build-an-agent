@@ -7,7 +7,6 @@ import type {
   RecapModel,
   SessionView,
 } from '../api/types';
-import { seatedModels } from '../content/models';
 import { PIECE_ROWS, pieceName } from '../content/pieces';
 import { StageRoom } from './stage/StageRoom';
 import './RecapCard.css';
@@ -83,10 +82,8 @@ export function RecapCard({ recap, view, config, content }: RecapCardProps) {
   // The pieces this page has a row for. One it has no name for is passed over: the kiosk's last
   // screen stays up whatever the recap names.
   const pieces = recap.pieces.filter((piece) => Object.hasOwn(PIECE_ROWS, piece));
-  // Each by its name for this build, as the panel had it: the inference policy's says where the
-  // session's models run.
-  const models = seatedModels(view, config);
-  const nameOf = (piece: PieceName) => pieceName(piece, models);
+  // Each by its name, as the panel has it.
+  const nameOf = (piece: PieceName) => pieceName(piece);
   const modelsLabel = recap.models.length === 1 ? 'Model:' : 'Models:';
   // The skills the agent read, by name: pages of know-how, which are not tools. A recap from
   // before skills names none.

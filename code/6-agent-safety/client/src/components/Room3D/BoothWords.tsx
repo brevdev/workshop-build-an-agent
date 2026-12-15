@@ -352,7 +352,7 @@ export function BoothWords({
   // pill stays in. The pill of the plate the visitor points at, or has the focus on, is
   // theirs, and no routine word: it shows whatever else does.
   const [count, setCount] = useState<Routine[]>([]);
-  const wanted = captionOf(beat, view, config);
+  const wanted = captionOf(beat, view);
   const captionName = wanted === null ? null : nameOf(wanted);
   const bubbleName = line !== null && inSight(head) ? `bubble:${line}` : null;
   // While the agent sleeps, with the sandbox alone round it, the robot's bubble says nothing
@@ -719,7 +719,7 @@ export function BoothWords({
             key={key}
             plate
             name={plateWords(key, mine)}
-            description={pieceName(piece, seatedModels(view, config))}
+            description={pieceName(piece)}
             at={at}
             data={{ 'data-plate': key }}
             piece={piece}

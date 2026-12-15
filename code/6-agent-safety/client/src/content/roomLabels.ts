@@ -561,14 +561,9 @@ const numbered = (piece: PieceName) => `Piece ${PIECES.indexOf(piece) + 1} of ${
 // The caption now: the beat the scene is playing (`beat`, as its onBeat last said), the sandbox's
 // counted as they play, and a key's with the bars of the keys that go in and whether the scene
 // said it done; else, while a piece after the sandbox is applying, which piece it is and its
-// line; else none. The piece is said by its name for the visitor's build, as its row says it
-// (content/pieces.ts, pieceName): the inference policy's by where the visitor's models run,
-// which `config`, the menu, tells. With no menu at hand it is the row's own name.
-export function captionOf(
-  beat: Beat | null,
-  view: SessionView,
-  config?: ConfigResponse,
-): Caption | null {
+// line; else none. The piece is said by its name, as its row says it (content/pieces.ts,
+// pieceName).
+export function captionOf(beat: Beat | null, view: SessionView): Caption | null {
   if (beat !== null) {
     const { piece, index, total, title, line, keys = [], done = false } = beat;
     if (piece !== 'sandbox') {
@@ -587,6 +582,6 @@ export function captionOf(
   if (asked === null || asked.status !== 'applying') return null;
   const line = PIECE_LINES[asked.name];
   if (line === undefined) return null;
-  const title = pieceName(asked.name, seated(view, config));
+  const title = pieceName(asked.name);
   return { kicker: numbered(asked.name), title, line, dots: null, keys: [], done: false };
 }

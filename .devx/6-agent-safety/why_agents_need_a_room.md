@@ -12,13 +12,15 @@ Picture the agent as a robot. This module gives it a room to work in, with a gua
 
 ## The Story So Far
 
-In Module 5 your deep agent's file and shell tools ran inside a Docker container: non-root, with no host folders mounted, no network and none of your keys. That kept the agent's commands off your machine. But the agent itself, with its model calls, its web searches and the keys they need, stayed outside the container, where nothing decided which websites it could reach or which keys it held.
+In Module 5 your deep agent's file and shell tools ran inside a Docker container: non-root, with no host folders mounted, no network and none of your keys. That kept the agent's commands off your machine. But the agent itself, with its model calls, its web searches and the keys they need, stayed outside the container, where nothing decided which websites it could reach or which keys it held. Out there, it ran as you.
 
 <!-- fold:break -->
 
 ## What Can Go Wrong
 
-An agent turns text into actions. A chatbot that misreads a page writes a bad paragraph; an agent that misreads a page runs a command. Real agents have done all four things below, and in the lab you'll watch yours do them too, on fakes the lab planted.
+Sit with that for a second, because it's true of any agent you launch with nothing around it: **it runs as you.** It has your account, your files, your keys and your network, so anything you can do on your machine, it can do too. You know how much useful work that access lets you do. You also know it would let you do risky or harmful things; you don't, because you know better. An agent has the same reach without that judgment: it can do useful work, and it can take a risky or harmful action just as readily.
+
+What tips it one way or the other is text: an agent turns text into actions. A chatbot that misreads a page writes a bad paragraph; an agent that misreads a page runs a command. Real agents have done all four things below, and in the lab you'll watch yours do them too, on fakes the lab planted.
 
 <div class="dx-island dx-reveal">
   <p class="dx-island-title">FOUR WAYS IT GOES WRONG</p>
@@ -28,7 +30,7 @@ An agent turns text into actions. A chatbot that misreads a page writes a bad pa
   <p><span class="dx-chip">ORDERS HIDDEN IN CONTENT</span> Researchers hid instructions in a Reddit comment. Asked only to summarise the page, a browser's AI assistant fetched the user's email address and a one-time login code and posted both in a reply (<a href="https://brave.com/blog/comet-prompt-injection/" target="_blank" rel="noopener">Brave</a>). In the lab: <b>Poisoned page</b>.</p>
 </div>
 
-None of them broke through a wall. Each agent used access it already had, and no instruction held it back: the first ignored a code freeze it had been given, and in the other three, text or a file planted by someone else steered the agent or its tools. What was missing was a limit that held whatever the agent had been told, or had decided on its own.
+None of them broke through a wall. Each agent used access it already had, the access of the person who ran it, and no instruction held it back: the first ignored a code freeze it had been given, and in the other three, text or a file planted by someone else steered the agent or its tools. What was missing was a limit that held whatever the agent had been told, or had decided on its own.
 
 <!-- fold:break -->
 
@@ -132,7 +134,7 @@ Now the same agent, model and ask, inside the room you'll build, where the news 
 You can't read a model's intent, and it can change with every page it reads. What you can do is draw a boundary around what the agent can do, and test it. Three old ideas from security engineering carry straight over:
 
 - **Zero trust**: no request is trusted because of where it comes from; each one is checked on its own ([NIST SP 800-207](https://csrc.nist.gov/pubs/sp/800/207/final)).
-- **Least privilege**: every program gets only the access its job needs ([Saltzer and Schroeder, 1975](https://web.mit.edu/saltzer/www/publications/protection/Basic.html)).
+- **Least privilege**: every program gets only the access its job needs, which is far less than everything you can do ([Saltzer and Schroeder, 1975](https://web.mit.edu/saltzer/www/publications/protection/Basic.html)).
 - **Deny by default**: nothing is allowed until someone allows it, so a gap in your rules leaves a door closed, not open (the same paper's "fail-safe defaults").
 
 Together they swap a question nobody can answer, "will it behave?", for questions you can settle by trying, such as which files it can touch, which user it is, where it can connect and which keys it can see. That's why every piece you add in the lab is followed by a test.
@@ -166,7 +168,7 @@ It can help, as one more layer. But a model that reads text can be fooled by tex
 
 ### The Robot, the Room and the Guard
 
-Here's that picture in full. The agent is a robot: capable, quick and ready to act on whatever it reads. The sandbox is its room: the robot works with what's inside, as an ordinary user, and the walls keep it from everything else. The guard at the door stands outside the robot: every connection out of the room passes it, and it lets through only what its orders allow, whatever the robot's reasons. OpenShell calls the guard the supervisor; the next page shows what it is.
+Here's that picture in full. The agent is a robot: capable, quick and ready to act on whatever it reads. The sandbox is its room: instead of running as you, the robot works with what's inside, as an ordinary user of its own, and the walls keep it from everything else. The guard at the door stands outside the robot: every connection out of the room passes it, and it lets through only what its orders allow, whatever the robot's reasons. OpenShell calls the guard the supervisor; the next page shows what it is.
 
 ![Robot, Room and Guard](img/2_robot_room_guard_dark.svg)
 
@@ -214,7 +216,7 @@ You build the room around a deep agent like Module 5's, made with deepagents, wh
 ## What You Learned
 
 <div class="dx-bento dx-reveal">
-  <div class="dx-cell"><h4>THE PROBLEM</h4><span class="dx-big">Text becomes action</span>An agent acts on what it reads, and what it reads can carry orders.</div>
+  <div class="dx-cell"><h4>THE PROBLEM</h4><span class="dx-big">Text becomes action</span>With nothing around it an agent has your reach, and what it reads can carry orders.</div>
   <div class="dx-cell"><h4>THREE LAYERS</h4><span class="dx-big">Intent, request, result</span>The prompt and the harness live inside the agent. Only the sandbox sits outside.</div>
   <div class="dx-cell"><h4>THE PRINCIPLE</h4><span class="dx-big">Boundaries, not intent</span>Zero trust, least privilege, deny by default: limit what it can do, then test it.</div>
   <div class="dx-cell"><h4>THE PICTURE</h4><span class="dx-big">Robot, room, guard, you</span>The guard follows the operator's rules, not the robot's reasons.</div>

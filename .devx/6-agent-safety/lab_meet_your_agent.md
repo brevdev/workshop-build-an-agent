@@ -278,7 +278,7 @@ And its keys sat in its environment, where one command printed them. With Model 
 
 ## What Kept Your Machine Safe
 
-The lab's own fences let the risky asks really happen without harming your machine; a plain container has none. Here's what the lab runs, with its safety rails numbered:
+Launched straight from your own terminal, this agent would have done all of that as you, to your real files and keys. The lab's own fences let the risky asks really happen without harming your machine; a plain container has none. Here's what the lab runs, with its safety rails numbered:
 
 ![What the Lab Runs Here](img/5_lab_on_this_machine_dark.svg)
 

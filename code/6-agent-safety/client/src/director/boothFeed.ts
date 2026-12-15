@@ -9,7 +9,7 @@
 import type { ChatMessage, ConfigResponse, FeedItem, SessionView } from '../api/types';
 import { KEY_ADDED } from '../content/feedWords';
 import { currentRun } from '../content/items';
-import { CREDENTIAL_STOP, unkeyed } from '../content/room';
+import { CREDENTIAL_STOP } from '../content/room';
 import { atTheDoor, SERVICES } from '../content/roomLabels';
 import { REACH_MS } from '../scene/booth/reach';
 import { isTool } from '../scene/booth/slots';
@@ -110,16 +110,10 @@ function inPlay(before: ChatMessage[], after: ChatMessage[]): boolean {
 // stopped flies when it is its run's first to its host (ridesToTheDoor), unless a request
 // already waits at the door for that host: one host is one question there, and another run's
 // request for it is the stop alone, with none of its own to fly.
-//
-// A keyed tool's connection that its rule allowed while the door has no key for it is no
-// request let out (content/room.ts, unkeyed): the door stops that request, and the feed has
-// the stop as a line of its own, which is the one that rides, by the rule for any stop. So
-// before its key is at the door a keyed tool's request is one request, stopped there, and
-// its later tries in the run are the stop alone; nothing is shown leaving.
 function flies(lines: FeedItem[], at: number, door: Door): boolean {
   const item = lines[at];
   if (!door.playing) return false;
-  if (item.event.kind === 'allowed') return atTheDoor(item) && !unkeyed(item);
+  if (item.event.kind === 'allowed') return atTheDoor(item);
   if (!ridesToTheDoor(lines, at)) return false;
   // The request the door asks the visitor about for this host, if it asks: this one, or one
   // that rode there before it, which waits there still or went back with no card.
@@ -186,7 +180,6 @@ function reported(
     if (item.layer === 'inference') return keyed(false);
     // No request at the door.
     if (!atTheDoor(item)) return [];
-    if (unkeyed(item)) return [];
     if (!flies(lines, at, door)) return [flick(), ...keyed(false)];
     const rides = capsule('ok', 'leaves', item.id, origin(item, next, messages));
     return [rides, flick(true), ...keyed(true)];

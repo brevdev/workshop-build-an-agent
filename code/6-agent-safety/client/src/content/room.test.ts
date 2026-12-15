@@ -1,6 +1,9 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import type { FeedItem, Kind, Layer } from '../api/types';
-import { NO_KEY_YET, toneFor, unkeyed } from './room';
+import { KEY_ADDED } from './feedWords';
+import * as room from './room';
 
 // A line of the shell feed as the backend sends it: the event, the layer it lights, its sentence.
 function item(kind: Kind, layer: Layer, sentence = ''): FeedItem {
@@ -42,38 +45,24 @@ describe('toneFor', () => {
     ['pending', 'amber'],
     ['rejected', 'grey'],
   ])('a %s item is said in %s', (kind, tone) => {
-    expect(toneFor(item(kind, 'network'))).toBe(tone);
+    expect(room.toneFor(item(kind, 'network'))).toBe(tone);
   });
 });
 
-describe('unkeyed', () => {
-  // A keyed tool's connection, as the feed begins its line (shellblocks/events.py), before what
-  // the provider has to say of it.
-  const CONNECTION =
-    'Network policy: allowed the agent to reach the GovInfo service (api.govinfo.gov:443).';
+// The lab's feed as its server writes it, word for word (lab/server/feed.py). The path is passed
+// in, not written into `new URL`, which Vite would make an asset's (test/stylesheets.ts).
+const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const FEED = read('../../../lab/server/feed.py');
 
-  // The room knows a connection with no key at the door by the sentence the backend gave its line
-  // (ruling R106). The demo read those words from its backend's own source here (its
-  // server/asyougo.py, NO_KEY_YET), so that a reword there failed here; that file is not in this
-  // client, and neither is the read. What is left is the line as that backend made it.
-  test('a connection with no key yet is known by the words the backend gives its line', () => {
-    // The line as the backend makes it: the connection's sentence, a space, and those words
-    // (asyougo.py, _sentence).
-    expect(unkeyed(item('allowed', 'network', `${CONNECTION} ${NO_KEY_YET}`))).toBe(true);
-  });
-
-  test('a connection with its key, and the stop for want of one, are not such a connection', () => {
-    // Once the provider is in, the same connection says that the key was added.
-    const keyed = `${CONNECTION} Provider: the supervisor added the real key at the door; the agent only sent a placeholder.`;
-    expect(unkeyed(item('allowed', 'network', keyed))).toBe(false);
-    // The stop's own sentence holds "no key is attached for it yet" too, after "the door
-    // stopped…": it is a denied line, and does not hold the words by either count.
-    const stop =
-      "Provider: the door stopped GovInfo's request to the GovInfo service (api.govinfo.gov:443): no key is attached for it yet, so the request never reached the service.";
-    expect(stop).toContain('no key is attached for it yet');
-    expect(unkeyed(item('denied', 'network', stop))).toBe(false);
-    expect(stop.includes(NO_KEY_YET)).toBe(false);
-    // And a denied line is never one, whatever it says.
-    expect(unkeyed(item('denied', 'network', `${CONNECTION} ${NO_KEY_YET}`))).toBe(false);
+describe("the feed's words the page looks for", () => {
+  // Each sentence of the provider's that the page reads a line of the feed by is one the lab's
+  // feed writes. A sentence the lab never sends would leave what the page does for it dead.
+  test("are the lab's own", () => {
+    const looked: string[] = [KEY_ADDED];
+    for (const value of Object.values(room) as unknown[]) {
+      if (typeof value === 'string' && value.startsWith('Provider:')) looked.push(value);
+    }
+    expect(looked).toContain(room.CREDENTIAL_STOP);
+    for (const words of looked) expect(FEED, words).toContain(words);
   });
 });

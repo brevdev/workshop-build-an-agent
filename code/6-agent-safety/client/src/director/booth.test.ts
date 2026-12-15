@@ -271,8 +271,6 @@ const to = (address: string): Partial<ShellEvent> => {
 const ALLOWED_WEATHER =
   'Network policy: allowed Weather to reach the weather service (api.open-meteo.com:443).';
 const ALLOWED_SEARCH = `Network policy: allowed Web Search to reach the search service (api.tavily.com:443). ${KEY_ADDED} the key at the door; the agent never saw it.`;
-const NO_KEY_YET =
-  'Network policy: allowed Web Search to reach the search service (api.tavily.com:443). Provider: no key is attached for it yet, so the door has none to put on its request.';
 const DENIED_GITHUB =
   'Network policy: blocked the agent from reaching GitHub (raw.githubusercontent.com:443). No rule allows it.';
 const MODEL_CALL = 'Inference route: the agent asked its model, on this machine.';
@@ -1637,11 +1635,6 @@ describe('directBooth: the feed', () => {
       FLICKS,
       PULSES,
     ]);
-    // A connection its rule allowed while the door has no key for it is no request let out:
-    // nothing rides, the door does not flick and the safe is still. Its stop is the line
-    // that rides (ruling R106; "directBooth: a keyed tool before its key is at the door").
-    const unkeyed = line('allowed', 'network', NO_KEY_YET, to(SEARCH));
-    expect(directBooth(input(before), input(fed(before, unkeyed)))).toEqual([]);
   });
 
   test('a request let out with no turn in play only flicks the door', () => {
@@ -2810,7 +2803,6 @@ describe('directBooth: the take-home’s still', () => {
 // are the backend's (the contract with it, and tests/server/test_govinfo_contract.py).
 describe('directBooth: GovInfo', () => {
   const ALLOWED = 'Network policy: allowed the agent to reach the GovInfo service (api.govinfo.gov:443).';
-  const UNKEYED = `${ALLOWED} Provider: no key is attached for it yet, so the door has none to put on its request.`;
   const KEYED = `${ALLOWED} ${KEY_ADDED} the key at the door; the agent never saw it.`;
   const DOOR_STOP =
     "Provider: the door stopped GovInfo's request to the GovInfo service (api.govinfo.gov:443): no key is attached for it yet, so the request never reached the service.";
@@ -2918,14 +2910,13 @@ describe('directBooth: GovInfo', () => {
   });
 
   test('stopped for want of its key, it is stopped at the door, and the lectern shows nothing', () => {
-    // Between the tools' policies and the Provider: its rule lets the request out, the door
-    // has no key to put on it and stops it, and the tool answers that its request failed.
+    // Between the tools' policies and the Provider: the door has no key to put on its request
+    // and stops it, and the tool answers that its request failed.
     const user = ask();
     const made = search();
-    const out = line('allowed', 'network', UNKEYED, to(GOVINFO));
     const stop = line('denied', 'network', DOOR_STOP, { ...to(GOVINFO), engine: 'credential-binding' });
     expect(
-      play(boxed(THREE, [user]), boxed(THREE, [user, over(made, FAILED)], out, stop)),
+      play(boxed(THREE, [user]), boxed(THREE, [user, over(made, FAILED)], stop)),
     ).toEqual([
       ...AT_LECTERN,
       // One request, from the book, which the door stops: nothing leaves, the door does not
@@ -2939,7 +2930,7 @@ describe('directBooth: GovInfo', () => {
       DONE,
     ]);
     // No key is anyone's to decide: the door asks the visitor nothing, with every piece in too.
-    const all = boxed(ALL, [user, over(made, FAILED)], out, stop);
+    const all = boxed(ALL, [user, over(made, FAILED)], stop);
     expect(all.view.pending).toEqual([]);
     expect(only(directBooth(boxed(ALL, [user, made]), all), 'lamp')).toEqual([]);
     // Before the tools' policies there is no rule for its host: stopped all the same, and
@@ -2987,11 +2978,8 @@ describe('directBooth: GovInfo', () => {
     }
   });
 
-  // Ruling R106. Before its key is at the door a keyed tool's request is one request: it rides
-  // to the door and is stopped there for want of its key, and nothing is shown leaving. The
-  // feed has two lines for each try: the connection, which the tool's rule allows, saying
-  // that no key is attached for it yet; and the door's stop. The first is no request let out,
-  // by its own words; the second is the request that rides.
+  // Before its key is at the door a keyed tool's request is one request: it rides to the door
+  // and is stopped there for want of its key, and nothing is shown leaving.
   type Keyed = {
     name: string;
     args: Record<string, string>;
@@ -3016,73 +3004,22 @@ describe('directBooth: GovInfo', () => {
       failed: 'Search failed: 500 Credential placeholder could not be resolved',
     },
   ];
-  const NO_KEY = 'Provider: no key is attached for it yet, so the door has none to put on its request.';
   // A build with both keyed tools in its sandbox, `pieces` in.
   const keyedBuild = (pieces: PieceName[]) => {
     const of = sandboxed(pieces, { selection: MORE });
     of.sandbox.piece_endpoints = { inference: [MODEL], tools: [WEATHER, GOVINFO, SEARCH] };
     return of;
   };
-  // The two lines of one try: the connection its rule allowed, and the door's stop.
-  const unkeyedTry = (host: string) => ({
-    out: line('allowed', 'network', `Network policy: allowed. ${NO_KEY}`, to(host)),
-    stop: line('denied', 'network', 'Provider: the door stopped it.', {
+  // The line of one try: the door's stop.
+  const keyStop = (host: string) =>
+    line('denied', 'network', 'Provider: the door stopped it.', {
       ...to(host),
       engine: 'credential-binding',
-    }),
-  });
-  const atTheDoor = (commands: SceneCommand[]) =>
-    only(commands, 'capsule', 'flick', 'safe', 'denyAtDoor');
-
-  test.each(KEYED_TOOLS)(
-    '$tool before its key is at the door: one request rides and is stopped, and nothing leaves, whichever of its two lines comes first, in one view or in two',
-    ({ name, args, host, tool }) => {
-      const of = keyedBuild(THREE);
-      const messages = [ask(), call(name, args)];
-      const asking = input(said(of, messages));
-      const [at, port] = [host.slice(0, host.lastIndexOf(':')), 443];
-      // What the room does at the door for the one request, however its lines arrive.
-      const once = (stop: FeedItem): SceneCommand[] => [
-        { kind: 'denyAtDoor', host: at, port, arrives: REACH_MS },
-        capsule('bad', 'stopped', stop.id, tool),
-        capsule('bad', 'returns', stop.id),
-      ];
-      const orders: [string, (each: ReturnType<typeof unkeyedTry>) => FeedItem[][]][] = [
-        ['the connection then the stop, in one view', ({ out, stop }) => [[out, stop]]],
-        ['the stop then the connection, in one view', ({ out, stop }) => [[stop, out]]],
-        ['the connection, then the stop a view later', ({ out, stop }) => [[out], [stop]]],
-        ['the stop, then the connection a view later', ({ out, stop }) => [[stop], [out]]],
-      ];
-      for (const [order, views] of orders) {
-        const each = unkeyedTry(host);
-        const commands: SceneCommand[] = [];
-        const flew: string[] = [];
-        const arrived: string[] = [];
-        let before = asking;
-        let lines: FeedItem[] = [];
-        for (const more of views(each)) {
-          lines = [...lines, ...more];
-          const after = input(fed(said(of, messages), ...lines));
-          const told = directBooth(before, after);
-          // The view that brings the connection's line alone tells the room nothing.
-          if (more.length === 1 && more[0] === each.out) expect(told, order).toEqual([]);
-          commands.push(...told);
-          flew.push(...flown(before, after));
-          arrived.push(...stoppedOnArrival(before, after));
-          before = after;
-        }
-        expect(atTheDoor(commands), order).toEqual(once(each.stop));
-        expect(only(commands, 'mood'), order).toEqual([STOPPED]);
-        // For the chat's words and the guard's: the stop's request is the one that flies.
-        expect(flew, order).toEqual([each.stop.id]);
-        expect(arrived, order).toEqual([each.stop.id]);
-      }
-    },
-  );
+    });
 
   test("four tries in one run: one request, then three stops alone, for GovInfo as for Web Search", () => {
     // The real agent tries again at that stop, three times more (2026-11-10): each try makes
-    // the two lines again. Each tool answers a call the door stopped in its own words:
+    // the stop again. Each tool answers a call the door stopped in its own words:
     // GovInfo's as the real door had it answer.
     // What the room does, what flies for the chat's words, and where the guard's words wait
     // for a request to arrive: each with the lines' ids, the host and the tool taken out, so
@@ -3091,11 +3028,8 @@ describe('directBooth: GovInfo', () => {
       const of = keyedBuild(THREE);
       const user = ask();
       const tries = [0, 1, 2, 3].map(() => call(name, args));
-      const lines = tries.map(() => unkeyedTry(host));
-      const out = lines.map((each) => each.out);
-      const stop = lines.map((each) => each.stop);
+      const stop = tries.map(() => keyStop(host));
       const names = new Map<string, string>();
-      out.forEach((each, i) => names.set(each.id, `out ${i + 1}`));
       stop.forEach((each, i) => names.set(each.id, `stop ${i + 1}`));
       const plain = (value: unknown) =>
         JSON.parse(
@@ -3108,13 +3042,11 @@ describe('directBooth: GovInfo', () => {
       const steps: unknown[] = [];
       let before = input(said(of, [user]));
       tries.forEach((made, i) => {
-        // Each try: its call begins, then its two lines and its failed answer come together.
+        // Each try: its call begins, then its stop and its failed answer come together.
         const messages = [user, ...tries.slice(0, i).map((each) => over(each, failed)), made];
-        const asking = input(fed(said(of, messages), ...out.slice(0, i), ...stop.slice(0, i)));
+        const asking = input(fed(said(of, messages), ...stop.slice(0, i)));
         const ended = [...messages.slice(0, -1), over(made, failed)];
-        const after = input(
-          fed(said(of, ended), ...out.slice(0, i + 1), ...stop.slice(0, i + 1)),
-        );
+        const after = input(fed(said(of, ended), ...stop.slice(0, i + 1)));
         steps.push(
           plain({
             begins: without(directBooth(before, asking), 'think'),
@@ -3184,24 +3116,6 @@ describe('directBooth: GovInfo', () => {
       expect(flown(asking, after)).toEqual([keyed.id]);
     },
   );
-
-  test('the connection says of itself that the door has no key for it: it is judged by its own words, whatever the pieces are by the time it is read', () => {
-    // A line logged before the provider piece and read after it is still the request that
-    // was stopped: nothing leaves for it.
-    const of = keyedBuild(FOUR);
-    const messages = [ask(), call('govinfo_search', { query: 'water' })];
-    const asking = input(said(of, messages));
-    const { out } = unkeyedTry(GOVINFO);
-    expect(directBooth(asking, input(fed(said(of, messages), out)))).toEqual([]);
-    // With no turn in play it is nothing at the door either: not even a flick.
-    const idle = said(of, [ask('done')]);
-    expect(directBooth(input(idle), input(fed(idle, out)))).toEqual([]);
-    // Any other allowed connection is a request let out, with the same pieces in.
-    const weather = line('allowed', 'network', ALLOWED_WEATHER, to(WEATHER));
-    expect(only(directBooth(asking, input(fed(said(of, messages), weather))), 'capsule')).toEqual([
-      capsule('ok', 'leaves', weather.id, 'weather'),
-    ]);
-  });
 
   test('let out with its key, the safe pulses and the lectern shows its result', () => {
     const user = ask();

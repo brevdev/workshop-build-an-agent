@@ -360,8 +360,6 @@ describe('GovInfo in the room', () => {
   // The backend's sentences for GovInfo's requests (the contract with the backend, and
   // tests/server/test_govinfo_contract.py).
   const ALLOWED = 'Network policy: allowed the agent to reach the GovInfo service (api.govinfo.gov:443).';
-  const NO_KEY_YET =
-    'Provider: no key is attached for it yet, so the door has none to put on its request.';
   const STOPPED =
     "Provider: the door stopped GovInfo's request to the GovInfo service (api.govinfo.gov:443): no key is attached for it yet, so the request never reached the service.";
   // The lab's own sentence (lab/server/feed.py, KEY_ADDED).
@@ -392,7 +390,7 @@ describe('GovInfo in the room', () => {
     );
   });
 
-  test("its request, stopped for want of its key, says its key is not yet at the door, by either of its two lines; let out with its key, that the real key was added at the door", () => {
+  test('its request, stopped for want of its key, says its key is not yet at the door; let out with its key, that the real key was added at the door', () => {
     const keyless = { engine: 'credential-binding', port: 443 };
     const noKeyYet = {
       text: 'api.govinfo.gov:443',
@@ -406,13 +404,6 @@ describe('GovInfo in the room', () => {
     expect(requestWords(line('denied', 'api.govinfo.gov', keyless, STOPPED), TOOLS)).toEqual(
       noKeyYet,
     );
-    // The connection's line is no request let out (ruling R106): the director sends none for
-    // it, so nothing in the room wears its id. Should one ever, it says what that request
-    // came to, as its stop does, and never "Allowed"; and the same once the provider is in,
-    // since the line says what was so when it was logged.
-    const connection = line('allowed', 'api.govinfo.gov', {}, `${ALLOWED} ${NO_KEY_YET}`);
-    expect(requestWords(connection, TOOLS)).toEqual(noKeyYet);
-    expect(requestWords(connection, PROVIDER)).toEqual(noKeyYet);
     // Before the tools' policies, the door has no rule for its host.
     expect(
       requestWords(line('denied', 'api.govinfo.gov', { engine: 'opa' }), INFERENCE),
@@ -832,10 +823,6 @@ describe("the tags' words", () => {
     // The lab's own sentence (lab/server/feed.py, KEY_ADDED).
     const KEY_WAS_ADDED =
       'Provider: the supervisor added the real key at the door; the agent only sent a placeholder.';
-    // shellblocks/server/asyougo.py, NO_KEY_YET: what follows one between the tools' policies
-    // and the provider, while the tool's provider is detached.
-    const NO_KEY_YET =
-      'Provider: no key is attached for it yet, so the door has none to put on its request.';
     const allowed = (sentence: string) =>
       requestWords(line('allowed', 'api.tavily.com', {}, sentence), TOOLS);
     const plain = { text: 'api.tavily.com:443', stamp: 'Allowed', tone: 'ok', why: null };
@@ -843,22 +830,12 @@ describe("the tags' words", () => {
       ...plain,
       why: 'real key added at the door',
     });
-    // With no key at the door for it the connection is no request let out: the door stopped
-    // it (ruling R106). No request wears that line, and its words are its stop's, never
-    // "Allowed".
-    expect(allowed(`${ALLOWED} ${NO_KEY_YET}`)).toEqual({
-      text: 'api.tavily.com:443',
-      stamp: 'Denied',
-      tone: 'no',
-      why: 'its key not yet at the door',
-    });
     // With no sentence of the provider's at all, as for a host that takes no key: allowed,
     // and no word of a key.
     expect(allowed(ALLOWED)).toEqual(plain);
     // The one marker both the room's words and the director look for.
     expect(KEY_ADDED).toBe('Provider: the supervisor added');
     expect(KEY_WAS_ADDED).toContain(KEY_ADDED);
-    expect(NO_KEY_YET).not.toContain(KEY_ADDED);
     // And the stop of a key's placeholder, as the lab's feed begins it (feed.py, KEY_STOPPED).
     expect(
       "Provider: the supervisor stopped a request that carried a key's placeholder to a place " +

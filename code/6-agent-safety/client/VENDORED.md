@@ -557,6 +557,10 @@ The review of the rewritten words found these. One line each. All paths are unde
   `components/NoticeToasts.css`: the lab's reasons in the chat's error line and in the toasts
   keep their line breaks, wrap a long word, and scroll past a height. The error line's words
   are reached with the keyboard, and show where it is; a toast is a button already.
+- `content/room.ts`, `content/roomLabels.ts`, `components/Room3D/useDoorNews.ts`,
+  `director/boothFeed.ts`: the demo's line of a connection with no key at the door ("Provider:
+  no key is attached for it yet") is gone, with `unkeyed`, which read it. The lab's feed never
+  writes it, so the room did the same without it.
 
 ### Test helpers
 
@@ -595,6 +599,11 @@ The review of the rewritten words found these. One line each. All paths are unde
   every such echo through.
 - `components/chat/LiveChat.test.tsx`, `components/NoticeToasts.test.tsx`: the error line's and
   the toast's long reasons, by their stylesheets and their boxes.
+- `content/room.test.ts`: each sentence of the provider's that the page reads the feed by is
+  found in the lab's `lab/server/feed.py`, read as a file. The tests of the no-key line are gone.
+- `content/roomLabels.test.ts`, `components/Room3D/useDoorNews.test.ts`,
+  `director/booth.test.ts`, `state/chatLanding.room.test.ts`: the tests of the no-key line are
+  gone; those of a keyed tool stopped for want of its key read the stop's line alone.
 - `components/Room3D/BoothWords.test.tsx`, `components/Room3D/BoothWords.marksAbsent.test.tsx`:
   the tests of other makers' words on the room's badges are gone. One stand-in still shows that
   another maker's word is white, and NVIDIA's green.

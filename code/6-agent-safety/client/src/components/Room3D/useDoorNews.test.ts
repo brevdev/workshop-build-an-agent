@@ -130,32 +130,6 @@ describe('useDoorNews', () => {
     expect(calm.show.mock.calls).toEqual([[`pill:${WEATHER}`, 0, 1200]]);
   });
 
-  test("a connection its rule allowed while the door has no key for it shows no pill: nothing passed under the rule's plate", () => {
-    // Between the tools' policies and the provider (ruling R106): the feed's line for a keyed
-    // tool's connection is allowed, and says that no key is attached for it yet; the door
-    // stops the request. With calm motion, and in a room with no flight, the same.
-    const GOVINFO = 'api.govinfo.gov:443';
-    const plates = [MODEL, GOVINFO];
-    const unkeyed = {
-      ...line('l1', 'allowed', 'api.govinfo.gov'),
-      sentence:
-        'Network policy: allowed the agent to reach the GovInfo service (api.govinfo.gov:443). Provider: no key is attached for it yet, so the door has none to put on its request.',
-    };
-    for (const reach of [2000, 0]) {
-      const { show, now } = news({ plates }, reach);
-      now({ plates, feed: [unkeyed] });
-      expect(show, `reach ${reach}`).not.toHaveBeenCalled();
-      // Once its key is at the door the same connection is a request let out, and its pill shows.
-      const keyed = {
-        ...line('l2', 'allowed', 'api.govinfo.gov'),
-        sentence:
-          'Network policy: allowed the agent to reach the GovInfo service (api.govinfo.gov:443). Provider: the supervisor added the real key at the door; the agent only sent a placeholder.',
-      };
-      now({ plates, feed: [unkeyed, keyed] });
-      expect(show.mock.calls, `reach ${reach}`).toEqual([[`pill:${GOVINFO}`, reach, 1200]]);
-    }
-  });
-
   test('a feed that starts over is taken as it is', () => {
     const plates = [MODEL, WEATHER];
     const { show, now } = news({ plates, feed: [line('l1', 'allowed', 'api.open-meteo.com')] });

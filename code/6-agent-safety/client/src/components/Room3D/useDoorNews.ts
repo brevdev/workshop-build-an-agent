@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import type { SessionView } from '../../api/types';
-import { unkeyed } from '../../content/room';
 import { atTheDoor } from '../../content/roomLabels';
 import type { Anchors } from '../../scene';
 import type { Show } from './useWhiles';
@@ -19,8 +18,6 @@ export const PILL_PASSED_MS = 1200;
 // a while once its plate has landed on the door, a moment after it, and again as a request the
 // door lets out passes under it: `reach` ms after its line, the time a request takes to get to
 // the door, where one rides there (a model's call rides nothing, and its pill shows at once).
-// A connection its rule allowed while the door has no key for it passed under no plate: the
-// door stopped that request (content/room.ts, unkeyed), and its pill does not show.
 // `plates` are the session's, and `anchors` say which of them the scene has on the door, in
 // sight. A plate the session had when the room came up is no news, nor a line the feed had
 // then: a reload shows the door at rest, and so does a new session.
@@ -60,7 +57,7 @@ export function useDoorNews(
     for (const item of view.feed.slice(from)) {
       const { event } = item;
       const key = `${event.host}:${event.port}`;
-      if (event.kind !== 'allowed' || !keys.includes(key) || unkeyed(item)) continue;
+      if (event.kind !== 'allowed' || !keys.includes(key)) continue;
       show(`pill:${key}`, atTheDoor(item) ? reach : 0, PILL_PASSED_MS);
     }
   });

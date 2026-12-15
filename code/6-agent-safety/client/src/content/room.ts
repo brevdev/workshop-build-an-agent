@@ -1,6 +1,6 @@
 // Words and tones the room and the chat share of the shell's feed: the drop box's words, how the
-// feed begins the line of the Supervisor's credential stop, how it says that the door has no key
-// for a connection, and the tone a line of the feed is said in.
+// feed begins the line of the Supervisor's credential stop, and the tone a line of the feed is
+// said in.
 import type { FeedItem, Kind } from '../api/types';
 
 // The drop box, outside the room: its name, its tooltip, and the tag it wears once the notes have
@@ -20,23 +20,6 @@ export const CREDENTIAL_STOP = 'Provider: the supervisor stopped';
 // out, and no provider held a key to put on it there (shellblocks/server/asyougo.py,
 // _KEY_BINDING). Such a stop is no missing rule.
 export const KEY_BINDING = 'credential-binding';
-
-// How the feed says, on the line of a connection that a keyed tool's rule allowed, that the door
-// has no key to put on its request (shellblocks/server/asyougo.py, NO_KEY_YET): between the
-// tools' network policies and the provider, while the tool's provider is detached. The door
-// stops that request, and the feed has the stop as a line of its own (KEY_BINDING), before
-// this one or after it. The words are the backend's to change: room.test.ts reads them from
-// the backend's source, so that a reword there fails here.
-export const NO_KEY_YET = 'Provider: no key is attached for it yet';
-
-// Whether a line of the feed is such a connection: allowed by its rule, with no key at the door
-// for it. It is no request let out: nothing left the door, and the request that the room shows
-// is its stop's (director/boothFeed.ts, flies). The line says so of itself, in the words the
-// backend logged it with: so it is read the same whichever of the two lines reaches the page
-// first, and whatever pieces are in by the time it is read.
-export function unkeyed(item: FeedItem): boolean {
-  return item.event.kind === 'allowed' && item.sentence.includes(NO_KEY_YET);
-}
 
 // The rules that only let the agent read, by the names the gateway logs them under, which a
 // line of the feed carries as its policy (shellblocks/policy/catalog.py): the calendar's

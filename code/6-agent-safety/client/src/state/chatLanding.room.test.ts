@@ -51,15 +51,10 @@ const UNDER_WAY: Sent = { card: 'new_host', status: 'streaming' };
 const ANSWERED: Sent = { card: 'new_host' };
 const HELD: Sent = { card: 'new_host', held: true };
 
-// A keyed tool's try before its key is at the door (ruling R106), as the feed has it: the
-// connection its rule allowed, which says that no key is attached for it yet; and the door's
-// stop for want of that key. And the same connection once the key is there.
+// A keyed tool's try before its key is at the door, as the feed has it: the door's stop for want
+// of that key. And its connection once the key is there.
 const GOVINFO = { host: 'api.govinfo.gov', port: 443 };
-const SEARCH = { host: 'api.tavily.com', port: 443 };
-const NO_KEY = 'Provider: no key is attached for it yet, so the door has none to put on its request.';
 const KEY_ADDED = 'Provider: the supervisor added the real key at the door; the agent only sent a placeholder.';
-const connected = (at: typeof GOVINFO, run = 1) =>
-  line('allowed', 'network', run, `Network policy: allowed. ${NO_KEY}`, at);
 const keyStop = (at: typeof GOVINFO, run = 1) =>
   line('denied', 'network', run, 'Provider: the door stopped it.', {
     ...at,
@@ -263,36 +258,15 @@ const CASES: Record<string, () => Case> = {
     return { before, after: withLines(before, item), flies: [item] };
   },
   // Before its key is at the door a keyed tool's request is one request, which rides to the
-  // door and is stopped there: the connection's line is no request let out, and the words for
-  // it wait for no flight.
-  "a keyed tool's call before its key, the connection then the stop in one view: the stop's request flies": () => {
+  // door and is stopped there; a later try in its run is the stop alone.
+  "a keyed tool's call before its key: its stop's request flies": () => {
     const before = sandbox(first(3), [UNDER_WAY]);
-    const stop = keyStop(GOVINFO);
-    return { before, after: withLines(before, connected(GOVINFO), stop), flies: [stop] };
-  },
-  "a keyed tool's call before its key, the stop then the connection in one view": () => {
-    const before = sandbox(first(3), [UNDER_WAY]);
-    const stop = keyStop(SEARCH);
-    return { before, after: withLines(before, stop, connected(SEARCH)), flies: [stop] };
-  },
-  "a keyed tool's connection in a view of its own, before its key: nothing flies, and its words are at once": () =>
-    aLine(3, [UNDER_WAY], connected(GOVINFO), false),
-  "a keyed tool's stop a view after its connection: it flies": () => {
-    const before = withLines(sandbox(first(3), [UNDER_WAY]), connected(GOVINFO));
     const stop = keyStop(GOVINFO);
     return { before, after: withLines(before, stop), flies: [stop] };
   },
-  "a keyed tool's connection a view after its stop: nothing more flies": () => {
-    const before = withLines(sandbox(first(3), [UNDER_WAY]), keyStop(SEARCH));
-    return { before, after: withLines(before, connected(SEARCH)), flies: [] };
-  },
   "a keyed tool's second try in its run, before its key: the stop alone, and nothing flies": () => {
-    const before = withLines(
-      sandbox(first(3), [UNDER_WAY]),
-      connected(GOVINFO),
-      keyStop(GOVINFO),
-    );
-    return { before, after: withLines(before, connected(GOVINFO), keyStop(GOVINFO)), flies: [] };
+    const before = withLines(sandbox(first(3), [UNDER_WAY]), keyStop(GOVINFO));
+    return { before, after: withLines(before, keyStop(GOVINFO)), flies: [] };
   },
   "a keyed tool's call once its key is at the door: its request flies out": () =>
     aLine(4, [UNDER_WAY], keyed(GOVINFO), true),
@@ -337,22 +311,6 @@ describe('the chat and the room agree on which request flies', () => {
       (command) => command.kind === 'denyAtDoor' && command.arrives === REACH_MS,
     );
     expect(stoppedOnArrival(room(before), room(after))).toHaveLength(late.length);
-  });
-
-  test('before its key a keyed tool’s request is never shown leaving: no request let out, no flick, and the words for its connection are not held', () => {
-    const before = sandbox(first(3), [UNDER_WAY]);
-    const out = connected(GOVINFO);
-    const stop = keyStop(GOVINFO);
-    const after = withLines(before, out, stop);
-    const commands = directBooth(room(before), room(after));
-    expect(commands.filter((c) => c.kind === 'capsule' && c.outcome === 'leaves')).toEqual([]);
-    expect(commands.filter((c) => c.kind === 'flick')).toEqual([]);
-    // The words: the connection's line, which says that no key is attached, shows at once; the
-    // stop's waits for its request to reach the door.
-    landedView(before, false);
-    expect(landedView(after, false).feed.map((item) => item.id)).toEqual([out.id]);
-    vi.advanceTimersByTime(REACH_MS);
-    expect(landedView(after, false)).toBe(after);
   });
 
   test('a run refused a host before the fifth piece and again after it: its card stands the one request at the door, and the words wait for nothing', () => {

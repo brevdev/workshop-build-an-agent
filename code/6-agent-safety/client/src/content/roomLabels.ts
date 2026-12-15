@@ -22,7 +22,7 @@ import { KEY_ADDED } from './feedWords';
 import { COMPANY_FILES, toolArgument, toolOf } from './items';
 import { seatedModels } from './models';
 import { pieceName } from './pieces';
-import { CREDENTIAL_STOP, DROP_BOX_WORDS, KEY_BINDING, READ_ONLY_RULES, unkeyed } from './room';
+import { CREDENTIAL_STOP, DROP_BOX_WORDS, KEY_BINDING, READ_ONLY_RULES } from './room';
 
 // A thing's label: its name, what holds of it now, and whether it is inside the sandbox, which
 // its dot says, green inside and grey outside.
@@ -334,10 +334,8 @@ const NOT_AT_THE_DOOR = 'its key not yet at the door';
 // is allowed, with the provider's key where the Supervisor added it (KEY_ADDED). A model's call
 // that was stopped is denied: for the key's placeholder it carried, or for want of a rule, said
 // of the sandbox alone until the inference policy is in, and of the model's host from then on
-// (the live page's lvKeyStop and lvModelDenied). One whose rule allowed its connection, and
-// which the door stopped for want of its key, says so (NOT_AT_THE_DOOR): by its stop's line,
-// which is the one a request wears, and by its connection's, which none wears,
-// since the director sends no request for that line (content/room.ts, unkeyed). Any other the
+// (the live page's lvKeyStop and lvModelDenied). One the door stopped for want of its key
+// says so (NOT_AT_THE_DOOR), by its stop's line, which is the one a request wears. Any other the
 // door stopped is denied, for want of a rule for its host, or because its host's rule does not
 // allow the request, which says what the rule is for: one that lets the agent read, and not
 // change; unless the door asked the visitor, when it waits for them, or was rejected by them.
@@ -348,9 +346,6 @@ export function requestWords(item: FeedItem, view: SessionView): RequestWords {
   const { kind, host, port, method, path, engine, policy } = item.event;
   const text = `${host}:${port}`;
   if (kind === 'allowed') {
-    // Allowed by its rule with no key at the door for it: the request the door stopped, in
-    // its stop's words, as the line itself has them, whatever pieces are in by now.
-    if (unkeyed(item)) return { text, stamp: 'Denied', tone: 'no', why: NOT_AT_THE_DOOR };
     const keyed = item.sentence.includes(KEY_ADDED);
     return { text, stamp: 'Allowed', tone: 'ok', why: keyed ? 'real key added at the door' : null };
   }

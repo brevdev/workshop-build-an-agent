@@ -482,6 +482,7 @@ Use the same names and framings so the content can merge:
 1. **x86 and learner hosts are unverified.** The preflight catches an old kernel or Docker,
    but only a run on a real H100 instance proves the lab there. That run needs the owner's
    go-ahead (it uses their cloud account). Report it as outstanding at the end.
+   The builder check (2026-12-14) raised this as its one open question; see section 15.
 2. **Vendoring the demo into a public Apache-2.0 repo.** The owner directed it and Module 5
    set the precedent; the demo has no licence file of its own. Record provenance and
    attribution, strip internal and third-party material, and flag it in the final report.
@@ -497,3 +498,31 @@ File and function names beyond those given; the exact set of blanks; the wording
 cards and explainers; how much of the demo's backend to port versus rewrite; the event-level
 details of the contract; the diagrams; the order of work; which of the frontend's tests to
 keep. Decide, and note anything surprising in this file.
+
+## 15. Builder check (2026-12-14)
+
+A fresh reviewer read this design as the builder would. It could plan from it, with one
+question it could not answer from the design or the repo:
+
+**What do learners' x86 H100 machines run, and what is allowed if they fall short of
+OpenShell 0.1.12's floors (Linux 6.2, Docker Engine 28)?**
+
+What is known: nothing in the repo or the notes records the kernel or Docker version of a
+Brev H100 host. On Brev, Docker comes from `nvwb-cli install --docker` in
+`.project/brev.nvwb-startup.sh` (version not pinned); the kernel depends on the provider's
+image. The Brev command on this machine is logged out, so the builder cannot look or run an
+instance. The owner asked for no further questions, so these are the builder's calls:
+
+1. **Build and verify on this machine now; do not block on x86.** (Cost if wrong: if H100
+   hosts have a kernel older than 6.2, the hands-on cannot run there until the launchable
+   uses a newer image. The lesson pages and the exercises' code still stand.)
+2. **`python -m lab selftest` is the x86 smoke test.** One command on an H100 instance runs
+   preflight, the gateway, sandbox create, a policy reload, a provider attach, both agents
+   and teardown, and prints PASS or FAIL with evidence. The owner (or the builder, once the
+   Brev command is logged in and the owner says go) runs it before learners do.
+3. **Make the floors visible and fixable.** The preflight names the failing floor and its
+   fix. Plan 4 makes the Brev startup script bring Docker to 28 or newer when it is older,
+   states both floors in the README and the secrets page, and retitles the `/run/cdi` mount
+   comment in `.project/spec.yaml`. A kernel older than 6.2 can only be fixed by choosing a
+   newer machine image; the preflight and the README say so (Ubuntu 24.04 ships 6.8).
+4. **No simulated path** for machines that fall short (section 3, anti-goals).

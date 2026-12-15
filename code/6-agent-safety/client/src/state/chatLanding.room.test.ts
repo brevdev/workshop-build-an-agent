@@ -54,7 +54,7 @@ const HELD: Sent = { card: 'new_host', held: true };
 const GOVINFO = { host: 'api.govinfo.gov', port: 443 };
 const SEARCH = { host: 'api.tavily.com', port: 443 };
 const NO_KEY = 'Provider: no key is attached for it yet, so the door has none to put on its request.';
-const KEY_ADDED = 'Provider: the Supervisor added the key at the door; the agent never saw it.';
+const KEY_ADDED = 'Provider: the supervisor added the real key at the door; the agent only sent a placeholder.';
 const connected = (at: typeof GOVINFO, run = 1) =>
   line('allowed', 'network', run, `Network policy: allowed. ${NO_KEY}`, at);
 const keyStop = (at: typeof GOVINFO, run = 1) =>

@@ -4,11 +4,9 @@
 // reads to a visitor (plainly).
 
 // How the feed begins the sentence it adds to a request the door let out with a key on it: "the
-// Supervisor added the key at the door; the agent never saw it." No other sentence of the
-// provider's on such a line begins so: while a tool's provider is detached, between the tools'
-// policies and the provider, the feed says there that no key is attached yet
-// (shellblocks/server/asyougo.py, NO_KEY_YET), and that is no key added.
-export const KEY_ADDED = 'Provider: the Supervisor added';
+// supervisor added the real key at the door; the agent only sent a placeholder."
+// (lab/server/feed.py, KEY_ADDED). No other sentence of the provider's on such a line begins so.
+export const KEY_ADDED = 'Provider: the supervisor added';
 
 // An address as the feed writes one, a host and its port: a name with dots in it, an IPv4
 // address or localhost, then a colon and the port. In brackets after a destination's name, with

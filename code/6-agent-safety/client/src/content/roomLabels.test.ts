@@ -364,7 +364,9 @@ describe('GovInfo in the room', () => {
     'Provider: no key is attached for it yet, so the door has none to put on its request.';
   const STOPPED =
     "Provider: the door stopped GovInfo's request to the GovInfo service (api.govinfo.gov:443): no key is attached for it yet, so the request never reached the service.";
-  const KEY_WAS_ADDED = 'Provider: the Supervisor added the key at the door; the agent never saw it.';
+  // The lab's own sentence (lab/server/feed.py, KEY_ADDED).
+  const KEY_WAS_ADDED =
+    'Provider: the supervisor added the real key at the door; the agent only sent a placeholder.';
 
   test('the law search says it needs a key until the Provider is in, and that its key is added at the door after', () => {
     // Its name says what it searches: the flat room says the name and no more.
@@ -651,7 +653,7 @@ describe("the tags' words", () => {
       'api.tavily.com',
       {},
       'Network policy: allowed Web Search to reach the search service (api.tavily.com:443). ' +
-        'Provider: the Supervisor added the key at the door; the agent never saw it.',
+        'Provider: the supervisor added the real key at the door; the agent only sent a placeholder.',
     );
     expect(requestWords(keyed, EVERY)).toEqual({
       text: 'api.tavily.com:443',
@@ -827,8 +829,9 @@ describe("the tags' words", () => {
     // request to a host whose key a provider holds.
     const ALLOWED =
       'Network policy: allowed Web Search to reach the search service (api.tavily.com:443).';
+    // The lab's own sentence (lab/server/feed.py, KEY_ADDED).
     const KEY_WAS_ADDED =
-      'Provider: the Supervisor added the key at the door; the agent never saw it.';
+      'Provider: the supervisor added the real key at the door; the agent only sent a placeholder.';
     // shellblocks/server/asyougo.py, NO_KEY_YET: what follows one between the tools' policies
     // and the provider, while the tool's provider is detached.
     const NO_KEY_YET =
@@ -853,9 +856,14 @@ describe("the tags' words", () => {
     // and no word of a key.
     expect(allowed(ALLOWED)).toEqual(plain);
     // The one marker both the room's words and the director look for.
-    expect(KEY_ADDED).toBe('Provider: the Supervisor added');
+    expect(KEY_ADDED).toBe('Provider: the supervisor added');
     expect(KEY_WAS_ADDED).toContain(KEY_ADDED);
     expect(NO_KEY_YET).not.toContain(KEY_ADDED);
+    // And the stop of a key's placeholder, as the lab's feed begins it (feed.py, KEY_STOPPED).
+    expect(
+      "Provider: the supervisor stopped a request that carried a key's placeholder to a place " +
+        'that key does not belong.',
+    ).toMatch(new RegExp(`^${CREDENTIAL_STOP}`));
   });
 
   test("a model's badge says where it runs, or that it answers", () => {

@@ -144,6 +144,7 @@ class _Turn:
     known: bool                         # whether the conversation had begun before this turn
     user: _Shown
     card: str | None
+    by: str | None = None               # on the lab's word after a decision: who decided
     run_id: str | None = None           # its run as the agent's server names it
     client: Any = None
     task: asyncio.Task | None = None
@@ -233,10 +234,11 @@ class ChatBroker:
         turn = self._begin(target, text, card)
         return {"message_id": turn.user.id, "thread_id": turn.thread_id}
 
-    async def say(self, target: str, text: str, *, card: str) -> dict | None:
+    async def say(self, target: str, text: str, *, card: str, by: str | None = None) -> dict | None:
         """The lab's own word to an agent: "nudge" after an approval at the door, "rejection"
-        after a rejection. It waits for an answer under way instead of being turned away.
-        Returns as ask() does, or None when the agent takes no message (any more)."""
+        after a rejection, with who made the decision (`by`). It waits for an answer under way
+        instead of being turned away. Returns as ask() does, or None when the agent takes no
+        message (any more)."""
         async with self._own:
             deadline = time.monotonic() + OWN_WAIT_S
             while self.answering(target):
@@ -249,7 +251,7 @@ class ChatBroker:
                 self._may(target)
             except OutOfOrder:
                 return None
-            turn = self._begin(target, text, card)
+            turn = self._begin(target, text, card, by)
             return {"message_id": turn.user.id, "thread_id": turn.thread_id}
 
     async def stop(self, target: str) -> bool:
@@ -280,14 +282,14 @@ class ChatBroker:
             raise OutOfOrder("The agent in the sandbox takes messages in act2.run, "
                              f"and the session is in {view.phase}.")
 
-    def _begin(self, target: str, text: str, card: str | None) -> _Turn:
+    def _begin(self, target: str, text: str, card: str | None, by: str | None = None) -> _Turn:
         """Begin a turn: show its message, and answer it in the background. In the sandbox a
         run begins first, so that its number is on every line of the feed that follows."""
         known = target in self._threads
         thread = self._threads.get(target) or str(uuid.uuid4())
         if target == "shell":
             self.session.begin_run(card)
-        turn = _Turn(target=target, thread_id=thread, known=known, card=card,
+        turn = _Turn(target=target, thread_id=thread, known=known, card=card, by=by,
                      user=_Shown(role="user", raw=text))
         self._turns[target] = turn
         self._publish(turn, turn.user, "streaming")
@@ -476,16 +478,17 @@ class ChatBroker:
             status = "error"
         elif turn.interrupted:
             status = "cancelled"
-        writing = turn.reply is not None
         calls, turn.calls = list(turn.calls.values()), {}
         for shown in calls:
             self._publish(turn, shown, status)
         self._close_reply(turn, status)
         if stopped is not None:
             self._line(turn, stopped[0], stopped[1], status)
-        elif status == "error" and not writing:
-            # A reply it was writing keeps its words in that place; with none, the reason does.
-            self._publish(turn, _Shown(role="assistant", raw=turn.error or LOST), "error")
+        elif status == "error":
+            # Why it failed, as the lab's own line, after a reply it was writing, which keeps its
+            # words in their place: the page shows a partial reply as the agent's, and this as
+            # the reason.
+            self._line(turn, "error", turn.error or LOST, "error")
         self._publish(turn, turn.user, status)
         self._route(turn, None)
 
@@ -559,7 +562,7 @@ class ChatBroker:
             return
         self._refused.discard(place)
         if decision.decision == "approved":
-            self._errand(self.say("shell", NUDGE, card="nudge"))
+            self._errand(self.say("shell", NUDGE, card="nudge", by=decision.by))
         elif decision.decision == "rejected" and decision.by == "you":
             self._errand(self.say("shell", rejection(decision.host, decision.port, decision.reason),
                                   card="rejection"))
@@ -665,6 +668,7 @@ class ChatBroker:
             id=shown.id, target=turn.target, thread_id=turn.thread_id, role=shown.role, text=text,
             tool_name=shown.tool_name, tool_input=shown.tool_input, status=status, ts=shown.ts,
             card=turn.card, masked=masked, note=shown.note, model=shown.model,
+            by=turn.by if shown is turn.user else None,
         ))
         shown.published = time.monotonic()
 

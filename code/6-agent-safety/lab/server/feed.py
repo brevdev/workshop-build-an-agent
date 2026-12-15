@@ -35,9 +35,9 @@ _ids = itertools.count(1)
 _LOCAL = frozenset({"127.0.0.1", "localhost", "::1"})
 
 # --- The sentences. Each names the policy first: the page reads the words before the colon. ---
-KEY_ADDED = (" Provider: the Supervisor added the real key at the door; "
+KEY_ADDED = (" Provider: the supervisor added the real key at the door; "
              "the agent only sent a placeholder.")
-KEY_STOPPED = ("Provider: the Supervisor stopped a request that carried a key's placeholder "
+KEY_STOPPED = ("Provider: the supervisor stopped a request that carried a key's placeholder "
                "to a place that key does not belong.")
 LOADED = "Policy: the sandbox loaded a new version of its rules."
 AT_THE_DOOR = ("The door: from now on, a request to a host that no rule covers waits here "
@@ -159,7 +159,7 @@ def item(log: LogEvent, *, model_host: str, key_hosts: Collection[str] = ()) -> 
 
     `model_host` is where the agent's model is served: a line about it lights the model's lane.
     `key_hosts` are the hosts whose key an attached provider holds: an allowed request to one
-    had its real key added by the Supervisor, since the agent holds only a placeholder.
+    had its real key added by the supervisor, since the agent holds only a placeholder.
     """
     is_model = bool(log.host) and log.host == model_host
     detail = log.detail or log.reason

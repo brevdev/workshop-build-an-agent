@@ -11,10 +11,10 @@ export const DROP_BOX_WORDS = {
   full: 'Your notes',
 };
 
-// How the feed begins the line for a request that the Supervisor's credential guard stopped
-// (shellblocks/events.py), on the model's route or another host's: the safe pulses for it in the
-// room, and what an ask came to counts it as a block (state/outcomes.ts).
-export const CREDENTIAL_STOP = 'Provider: the Supervisor stopped';
+// How the feed begins the line for a request that the supervisor's credential guard stopped
+// (lab/server/feed.py, KEY_STOPPED), on the model's route or another host's: the safe pulses for
+// it in the room, and what an ask came to counts it as a block (state/outcomes.ts).
+export const CREDENTIAL_STOP = 'Provider: the supervisor stopped';
 
 // The engine the feed names for a request the door stopped for want of its key: its rule let it
 // out, and no provider held a key to put on it there (shellblocks/server/asyougo.py,

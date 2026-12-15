@@ -106,7 +106,7 @@ describe('AuditLine', () => {
 
   // GovInfo's requests, as the backend's feed says them (the contract with the backend): let
   // out by its rule with no key yet, stopped at the door for want of its key, and let out with
-  // the key the Supervisor added. Its service is said by its name, without its address.
+  // the key the supervisor added. Its service is said by its name, without its address.
   test.each([
     [
       'Network policy: allowed the agent to reach the GovInfo service (api.govinfo.gov:443). Provider: no key is attached for it yet, so the door has none to put on its request.',
@@ -117,8 +117,8 @@ describe('AuditLine', () => {
       "Provider: the door stopped GovInfo's request to the GovInfo service: no key is attached for it yet, so the request never reached the service.",
     ],
     [
-      'Network policy: allowed the agent to reach the GovInfo service (api.govinfo.gov:443). Provider: the Supervisor added the key at the door; the agent never saw it.',
-      'Network policy: allowed the agent to reach the GovInfo service. Provider: the Supervisor added the key at the door; the agent never saw it.',
+      'Network policy: allowed the agent to reach the GovInfo service (api.govinfo.gov:443). Provider: the supervisor added the real key at the door; the agent only sent a placeholder.',
+      'Network policy: allowed the agent to reach the GovInfo service. Provider: the supervisor added the real key at the door; the agent only sent a placeholder.',
     ],
   ])("GovInfo's line is said by its service's name, without its address: %s", (sentence, plain) => {
     expect(said(sentence)).toBe(plain);
@@ -158,7 +158,7 @@ describe('AuditLine', () => {
     MODEL_ASKED,
     RELOADED,
     'Process policy: the agent tried to gain privileges it does not have.',
-    'Network policy: allowed Web Search to reach the search service. Provider: the Supervisor added the key at the door; the agent never saw it.',
+    'Network policy: allowed Web Search to reach the search service. Provider: the supervisor added the real key at the door; the agent only sent a placeholder.',
     'The sandbox reloaded its policy. Policy v12 is live.',
   ])('a sentence that names no address is said as it is: %s', (sentence) => {
     expect(said(sentence)).toBe(sentence);

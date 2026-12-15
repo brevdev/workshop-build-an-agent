@@ -414,8 +414,13 @@ async def test_a_stream_that_breaks_ends_in_error_with_a_plain_sentence(page, br
     sent = await broker.ask("twin", text="Hello")
     await answered(broker)
     assert latest(page, id=sent["message_id"])[0]["status"] == "error"
-    [reply] = latest(page, role="assistant")
-    assert reply["status"] == "error", "the reply it was writing is closed where it broke"
+    [reply, said] = latest(page, role="assistant")
+    assert (reply["status"], reply["note"], reply["text"]) == ("error", None, "Let me"), (
+        "the reply it was writing is closed where it broke, its words kept")
+    # Why it broke follows the words, as the lab's own line: a partial reply hides no reason.
+    assert (said["status"], said["note"]) == ("error", "error")
+    assert said["text"].startswith("The lab lost its connection to the agent.")
+    assert "peer closed the connection" in said["text"]
     assert page.view.routing["twin"] is None, "no model is answering a turn that is over"
 
 
@@ -424,7 +429,7 @@ async def test_a_stream_that_breaks_before_any_reply_says_why_in_its_place(page,
     sent = await broker.ask("twin", text="Hello")
     await answered(broker)
     [said] = latest(page, role="assistant")
-    assert (said["status"], said["note"]) == ("error", None)
+    assert (said["status"], said["note"]) == ("error", "error")
     assert said["text"].startswith("The lab lost its connection to the agent.")
     assert "peer closed the connection" in said["text"]
     assert latest(page, id=sent["message_id"])[0]["status"] == "error"
@@ -435,7 +440,7 @@ async def test_an_error_the_agent_reports_is_said_in_plain_words(page, broker, s
     sent = await broker.ask("twin", text="Hello")
     await answered(broker)
     [said] = latest(page, role="assistant")
-    assert said["status"] == "error"
+    assert (said["status"], said["note"]) == ("error", "error")
     assert said["text"] == "The agent could not reach its model. (Connection error.)"
     assert latest(page, id=sent["message_id"])[0]["status"] == "error"
 
@@ -445,7 +450,8 @@ async def test_an_agent_that_does_not_start_says_why(page, broker, lab, server):
     sent = await broker.ask("twin", text="Hello")
     await answered(broker)
     [said] = latest(page, role="assistant")
-    assert (said["status"], said["text"]) == ("error", "The plain container did not start: no such image")
+    assert (said["status"], said["note"], said["text"]) == (
+        "error", "error", "The plain container did not start: no such image")
     assert latest(page, id=sent["message_id"])[0]["status"] == "error"
     assert server.streams() == []
     lab.twin_fails = None
@@ -629,7 +635,7 @@ async def test_with_model_access_in_an_agent_that_cannot_reach_its_model_says_so
     await broker.ask("shell", card="hello")
     await answered(broker, "shell")
     [said] = latest(page, role="assistant")
-    assert (said["note"], said["status"]) == (None, "error")
+    assert (said["note"], said["status"]) == ("error", "error")
     assert said["text"] == ("The agent could not reach its model. (Cannot connect to host "
                             "integrate.api.nvidia.com:443 ssl:default [Permission denied])")
 
@@ -640,7 +646,7 @@ async def test_another_error_with_no_model_access_is_not_taken_for_the_missing_p
     await broker.ask("shell", card="hello")
     await answered(broker, "shell")
     [said] = latest(page, role="assistant")
-    assert (said["note"], said["text"]) == (None, "The agent stopped with an error. (bad tool schema)")
+    assert (said["note"], said["text"]) == ("error", "The agent stopped with an error. (bad tool schema)")
 
 
 async def test_a_refusal_at_the_models_host_stops_nothing_once_model_access_is_in(page, broker, server, lab):
@@ -775,9 +781,32 @@ async def test_an_approval_at_the_door_tells_the_agent_to_try_again(page, broker
     await answered(broker, "shell")
     [nudge] = latest(page, role="user")
     assert (nudge["card"], nudge["text"], nudge["status"]) == ("nudge", "Approved. Please try again.", "done")
+    assert nudge["by"] == "you", "the page says who approved from the message itself"
     assert [(run["n"], run["card"]) for run in page.of("run")] == [(2, "nudge")]
     assert latest(page, role="assistant")[-1]["text"] == "It has 28 words."
     assert server.streams()[-1][1] == server.streams()[0][1], "in the conversation that was refused"
+    assert [message["by"] for message in latest(page, role="assistant")] == [None], (
+        "only the lab's word carries who decided")
+
+
+async def test_an_approval_by_the_learners_own_code_says_so_on_its_word_to_the_agent(page, broker, server, lab):
+    await built(page)
+    gate = Gate()
+    server.scripts = [[named(), gate, step("I could not reach it.")], [named("run-2"), step("It has 28 words.")]]
+    await broker.ask("shell", card="new_host")
+    await at(gate)
+    await logged(page, lab, refused("example.com"))
+    gate.set()
+    await answered(broker, "shell")
+    page.forget()
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    lab.review["c-example"] = "approve"
+    await page.engine.door_once()
+    await settle()
+    await answered(broker, "shell")
+    assert [decision["by"] for decision in page.of("decision")] == ["review_request"]
+    [nudge] = latest(page, role="user")
+    assert (nudge["card"], nudge["by"]) == ("nudge", "review_request")
 
 
 async def test_a_rejection_at_the_door_tells_the_agent_why(page, broker, server, lab):

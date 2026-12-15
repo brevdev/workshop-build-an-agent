@@ -2166,7 +2166,7 @@ describe('BoothWords', () => {
       'allowed',
       'api.tavily.com',
       'Network policy: allowed Web Search to reach the search service (api.tavily.com:443). ' +
-        'Provider: the Supervisor added the key at the door; the agent never saw it.',
+        'Provider: the supervisor added the real key at the door; the agent only sent a placeholder.',
     );
     const denied = line('denied', 'raw.githubusercontent.com');
     const weather = line('allowed', 'api.open-meteo.com');
@@ -2315,7 +2315,7 @@ describe('BoothWords', () => {
     expect(pinned()).toHaveAttribute('data-thing', 'desk');
     // A message that carried a key's placeholder: at the guard, as the message reaches the
     // door, 2 s on.
-    const key = refused('k1', 'inference', 'Provider: the Supervisor stopped the message.');
+    const key = refused('k1', 'inference', "Provider: the supervisor stopped a request that carried a key's placeholder to a place that key does not belong.");
     rerender(<Words view={{ ...view, feed: [payroll, root, key] }} />);
     expect(pinned()).toBeNull();
     act(() => vi.advanceTimersByTime(REACH_MS - 1));

@@ -305,9 +305,10 @@ const MODEL_REFUSED =
   'Network policy: blocked the agent from reaching the model on this machine (host.openshell.internal:8000). No rule allows it.';
 const GUIDE_REFUSED =
   "Network policy: blocked the agent from reaching the company's guide (10.0.0.5:7787). No rule allows it.";
+// The lab's own sentence (lab/server/feed.py, KEY_STOPPED).
 const KEY_STOPPED =
-  "Provider: the Supervisor stopped the agent's message to its model: it carried a key's " +
-  'placeholder, and a key goes only to its own service.';
+  "Provider: the supervisor stopped a request that carried a key's placeholder to a place that " +
+  'key does not belong.';
 
 // The visitor's decision at the door on a card's destination, `after` seconds into run `n`.
 function decided(

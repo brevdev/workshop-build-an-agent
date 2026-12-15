@@ -136,7 +136,7 @@ def test_a_call_to_the_model_lights_the_models_lane_and_says_the_key_was_added()
     assert (made.layer, made.event.kind, made.model) == ("inference", "allowed", MODEL_SEAT)
     assert made.sentence == (
         "Model access: the agent asked its model at integrate.api.nvidia.com:443. "
-        "Provider: the Supervisor added the real key at the door; the agent only sent a "
+        "Provider: the supervisor added the real key at the door; the agent only sent a "
         "placeholder."
     )
     assert (made.event.host, made.event.port, made.event.method, made.event.path) == (
@@ -161,7 +161,7 @@ def test_a_request_that_needed_a_key_says_who_added_it():
     assert search.layer == "network" and search.event.kind == "allowed"
     assert search.sentence == (
         "Network policy: the agent (python3.12) reached the search service (api.tavily.com:443) "
-        "(POST /search), allowed by the 'tavily' provider's rule. Provider: the Supervisor "
+        "(POST /search), allowed by the 'tavily' provider's rule. Provider: the supervisor "
         "added the real key at the door; the agent only sent a placeholder."
     )
     # Without the key piece, the same line makes no claim about a key.
@@ -225,7 +225,7 @@ def test_a_key_sent_to_the_wrong_place_is_the_supervisors_stop():
     made = item(line_of("FINDING:BLOCKED"))
     assert (made.layer, made.event.kind, made.event.host) == ("network", "denied", None)
     # The page counts a line that begins like this as the key guard's stop.
-    assert made.sentence.startswith("Provider: the Supervisor stopped ")
+    assert made.sentence.startswith("Provider: the supervisor stopped ")
     assert made.event.detail == "Provider credential used at an unauthorized endpoint"
 
 

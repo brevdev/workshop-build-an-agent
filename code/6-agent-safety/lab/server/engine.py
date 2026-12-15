@@ -82,7 +82,7 @@ NOT_THERE = ("The commands ran without an error, but the lab cannot find the pie
 NOT_REACHED = "The sandbox is in, but the lab could not reach the agent inside it yet: "
 
 # The door.
-NO_DOOR = "Add the door first; then there is someone to answer at it."
+NO_DOOR = "Add You at the door first: then there is someone to answer at it."
 NOT_WAITING = "That request is no longer waiting at the door."
 TOO_LONG = "Say why in a few words, 200 characters at most."
 REASON_MAX = 200
@@ -117,6 +117,15 @@ class PieceFailed(RuntimeError):
     def __init__(self, piece: str, error: str) -> None:
         super().__init__(f"The {piece} piece failed: {error}")
         self.piece, self.error = piece, error
+
+
+class DoorFailed(PieceFailed):
+    """An answer at the door (an approval, a rejection, or an approval taken back) could not be
+    given. The door is still in: the sentence says the answer failed, not the piece."""
+
+    def __init__(self, error: str) -> None:
+        super().__init__("approvals", error)
+        self.args = (f"The answer at the door failed: {error}",)
 
 
 OutOfOrder = pieces.OutOfOrder
@@ -596,7 +605,7 @@ class Engine:
         self._later(self._on_log, event)
 
     def _key_hosts(self) -> set[str]:
-        """The hosts whose key an attached provider holds: the Supervisor adds it at the door."""
+        """The hosts whose key an attached provider holds: the supervisor adds it at the door."""
         sandbox = self.session.view.sandbox
         return {at.rsplit(":", 1)[0] for piece in ("inference", "provider") if piece in sandbox.pieces
                 for at in sandbox.piece_endpoints.get(piece, [])}
@@ -1043,7 +1052,7 @@ class Engine:
                     done = await self._call(proposals.decide, chunk_id, "approve", "")
                     self._door_did(done)
                     if not done.ok:
-                        raise PieceFailed("approvals", done.error or "The command at the door failed.")
+                        raise DoorFailed(done.error or "The command at the door failed.")
                     self._said_no.pop(chunk_id, None)
                     reload_s = await self._reloaded(began)
                     # The card goes before the step is cleared: the page lets go of both together.
@@ -1070,7 +1079,7 @@ class Engine:
                     done = await self._call(proposals.decide, each.chunk_id, "reject", reason or NO_REASON)
                     self._door_did(done)
                     if not done.ok:
-                        raise PieceFailed("approvals", done.error or "The command at the door failed.")
+                        raise DoorFailed(done.error or "The command at the door failed.")
                 # How often each had been tried by now: only a try after this brings it back.
                 tries = {proposal["chunk_id"]: proposal.get("hits") or 0
                          for proposal in await self._call(proposals.listed)}
@@ -1098,7 +1107,7 @@ class Engine:
                         done = await self._call(proposals.revoke, proposal["chunk_id"], TAKEN_BACK)
                         self._door_did(done)
                         if not done.ok:
-                            raise PieceFailed("approvals", done.error or "The command at the door failed.")
+                            raise DoorFailed(done.error or "The command at the door failed.")
                         self._said_no[proposal["chunk_id"]] = proposal.get("hits") or 0
                     # Programs whose own request for that place was still waiting are refused
                     # with it, so that taking it back does not put the question up again.

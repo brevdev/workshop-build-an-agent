@@ -385,7 +385,7 @@ async def test_a_request_with_a_key_added_says_so_once_that_piece_is_in(page, la
     lab.followers[0].on_event(allowed)
     await settle()
     [line] = page.of("feed")
-    assert "Provider: the Supervisor added the real key at the door" in line["sentence"]
+    assert "Provider: the supervisor added the real key at the door" in line["sentence"]
     assert line["layer"] == "inference"
 
 

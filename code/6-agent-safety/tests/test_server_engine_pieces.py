@@ -503,10 +503,14 @@ async def test_an_answer_whose_command_fails_changes_nothing_at_the_door(page, l
     await page.engine.door_once()
     lab.door_fails = "chunk not found"
     page.forget()
-    with pytest.raises(PieceFailed, match="^The approvals piece failed: Error: chunk not found$"):
+    # Said as an answer that failed, not as the door piece failing to go in: the door stays in.
+    with pytest.raises(PieceFailed, match="^The answer at the door failed: Error: chunk not found$"):
         await page.engine.approve("c1")
     assert page.of("decision") == [] and page.view.sandbox.step == ""
     assert [card.host for card in page.view.pending] == ["example.com"]
+    with pytest.raises(PieceFailed, match="^The answer at the door failed: Error: chunk not found$"):
+        await page.engine.reject("c1", "no")
+    assert page.of("decision") == []
 
 
 async def test_rejecting_refuses_every_program_that_asked_for_that_place(page, lab):
@@ -605,7 +609,7 @@ async def test_answers_at_the_door_need_the_door(page, lab):
     await built(page, "provider")
     for answer in (page.engine.approve("c1"), page.engine.reject("c1", "no"),
                    page.engine.revoke("example.com", 443)):
-        with pytest.raises(OutOfOrder, match="Add the door first"):
+        with pytest.raises(OutOfOrder, match="^Add You at the door first: then there is someone to answer at it.$"):
             await answer
 
 

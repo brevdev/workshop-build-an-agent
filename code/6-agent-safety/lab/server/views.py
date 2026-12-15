@@ -248,9 +248,10 @@ class Decision(BaseModel):
 
 # What a message is when it is the lab's own line and nobody's words: "piece", the turn stopped
 # because the agent has no way to its model yet; "door", the turn waits for a decision at the
-# door; "stop", the learner stopped it (or the lab started the agent again). The others are the
-# page's and unused here.
-Note = Literal["guard", "door", "stop", "point", "filtered", "piece"]
+# door; "stop", the learner stopped it (or the lab started the agent again); "error", the turn
+# failed, and this is why, after any words the agent had written. The others are the page's and
+# unused here.
+Note = Literal["guard", "door", "stop", "point", "filtered", "piece", "error"]
 
 
 class ChatMessage(BaseModel):
@@ -273,6 +274,9 @@ class ChatMessage(BaseModel):
     replay: bool = False
     note: Note | None = None
     model: str | None = None
+    # On the lab's word to the agent after an approval at the door (card "nudge"): who approved,
+    # the learner or their review_request(). None on every other message.
+    by: Literal["you", "review_request"] | None = None
 
 
 class Exposure(BaseModel):

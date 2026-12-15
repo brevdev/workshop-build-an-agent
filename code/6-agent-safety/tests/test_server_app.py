@@ -325,7 +325,7 @@ async def test_the_door_cannot_be_answered_before_it_is_in(client):
     await room(client, "sandbox")
     early = await client.post("/api/rules/c1/approve")
     assert (early.status_code, early.json()) == (
-        409, {"detail": "Add the door first; then there is someone to answer at it."})
+        409, {"detail": "Add You at the door first: then there is someone to answer at it."})
 
 
 # -- talking to the agents ------------------------------------------------------------------------------------

@@ -64,7 +64,7 @@ describe('unkeyed', () => {
 
   test('a connection with its key, and the stop for want of one, are not such a connection', () => {
     // Once the provider is in, the same connection says that the key was added.
-    const keyed = `${CONNECTION} Provider: the Supervisor added the key at the door; the agent never saw it.`;
+    const keyed = `${CONNECTION} Provider: the supervisor added the real key at the door; the agent only sent a placeholder.`;
     expect(unkeyed(item('allowed', 'network', keyed))).toBe(false);
     // The stop's own sentence holds "no key is attached for it yet" too, after "the door
     // stopped…": it is a denied line, and does not hold the words by either count.

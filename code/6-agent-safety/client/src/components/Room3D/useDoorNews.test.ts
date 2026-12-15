@@ -149,7 +149,7 @@ describe('useDoorNews', () => {
       const keyed = {
         ...line('l2', 'allowed', 'api.govinfo.gov'),
         sentence:
-          'Network policy: allowed the agent to reach the GovInfo service (api.govinfo.gov:443). Provider: the Supervisor added the key at the door; the agent never saw it.',
+          'Network policy: allowed the agent to reach the GovInfo service (api.govinfo.gov:443). Provider: the supervisor added the real key at the door; the agent only sent a placeholder.',
       };
       now({ plates, feed: [unkeyed, keyed] });
       expect(show.mock.calls, `reach ${reach}`).toEqual([[`pill:${GOVINFO}`, reach, 1200]]);

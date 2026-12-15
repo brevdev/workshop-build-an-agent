@@ -238,3 +238,76 @@ def test_the_sweep_answers_what_the_review_decided_and_leaves_the_rest(door, mon
     assert all("--reason" in argv for argv in door)
     assert [item.answer for item in swept] == ["reject"] * 5
     assert {item.proposal["chunk_id"] for item in swept} == set(rejected)
+
+
+# -- every request, whatever was answered, and taking an approval back ----------------------------
+
+APPROVED = "3625e018-726d-4022-87dc-87284b101693"       # curl -> example.com:443, approved
+REJECTED = "26fb87c9-5a48-4a61-9b4c-ecbe23ce7a1a"       # python3.12 -> example.com:443, rejected
+WAITING = "91f31615-f376-472f-996a-2526f76f120e"        # curl -> example.com:80, still waiting
+
+
+def mixed() -> list[dict]:
+    return proposals.parse((FIXTURES / "rule_get_mixed.txt").read_text())
+
+
+def test_listed_reads_every_request_with_what_was_answered(monkeypatch):
+    asked = []
+
+    class Answer:
+        ok, out = True, (FIXTURES / "rule_get_mixed.txt").read_text()
+
+    monkeypatch.setattr(proposals, "run", lambda argv, **options: asked.append((argv, options)) or Answer())
+    found = proposals.listed("my-agent")
+    assert [proposal["status"] for proposal in found] == ["pending", "pending", "pending", "approved", "rejected"]
+    by_id = {proposal["chunk_id"]: proposal for proposal in found}
+    assert (by_id[APPROVED]["host"], by_id[APPROVED]["port"], by_id[APPROVED]["binary"]) == (
+        "example.com", 443, "/usr/bin/curl")
+    assert by_id[REJECTED]["hits"] == 7
+    assert asked[0][0] == ["openshell", "rule", "get", "my-agent"]
+    assert asked[0][1]["record"] is False, "looking is not something the learner ran"
+
+
+def test_listed_is_empty_when_openshell_does_not_answer(monkeypatch):
+    class Answer:
+        ok, out = False, ""
+
+    monkeypatch.setattr(proposals, "run", lambda argv, **options: Answer())
+    assert proposals.listed() == []
+
+
+def test_taking_an_approval_back_rejects_that_request_with_the_reason(door, monkeypatch):
+    monkeypatch.setattr(proposals, "listed", lambda sandbox=settings.SANDBOX: mixed())
+    done = proposals.revoke(APPROVED, "no longer needed")
+    assert door == [["openshell", "rule", "reject", "my-agent", "--chunk-id", APPROVED,
+                     "--reason", "no longer needed"]]
+    assert (done.ok, done.piece, done.which, len(done.ran)) == (True, "door", "reference", 1)
+
+
+def test_taking_an_approval_back_gives_a_reason_of_its_own_when_none_is_given(door, monkeypatch):
+    monkeypatch.setattr(proposals, "listed", lambda sandbox=settings.SANDBOX: mixed())
+    proposals.revoke(APPROVED)
+    assert door[0][-2:] == ["--reason", "approval taken back at the door"]
+
+
+@pytest.mark.parametrize("chunk_id, said", [
+    (WAITING, "still waiting"),
+    (REJECTED, "already rejected"),
+    ("00000000-0000-0000-0000-000000000000", "No request"),
+])
+def test_only_an_approved_request_can_be_taken_back(door, monkeypatch, chunk_id, said):
+    monkeypatch.setattr(proposals, "listed", lambda sandbox=settings.SANDBOX: mixed())
+    done = proposals.revoke(chunk_id)
+    assert door == [], "nothing is run"
+    assert not done.ok and said in done.error
+
+
+def test_the_door_must_be_in_before_an_approval_can_be_taken_back(blank_room, monkeypatch):
+    monkeypatch.setattr(pieces, "pieces_in", lambda: ["sandbox", "model", "tools", "keys"])
+    with pytest.raises(pieces.OutOfOrder, match="door"):
+        proposals.revoke(APPROVED)
+
+
+def test_a_request_is_looked_for_among_the_ones_named():
+    with pytest.raises(LookupError, match="No approved request has an id that starts with 'zzz'"):
+        proposals.find("zzz", mixed(), among="approved")

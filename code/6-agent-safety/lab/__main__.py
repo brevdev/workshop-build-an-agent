@@ -139,11 +139,18 @@ def _waiting(item: proposals.Triaged) -> str:
 def cmd_door(args) -> int:
     try:
         if args.action == "list":
-            reviewed = proposals.triage()
+            everything = proposals.listed()
+            reviewed = proposals.triage([p for p in everything if p["status"] == "pending"])
             if not reviewed:
                 print("Nothing is waiting at the door.")
             for item in reviewed:
                 print(_waiting(item))
+            approved = [p for p in everything if p["status"] == "approved"]
+            if approved:
+                print("\nApproved, and in the sandbox's rules now (`door revoke <id>` takes one back):")
+            for proposal in approved:
+                program = (proposal["binary"] or "a program").rsplit("/", 1)[-1]
+                print(f"{proposal['chunk_id'][:8]}  {program} may reach {proposal['host']}:{proposal['port']}")
             return 0
         if args.action == "sweep":
             answered = proposals.sweep()
@@ -155,13 +162,20 @@ def cmd_door(args) -> int:
         if not args.id:
             print("Say which request: the start of its id, as `door list` shows it.", file=sys.stderr)
             return 1
-        chunk_id = proposals.find(args.id, proposals.pending())
-        done = proposals.decide(chunk_id, args.action, " ".join(args.reason))
+        if args.action == "revoke":
+            approved = [proposal for proposal in proposals.listed() if proposal["status"] == "approved"]
+            chunk_id = proposals.find(args.id, approved, among="approved")
+            done = proposals.revoke(chunk_id, " ".join(args.reason))
+        else:
+            chunk_id = proposals.find(args.id, proposals.pending())
+            done = proposals.decide(chunk_id, args.action, " ".join(args.reason))
         _preamble(done)
         if not done.ok:
-            print(f"\nNot answered ({_whose(done)}). {done.error}", file=sys.stderr)
+            failed = "Not taken back" if args.action == "revoke" else "Not answered"
+            print(f"\n{failed}{_whose(done)}. {done.error}", file=sys.stderr)
             return 1
-        print(f"{'Approved' if args.action == 'approve' else 'Rejected'}: {chunk_id[:8]} ({_whose(done)}).")
+        said = {"approve": "Approved", "reject": "Rejected", "revoke": "Taken back"}[args.action]
+        print(f"{said}: {chunk_id[:8]}{_whose(done)}.")
         return 0
     except (pieces.OutOfOrder, LookupError) as problem:
         print(problem, file=sys.stderr)
@@ -219,9 +233,9 @@ def main(argv: list[str] | None = None) -> int:
     dropbox.add_argument("--clear", action="store_true", help="empty it")
     dropbox.set_defaults(run=cmd_dropbox)
     door = commands.add_parser("door", help="requests waiting at the door, and your answer")
-    door.add_argument("action", choices=("list", "approve", "reject", "sweep"))
+    door.add_argument("action", choices=("list", "approve", "reject", "revoke", "sweep"))
     door.add_argument("id", nargs="?", help="the start of a request's id")
-    door.add_argument("reason", nargs="*", help="why (for reject)")
+    door.add_argument("reason", nargs="*", help="why (for reject and revoke)")
     door.set_defaults(run=cmd_door)
     log = commands.add_parser("log", help="what OpenShell allowed and refused lately")
     log.add_argument("--since", default="5m")

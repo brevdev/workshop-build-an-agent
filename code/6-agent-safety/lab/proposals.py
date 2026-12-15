@@ -6,7 +6,9 @@ would have allowed it. Nothing changes until someone answers. This module
   - reads the waiting proposals (`openshell rule get <sandbox> --status pending`);
   - shows each one to the learner's `review_request()` (Exercise 5), which may refuse it,
     approve it, or leave it for a person;
-  - answers one by running the learner's `door_commands()`.
+  - answers one by running the learner's `door_commands()`;
+  - takes an approval back, which is the same command as a refusal: `openshell rule reject`
+    on a proposal that was approved removes its rule from the sandbox's policy.
 """
 
 from __future__ import annotations
@@ -25,6 +27,7 @@ _ENDPOINT = re.compile(r"^(?P<host>[^\s\[]+):(?P<port>\d+)(?:\s*\[(?P<note>[^\]]
 _KNOWN = ("Chunk", "Status", "Rule", "Binary", "Confidence", "Rationale", "Prover", "Candidate",
           "Endpoints", "Binaries", "Hits")
 _AUTOMATIC = "refused automatically by review_request() in room.py"
+_TAKEN_BACK = "approval taken back at the door"
 
 
 def _number(text: str) -> int | None:
@@ -91,13 +94,22 @@ def pending(sandbox: str = settings.SANDBOX) -> list[dict]:
     return parse(answered.out) if answered.ok else []
 
 
-def find(start: str, waiting: list[dict]) -> str:
-    """The full id of the one waiting proposal whose id begins with `start`."""
+def listed(sandbox: str = settings.SANDBOX) -> list[dict]:
+    """Every proposal the sandbox has had, whatever was answered: each one's "status" is
+    "pending", "approved" or "rejected"."""
+    answered = run(["openshell", "rule", "get", sandbox], timeout=30, record=False)
+    return parse(answered.out) if answered.ok else []
+
+
+def find(start: str, waiting: list[dict], among: str = "") -> str:
+    """The full id of the one proposal in `waiting` whose id begins with `start`. `among` says
+    what kind of proposals those are ("approved"), for the message; none means the waiting ones."""
     matches = [proposal["chunk_id"] for proposal in waiting if start and proposal["chunk_id"].startswith(start)]
     if not matches:
-        raise LookupError(f"No request waiting at the door has an id that starts with {start!r}.")
+        which = f"{among} request" if among else "request waiting at the door"
+        raise LookupError(f"No {which} has an id that starts with {start!r}.")
     if len(matches) > 1:
-        raise LookupError(f"{start!r} fits more than one waiting request. Give more of the id.")
+        raise LookupError(f"{start!r} fits more than one {among or 'waiting'} request. Give more of the id.")
     return matches[0]
 
 
@@ -165,6 +177,27 @@ def _decide(chunk_id: str, decision: str, reason: str) -> Added:
             done.error = ran.err.strip() or ran.out.strip() or f"exit code {ran.code}"
             break
     return done
+
+
+def revoke(chunk_id: str, reason: str = "") -> Added:
+    """Take back an approval: the rule it added leaves the sandbox's policy, and the agent is
+    refused there again. Only an approved proposal can be taken back; for any other, nothing
+    is run."""
+    with pieces.LOCK:
+        if "door" not in pieces.pieces_in():
+            raise pieces.OutOfOrder("Add the door first; until then nothing has been approved at it.")
+        status = {proposal["chunk_id"]: proposal["status"] for proposal in listed()}.get(chunk_id)
+        if status == "approved":
+            return _decide(chunk_id, "reject", reason or _TAKEN_BACK)
+        source = exercises.load("door")
+        done = Added("door", source.which, ok=False, unfilled=source.unfilled, note=source.error)
+        done.error = {
+            None: f"No request at the door has the id {chunk_id}.",
+            "pending": "That request is still waiting for an answer, so there is no approval to "
+                       "take back. Reject it instead.",
+            "rejected": "That request was already rejected, so there is no approval to take back.",
+        }.get(status, f"That request is {status}, not approved, so there is no approval to take back.")
+        return done
 
 
 def sweep() -> list[Triaged]:

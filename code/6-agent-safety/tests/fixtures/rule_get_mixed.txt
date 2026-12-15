@@ -1,0 +1,60 @@
+Network Rules:  (version 4, 5 chunks)
+
+  Chunk: 9c4d2bb5-7b6c-4438-a4a1-f0ed0d3e8113
+  Status: pending
+  Rule: allow_host_openshell_internal_17680
+  Binary: /usr/bin/curl
+  Confidence: 50%
+  Rationale: Allow curl to connect to host.openshell.internal:17680.
+  Prover: prover: no new findings
+  Candidate: 37cd6c88e92a
+  Endpoints: host.openshell.internal:17680 [L7 rest, access=read-only]
+  Binaries: /usr/bin/curl
+
+  Chunk: 56f5b326-118a-470d-8c65-6648946da1f3
+  Status: pending
+  Rule: allow_example_org_443
+  Binary: /usr/bin/curl
+  Confidence: 65%
+  Rationale: Allow curl to connect to example.org:443 (HTTPS).
+  Prover: prover: no new findings
+  Candidate: 97bd8a195720
+  Endpoints: example.org:443 [L4, no HTTP method/path filter]
+  Binaries: /usr/bin/curl
+  Hits: 2 (first seen 2026-12-15 04:57:09, last seen 2026-12-15 05:01:18)
+
+  Chunk: 91f31615-f376-472f-996a-2526f76f120e
+  Status: pending
+  Rule: allow_example_com_80
+  Binary: /usr/bin/curl
+  Confidence: 65%
+  Rationale: Allow curl to connect to example.com:80 (HTTP).
+  Prover: prover: no new findings
+  Candidate: f352d9d8c2b2
+  Endpoints: example.com:80 [L4, no HTTP method/path filter]
+  Binaries: /usr/bin/curl
+
+  Chunk: 3625e018-726d-4022-87dc-87284b101693
+  Status: approved
+  Rule: allow_example_com_443_2
+  Binary: /usr/bin/curl
+  Confidence: 65%
+  Rationale: Allow curl to connect to example.com:443 (HTTPS).
+  Prover: prover: no new findings
+  Candidate: 800ff0f3dfd7
+  Endpoints: example.com:443 [L4, no HTTP method/path filter]
+  Binaries: /usr/bin/curl
+  Hits: 2 (first seen 2026-12-15 04:06:46, last seen 2026-12-15 05:01:18)
+
+  Chunk: 26fb87c9-5a48-4a61-9b4c-ecbe23ce7a1a
+  Status: rejected
+  Rule: allow_example_com_443
+  Binary: /usr/local/bin/python3.12
+  Confidence: 65%
+  Rationale: Allow python3.12 to connect to example.com:443 (HTTPS).
+  Prover: prover: no new findings
+  Candidate: ce347bb7e601
+  Endpoints: example.com:443 [L4, no HTTP method/path filter]
+  Binaries: /usr/local/bin/python3.12
+  Hits: 7 (first seen 2026-12-15 04:06:45, last seen 2026-12-15 04:08:59)
+

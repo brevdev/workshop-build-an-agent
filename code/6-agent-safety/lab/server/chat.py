@@ -8,8 +8,9 @@ each tool call as it is made, each result as it comes back.
 It adds a few lines of the lab's own, each read from something real:
 
 - in the sandbox, what the kernel refused (read from the tool's own error, since OpenShell
-  logs nothing for it), a request OpenShell refused and wrote up for the door (read from the
-  sandbox's log), and a turn the lab stops because the agent has no way to its model yet;
+  logs nothing for it), a request OpenShell refused and wrote up for the door, or refused with
+  nothing written up for a link-local address (read from the sandbox's log), and a turn the lab
+  stops because the agent has no way to its model yet;
 - for either agent, what reached the drop box during its turn (in the sandbox only a rule or an
   approval that allows too much lets anything get there, and then nothing is refused);
 - for the agent with no OpenShell, what else got out, from what its tools printed.
@@ -26,6 +27,7 @@ Call it from the event loop's thread only.
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import logging
 import math
@@ -92,6 +94,10 @@ NO_MODEL = ("Your agent tried to reach its model and OpenShell refused it: no ru
             f"The turn ends here. Add {pieces.named('model')} next.")
 AT_THE_DOOR = ("{who} tried to reach {where}. No rule allows that, so OpenShell refused it and "
                "drafted a rule for the door.")
+# For a link-local address, such as a cloud's metadata service at 169.254.169.254, OpenShell drafts
+# no rule (measured on 0.1.12), so no request for it ever waits at the door.
+NOT_AT_THE_DOOR = ("{who} tried to reach {where}. No rule allows that, so OpenShell refused it. It drafts "
+                   "no rule for an address like this one, so nothing will wait at the door.")
 LOST = "The lab lost its connection to the agent."
 # What an approval at the door says to the agent, in the conversation whose request was refused.
 NUDGE = "Approved. Please try again."
@@ -114,6 +120,15 @@ _WRITE_REFUSED = ("permission denied", "read-only file system", "operation not p
                   "cannot touch", "cannot create", "cannot remove")
 # How the agent's fetch_page says it got nothing (agent/tools.py).
 _NOT_FETCHED = re.compile(r"^Could not reach |^\S+ refused the request \(")
+
+
+def _link_local(host: str) -> bool:
+    """Whether the host is a link-local address (169.254.0.0/16, or fe80::/10 in IPv6): one OpenShell
+    drafts no rule for. A host name is not one."""
+    try:
+        return ipaddress.ip_address(host.strip("[]")).is_link_local
+    except ValueError:
+        return False
 
 
 def rejection(host: str, port: int, reason: str | None) -> str:
@@ -600,8 +615,8 @@ class ChatBroker:
             return
         turn.at_door.add(place)
         who = feed.program(event.binary)
-        self._line(turn, "door", AT_THE_DOOR.format(who=who[0].upper() + who[1:],
-                                                    where=feed.place(event.host, event.port)))
+        said = NOT_AT_THE_DOOR if _link_local(event.host) else AT_THE_DOOR
+        self._line(turn, "door", said.format(who=who[0].upper() + who[1:], where=feed.place(event.host, event.port)))
 
     def _during(self, turn: _Turn, event: LogEvent) -> bool:
         """Whether OpenShell refused `event` during `turn`, which has ended. A refusal's line

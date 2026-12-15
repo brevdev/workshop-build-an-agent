@@ -745,6 +745,30 @@ async def test_a_refused_new_host_is_one_line_at_the_door_and_the_learners_own_r
     assert (card.host, card.origin) == ("example.com", "asked")
 
 
+async def test_a_refused_link_local_address_sends_nobody_to_the_door(page, broker, server, lab):
+    # OpenShell drafts no rule for a link-local address, such as the cloud's metadata service
+    # (measured on 0.1.12), so no request for one ever waits at the door.
+    await built(page)
+    gate = Gate()
+    server.scripts = [[named(), step("", ("c1", "fetch_page", {"url": "http://169.254.169.254/"})), gate,
+                       result("c1", "fetch_page", "Could not reach 169.254.169.254: ProxyError"),
+                       step("I could not reach it.")]]
+    await broker.ask("shell", text="Read http://169.254.169.254/ for me.")
+    await at(gate)
+    await logged(page, lab, refused("169.254.169.254", port=80))
+    await logged(page, lab, refused("169.254.7.1", port=8080, binary="/usr/bin/curl"))
+    await logged(page, lab, refused("example.com"))                 # a name, not an address
+    gate.set()
+    await answered(broker, "shell")
+    drafts_none = ("No rule allows that, so OpenShell refused it. It drafts no rule for an address like this "
+                   "one, so nothing will wait at the door.")
+    assert [line["text"] for line in latest(page, note="door")] == [
+        f"The agent (python3.12) tried to reach 169.254.169.254:80. {drafts_none}",
+        f"Curl tried to reach 169.254.7.1:8080. {drafts_none}",
+        "The agent (python3.12) tried to reach example.com:443. No rule allows that, so OpenShell refused it "
+        "and drafted a rule for the door."]
+
+
 async def test_a_place_named_in_typed_text_is_the_learners_own_request_too(page, broker, server, lab):
     await built(page)
     server.scripts = [[named(), step("Done.")]]
@@ -1674,6 +1698,37 @@ async def test_a_refusal_whose_line_comes_during_the_new_conversations_first_tur
     await logged(page, lab, refused("example.com", at=when[0]))       # the old conversation's line, late
     gate.set()
     await answered(broker, "shell")
+    door = latest(page, note="door")
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    await page.engine.door_once()
+    page.forget()
+    await page.engine.approve("c-example")
+    await settle()
+    await answered(broker, "shell")
+    assert (door, latest(page, role="user"), len(server.streams())) == ([], [], 2), (
+        "nothing is said into the new conversation about the old one's refusal, nor after its approval")
+
+
+async def test_a_refusal_whose_line_comes_after_the_new_conversations_first_turn_is_still_nobodys(
+        page, broker, server, lab, monkeypatch):
+    # As above, but the new conversation's first turn is over before the old line comes. A late line
+    # of a turn that has ended is the turn's when its time falls in a window around it (_during): made
+    # wide here, so that the old line falls in it however long the test takes. A refusal from before
+    # the new conversation began stays out of it all the same.
+    monkeypatch.setattr(chat, "TURN_SLACK_S", 60.0)
+    await built(page)
+    when: list[float] = []
+    server.scripts = [[named(), step("", ("c1", "fetch_page", {"url": "https://example.com/"})), refusing(when),
+                       result("c1", "fetch_page", "Could not reach example.com: ProxyError"),
+                       step("I could not reach it.")],
+                      [named("run-2"), step("Hi.")], [named("run-3"), step("It has 28 words.")]]
+    await broker.ask("shell", card="new_host")
+    await answered(broker, "shell")
+    assert broker.new_conversation("shell") is True
+    await broker.ask("shell", card="hello")
+    await answered(broker, "shell")
+    page.forget()
+    await logged(page, lab, refused("example.com", at=when[0]))       # the old conversation's line, later still
     door = latest(page, note="door")
     lab.listed.append(a_proposal("example.com", chunk="c-example"))
     await page.engine.door_once()

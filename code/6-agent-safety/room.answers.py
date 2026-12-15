@@ -116,7 +116,7 @@ def model_profile() -> dict:
             # The one host the model lives at. The key is sent there and nowhere else.
             "host": MODEL_HOST,
             "port": 443,
-            "protocol": "rest",                 # OpenShell reads each HTTP request, not just the address
+            "protocol": "rest",                 # also check each request's method and path
             "enforcement": "enforce",           # refuse what the rules do not allow
             # TODO: Exercise 2b
             # The one call the agent needs: sending a chat request. Which HTTP method sends data?

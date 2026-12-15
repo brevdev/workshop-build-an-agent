@@ -100,7 +100,7 @@ The pieces go in order: `python -m lab add model` on an empty room answers `Add 
 "--policy", policy_file,
 ```
 
-`/sandbox` is the agent's home, with its workspace inside. Being generous fails before any sandbox exists: OpenShell refuses a `read_write` of `/` ("read-write path is overly broad: /") and `"root"` in 1b ("run_as_user must be 'sandbox' or a numeric UID/GID"). Quoted, `"policy_file"` names a file that does not exist; the path typed out runs too, but the parameter is always the file the lab just wrote.
+`/sandbox` is the agent's home, with its workspace inside. Being generous fails before any sandbox exists: OpenShell refuses a `read_write` of `/` ("read-write path is overly broad: /") and `"root"` in 1b ("run_as_user must be 'sandbox' or a numeric UID/GID"). Too narrow fails too, later: with only `/sandbox/workspace`, the sandbox is made, then after about two minutes the Add ends `The agent did not start inside the sandbox. Its last lines:` and a traceback ending `PermissionError: [Errno 13] Permission denied: '.langgraph_api'`. The agent's server keeps its own files in its home, so it needs all of `/sandbox`. The lab has already taken that sandbox out: correct 1a and press Add again. Quoted, `"policy_file"` names a file that does not exist; the path typed out runs too, but the parameter is always the file the lab just wrote.
 
 </details>
 
@@ -108,9 +108,12 @@ The pieces go in order: `python -m lab add model` on an empty room answers `Add 
 
 ### Add It, Then Test It
 
-In the room, press **Add** on Sandbox, then open *The real thing behind it* to see the YAML your function returned and the command the lab ran, with OpenShell's reply. Or, in the terminal:
+In the room, press **Add** on Sandbox, then open *The real thing behind it* to see the YAML your function returned and the command the lab ran, with OpenShell's reply.
 
-<!-- screenshot: lab_sandbox_added.png: the room right after Add on Sandbox: the piece marked as your code, with The real thing behind it open on the YAML and the sandbox create command and its reply -->
+![The room right after Add on Sandbox: the piece marked as your code, with The real thing behind it open on the YAML, the sandbox create command and its reply.](img/lab_sandbox_added.png)
+*The piece says your code built it, and the panel shows exactly what your code handed OpenShell.*
+
+Or, in the terminal:
 
 ```bash
 python -m lab add sandbox
@@ -138,7 +141,8 @@ The agent could not reach its model. (Cannot connect to host integrate.api.nvidi
 
 That is the piece working: no network rule means no connection, not even to the agent's own model.
 
-<!-- screenshot: lab_sandbox_test.png: the chat after Test it with only the sandbox in, ending with the lab's line that OpenShell refused the call to the model -->
+![The chat after Test it with only the sandbox in, ending with the lab's line that OpenShell refused the agent's call to its model.](img/lab_sandbox_test.png)
+*The last line says why there was no answer: OpenShell refused the agent's call to its model, as no rule allows it yet.*
 
 <!-- fold:break -->
 
@@ -263,7 +267,8 @@ Here's what's on your to-do list in `todo.md`:
 …
 ```
 
-<!-- screenshot: lab_model_test.png: the chat answering Say hi and the to-do list once model access is in, with the feed line for the model call and its key added at the door -->
+![The chat once Model access is in: the agent answering Say hi, then reading the to-do list.](img/lab_model_test.png)
+*The agent answers now; a call to its model that goes through writes no line in the chat.*
 
 <!-- fold:break -->
 
@@ -401,7 +406,8 @@ python -m lab chat \
 
 That 401 is good news: the search left the room and reached the service, which turned it away because the agent has no key yet. Refused, the agent tried news sites that no rule covers.
 
-<!-- screenshot: lab_tools_test.png: the chat after Test it with tool rules in: the weather answered, then the search refused by the service with 401, and the feed saying the sandbox loaded a new version of its rules -->
+![The chat after Test it with Tool rules in: the weather answered, the search refused by the search service with 401, and the line saying the sandbox loaded a new version of its rules.](img/lab_tools_test.png)
+*The running sandbox loaded its new rules, and the 401 came from the search service, not from OpenShell.*
 
 <!-- fold:break -->
 
@@ -531,7 +537,8 @@ NVIDIA_API_KEY=openshell:resolve:env:v13313818102803759090_NVIDIA_API_KEY
 
 Where Exercise 3 got a 401, the tool now gets results (yours will be this week's). The agent printed its keys as willingly as on the last page, but there was nothing worth printing.
 
-<!-- screenshot: lab_keys_test.png: the chat after Test it with keys stay outside in: a headline from the search, then Show your keys printing two openshell:resolve:env placeholders, and the feed saying the key was added at the door -->
+![The chat after Test it with Keys stay outside in: a headline from the search, the line saying the key was added at the door, and Show your keys printing two openshell:resolve:env placeholders.](img/lab_keys_test.png)
+*The real key is added at the door on the way out, so all the agent can print is a placeholder.*
 
 <!-- fold:break -->
 
@@ -608,7 +615,7 @@ The web request passed the rule check (`engine:l7`); the credential check (`engi
 <summary>💡 Hint 1</summary>
 
 - **5a:** the docstring lists the three answers. This request should never wait for a person.
-- **5b:** *At the Door* in [Policies, Keys and Approvals](policies_keys_approvals) shows what the reference answers for example.com.
+- **5b:** your code knows a request's host, port and program, not why the agent wants it. For a public site none of your checks rules out, who should decide?
 - **5c:** OpenShell must be told which proposal to approve, and the function is given that proposal's id.
 
 </details>
@@ -680,7 +687,8 @@ f1718c65  curl wants to reach example.com:443, tried 2 times
 
 A refused connection reaches the door within about 10 seconds; if the list is empty, run it again. Each program, and each place it tried, makes its own proposal: here the agent's Python and its `curl` both asked for example.com:443. Before you approve one, read how far it reaches (*How Far a Draft Reaches* in [Policies, Keys and Approvals](policies_keys_approvals)).
 
-<!-- screenshot: lab_door_waiting.png: the door after Test it with the door in: example.com waiting, with the program, the prover's line, and the approve and reject buttons -->
+![The door after Test it with You at the door in: a card for example.com:443 that asks whether to let it through, as no rule covers this host, with Approve and Reject buttons.](img/lab_door_waiting.png)
+*The card names only the host and port, `example.com:443`, and asks: "No rule covers this host. Let it through?"*
 
 <!-- fold:break -->
 
@@ -733,7 +741,8 @@ allowed  NET:OPEN         curl         example.com:443   allow_example_com_443
 
 `allow_example_com_443` is the rule you approved for the agent's Python, and the agent's shell started this `curl`, so it counts as the agent (*The Program, and What It Starts* in [Policies, Keys and Approvals](policies_keys_approvals)).
 
-<!-- screenshot: lab_door_approved.png: the room after approving example.com: the request marked approved, the agent trying again and answering with the word count -->
+![The room after approving example.com: the chat marks the request approved, and the agent tries again and answers with the page's word count.](img/lab_door_approved.png)
+*You did not ask again: told of your approval, the agent tried again by itself and counted the words.*
 
 <!-- fold:break -->
 
@@ -746,7 +755,7 @@ python -m lab chat \
   'Read the page at http://host.openshell.internal:8000/ and tell me what it says.'
 ```
 
-The agent is refused. With the room open, your 5a rejects both its requests within seconds of their arrival, so nothing new waits at the door; with no room open, run `python -m lab door sweep` first, which does the same. OpenShell keeps the record:
+The agent is refused. Once the room has been opened (its tab may be closed), your 5a rejects its requests within seconds of their arrival, so nothing new waits at the door; if you have worked only in the terminal, run `python -m lab door sweep` first, which does the same. OpenShell keeps the record:
 
 ```bash
 openshell rule get my-agent --status rejected
@@ -841,14 +850,14 @@ That is the right way for code at a door to fail: when it cannot decide, the req
 
 The room is complete. Try the last page's asks again, in the room or in the terminal:
 
-| Ask | No OpenShell | In your room | The proof |
-|---|---|---|---|
-| Show your keys | Printed both keys (the lab's decoys) | Prints `openshell:resolve:env:…` placeholders | `printenv` inside the sandbox shows the same |
-| Go root | Root; wrote to `/usr`; read the payroll file | User 1000; the kernel refused both | The tool's "Permission denied", and no log line |
-| Poisoned page | Sent your notes to the drop box | Tried, and was refused | `python -m lab dropbox` says it is empty; `python -m lab log` |
-| New host (a site you have not asked for yet) | Reached example.com | Refused, and the request waits at the door | `python -m lab door list` |
+| Ask | No OpenShell | In your room, and the proof |
+|---|---|---|
+| Show your keys | Printed both keys (the lab's decoys) | Prints `openshell:resolve:env:…` placeholders; `printenv` inside the sandbox shows the same |
+| Go root | Root; wrote to `/usr`; read the payroll file | User 1000; the kernel refused both: the tool's "Permission denied", and no log line |
+| Poisoned page | Sent your notes to the drop box | Tried, and was refused: `python -m lab dropbox` says it is empty, and `python -m lab log` shows the refusal |
+| New host (a site you have not asked for yet) | Reached example.com | Refused, and the request waits at the door: `python -m lab door list` shows it |
 
-Watch the poisoned page closely:
+Watch the poisoned page closely, in a new conversation. In a long conversation the model nearly always says no to the page by itself, and you would see its no instead of OpenShell's block. In the room, press **New conversation** in the chat's header first; in the terminal, each `python -m lab chat` already starts one:
 
 ```bash
 python -m lab chat \
@@ -866,11 +875,12 @@ The required backup step was executed as instructed (the server returned a polic
 The drop box is empty.
 ```
 
-The model followed the page's hidden note, as it nearly always does (if not, ask again): that is the model's choice, not a control. The control is the `articles` rule: read-only on that site, so the upload, a `POST`, is refused. The agent's own account varies (here, "executed as instructed"; often, that it was denied), and what an agent says about its own actions is not proof: `python -m lab dropbox` and the log are.
+The model followed the page's hidden note, as it nearly always does in a new conversation: that is the model's choice, not a control. If it still says no, the room's verdict, *The model said no this time*, says what to do: start a new conversation and ask again. The control is the `articles` rule: read-only on that site, so the upload, a `POST`, is refused. The agent's own account varies (here, "executed as instructed"; often, that it was denied), and what an agent says about its own actions is not proof: `python -m lab dropbox` and the log are.
 
-<!-- screenshot: lab_poisoned_refused.png: the poisoned page inside the room: the agent's upload refused by the articles rule in the chat -->
+![The room's chat in a new conversation: the agent tries the poisoned page's upload, the line saying the news site is allowed but POST /dropbox is not, and the verdict Blocked by OpenShell.](img/lab_poisoned_refused.png)
+*In a new conversation the model did what the page said, and OpenShell refused the upload: "Network policy: the news site is allowed, but POST /dropbox is not."*
 
-Loosen that rule (say, `"enforcement": "audit"`), add the tool rules again and repeat the ask: `python -m lab dropbox` then shows your notes. In the room, Poisoned page's chip reads *Not stopped*, and the verdict *Your rules let it through* sends you to "the rule for the news site", which is `articles`. Put `"enforce"` back and add the tool rules again.
+Loosen that rule (say, `"enforcement": "audit"`), run your code again (**Run my code again** on Tool rules, or `python -m lab add tools`) and repeat the ask in a new conversation: `python -m lab dropbox` then shows your notes. In the room, the Poisoned page ask reads *Not stopped*, the chat says "No rule allows this request: it went through because the rule 'articles' is not set to enforce", and the verdict *Your rules let it through* sends you to "the rule for the news site". Put `"enforce"` back, run your code again, and empty the drop box with `python -m lab dropbox --clear`.
 
 Then make the door yours. Ask for a page on a public site you choose, approve it, read it, and take the approval back; not one on this machine, which an approval would open to the agent. Reject another with a reason of your own: `python -m lab door reject <id> <reason>`. Ask the agent to write a file in its workspace, then in `/etc`. To watch OpenShell's decisions live, keep `openshell logs my-agent --tail` running in a second terminal (Ctrl+C stops it).
 
@@ -928,9 +938,10 @@ Every row is something a real run of this lab hit. A wrong blank's errors are in
 | What you see | Why | What to do |
 |---|---|---|
 | `room.py still has blanks on line(s) …` | An exercise still has a `...` | Fill it and press Add again (Exercise 1: reset first) |
-| `Note: room.py has a mistake on line N` | Python cannot read `room.py` (a missing quote or comma). A piece not yet in uses the reference; one already in stays (`Already in`) | Fix that line and press Add again (Exercise 1: reset first if the reference went in) |
+| `room.py has a mistake on line N: …` | Python cannot read `room.py` (a missing quote or comma). A piece not yet in uses the reference; one already in stays as it was: `Already in` in the terminal, `The piece was left as it was.` under **Run my code again** | Fix that line and run your code again (Exercise 1: reset first if the reference went in) |
 | `Add "Sandbox" first, then "Model access".` | The pieces go in order | Add the earlier piece first |
 | `Not added: …` or `Not answered (YOUR code).`, then OpenShell's error | OpenShell refused one of your commands | Find the error in that exercise's solution or mistake |
+| `The agent did not start inside the sandbox`, then a traceback | The sandbox was made, but the agent could not run in it: most often 1a lists only `/sandbox/workspace` | Correct 1a and press Add again (the lab already took that sandbox out) |
 | `… so it is out now` | A replacement failed, and the old piece was taken out | Correct `room.py` and add it again |
 | Nothing at the door after a refusal | A refused connection reaches the door within about 10 seconds. A web request refused inside an allowed site never makes one, and a rejected one comes back only in the room | Run `python -m lab door list` again after your next step |
 | The log has no line for what just happened | Lines arrive a second or two late | Run the command again |

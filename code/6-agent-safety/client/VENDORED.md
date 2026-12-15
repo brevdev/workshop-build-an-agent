@@ -733,6 +733,10 @@ laying out wrong. All paths are under `src/`.
 - `technical/TechnicalDock.css`: the commands under the terminal keep at least 40% of the
   technical dock's height at every size; the terminal gives way to them, and has its own Expand
   to be read large.
+- `components/BoothRoom2D/BoothRoom2D.css`: the flat room's band of allowed hosts is as tall as its
+  rows, down into the room's free space under the picture where it needs to, and holds whole rows
+  only: where it must still scroll, no host's chip is cut at its edge, and nothing lies over the
+  first row.
 
 ### Tests
 
@@ -750,6 +754,7 @@ laying out wrong. All paths are under `src/`.
   held the old rule (four or six chips once something is said) hold the new one.
 - `components/stage/StageLayout.test.tsx`: where the chat starts, in its place and read large.
 - `technical/TechnicalDock.test.tsx`: the commands' least height.
+- `components/BoothRoom2D/BoothRoom2D.test.tsx`: the band's whole rows and its room.
 
 `site/` is built again from this source, in the same commit.
 

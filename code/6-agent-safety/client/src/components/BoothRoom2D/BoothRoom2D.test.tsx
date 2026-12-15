@@ -727,6 +727,31 @@ describe('BoothRoom2D', () => {
     expect(band.scrollTop).toBe(120);
   });
 
+  test('the band holds whole rows of plates, down into the free space under the picture: no plate is cut at its edge', () => {
+    const rules = rulesOf('./BoothRoom2D.css');
+    const body = (selector: string) => rules.find((each) => each.selector === selector)!.body;
+    const band = body('.booth2d-plates');
+    // As tall as its rows, from under what stands in front of the pedestal: no foot of its own.
+    expect(declared(band, 'bottom')).toBeUndefined();
+    expect(declared(band, 'top')).toBeUndefined();
+    // At most the room under it, in whole rows of a plate and a gap, with its padding.
+    expect(declared(band, '--plate-row')).toBe('24px');
+    expect(declared(band, '--plate-gap')).toBe('4px');
+    expect(declared(band, 'gap')).toBe('var(--plate-gap) 6px');
+    expect(declared(band, 'max-height')).toBe(
+      'calc( round(down, var(--band-room) - 10px + var(--plate-gap), var(--plate-row) + var(--plate-gap)) - var(--plate-gap) + 10px )',
+    );
+    expect(declared(band, 'padding')).toBe('5px');
+    // The room: the plan's strip under the room, and half of what the fit leaves round the plan.
+    expect(declared(band, '--plan-h')).toBe('min(100cqw / var(--frame), 100cqh)');
+    expect(declared(band, '--band-room')).toBe(
+      'calc(var(--plan-h) * (1 - var(--shown)) + (100cqh - var(--plan-h)) / 2 + 5px)',
+    );
+    // Each row is a plate's height exactly.
+    expect(declared(body('.booth2d-plates > li'), 'height')).toBe('var(--plate-row)');
+    expect(declared(body('.booth2d-plate'), 'height')).toBe('var(--plate-row)');
+  });
+
   test('a plate too wide for the band can be read from its start', () => {
     const band = rulesOf('./BoothRoom2D.css').find(
       ({ selector }) => selector === '.booth2d-plates',

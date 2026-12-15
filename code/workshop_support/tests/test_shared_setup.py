@@ -229,6 +229,23 @@ def commands(openshell=None, docker="29.2.1"):
     return run
 
 
+def docker_only_through(socket_path, out):
+    """A stand-in for subprocess.run on a machine whose Docker answers only on `socket_path`, as in
+    the Workbench container: without DOCKER_HOST the docker command tries /var/run/docker.sock and
+    fails. A docker command that reaches it prints `out`."""
+    def run(argv, **kwargs):
+        if argv[0] == "docker" and (kwargs.get("env") or os.environ).get("DOCKER_HOST") == f"unix://{socket_path}":
+            return subprocess.CompletedProcess(argv, 0, out, "")
+        if kwargs.get("check"):
+            raise subprocess.CalledProcessError(1, argv, "", "failed to connect to the docker API")
+        return subprocess.CompletedProcess(argv, 1, "", "failed to connect to the docker API")
+    return run
+
+
+def without_docker_host():
+    return patch.dict(os.environ, {k: v for k, v in os.environ.items() if k != "DOCKER_HOST"}, clear=True)
+
+
 def by_label(rows):
     return {check["label"]: check for check in rows}
 
@@ -270,21 +287,39 @@ class OpenShellLabHealthTests(unittest.TestCase):
         self.assertEqual((module["number"], module["status"]), (6, "fail"))
         self.assertIn("web search", module["detail"])
 
-    def test_module_6_secrets_page_asks_for_both_keys(self):
+    def test_module_6_secrets_page_shows_both_keys_required_and_why_tavily_is(self):
+        # The lesson opens this page in Voila, which shows the widgets and hides the code, so the
+        # test builds the page's own widgets and reads what a learner sees.
         notebook = json.loads((health.PROJECT_ROOT / "code/secrets_management/secrets_management_6.ipynb")
                               .read_text(encoding="utf-8"))
-        source = "".join(line for cell in notebook["cells"] if cell["cell_type"] == "code" for line in cell["source"])
-        for key in ("NVIDIA_API_KEY", "TAVILY_API_KEY"):
-            self.assertRegex(source, rf"'{key}': {{[^}}]*'required': True")
+        cell = next(source for source in ("".join(cell["source"]) for cell in notebook["cells"])
+                    if "API_KEYS = {" in source)
+        page = {}
+        exec(compile(cell, "secrets_management_6.ipynb", "exec"), page)
+        nvidia, tavily = (page["api_key_widgets"][key] for key in ("NVIDIA_API_KEY", "TAVILY_API_KEY"))
+        self.assertEqual(nvidia.description, "🎯 NVIDIA API Key (Required):")
+        # The label is clipped at 200 px and is full already; the reason is in the empty field.
+        self.assertEqual(tavily.description, "🔍 Tavily API Key (Required):")
+        self.assertEqual(tavily.placeholder, "The agent's web search needs it")
 
     def test_lab_settings_come_from_the_lab_s_own_file(self):
-        path, modules = list(sys.path), set(sys.modules)
         lab = health.lab_settings()
         self.assertEqual(Path(lab.__file__), LAB_SETTINGS)
         self.assertRegex(lab.OPENSHELL_VERSION, r"^\d+\.\d+\.\d+$")
-        # Read as a file: the lab's package is not put on the path or imported.
-        self.assertEqual(sys.path, path)
-        self.assertNotIn("lab", set(sys.modules) - modules)
+        # Read as a file, not imported: checked in a fresh interpreter, where nothing else could
+        # have imported the lab, that neither its package (or a submodule) nor its folder appears.
+        probe = ("import json, sys\n"
+                 f"sys.path.insert(0, {str(health.PROJECT_ROOT / 'code')!r})\n"
+                 "from workshop_support import health\n"
+                 "before = list(sys.path)\n"
+                 "health.lab_settings()\n"
+                 "print(json.dumps({'path changed': sys.path != before,\n"
+                 "                  'lab modules': sorted(m for m in sys.modules if m.split('.')[0] == 'lab'),\n"
+                 "                  'lab folder on path': [p for p in sys.path if '6-agent-safety' in p]}))\n")
+        with tempfile.TemporaryDirectory() as folder:
+            ran = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True, timeout=120, cwd=folder)
+        self.assertEqual(ran.returncode, 0, ran.stderr)
+        self.assertEqual(json.loads(ran.stdout), {"path changed": False, "lab modules": [], "lab folder on path": []})
 
     def test_new_rows_come_after_docker_so_the_first_two_keep_their_place(self):
         # health.js and the module cards read environment[:2]; nothing is inserted above Docker.
@@ -317,9 +352,10 @@ class OpenShellLabHealthTests(unittest.TestCase):
 
     def test_docker_row_holds_the_engine_to_the_lab_s_floor(self):
         with tempfile.TemporaryDirectory() as folder:
-            new, old, gone, raised = (by_label(self.environment(folder, docker=version, **changed)[0])["Docker"]
-                                      for version, changed in (("29.2.1", {}), ("27.5.1", {}), (None, {}),
-                                                               ("29.2.1", {"MIN_DOCKER": (30, 0)})))
+            new, old, gone, raised, odd = (by_label(self.environment(folder, docker=version, **changed)[0])["Docker"]
+                                           for version, changed in (("29.2.1", {}), ("27.5.1", {}), (None, {}),
+                                                                    ("29.2.1", {"MIN_DOCKER": (30, 0)}),
+                                                                    ("not-a-version", {})))
         self.assertEqual(new["status"], "pass")
         for text in ("29.2.1", "Module 5", "Module 6"):
             self.assertIn(text, new["detail"])
@@ -328,18 +364,93 @@ class OpenShellLabHealthTests(unittest.TestCase):
             self.assertIn(text, old["detail"])
         self.assertEqual(gone["status"], "idle")
         self.assertEqual(raised["status"], "fail")
+        self.assertEqual(odd["status"], "unknown")
+
+    def test_docker_is_reached_through_the_workbench_socket_when_docker_host_is_unset(self):
+        # A launcher tile's server may lack the DOCKER_HOST a JupyterLab terminal sets.
+        with tempfile.TemporaryDirectory() as folder:
+            sock = Path(folder) / "docker.sock"
+            sock.touch()
+            with without_docker_host(), patch("workshop_support.health.DOCKER_SOCKET", sock), \
+                 patch("workshop_support.health.subprocess.run", side_effect=docker_only_through(sock, "29.2.1\n")):
+                docker = health.docker_check(lab_like(folder))
+                fallback = health.docker_env()["DOCKER_HOST"]
+            with patch.dict(os.environ, {"DOCKER_HOST": "tcp://elsewhere:2375"}), \
+                 patch("workshop_support.health.DOCKER_SOCKET", sock):
+                chosen = health.docker_env()["DOCKER_HOST"]
+            with without_docker_host(), patch("workshop_support.health.DOCKER_SOCKET", Path(folder) / "absent.sock"):
+                absent = health.docker_env()
+        self.assertEqual(docker["status"], "pass")
+        self.assertEqual(fallback, f"unix://{sock}")
+        self.assertEqual(chosen, "tcp://elsewhere:2375")     # a DOCKER_HOST that is set is kept
+        self.assertNotIn("DOCKER_HOST", absent)               # no socket there: nothing is guessed
+
+    def test_local_nim_sees_its_container_through_the_same_docker_socket(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sock = Path(folder) / "docker.sock"
+            sock.touch()
+            with without_docker_host(), patch("workshop_support.health.DOCKER_SOCKET", sock), \
+                 patch("workshop_support.health.subprocess.run", side_effect=docker_only_through(sock, "Up 3 minutes\n")):
+                nim = health.local_nim()
+        self.assertEqual(nim["status"], "pass")
+        self.assertIn("Up 3 minutes", nim["detail"])
 
     def test_kernel_row_holds_linux_to_the_lab_s_floor(self):
         with tempfile.TemporaryDirectory() as folder:
-            old, new, no_landlock = (by_label(self.environment(folder, kernel=release, landlock_off=off)[0])["Linux kernel"]
-                                     for release, off in (("6.1.0-18-amd64", False), ("6.17.0-1014-nvidia", False),
-                                                          ("6.8.0-31-generic", True)))
+            old, new, no_landlock, raised, odd = (
+                by_label(self.environment(folder, kernel=release, landlock_off=off, **changed)[0])["Linux kernel"]
+                for release, off, changed in (("6.1.0-18-amd64", False, {}), ("6.17.0-1014-nvidia", False, {}),
+                                              ("6.8.0-31-generic", True, {}),
+                                              ("6.17.0-1014-nvidia", False, {"MIN_KERNEL": (6, 18)}),
+                                              ("custom-kernel", False, {})))
         self.assertEqual(old["status"], "fail")
         for text in ("6.1.0-18-amd64", "6.2 or newer"):
             self.assertIn(text, old["detail"])
         self.assertEqual(new["status"], "pass")
         self.assertEqual(no_landlock["status"], "fail")
         self.assertIn("Landlock", no_landlock["detail"])
+        # The floor is the lab's own, not a copy kept in health.py.
+        self.assertEqual(raised["status"], "fail")
+        self.assertIn("6.18 or newer", raised["detail"])
+        self.assertEqual(odd["status"], "unknown")
+
+    def test_landlock_is_read_from_the_kernel_s_list_of_security_modules(self):
+        with tempfile.TemporaryDirectory() as folder:
+            lsm = Path(folder) / "lsm"
+            with patch("workshop_support.health.LSM_LIST", lsm):
+                unreadable = health.landlock_off()       # most containers cannot read the list
+                lsm.write_text("lockdown,capability,yama,apparmor,landlock\n")
+                listed = health.landlock_off()
+                lsm.write_text("lockdown,capability,yama,apparmor\n")
+                missing = health.landlock_off()
+        self.assertEqual((unreadable, listed, missing), (False, False, True))
+
+    def test_module_6_card_shows_a_machine_the_lab_cannot_run_on(self):
+        def page(folder, docker="29.2.1", kernel="6.17.0-1014-nvidia"):
+            # Keys saved, endpoint checks not run yet, the lab never opened.
+            with patch("workshop_support.health.lab_settings", return_value=lab_like(folder)), \
+                 patch("workshop_support.health.shutil.which", return_value=None), \
+                 patch("workshop_support.health.subprocess.run", side_effect=commands(openshell=None, docker=docker)), \
+                 patch("workshop_support.health.os.uname", return_value=SimpleNamespace(release=kernel)), \
+                 patch("workshop_support.health.landlock_off", return_value=False), \
+                 patch("workshop_support.health.network_check", return_value=health.row("Network", "pass", "")), \
+                 patch("workshop_support.health.local_nim", return_value=health.row("Local NIM (optional)", "idle", "")), \
+                 patch("workshop_support.health.request_json", side_effect=OSError()), \
+                 patch("workshop_support.health.credentials",
+                       return_value={"NVIDIA_API_KEY": "fake", "TAVILY_API_KEY": "fake", "LANGSMITH_API_KEY": ""}):
+                return HealthState().snapshot()["modules"]
+
+        with tempfile.TemporaryDirectory() as folder:
+            healthy = page(folder)
+            old_docker, old_kernel = page(folder, docker="27.5.1"), page(folder, kernel="5.15.0-91-generic")
+        # Not opened, nothing wrong: the card is as before, never red.
+        self.assertEqual((healthy[5]["status"], healthy[5]["detail"]), ("unknown", "Run endpoint checks before you start."))
+        for cards, needed in ((old_docker, "Docker Engine 28 or newer"), (old_kernel, "Linux 6.2 or newer")):
+            self.assertEqual(cards[5]["status"], "fail")
+            self.assertIn(f"The OpenShell Lab also needs {needed}", cards[5]["detail"])
+            self.assertIn("Environment", cards[5]["detail"])   # where those rows are, folded by default
+            # Every other module's card is exactly as on the healthy machine.
+            self.assertEqual(cards[:5] + cards[6:], healthy[:5] + healthy[6:])
 
     def test_lab_gateway_is_the_lab_s_own_by_name_and_saved_port(self):
         with tempfile.TemporaryDirectory() as folder:

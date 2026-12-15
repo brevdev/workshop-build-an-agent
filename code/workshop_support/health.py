@@ -68,6 +68,7 @@ NETWORK_HOSTS = {
 TRAINING_DISK_GB = 35
 TRAINING_GPU_GB = 45  # the training notebook peaks around 43 GB on an A100
 DOCKER_SOCKET = Path("/var/host-run/docker.sock")  # where the Workbench container sees Docker
+LSM_LIST = Path("/sys/kernel/security/lsm")  # the kernel's security modules, when it shows them
 GATEWAY_TIMEOUT = 1  # seconds for one connection to the Module 6 lab's gateway
 
 
@@ -93,7 +94,7 @@ def landlock_off():
     The same test as the lab's preflight. Containers usually cannot read the list; then this says
     nothing, and the version floor is the check."""
     try:
-        return "landlock" not in Path("/sys/kernel/security/lsm").read_text().strip().split(",")
+        return "landlock" not in LSM_LIST.read_text().strip().split(",")
     except OSError:
         return False
 
@@ -250,7 +251,8 @@ def docker_check(lab):
                                         f"the {need} or newer the Module 6 OpenShell Lab needs.")
     if version < tuple(lab.MIN_DOCKER):
         return row("Docker", "fail", f"Docker Engine {found} runs the Module 5 sandbox, but the Module 6 OpenShell "
-                                     f"Lab needs {need} or newer: update Docker on the host, then restart the project.")
+                                     f"Lab needs {need} or newer: update Docker on the host, then restart the project.",
+                   lab_needs=f"Docker Engine {need} or newer")
     return row("Docker", "pass", f"Docker Engine {found}. Runs the Module 5 sandbox and the Module 6 OpenShell Lab, "
                                  f"which needs {need} or newer.")
 
@@ -282,14 +284,15 @@ def kernel_check(lab):
     version = major_minor(release)
     if version is None:
         return row(label, "unknown", f"Could not read a version from {release!r}.")
+    lab_needs = f"Linux {need} or newer with Landlock"
     if version < tuple(lab.MIN_KERNEL):
         return row(label, "fail", f"Linux {release}. The Module 6 OpenShell Lab needs Linux {need} or newer for "
                                   "Landlock, the kernel feature behind OpenShell's file rules. Use a newer machine "
-                                  "image (Ubuntu 24.04 or later has it).")
+                                  "image (Ubuntu 24.04 or later has it).", lab_needs=lab_needs)
     if landlock_off():
         return row(label, "fail", f"Linux {release}, but Landlock is not switched on, and the Module 6 OpenShell "
                                   "Lab's file rules need it. Use a machine image with Landlock on (Ubuntu 24.04 or "
-                                  "later has it).")
+                                  "later has it).", lab_needs=lab_needs)
     return row(label, "pass", f"Linux {release}. The Module 6 OpenShell Lab needs {need} or newer.")
 
 
@@ -316,7 +319,7 @@ def local_nim():
         nim_setup = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(nim_setup)
         state = subprocess.run(["docker", "ps", "-a", "--filter", f"name=^/{nim_setup.CONTAINER}$",
-                                "--format", "{{.Status}}"], capture_output=True, text=True, timeout=5)
+                                "--format", "{{.Status}}"], capture_output=True, text=True, timeout=5, env=docker_env())
         if state.stdout.strip():
             running = state.stdout.startswith("Up")
             return row(label, "pass" if running else "info",
@@ -496,6 +499,7 @@ class HealthState:
                              "Run endpoint checks." if keys["NVIDIA_API_KEY"] else "Add your NVIDIA key in Secrets Manager.",
                              model=get_model(role), role=role, modules=cfg["modules"]) for role, cfg in MODEL_SETTINGS.items()]
         environment = environment_checks()
+        lab_needs = [check["lab_needs"] for check in environment if check.get("lab_needs")]
         key_rows = [row(label, "pass" if keys[key] else "missing" if required else "idle",
                         "Saved. Endpoint checks confirm it works." if keys[key] else detail)
                     for key, label, required, detail in [
@@ -521,6 +525,11 @@ class HealthState:
                 status, detail = "pass", "Shared checks passed. Follow the lesson’s local setup steps."
             if number == 4:
                 detail += f" Training also needs about {TRAINING_GPU_GB} GB of free GPU memory and {TRAINING_DISK_GB} GB of disk."
+            # Docker or the kernel below the lab's floor: red only on a machine the lab cannot run on,
+            # never because the lab has not been opened.
+            if number == 6 and lab_needs:
+                status = "fail"
+                detail += f" The OpenShell Lab also needs {' and '.join(lab_needs)}; see Environment below."
             module_rows.append(row(label, status, detail, number=number, tile=tile))
         return {"environment": environment, "keys": key_rows, "endpoints": endpoints,
                 "search": search, "services": services, "modules": module_rows, "checked_at": checked}

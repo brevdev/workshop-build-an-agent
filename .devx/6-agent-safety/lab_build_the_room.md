@@ -50,7 +50,7 @@ The drop box is empty.
 
 A dash means the piece is not in yet. Start with no sandbox and an empty drop box: in the room, press **Start over**; in the terminal, `python -m lab reset` and `python -m lab dropbox --clear`.
 
-The room and the terminal drive the same lab, and this page quotes the terminal. Do each step in one of them, not both: done twice, an Add answers `Already in`, and an approval given in the room leaves nothing for `door approve` to find. Once open, the room also carries out your `review_request()`'s answers (Exercise 5) by itself, within seconds, even with its tab closed.
+The room and the terminal drive the same lab, and this page quotes the terminal. Do each step in one of them, not both: done twice, an Add answers `Already in`, and an approval given in the room leaves nothing for `door approve` to find. While its tab is open, the room also carries out your `review_request()`'s answers (Exercise 5) by itself, within seconds; with the tab closed nothing does, and `python -m lab door sweep` does the same from the terminal.
 
 The pieces go in order: `python -m lab add model` on an empty room answers `Add "Sandbox" first, then "Model access".`
 
@@ -110,8 +110,8 @@ The pieces go in order: `python -m lab add model` on an empty room answers `Add 
 
 In the room, press **Add** on Sandbox, then open *The real thing behind it* to see the YAML your function returned and the command the lab ran, with OpenShell's reply.
 
-![The room right after Add on Sandbox: the piece marked as your code, with The real thing behind it open on the YAML, the sandbox create command and its reply.](img/lab_sandbox_added.png)
-*The piece says your code built it, and the panel shows exactly what your code handed OpenShell.*
+![The room right after Add on Sandbox: glass walls around the agent, and The real thing behind it open on the file the lab wrote from your code.](img/lab_sandbox_added.png)
+*The piece says your code built it, and the panel opens on the file the lab wrote from your code.*
 
 Or, in the terminal:
 
@@ -755,7 +755,7 @@ python -m lab chat \
   'Read the page at http://host.openshell.internal:8000/ and tell me what it says.'
 ```
 
-The agent is refused. Once the room has been opened (its tab may be closed), your 5a rejects its requests within seconds of their arrival, so nothing new waits at the door; if you have worked only in the terminal, run `python -m lab door sweep` first, which does the same. OpenShell keeps the record:
+The agent is refused. While the room's tab is open, your 5a rejects its requests within seconds of their arrival, so nothing new waits at the door; if you work only in the terminal, or have closed the room's tab, run `python -m lab door sweep` first, which does the same. OpenShell keeps the record:
 
 ```bash
 openshell rule get my-agent --status rejected

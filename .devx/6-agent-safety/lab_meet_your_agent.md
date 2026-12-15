@@ -104,7 +104,7 @@ Type to your agent, or press one of the asks offered above the box: under **Try 
 One more view sits behind the **Technical** pill, or the backtick key (<kbd>&#96;</kbd>). The **technical view** takes the cards' place: on top, the real `openshell term`, OpenShell's own terminal dashboard, shown read-only; under it, every command the lab runs, with its real arguments, and OpenShell's log lines as they happen. Open this view whenever you want to know what a button really did.
 
 ![The technical view: openshell term listing the lab's gateway and no sandbox, and under it the commands the lab ran.](img/lab_technical_view.png)
-*The gateway runs with no sandbox in it: none of OpenShell is around your agent yet.*
+*The gateway runs, but it manages no sandbox yet: none of OpenShell is around your agent.*
 
 <!-- fold:break -->
 

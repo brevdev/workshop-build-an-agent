@@ -221,8 +221,9 @@ holds build the same YAML and the same command.
   operator's decision, so code does not open doors on its own. A web request that an existing
   rule forbids (an upload to a read-only site) is refused with no proposal, and so is a
   link-local address such as `169.254.169.254`; once this piece is in, the room's chat says
-  that one in the lab's words: "… No rule allows that, so OpenShell refused it. It drafts no
-  rule for an address like this one, so nothing will wait at the door."
+  that one in the lab's words, as a plain grey line: "… No rule allows that, so OpenShell
+  refused it. It drafts no rule for an address like this one, so nothing will wait at the
+  door." The room sends that request back at once; no card comes.
 - **In the lab:** `python -m lab add door` (the lab first clears requests left over from the
   earlier pieces with `openshell rule clear`) prints `Added: You at the door (YOUR code).` The
   door's functions run each time the lab looks at the door, so a change needs no new Add. Test

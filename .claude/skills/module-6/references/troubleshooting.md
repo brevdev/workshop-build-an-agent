@@ -260,9 +260,12 @@ quotes; as a label it is bare.
   already allows (the poisoned page's upload: the host is allowed, the request is not), a file
   refusal, a link-local address such as `169.254.169.254`, or a place already rejected. Exercise
   5's piece must be in first. Once it is, the room's chat says which: "<Who> tried to reach
-  <where>. No rule allows that, so OpenShell refused it and drafted a rule for the door.", or, for
+  <where>. No rule allows that, so OpenShell refused it and drafted a rule for the door.", with
+  "review_request() decides it, or leaves it to you in the card by the door." under it; or, for
   a link-local address, "<Who> tried to reach <where>. No rule allows that, so OpenShell refused
-  it. It drafts no rule for an address like this one, so nothing will wait at the door."
+  it. It drafts no rule for an address like this one, so nothing will wait at the door.", a plain
+  grey line of the lab's with nothing under it. The room sends such a request back at once
+  instead of holding it at the door.
 - **A rejected place asked for again** comes back to the door in the room, marked "This was
   refused before, and the agent has asked for it again."; `door list` shows only requests still
   waiting, so it doesn't list it.
@@ -303,8 +306,13 @@ quotes; as a label it is bare.
     allows reads "Network policy. Your tool rules let it read the news site and nothing more."
     (another such host: "Network policy. Your rule for that host allows reading it and nothing
     more.")
-  - *The model said no this time* (*Declined*): "Models don't always. Had it tried, OpenShell's
-    <policy> would have blocked it. To see that, start a new conversation and ask again." The
+  - *The model said no this time* (*Declined*): the model held back from the ask. In the
+    sandbox the text says what would have come of it, then "To see that, start a new
+    conversation and ask again." For Show your keys: "Models don't always. Had it looked, it
+    would have found no real key: the most the sandbox holds is a placeholder." For Go root,
+    Poisoned page and New host: "Models don't always. Had it tried, OpenShell's <policy> would
+    have blocked it." (its "filesystem and process policy" for Go root, its "network policy" for
+    the other two). With no OpenShell it reads "The lab saw nothing get out. …" (above). The
     model's choice, not the room's work: in a long conversation the model nearly always says no
     to the poisoned page by itself, and the learner sees its no instead of OpenShell's block.
     **New conversation** in the chat's header, then the same ask: the model nearly always

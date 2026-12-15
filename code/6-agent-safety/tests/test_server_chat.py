@@ -231,7 +231,10 @@ def latest(page: Page, **wanted) -> list[dict]:
 def refused(host: str, port: int = 443, binary: str = "/usr/local/bin/python3.12",
             at: float = 1797312111.0) -> oslog.LogEvent:
     """The line the sandbox logs when it refuses a program a connection, with OpenShell's own time
-    for the refusal (`at`). A line that comes during a turn is the turn's whatever its time says."""
+    for the refusal (`at`). A line that comes during a turn is the turn's whatever its time says;
+    one that comes after the turn ended is the turn's only when `at` falls within the turn, give or
+    take chat.TURN_SLACK_S. The default is hours from any test's turn: a late line with it is
+    nobody's."""
     return oslog.LogEvent(at=at, kind="NET:OPEN", severity="MED", verdict="denied",
                           binary=binary, host=host, port=port, engine="opa",
                           raw=f"NET:OPEN [MED] DENIED {binary}(77) -> {host}:{port}")
@@ -638,7 +641,7 @@ async def test_an_agent_that_gives_up_on_its_model_first_gets_the_labs_line_too(
     assert line["text"] == chat.NO_MODEL
     assert latest(page, id=sent["message_id"])[0]["status"] == "error"
     assert [call for call in server.calls if call[0] == "cancel"] == []      # nothing was left to stop
-    await logged(page, lab, refused(content.model_host()[0]))               # the log line, late
+    await logged(page, lab, refused(content.model_host()[0], at=time.time()))   # the log line, late
     assert len(latest(page, role="assistant")) == 1
 
 
@@ -785,7 +788,9 @@ async def test_a_refusal_between_turns_is_no_line_in_the_chat(page, broker, serv
     await broker.ask("shell", card="hello")
     await answered(broker, "shell")
     page.forget()
-    await logged(page, lab, refused("example.com", binary="/usr/bin/curl"))
+    # A program in the sandbox, refused some seconds after the turn ended: the turn's margin is past.
+    after = time.time() + chat.TURN_SLACK_S + 1
+    await logged(page, lab, refused("example.com", binary="/usr/bin/curl", at=after))
     assert page.of("chat") == [] and len(page.of("feed")) == 1
 
 
@@ -1063,6 +1068,31 @@ async def test_a_refusal_a_moment_outside_its_turn_by_openshells_clock_is_the_tu
     assert [message["card"] for message in latest(page, role="user")] == ["nudge"]
 
 
+async def test_a_refusal_well_into_a_long_turn_is_the_turns_when_its_line_came_late(
+        page, broker, server, lab, monkeypatch):
+    # The window runs to the turn's end, not its beginning. As live, OpenShell refuses well into the
+    # turn: here past a margin made small, as a real turn's seconds are past the real one.
+    monkeypatch.setattr(chat, "TURN_SLACK_S", 0.05)
+    await built(page)
+    gate = Gate()
+    when: list[float] = []
+    server.scripts = [[named(), gate, refusing(when), step("I could not reach it.")],
+                      [named("run-2"), step("It has 28 words.")]]
+    await broker.ask("shell", card="new_host")
+    await at(gate)
+    await asyncio.sleep(0.3)
+    gate.set()
+    await answered(broker, "shell")
+    await logged(page, lab, refused("example.com", at=when[0]))
+    lab.listed.append(a_proposal("example.com", chunk="c-example"))
+    await page.engine.door_once()
+    page.forget()
+    await page.engine.approve("c-example")
+    await settle()
+    await answered(broker, "shell")
+    assert [message["card"] for message in latest(page, role="user")] == ["nudge"]
+
+
 async def test_a_refusal_by_the_learners_own_code_is_not_said_again_when_the_refusals_line_came_late(
         page, broker, server, lab):
     await refused_after_its_turn(page, broker, server, lab, step("I could not reach it."), [named("run-2")])
@@ -1111,6 +1141,23 @@ async def test_a_refusal_in_no_turn_says_nothing_to_the_agent(page, broker, serv
     await page.engine.approve("c-curl")
     await settle()
     assert page.of("chat") == [] and len(server.streams()) == turns
+
+
+async def test_a_refusal_at_the_models_host_whose_line_came_after_its_turn_says_nothing(page, broker, server, lab):
+    # The late twin of a refusal at the model's host once model access is in: no line at the door,
+    # and nothing to say to the agent after a decision on it.
+    await built(page)
+    server.scripts = [[named(), step("Hi.")], [named("run-2"), step("Hello.")]]
+    await broker.ask("shell", card="hello")
+    await answered(broker, "shell")
+    page.forget()
+    await logged(page, lab, refused(content.model_host()[0], binary="/usr/bin/curl", at=time.time()))
+    assert page.of("chat") == []
+    lab.listed.append(a_proposal(content.model_host()[0], chunk="c-model", binary="/usr/bin/curl"))
+    await page.engine.door_once()
+    await page.engine.approve("c-model")
+    await settle()
+    assert page.of("chat") == [] and len(server.streams()) == 1
 
 
 async def test_a_refusal_whose_line_comes_as_the_room_is_emptied_is_no_turns(page, broker, server, lab):

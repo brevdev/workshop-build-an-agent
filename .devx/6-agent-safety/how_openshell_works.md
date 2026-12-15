@@ -305,11 +305,18 @@ Both refusals came from the kernel: `/usr` is on the read-only list, and `/srv/c
 
 If the agent is fooled, by a poisoned page say, why can't it change its own policy? Because the policy lives with the gateway, on your side of the wall. The room only receives a copy to enforce.
 
-Think of the robot wanting a different rule book: the book is in the office down the hall, whose door opens only for you, and the guard takes calls from the office, never from the room. Three walls stand in the way:
+Think of the robot wanting a different rule book: the book is in the office down the hall, whose door opens only for you, and the guard takes calls from the office, never from the room.
+
+<details class="dx-peek">
+<summary>Go deeper: three walls between the agent and its rule book</summary>
+
+Three walls stand in the way:
 
 1. **It can't reach the office.** Its only way out leads to the guard, and none of its rules leads to the office, unless you approve one. Even then, the next wall holds.
 2. **It holds nothing the office would accept.** The gateway takes orders only from a caller showing a certificate (a digital pass) that it issued itself, and yours stays outside the room and the guard.
 3. **Even the guard can't give orders.** Its own pass to the gateway covers only a guard's errands: fetching its policy, pushing its logs, passing your own commands into the room.
+
+</details>
 
 <!-- fold:break -->
 

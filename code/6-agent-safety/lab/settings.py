@@ -17,6 +17,7 @@ CLI_URL = (
 )
 # sha256 of the release archives, from the release's openshell-checksums-sha256.txt
 CLI_SHA256 = {
+    "x86_64": "c7a405a031cd2900d04a6489980a01653b6adac003b821dba0d5cc0e46240b5d",
     "aarch64": "8eb74835466f39ca82d053462441680704b858410eacc42a9d5d9b735ea9f6bd",
 }
 IMAGE_REGISTRY = "quay.io/ai-openshell"

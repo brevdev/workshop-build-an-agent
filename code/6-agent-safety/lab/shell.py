@@ -88,6 +88,7 @@ def base_env() -> dict[str, str]:
             register_secret(value)
     if "DOCKER_HOST" not in env and _DOCKER_SOCKET.exists():
         env["DOCKER_HOST"] = f"unix://{_DOCKER_SOCKET}"
+    env["PATH"] = f"{settings.STATE_DIR / 'bin'}:{env.get('PATH', '')}"   # the lab's pinned openshell first
     env["OPENSHELL_GATEWAY"] = settings.GATEWAY
     env["OPENSHELL_TELEMETRY_ENABLED"] = "false"
     return env

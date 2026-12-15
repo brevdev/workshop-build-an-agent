@@ -1,0 +1,127 @@
+"""The runtime's decisions that can be checked without starting anything."""
+
+import hashlib
+import io
+import tarfile
+import tomllib
+
+import pytest
+
+from lab import preflight, runtime, settings, shell
+
+
+def test_gateway_config_pins_the_images_and_keeps_tls_on():
+    parsed = tomllib.loads(runtime.gateway_toml("/data", tls=True))
+    assert parsed["openshell"]["version"] == 2
+    gateway = parsed["openshell"]["gateway"]
+    assert gateway["compute_driver"] == "docker"
+    assert "disable_tls" not in gateway and "auth" not in gateway
+    assert gateway["gateway_jwt"]["signing_key_path"] == "/data/tls/jwt/signing.pem"
+    docker = parsed["openshell"]["drivers"]["docker"]
+    assert docker["sandbox_runtime_image"] == "quay.io/ai-openshell/sandbox:0.1.12"
+    assert docker["supervisor_image"] == "quay.io/ai-openshell/supervisor:0.1.12"
+    assert docker["sandbox_label"] == "m6lab"
+    assert docker["image_pull_policy"] == "if_not_present"
+
+
+def test_gateway_config_without_tls_says_so_explicitly():
+    gateway = tomllib.loads(runtime.gateway_toml("/data", tls=False))["openshell"]["gateway"]
+    assert gateway["disable_tls"] is True
+    assert gateway["auth"]["allow_unauthenticated_users"] is True
+
+
+def test_the_port_is_given_on_the_command_line_and_published_on_loopback_only():
+    # The gateway image sets its own port in the environment, which wins over the file.
+    argv = runtime.gateway_create_command("/data", "workbench", 17671, tls=True)
+    assert argv[:3] == ["docker", "create", "--name"] and argv[3] == "m6lab-gateway"
+    assert argv[argv.index("-p") + 1] == "127.0.0.1:17671:17671"
+    assert argv[argv.index("--network") + 1] == "workbench"
+    image = argv.index("quay.io/ai-openshell/gateway:0.1.12")
+    assert argv[image + 1:] == ["--bind-address", "0.0.0.0", "--port", "17671"]
+    assert "OPENSHELL_LOCAL_TLS_DIR=/data/tls" in argv
+    assert "OPENSHELL_TELEMETRY_ENABLED=false" in argv
+
+
+def test_without_tls_the_gateway_is_not_pointed_at_certificates():
+    argv = runtime.gateway_create_command("/data", "workbench", 17670, tls=False)
+    assert not any(part.startswith("OPENSHELL_LOCAL_TLS_DIR") for part in argv)
+
+
+@pytest.mark.parametrize("arch", ["x86_64", "aarch64"])
+def test_the_cli_download_is_pinned_by_version_and_checksum(arch):
+    url = runtime.cli_url(arch)
+    assert url.endswith(f"/v0.1.12/openshell-{arch}-unknown-linux-musl.tar.gz")
+    assert len(settings.CLI_SHA256[arch]) == 64
+
+
+def _fake_cli(version: str) -> bytes:
+    return f"#!/bin/sh\necho 'openshell {version}'\n".encode()
+
+
+def _archive(script: bytes) -> bytes:
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
+        member = tarfile.TarInfo("openshell")
+        member.size = len(script)
+        member.mode = 0o755
+        archive.addfile(member, io.BytesIO(script))
+    return buffer.getvalue()
+
+
+@pytest.fixture
+def state(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "STATE_DIR", tmp_path / "state")
+    monkeypatch.setattr(runtime, "_link_onto_path", lambda path: None)
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")       # no other openshell in the way
+    return tmp_path / "state"
+
+
+def test_a_pinned_cli_that_is_already_there_is_used_as_is(state, monkeypatch):
+    binary = state / "bin" / "openshell"
+    binary.parent.mkdir(parents=True)
+    binary.write_bytes(_fake_cli("0.1.12"))
+    binary.chmod(0o755)
+    monkeypatch.setattr(runtime, "_download", lambda url, to: pytest.fail("should not download"))
+    assert runtime.ensure_cli(log=lambda line: None) == str(binary)
+
+
+def test_a_cli_of_another_version_is_replaced_by_the_pinned_one(state, monkeypatch):
+    binary = state / "bin" / "openshell"
+    binary.parent.mkdir(parents=True)
+    binary.write_bytes(_fake_cli("0.0.116"))
+    binary.chmod(0o755)
+    archive = _archive(_fake_cli("0.1.12"))
+    monkeypatch.setitem(settings.CLI_SHA256, runtime.arch(), hashlib.sha256(archive).hexdigest())
+    monkeypatch.setattr(runtime, "_download", lambda url, to: to.write_bytes(archive))
+    assert runtime.ensure_cli(log=lambda line: None) == str(binary)
+    assert shell.run([str(binary), "--version"]).out.strip() == "openshell 0.1.12"
+
+
+def test_a_download_with_the_wrong_checksum_is_refused(state, monkeypatch):
+    monkeypatch.setattr(runtime, "_download", lambda url, to: to.write_bytes(_archive(_fake_cli("0.1.12"))))
+    with pytest.raises(runtime.SetupFailed, match="checksum"):
+        runtime.ensure_cli(log=lambda line: None)
+    assert not (state / "bin" / "openshell").exists()
+
+
+def test_up_stops_at_a_failed_check_and_passes_on_the_fix(state, monkeypatch):
+    failing = preflight.Check("docker", False, "Docker Engine 28 or newer", "Docker Engine 27.5.1.",
+                              "Update Docker on the host.")
+    monkeypatch.setattr(preflight, "run_preflight", lambda record=True: [failing])
+    before = len(shell.ledger())
+    with pytest.raises(runtime.SetupFailed) as caught:
+        runtime.up(log=lambda line: None)
+    assert "Docker Engine 27.5.1." in str(caught.value)
+    assert "Update Docker on the host." in str(caught.value)
+    assert shell.ledger()[before:] == []
+
+
+def test_the_lab_cli_comes_first_on_the_path(state):
+    assert shell.base_env()["PATH"].split(":")[0] == str(state / "bin")
+
+
+def test_remembering_the_tls_mode_leaves_room_for_the_certificate_folder(state):
+    runtime.remember(port=17670, tls=True)
+    (state / "tls" / "client").mkdir(parents=True)          # where the client certificate goes
+    assert runtime.saved_port() == 17670
+    assert runtime.saved_tls() is True

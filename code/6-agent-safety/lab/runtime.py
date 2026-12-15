@@ -1,0 +1,452 @@
+"""Bring the lab's own OpenShell gateway up and down.
+
+The gateway is OpenShell's control plane: the service that creates sandboxes, holds
+policies and keys, and that the `openshell` command talks to. The lab runs its own, in a
+container next to this one, so it never touches another OpenShell on the machine.
+
+`up` is safe to run again and again: it only does what is still missing.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import platform
+import shutil
+import tarfile
+import time
+from pathlib import Path
+from typing import Callable
+
+from . import preflight, settings
+from .shell import Ran, base_env, run
+
+Log = Callable[[str], None]
+
+_PORT_TAKEN = ("port is already allocated", "address already in use")
+_SANDBOX_LABEL = "openshell.ai/sandbox-namespace"
+
+
+class SetupFailed(RuntimeError):
+    """Setup could not finish. The message says what failed and how to fix it."""
+
+
+# --- The openshell command ---------------------------------------------------------
+
+def arch() -> str:
+    return platform.machine()
+
+
+def cli_url(machine: str) -> str:
+    return settings.CLI_URL.format(version=settings.OPENSHELL_VERSION, arch=machine)
+
+
+def _download(url: str, to: Path) -> None:
+    run(["curl", "-fsSL", "--retry", "2", "-o", str(to), url], timeout=300, check=True)
+
+
+def _cli_version(binary: str | os.PathLike) -> str | None:
+    ran = run([str(binary), "--version"], timeout=15, record=False)
+    words = ran.out.split()
+    return words[-1] if ran.ok and words else None
+
+
+def _link_onto_path(binary: Path) -> None:
+    """Make `openshell` work in a terminal too, without replacing one that is already there."""
+    link = Path.home() / ".local" / "bin" / "openshell"
+    if not link.parent.is_dir() or (link.exists() and not link.is_symlink()):
+        return
+    if link.is_symlink():
+        link.unlink()
+    link.symlink_to(binary)
+
+
+def ensure_cli(log: Log = print) -> str:
+    """The path of an `openshell` command of the pinned version, installing it if needed."""
+    wanted = settings.OPENSHELL_VERSION
+    target = settings.STATE_DIR / "bin" / "openshell"
+    if _cli_version(target) == wanted:
+        _link_onto_path(target)
+        return str(target)
+    installed = shutil.which("openshell", path=base_env()["PATH"])
+    if installed and Path(installed).resolve() != target.resolve() and _cli_version(installed) == wanted:
+        return installed
+
+    machine = arch()
+    checksum = settings.CLI_SHA256.get(machine)
+    if checksum is None:
+        raise SetupFailed(f"OpenShell has no build for {machine}. It supports x86_64 and aarch64 Linux.")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    archive = target.parent / "openshell.tar.gz"
+    log(f"Downloading the openshell command, version {wanted}")
+    try:
+        _download(cli_url(machine), archive)
+        found = hashlib.sha256(archive.read_bytes()).hexdigest()
+        if found != checksum:
+            raise SetupFailed(
+                "The downloaded openshell command does not match its published checksum, so it "
+                f"was not installed (expected {checksum}, got {found}). Try again; if it repeats, "
+                "do not continue."
+            )
+        fresh = target.with_suffix(".new")
+        with tarfile.open(archive) as bundle:
+            member = bundle.extractfile("openshell")
+            if member is None:
+                raise SetupFailed("The downloaded archive has no openshell command in it.")
+            fresh.write_bytes(member.read())
+        fresh.chmod(0o755)
+        os.replace(fresh, target)
+    finally:
+        archive.unlink(missing_ok=True)
+    if _cli_version(target) != wanted:
+        raise SetupFailed(f"The installed openshell command does not report version {wanted}.")
+    log(f"Checksum matches. Installed {target}")
+    _link_onto_path(target)
+    return str(target)
+
+
+def osh(*args: str, timeout: float = 120.0, check: bool = False) -> Ran:
+    """Run the openshell command against the lab's gateway."""
+    return run(["openshell", *args], timeout=timeout, check=check)
+
+
+# --- The gateway's configuration ---------------------------------------------------
+
+def gateway_toml(data_dir: str, tls: bool) -> str:
+    """The gateway's configuration file.
+
+    With `tls` on (the default), the gateway only talks to callers that present a
+    certificate it issued, so nothing else on the machine can drive it.
+    """
+    lines = [
+        "# OpenShell gateway configuration for the Module 6 lab.",
+        "[openshell]",
+        "version = 2",
+        "",
+        "[openshell.gateway]",
+        f'name           = "{settings.GATEWAY}"',
+        'log_level      = "info"',
+        'compute_driver = "docker"      # sandboxes are Docker containers',
+    ]
+    if not tls:
+        lines += [
+            "disable_tls    = true",
+            "",
+            "[openshell.gateway.auth]",
+            "allow_unauthenticated_users = true",
+        ]
+    lines += [
+        "",
+        "# Keys the gateway uses to prove to each sandbox that it is the real gateway.",
+        "[openshell.gateway.gateway_jwt]",
+        f'signing_key_path = "{data_dir}/tls/jwt/signing.pem"',
+        f'public_key_path  = "{data_dir}/tls/jwt/public.pem"',
+        f'kid_path         = "{data_dir}/tls/jwt/kid"',
+        f'gateway_id       = "{settings.GATEWAY}"',
+        "",
+        "[openshell.drivers.docker]",
+        'default_image         = "nvcr.io/nvidia/base/ubuntu:24.04"',
+        f'sandbox_runtime_image = "{settings.SANDBOX_IMAGE}"',
+        f'supervisor_image      = "{settings.SUPERVISOR_IMAGE}"',
+        'image_pull_policy     = "if_not_present"',
+        f'sandbox_label         = "{settings.PREFIX}"',
+        'app_armor_profile     = "Unconfined"',
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# --- Small helpers -----------------------------------------------------------------
+
+def tls_enabled() -> bool:
+    return os.environ.get("M6LAB_TLS", "1").lower() not in ("0", "false", "no")
+
+
+def _container_state(name: str) -> str | None:
+    ran = run(["docker", "inspect", name, "--format", "{{.State.Status}}"], timeout=20, record=False)
+    return ran.out.strip() if ran.ok else None
+
+
+def _state_file(name: str) -> Path:
+    return settings.STATE_DIR / name
+
+
+def saved_port() -> int | None:
+    try:
+        return int(_state_file("port").read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def saved_tls() -> bool:
+    try:
+        return _state_file("tls-mode").read_text().strip() == "on"
+    except OSError:
+        return tls_enabled()
+
+
+def remember(port: int, tls: bool) -> None:
+    """Keep the gateway's port and TLS mode where a restarted container can find them."""
+    settings.STATE_DIR.mkdir(parents=True, exist_ok=True)
+    _state_file("port").write_text(str(port))
+    _state_file("tls-mode").write_text("on" if tls else "off")
+
+
+def gateway_url(port: int, tls: bool) -> str:
+    return f"{'https' if tls else 'http'}://{settings.GATEWAY_CONTAINER}:{port}"
+
+
+def _ensure_images(log: Log) -> None:
+    for image in (settings.GATEWAY_IMAGE, settings.SANDBOX_IMAGE, settings.SUPERVISOR_IMAGE):
+        if run(["docker", "image", "inspect", image, "--format", "{{.Id}}"], timeout=20, record=False).ok:
+            continue
+        log(f"Downloading {image}")
+        pulled = run(["docker", "pull", image], timeout=1800)
+        if not pulled.ok:
+            raise SetupFailed(f"Could not download {image}: {pulled.err.strip() or pulled.out.strip()}")
+
+
+def _volume_path() -> str:
+    run(["docker", "volume", "create", settings.GATEWAY_VOLUME], timeout=30, check=True)
+    found = run(["docker", "volume", "inspect", "-f", "{{.Mountpoint}}", settings.GATEWAY_VOLUME],
+                timeout=20, check=True, record=False)
+    return found.out.strip()
+
+
+def _generate_keys(data: str, log: Log) -> None:
+    """Create the gateway's keys and certificates in its volume (kept if already there)."""
+    log("Creating the gateway's keys and certificates")
+    made = run([
+        "docker", "run", "--rm", "--user", "0",
+        "-v", f"{settings.GATEWAY_VOLUME}:{data}",
+        "-e", f"HOME={data}", "-e", "OPENSHELL_TELEMETRY_ENABLED=false",
+        settings.GATEWAY_IMAGE, "generate-certs", "--output-dir", f"{data}/tls",
+        "--server-san", settings.GATEWAY_CONTAINER, "--server-san", "host.openshell.internal",
+    ], timeout=120)
+    if not made.ok:
+        raise SetupFailed(f"Could not create the gateway's keys: {made.err.strip() or made.out.strip()}")
+
+
+def gateway_create_command(data: str, network: str, port: int, tls: bool) -> list[str]:
+    """The `docker create` command for the gateway container.
+
+    The port is given on the command line: the gateway image sets its own port in the
+    environment, and that wins over the configuration file. It is published on this
+    machine's loopback address only, where each sandbox's supervisor reaches it.
+    """
+    argv = [
+        "docker", "create", "--name", settings.GATEWAY_CONTAINER, "--user", "0",
+        "--network", network, "-p", f"127.0.0.1:{port}:{port}",
+        "-v", "/var/run/docker.sock:/var/run/docker.sock",
+        "-v", f"{settings.GATEWAY_VOLUME}:{data}",
+        "-e", f"OPENSHELL_GATEWAY_CONFIG={data}/gateway.toml",
+        "-e", f"OPENSHELL_DB_URL=sqlite:{data}/gateway.db?mode=rwc",
+        "-e", f"XDG_DATA_HOME={data}", "-e", f"HOME={data}",
+        "-e", "OPENSHELL_TELEMETRY_ENABLED=false",
+    ]
+    if tls:
+        argv += ["-e", f"OPENSHELL_LOCAL_TLS_DIR={data}/tls"]
+    return [*argv, settings.GATEWAY_IMAGE, "--bind-address", "0.0.0.0", "--port", str(port)]
+
+
+def _start_gateway(data: str, network: str, tls: bool, first_port: int, log: Log) -> int:
+    """Create and start the gateway container; returns the port it listens on."""
+    config = settings.STATE_DIR / "gateway.toml"
+    config.write_text(gateway_toml(data, tls))
+    for port in range(first_port, first_port + 10):
+        run(gateway_create_command(data, network, port, tls), timeout=60, check=True)
+        run(["docker", "cp", str(config), f"{settings.GATEWAY_CONTAINER}:{data}/gateway.toml"],
+            timeout=30, check=True)
+        started = run(["docker", "start", settings.GATEWAY_CONTAINER], timeout=60)
+        if started.ok:
+            return port
+        run(["docker", "rm", "-f", settings.GATEWAY_CONTAINER], timeout=30)
+        if not any(text in started.err.lower() for text in _PORT_TAKEN):
+            raise SetupFailed(f"The gateway did not start: {started.err.strip()}")
+        log(f"Port {port} is in use on this machine; trying {port + 1}")
+    raise SetupFailed(f"No free port for the gateway between {first_port} and {first_port + 9}.")
+
+
+def _copy_client_certificate(data: str) -> Path:
+    """Copy this lab's client certificate out of the gateway, for the openshell command."""
+    tls_dir = settings.STATE_DIR / "tls"
+    (tls_dir / "client").mkdir(parents=True, exist_ok=True)
+    for name in ("ca.crt", "client/tls.crt", "client/tls.key"):
+        run(["docker", "cp", f"{settings.GATEWAY_CONTAINER}:{data}/tls/{name}", str(tls_dir / name)],
+            timeout=30, check=True)
+    (tls_dir / "client" / "tls.key").chmod(0o600)
+    return tls_dir
+
+
+def registered() -> dict | None:
+    """How the openshell command on this machine knows the lab's gateway, if it does."""
+    listed = run(["openshell", "gateway", "list", "-o", "json"], timeout=30, record=False)
+    if not listed.ok:
+        return None
+    try:
+        entries = json.loads(listed.out or "[]")
+    except json.JSONDecodeError:
+        return None
+    if isinstance(entries, dict):
+        entries = entries.get("gateways", [])
+    for entry in entries:
+        if entry.get("name") == settings.GATEWAY:
+            return entry
+    return None
+
+
+def _register(port: int, tls: bool, data: str, log: Log) -> None:
+    url = gateway_url(port, tls)
+    known = registered()
+    if known and known.get("endpoint", "").rstrip("/") == url and (not tls or _client_bundle_ready()):
+        return
+    if known:
+        osh("gateway", "remove", settings.GATEWAY, timeout=30)
+    shutil.rmtree(_cli_gateway_dir(), ignore_errors=True)      # a certificate from an earlier gateway
+    env = {}
+    if tls:
+        env["OPENSHELL_LOCAL_TLS_DIR"] = str(_copy_client_certificate(data))
+    log(f"Telling the openshell command where the gateway is: {url}")
+    added = run(["openshell", "gateway", "add", url, "--local", "--name", settings.GATEWAY],
+                timeout=60, env=env)
+    if not added.ok:
+        raise SetupFailed(f"Could not register the gateway: {added.err.strip() or added.out.strip()}")
+    osh("gateway", "select", settings.GATEWAY, timeout=30)
+
+
+def _cli_gateway_dir() -> Path:
+    """Where the openshell command keeps what it knows about the lab's gateway."""
+    home = Path(base_env().get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    return home / "openshell" / "gateways" / settings.GATEWAY
+
+
+def _client_bundle_ready() -> bool:
+    return (_cli_gateway_dir() / "mtls" / "tls.key").is_file()
+
+
+def connected() -> bool:
+    answered = osh("status", timeout=30)
+    return answered.ok and "connected" in answered.out.lower() and "disconnected" not in answered.out.lower()
+
+
+def _wait_until_connected(seconds: float = 60.0) -> bool:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if run(["openshell", "status"], timeout=20, record=False).ok and connected():
+            return True
+        time.sleep(1.0)
+    return False
+
+
+# --- up / down / status ------------------------------------------------------------
+
+def up(log: Log = print) -> None:
+    """Make sure the lab's gateway is running and the openshell command can reach it."""
+    failed = [check for check in preflight.run_preflight() if not check.ok]
+    if failed:
+        raise SetupFailed("\n".join(
+            f"{check.title}: {check.detail} How to fix it: {check.fix}" for check in failed))
+    settings.STATE_DIR.mkdir(parents=True, exist_ok=True)
+    ensure_cli(log)
+    _ensure_images(log)
+
+    tls = tls_enabled()
+    network = preflight.this_network()
+    data = _volume_path()
+    for attempt in (1, 2):
+        port = _ensure_gateway_container(data, network, tls, log)
+        _register(port, tls, data, log)
+        if _wait_until_connected():
+            log(f"OpenShell {settings.OPENSHELL_VERSION} gateway is up and connected")
+            return
+        logs = run(["docker", "logs", "--tail", "20", settings.GATEWAY_CONTAINER], timeout=20)
+        if attempt == 1:
+            log("The gateway is running but does not answer; starting a fresh one")
+            run(["docker", "rm", "-f", settings.GATEWAY_CONTAINER], timeout=30)
+    raise SetupFailed("The gateway started but did not answer. Its last lines:\n"
+                      + (logs.out + logs.err).strip())
+
+
+def _ensure_gateway_container(data: str, network: str, tls: bool, log: Log) -> int:
+    """Start the gateway container if it is not running; returns its port."""
+    state = _container_state(settings.GATEWAY_CONTAINER)
+    port = saved_port()
+    if state == "running" and port:
+        log(f"The gateway is already running on port {port}")
+        return port
+    if state is not None:                          # stopped, or left half-made by an earlier run
+        if state != "running" and port and run(
+                ["docker", "start", settings.GATEWAY_CONTAINER], timeout=60).ok:
+            log(f"Started the gateway again on port {port}")
+            return port
+        run(["docker", "rm", "-f", settings.GATEWAY_CONTAINER], timeout=30)
+    _generate_keys(data, log)
+    ports = run(["docker", "ps", "--format", "{{.Ports}}"], timeout=20, record=False)
+    first = preflight.first_unpublished(port or settings.GATEWAY_PORT,
+                                        preflight.published_ports(ports.out))
+    log("Starting the OpenShell gateway")
+    port = _start_gateway(data, network, tls, first, log)
+    remember(port, tls)
+    return port
+
+
+def lab_sandbox_containers() -> list[str]:
+    """Containers the lab's gateway made for sandboxes (and nobody else's)."""
+    found = run(["docker", "ps", "-aq", "--filter", f"label={_SANDBOX_LABEL}={settings.PREFIX}"],
+                timeout=20, record=False)
+    return found.out.split() if found.ok else []
+
+
+def down(log: Log = print, images: bool = False) -> None:
+    """Remove everything the lab created, and nothing else."""
+    if _container_state(settings.GATEWAY_CONTAINER) == "running" and shutil.which(
+            "openshell", path=base_env()["PATH"]):
+        listed = osh("sandbox", "list", "--names", timeout=30)
+        for name in listed.out.split() if listed.ok else []:
+            log(f"Deleting sandbox {name}")
+            osh("sandbox", "delete", name, timeout=120)
+    leftovers = lab_sandbox_containers()
+    if leftovers:
+        run(["docker", "rm", "-f", *leftovers], timeout=60)
+    for name in (settings.NOSHELL_CONTAINER, settings.WORLD_CONTAINER, settings.GATEWAY_CONTAINER):
+        if _container_state(name) is not None:
+            log(f"Removing {name}")
+            run(["docker", "rm", "-f", name], timeout=60)
+    run(["docker", "volume", "rm", "-f", settings.GATEWAY_VOLUME], timeout=30)
+    if shutil.which("openshell", path=base_env()["PATH"]) and registered():
+        osh("gateway", "remove", settings.GATEWAY, timeout=30)
+    shutil.rmtree(_cli_gateway_dir(), ignore_errors=True)       # `gateway remove` leaves the client key
+    shutil.rmtree(settings.STATE_DIR / "tls", ignore_errors=True)
+    for name in ("port", "tls-mode", "gateway.toml"):
+        _state_file(name).unlink(missing_ok=True)
+    if images:
+        tags = run(["docker", "images", "--format", "{{.Repository}}:{{.Tag}}",
+                    settings.AGENT_IMAGE], timeout=20, record=False).out.split()
+        run(["docker", "rmi", "-f", settings.GATEWAY_IMAGE, settings.SANDBOX_IMAGE,
+             settings.SUPERVISOR_IMAGE, *tags], timeout=120)
+    log("The lab's gateway, sandbox and containers are gone")
+
+
+def status() -> dict:
+    """What is running right now, read from Docker and OpenShell (never from memory)."""
+    installed = shutil.which("openshell", path=base_env()["PATH"])
+    state = _container_state(settings.GATEWAY_CONTAINER)
+    if state is None:
+        gateway = "absent"
+    elif state != "running":
+        gateway = "stopped"
+    else:
+        gateway = "connected" if installed and connected() else "unreachable"
+    sandbox = None
+    if gateway == "connected":
+        listed = osh("sandbox", "list", "--names", timeout=30)
+        if listed.ok and settings.SANDBOX in listed.out.split():
+            sandbox = settings.SANDBOX
+    return {
+        "cli": _cli_version(installed) if installed else None,
+        "gateway": gateway,
+        "port": saved_port(),
+        "tls": saved_tls(),
+        "sandbox": sandbox,
+    }

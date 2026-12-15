@@ -25,6 +25,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from lab import shell
 from lab.server import tui
 
 pytestmark = pytest.mark.anyio
@@ -676,6 +677,54 @@ async def test_a_tmux_that_fails_is_said_beside_the_screen(host, tmux, monkeypat
         host._run = broken
         await screens.until(lambda frame: frame["note"] == "")
     assert said["note"] == "The terminal could not be shown: tmux capture-pane failed: can't find pane: tui"
+
+
+# -- a key is never shown ----------------------------------------------------------------------------------
+
+# Made up for these tests and registered as a key, as the lab registers the real ones: never a real key.
+MADE_UP = "nvapi-standin-tui-not-a-real-key"
+
+
+async def test_a_failure_with_a_key_in_its_text_reaches_the_page_masked(host, client, tmux):
+    shell.register_secret(MADE_UP)
+    async with Screens(host) as screens:
+        await screens.first()
+        works = tmux.__call__
+
+        def fails(argv, **kwargs):
+            if "send-keys" in argv or "capture-pane" in argv:
+                return subprocess.CompletedProcess(argv, 1, "", f"lost the pane near {MADE_UP}\n")
+            return works(argv, **kwargs)
+
+        host._run = fails
+        pressed = await client.post("/api/tui/key", json={"key": "down"})
+        noted = await screens.until(lambda frame: frame["note"] != "")
+        status = (await client.get("/api/tui")).json()
+        host._run = works
+    assert (pressed.status_code, pressed.json()) == (
+        502, {"detail": f"The terminal: tmux send-keys failed: lost the pane near {shell.MASK}"})
+    shown = f"The terminal could not be shown: tmux capture-pane failed: lost the pane near {shell.MASK}"
+    assert noted["note"] == status["note"] == shown
+
+
+async def test_a_key_on_the_terminals_screen_is_masked(host, tmux):
+    shell.register_secret(MADE_UP)
+    async with Screens(host) as screens:
+        await screens.first()
+        tmux.tui.screen = lambda: [f"token {MADE_UP} here"]
+        shown = await screens.until(lambda frame: frame["lines"][0].startswith("token "))
+    assert shown["lines"][0] == f"token {shell.MASK} here"
+
+
+async def test_a_refusal_that_echoes_the_request_or_says_why_the_terminal_is_off_is_masked(host, client, monkeypatch):
+    shell.register_secret(MADE_UP)
+    refused = await client.post("/api/tui/key", json={"key": MADE_UP})
+    assert refused.status_code == 422 and refused.json()["detail"].startswith(f"'{shell.MASK}' is not a key")
+    monkeypatch.setattr(host, "unavailable", lambda: f"The terminal cannot run here: {MADE_UP}")
+    off = await client.get("/api/tui/screen")
+    status = (await client.get("/api/tui")).json()
+    assert (off.status_code, off.json()) == (409, {"detail": f"The terminal cannot run here: {shell.MASK}"})
+    assert status["reason"] == f"The terminal cannot run here: {shell.MASK}"
 
 
 # -- taking the terminal to the lab's sandbox --------------------------------------------------------------------

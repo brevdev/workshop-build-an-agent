@@ -349,7 +349,7 @@ class TuiHost:
         reason = self.unavailable()
         return {
             "available": reason is None,
-            "reason": reason,
+            "reason": None if reason is None else shell.mask(reason),
             "state": self.state,
             "note": self._shown_note(),
             "cols": COLS,
@@ -572,19 +572,21 @@ class TuiHost:
 
     def _shown_note(self) -> str:
         """The note beside the screen: the first of why the terminal is not running, why the
-        last look at it failed, and why it could not be taken to the lab's sandbox."""
+        last look at it failed, and why it could not be taken to the lab's sandbox. It can hold
+        what tmux said, so it is masked, as everything the page is sent."""
         if self.note:
-            return self.note
+            return shell.mask(self.note)
         if self._failed:
-            return f"The terminal could not be shown: {self._failed}"
-        return self._lost
+            return shell.mask(f"The terminal could not be shown: {self._failed}")
+        return shell.mask(self._lost)
 
     def _publish(self, lines: list[str], seen: Seen) -> None:
-        """Make this the screen every viewer gets, unless it is the one they have."""
+        """Make this the screen every viewer gets, unless it is the one they have. Its lines are
+        what tmux captured, so they are masked as well (after read_screen has read them)."""
         frame = {
             "cols": COLS,
             "rows": ROWS,
-            "lines": lines,
+            "lines": [shell.mask(line) for line in lines],
             "state": self.state,
             "note": self._shown_note(),
             "view": seen.view,
@@ -765,13 +767,15 @@ def _host(request: Request) -> TuiHost:
 
 def _refusal(error: Exception) -> HTTPException:
     """The answer to a request that the terminal cannot serve: 409 where it does not run, or
-    for a sandbox its list does not show, and 502 when tmux or the terminal fails it."""
+    for a sandbox its list does not show, and 502 when tmux or the terminal fails it. What
+    tmux said is in it, so it is masked."""
     if isinstance(error, TuiUnavailable):
-        return HTTPException(status_code=409, detail=str(error))
+        return HTTPException(status_code=409, detail=shell.mask(str(error)))
     said = str(error)
     if not said.startswith("The terminal"):
         said = f"The terminal: {said}"
-    return HTTPException(status_code=409 if isinstance(error, NotListed) else 502, detail=said)
+    status = 409 if isinstance(error, NotListed) else 502
+    return HTTPException(status_code=status, detail=shell.mask(said))
 
 
 @router.get("")
@@ -788,7 +792,7 @@ async def tui_screen(request: Request) -> StreamingResponse:
     host = _host(request)
     reason = host.unavailable()
     if reason is not None:
-        raise HTTPException(status_code=409, detail=reason)
+        raise HTTPException(status_code=409, detail=shell.mask(reason))
     return StreamingResponse(
         screens(host, getattr(request.app.state, "closing", None)),
         media_type="text/event-stream",
@@ -834,10 +838,8 @@ async def tui_key(body: KeyRequest, request: Request) -> dict:
     """Press one of the navigation keys of KEYS. Any other is refused (422) and never reaches
     the terminal."""
     if body.key not in KEYS:
-        raise HTTPException(
-            status_code=422,
-            detail=f"{body.key!r} is not a key the terminal takes here; it takes {', '.join(KEYS)}",
-        )
+        said = f"{body.key!r} is not a key the terminal takes here; it takes {', '.join(KEYS)}"
+        raise HTTPException(status_code=422, detail=shell.mask(said))
     try:
         await _host(request).press(body.key)
     except (TuiUnavailable, TuiError) as error:

@@ -10,7 +10,7 @@ OpenShell is also the runtime underneath NVIDIA NemoClaw, a reference stack that
   <div class="dx-cell is-wide is-tall"><h4>YOU WILL BUILD</h4><span class="dx-big">A room around a real agent</span>A sandbox around a small deep agent, in five pieces you write yourself: Sandbox, Model access, Tool rules, Keys stay outside and You at the door - each one tested in the lab as it goes in.</div>
   <div class="dx-cell"><h4>HAVE READY</h4><span class="dx-big">2 keys</span>NVIDIA and Tavily, both required</div>
   <div class="dx-cell"><h4>BUILT WITH</h4>OpenShell - deepagents - NVIDIA Nemotron</div>
-  <div class="dx-cell"><h4>YOU'LL TAKE HOME</h4>Why an agent's limits belong outside it, and the files your own code wrote to set them.</div>
+  <div class="dx-cell is-wide"><h4>YOU'LL TAKE HOME</h4>Why an agent's limits belong outside it, and the files your own code wrote to set them.</div>
 </div>
 
 ## Learning Objectives

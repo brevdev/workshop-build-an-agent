@@ -127,14 +127,14 @@ To go deeper, NVIDIA's Deep Learning Institute has a free, self-paced course, [S
 The OpenShell links below go to its latest docs; this lab uses version 0.1.12.
 
 <div class="dx-bento dx-reveal">
-  <div class="dx-cell is-wide"><h4>OPENSHELL</h4><span class="dx-big">Run your own</span>Install it and sandbox an agent of your own. <a href="https://docs.nvidia.com/openshell/latest/about/installation">Installation</a> - <a href="https://docs.nvidia.com/openshell/latest/about/run-your-first-agent">Run Your First Agent</a></div>
-  <div class="dx-cell"><h4>POLICIES</h4>Writing, checking and matching rules. <a href="https://docs.nvidia.com/openshell/latest/how-it-works/policies/manage-policies">Manage Sandbox Policies</a> - <a href="https://docs.nvidia.com/openshell/latest/how-it-works/policies/network-rules">Network Rules</a></div>
-  <div class="dx-cell"><h4>THE DOOR</h4>Proposals and the checks on them. <a href="https://docs.nvidia.com/openshell/latest/how-it-works/policies/advisor">Policy Advisor</a></div>
-  <div class="dx-cell"><h4>EVERY CONTROL</h4>Each setting and its risk. <a href="https://docs.nvidia.com/openshell/latest/security/best-practices">Security Best Practices</a></div>
-  <div class="dx-cell is-wide"><h4>NEMOCLAW</h4><span class="dx-big">The packaged stack</span><a href="https://www.nvidia.com/en-us/ai/nemoclaw/">NemoClaw</a> - <a href="https://github.com/NVIDIA/NemoClaw">github.com/NVIDIA/NemoClaw</a></div>
-  <div class="dx-cell"><h4>SOURCE</h4>OpenShell is open source. <a href="https://github.com/ai-openshell/openshell">github.com/ai-openshell/openshell</a></div>
-  <div class="dx-cell is-wide"><h4>FAILURES TO PLAN FOR</h4>Ten agentic risks, with examples and mitigations. <a href="https://genai.owasp.org/top-10-for-agentic-applications-2026/">OWASP Top 10 for Agentic Applications 2026</a></div>
-  <div class="dx-cell is-wide"><h4>THE LETHAL TRIFECTA</h4>The combination no rule list removes. <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">simonwillison.net</a></div>
+  <div class="dx-cell is-wide"><h4>OPENSHELL</h4><span class="dx-big">Run your own</span>Install it and sandbox an agent of your own. <a href="https://docs.nvidia.com/openshell/latest/about/installation" target="_blank" rel="noopener">Installation</a> - <a href="https://docs.nvidia.com/openshell/latest/about/run-your-first-agent" target="_blank" rel="noopener">Run Your First Agent</a></div>
+  <div class="dx-cell"><h4>POLICIES</h4>Writing, checking and matching rules. <a href="https://docs.nvidia.com/openshell/latest/how-it-works/policies/manage-policies" target="_blank" rel="noopener">Manage Sandbox Policies</a> - <a href="https://docs.nvidia.com/openshell/latest/how-it-works/policies/network-rules" target="_blank" rel="noopener">Network Rules</a></div>
+  <div class="dx-cell"><h4>THE DOOR</h4>Proposals and the checks on them. <a href="https://docs.nvidia.com/openshell/latest/how-it-works/policies/advisor" target="_blank" rel="noopener">Policy Advisor</a></div>
+  <div class="dx-cell"><h4>EVERY CONTROL</h4>Each setting and its risk. <a href="https://docs.nvidia.com/openshell/latest/security/best-practices" target="_blank" rel="noopener">Security Best Practices</a></div>
+  <div class="dx-cell is-wide"><h4>NEMOCLAW</h4><span class="dx-big">The packaged stack</span><a href="https://www.nvidia.com/en-us/ai/nemoclaw/" target="_blank" rel="noopener">NemoClaw</a> - <a href="https://github.com/NVIDIA/NemoClaw" target="_blank" rel="noopener">github.com/NVIDIA/NemoClaw</a></div>
+  <div class="dx-cell"><h4>SOURCE</h4>OpenShell is open source. <a href="https://github.com/ai-openshell/openshell" target="_blank" rel="noopener">github.com/ai-openshell/openshell</a></div>
+  <div class="dx-cell is-wide"><h4>FAILURES TO PLAN FOR</h4>Ten agentic risks, with examples and mitigations. <a href="https://genai.owasp.org/top-10-for-agentic-applications-2026/" target="_blank" rel="noopener">OWASP Top 10 for Agentic Applications 2026</a></div>
+  <div class="dx-cell is-wide"><h4>THE LETHAL TRIFECTA</h4>The combination no rule list removes. <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/" target="_blank" rel="noopener">simonwillison.net</a></div>
 </div>
 
 <!-- fold:break -->
@@ -148,19 +148,24 @@ Copy `code/6-agent-safety/room/`, the files [Lab: Build the Room](lab_build_the_
 `commands.log` is the recipe. After the five exercises, the commands that build the room are these (your image tag will differ):
 
 ```bash
-openshell sandbox create --name my-agent --from m6lab-agent:… \
-    --policy room/1-sandbox-policy.yaml --no-auto-providers \
-    --detach -- sleep infinity
-openshell profile import -f room/2-model-profile.yaml
-openshell provider create --name nemotron --type nemotron \
-    --credential NVIDIA_API_KEY
-openshell sandbox provider attach my-agent nemotron --wait
+openshell sandbox create --name my-agent \
+    --from m6lab-agent:… \
+    --policy room/1-sandbox-policy.yaml \
+    --no-auto-providers --detach -- sleep infinity
+openshell profile import \
+    -f room/2-model-profile.yaml
+openshell provider create --name nemotron \
+    --type nemotron --credential NVIDIA_API_KEY
+openshell sandbox provider attach my-agent \
+    nemotron --wait
 openshell policy set my-agent \
     --policy room/3-policy-with-tools.yaml --wait
-openshell profile import -f room/4-search-profile.yaml
-openshell provider create --name tavily --type tavily \
-    --credential TAVILY_API_KEY
-openshell sandbox provider attach my-agent tavily --wait
+openshell profile import \
+    -f room/4-search-profile.yaml
+openshell provider create --name tavily \
+    --type tavily --credential TAVILY_API_KEY
+openshell sandbox provider attach my-agent \
+    tavily --wait
 ```
 
 `commands.log` records your answers at the door by request id, not by host. The hosts you approved are in the sandbox's own policy, which `openshell policy get my-agent --full` prints while the lab is up.

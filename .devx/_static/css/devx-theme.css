@@ -296,6 +296,16 @@
   color: #e6e6e6;
   white-space: pre;
 }
+/* Module 6 only: output, shell and HTML panels wrap long lines inside the panel instead of
+   running off its edge, so a log's rule column or a command's last flag stays in view. YAML,
+   Python and JSON keep their lines (indentation carries meaning) and scroll sideways. The wrap
+   is only drawn: the copy button still copies the source text with its own line breaks. */
+html.dx-mod6 .markdown-section pre > code.lang-text,
+html.dx-mod6 .markdown-section pre > code.lang-bash,
+html.dx-mod6 .markdown-section pre > code.lang-html {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 /* Prism token colors tuned for the dark panel (green-anchored, no rainbow) */
 .markdown-section pre .token.comment { color: #767676; }

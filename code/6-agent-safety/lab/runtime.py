@@ -596,7 +596,9 @@ def remove_sandbox_leftovers() -> None:
 
 
 def down(log: Log = print, images: bool = False) -> None:
-    """Remove everything the lab created, and nothing else."""
+    """Remove the lab's gateway, sandbox and containers, with their network, volume and notes, and
+    nothing the lab did not create. room/ stays (`pieces.reset` deletes it), and so do the images
+    unless `images` is set."""
     if _container_state(settings.GATEWAY_CONTAINER) == "running" and shutil.which(
             "openshell", path=base_env()["PATH"]):
         listed = osh("sandbox", "list", "--names", timeout=30)

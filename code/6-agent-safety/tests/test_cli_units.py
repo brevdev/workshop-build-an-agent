@@ -434,3 +434,25 @@ def test_no_line_ever_captured_prints_none(monkeypatch, capsys):
     printed = logged(monkeypatch, capsys, captured + REAL_RUN + KEY_CHECK, everything=True)
     assert len(printed) > 50
     assert [line for line in printed if "None" in line] == []
+
+
+# -- python -m lab --help ------------------------------------------------------------------------------
+
+def helped(capsys, *argv: str) -> str:
+    """What `python -m lab <argv> --help` prints, with its lines joined however wide the terminal is."""
+    with pytest.raises(SystemExit) as stopped:
+        cli.main([*argv, "--help"])
+    assert stopped.value.code == 0
+    return " ".join(capsys.readouterr().out.split())
+
+
+def test_the_help_says_that_down_leaves_room_and_reset_deletes_it(capsys):
+    # wrapping_up.md tells the learner to copy room/ before reset, and that down leaves it alone.
+    words = helped(capsys)
+    assert "down remove the lab's gateway, sandbox and containers (room/ stays)" in words
+    assert "reset take every piece out again and delete room/" in words
+    assert "everything the lab created" not in words
+
+
+def test_the_help_for_down_images_names_the_image_the_lab_built_too(capsys):
+    assert "--images also remove the images the lab downloaded or built" in helped(capsys, "down")

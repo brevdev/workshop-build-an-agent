@@ -24,9 +24,9 @@ All three are enforced outside the agent's own code, where a tricked agent can't
 
 <img src="_static/robots/study.png" alt="Reading the Rules" style="float:right;max-width:250px;margin:15px;" />
 
-A policy is a YAML file: plain text, one `name: value` per line, indented to show what belongs to what. You won't type YAML in the lab: the functions in `code/6-agent-safety/room.py` return Python dictionaries, which the lab saves as YAML under `code/6-agent-safety/room/` (OpenShell's [Policy Schema Reference](https://docs.nvidia.com/openshell/latest/how-it-works/policies/schema) describes every field).
+A policy is a YAML file: plain text, one `name: value` per line, indented to show what belongs to what. OpenShell's [Policy Schema Reference](https://docs.nvidia.com/openshell/latest/how-it-works/policies/schema) describes every field.
 
-Here's the Sandbox piece's file, as the lab's reference code writes it. Read it in four steps: the files, the user, the network, then what one tool may reach. First, *which files?*
+Here's a real one, for a small agent with a weather tool, web search and a page reader. Read it in four steps: the files, the user, the network, then what one tool may reach. First, *which files?*
 
 ```yaml
 # the format's version; always 1
@@ -73,7 +73,7 @@ process:
   run_as_group: sandbox
 ```
 
-With plain Docker, the agent's image runs as root, the user allowed to do anything: its `id -u` prints `0`. Inside the room it prints `1000`. On Docker, which the lab uses, OpenShell never runs a workload as root, so these two lines only choose *which* ordinary user, and the room doesn't depend on how the image was built. They take the name `sandbox` (user number 1000 in the lab), or a number of 1 or more written as text, in quotes, such as `"1000"`.
+With plain Docker, this agent's image runs as root, the user allowed to do anything: its `id -u` prints `0`. Inside the room it prints `1000`. On Docker, OpenShell never runs a workload as root, so these two lines only choose *which* ordinary user, and the room doesn't depend on how the image was built. They take the name `sandbox` (user number 1000 in this example), or a number of 1 or more written as text, in quotes, such as `"1000"`.
 
 Think of it this way: the file lists decide which cupboards in the room the robot may open, and the process section decides whose badge it wears. Never the manager's.
 
@@ -81,13 +81,13 @@ Think of it this way: the file lists decide which cupboards in the room the robo
 
 ### The Network Starts Empty
 
-The third step answers *which network?* In the Sandbox piece the answer is one line, `network_policies: {}`, and it means none.
+The third step answers *which network?* Here the answer is one line, `network_policies: {}`, and it means none.
 
 Each entry under `network_policies` is a **rule**: a name, the places it allows, and the programs allowed to go there. No rules means no connections, not even to the agent's own model: deny by default, in one line.
 
 ### One Tool Rule
 
-The fourth step comes from the Tool rules piece, which gives each tool a rule of its own. Here's the weather tool's:
+The fourth step comes once the tools need the internet: each gets a rule of its own. Here's the weather tool's:
 
 ```yaml
 network_policies:
@@ -117,6 +117,8 @@ network_policies:
 ```
 
 Read aloud: *the agent's Python, or a program it starts, may send read-only web requests to these two weather hosts on the HTTPS port, and nothing else.*
+
+> **Coming up in the lab.** You'll finish this policy, as Python data, in Exercise 1, Sandbox, and a rule like the weather one in Exercise 3, Tool rules.
 
 <!-- fold:break -->
 
@@ -189,7 +191,9 @@ Start the same `curl` from the agent's Python instead, and it's let through on t
 
 So a rule's program doesn't separate the agent from its tools. It separates *the agent and everything it starts* from every other program in the room, and since the weather rule names Python, any Python program in the room shares it.
 
-**That leaves the method and path to hold the agent's own tools in check.** When a poisoned page, an article hiding an instruction to upload your notes, talks the agent into a `curl` upload to the lab's made-up news site, the connection passes on `articles`, that site's read-only rule, because `curl`'s ancestor is the agent's Python. The request check stops the upload.
+**That leaves the method and path to hold the agent's own tools in check.** When a poisoned page, an article hiding an instruction to upload your notes, talks the agent into a `curl` upload to the page's own site, the connection passes on `articles`, that site's read-only rule, because `curl`'s ancestor is the agent's Python. The request check stops the upload.
+
+> **Coming up in the lab.** You'll set a rule's method in Exercise 2 and its enforcement in Exercise 3, then watch the request check stop the Poisoned page's upload.
 
 <!-- fold:break -->
 
@@ -228,17 +232,17 @@ openshell policy set my-agent \
 
 Try `policy set` on a fixed section, and the running agent keeps its old walls, or OpenShell rejects the change outright: only a new sandbox changes them. On the live half, `--wait` holds the command until the sandbox reports the new version loaded, and nothing restarts: the agent's next connections meet the new rules.
 
-Here's the whole lab, built in order:
+Here's the room you'll build, step by step:
 
 ![Fixed at Start, or Live](img/4_fixed_or_live_dark.svg)
 
-Only the Sandbox piece touches the fixed half. Model access, Tool rules, Keys stay outside and You at the door each add to the guard's list, on a room that keeps running.
+Only the first step touches the fixed half. Each step after it adds to the guard's list, on a room that keeps running.
 
 <!-- fold:break -->
 
 ## Keys Stay Outside
 
-Your agent needs two keys: one for its model, one for web search. The obvious move, putting them in the agent's environment, is how the lab's agent runs with no room around it. But a key the agent holds is a key it can hand over: print it when asked, or send it anywhere it can reach.
+This agent needs two keys: one for its model, one for web search. The obvious move, and a common one, is to put them in the agent's environment. But a key the agent holds is a key it can hand over: print it when asked, or send it anywhere it can reach.
 
 OpenShell never lets the key into the room. Three terms carry the idea (OpenShell's [Providers](https://docs.nvidia.com/openshell/latest/how-it-works/providers/overview) page has more):
 
@@ -250,7 +254,7 @@ OpenShell never lets the key into the room. Three terms carry the idea (OpenShel
 
 ### A Provider Profile, Read Aloud
 
-Here's the profile the reference writes for the Keys stay outside piece, the search key:
+Here's a real profile, for the search key:
 
 ```yaml
 # the kind of provider this profile defines
@@ -294,7 +298,7 @@ Read aloud: *the search key travels in the `Authorization` header, only on `POST
 
 ### Giving OpenShell the Key
 
-The lab runs three commands when you add the piece:
+Handing OpenShell a key takes three commands:
 
 ```bash
 openshell profile import \
@@ -306,7 +310,7 @@ openshell sandbox provider attach my-agent tavily \
   --wait
 ```
 
-The first registers the profile with the gateway. The second creates the provider: `--credential TAVILY_API_KEY` gives the variable's *name*, not its value. OpenShell reads the value from your environment, and the gateway stores it encrypted; typing the value on the command line would leave it in your shell history. The third attaches the provider to the running room, and reports `ready` once its rule and placeholders are in effect. Programs already running keep the environment they started with, so the lab restarts the agent after each piece that brings a key.
+The first registers the profile with the gateway. The second creates the provider: `--credential TAVILY_API_KEY` gives the variable's *name*, not its value. OpenShell reads the value from your environment, and the gateway stores it encrypted; typing the value on the command line would leave it in your shell history. The third attaches the provider to the running room, and reports `ready` once its rule and placeholders are in effect. Programs already running keep the environment they started with, so the agent needs a restart to get its placeholder.
 
 <!-- fold:break -->
 
@@ -355,13 +359,15 @@ A placeholder has a precise edge:
   <p><span class="dx-chip">DOES NOT</span> Look at what a request says. Whatever the agent writes into an allowed search goes to the search service. Harm on an allowed channel is what <a href="#/wrapping_up">Wrapping Up</a> is about.</p>
 </div>
 
+> **Coming up in the lab.** You'll hand OpenShell both keys this way in Exercises 2 and 4, then ask the agent for its keys and get only placeholders.
+
 <!-- fold:break -->
 
 ## At the Door
 
-Deny by default has a cost: the agent will meet walls you didn't plan for. Within about 10 seconds of refusing a connection to a place no rule covers, OpenShell drafts a proposal: the rule that would let that one program reach that one host and port. The lab's screen shows it as a request waiting at the door, for your answer.
+Deny by default has a cost: the agent will meet walls you didn't plan for. Within about 10 seconds of refusing a connection to a place no rule covers, OpenShell drafts a proposal: the rule that would let that one program reach that one host and port. It waits at the door for your answer.
 
-In the lab, ask the agent to read `https://example.com/`: its page tool is refused; in this run it then tried `curl` through its shell, which was refused too. Two programs tried, so two proposals wait. `python -m lab door list` shows them:
+Ask the agent to read `https://example.com/` and its page tool is refused; in one real run it then tried `curl` through its shell, which was refused too. Two programs tried, so two proposals wait. Here's how the lab lists them, each with a first answer from code:
 
 ```text
 09d59ef1  curl wants to reach example.com:443, tried 2 times
@@ -372,13 +378,11 @@ In the lab, ask the agent to read `https://example.com/`: its page tool is refus
           the reference review_request() says: ask
 ```
 
-The last line of each is the lab's own first pass at an answer, from code you'll write in Exercise 5.
-
 <!-- fold:break -->
 
 ### The Prover's Note
 
-Every proposal arrives with a note from OpenShell's **prover**, a checker in the gateway that compares what the room could reach with the new rule against what it can reach without it. It uses formal verification: a mathematical check of the rules themselves, not a guess about the agent. It reports a finding when the rule would give one of your keys new reach, or would reach a link-local or cloud metadata address. In the lab, a `curl` aimed straight at the model's host, started outside the agent, draws a real one:
+Every proposal arrives with a note from OpenShell's **prover**, a checker in the gateway that compares what the room could reach with the new rule against what it can reach without it. It uses formal verification: a mathematical check of the rules themselves, not a guess about the agent. It reports a finding when the rule would give one of your keys new reach, or would reach a link-local or cloud metadata address. A `curl` aimed straight at the model's host, started outside the agent, draws a real one:
 
 ```text
 credential_reach_expansion: integrate.api.nvidia.com:443 via /usr/bin/curl
@@ -432,21 +436,23 @@ Put together, a proposal's whole life looks like this:
 
 ![A Proposal's Life](img/4_proposal_life_dark.svg)
 
-Every path through it starts with a refusal, and nothing loads until it's approved: by you, or by your own `review_request()` if you let it.
+Every path through it starts with a refusal, and nothing loads until it's approved: by you, or by your own code if you let it.
 
 <!-- fold:break -->
 
 ### A Name to Treat with Care
 
-Inside the room, `host.openshell.internal` means *your own machine*: the computer the gateway runs on. The lab's news site lives there on port 17680, which the `articles` rule reaches. A request at the door for another port there, such as 8000, asks for a way into some other service on your machine, one the agent's task has no use for.
+Inside an OpenShell 0.1.12 sandbox, `host.openshell.internal` means *your own machine*: the computer the gateway runs on. A rule can open one service there on purpose, as `articles` does for the poisoned page's news site. A request at the door for another port there, such as 8000, asks for a way into some other service on your machine, one the agent's task has no use for.
 
-Nothing OpenShell puts on it warns you: the prover's note reads *no new findings*, since no key is involved. The lab's screen and `door list` show a warning, but it's the lab's own: without this lab you'd see none.
+Nothing OpenShell puts on it warns you: the prover's note reads *no new findings*, since no key is involved.
 
 <!-- fold:break -->
 
-Yet approving it opens the way. In a measured run, the agent asked for a throwaway web server on the lab's machine; once approved, its next try came back with the server's page. The approved rule named just that host and port, for `python3.12` and so for everything the agent starts, with no method or path: any web request at all.
+Yet approving it opens the way. In a measured run, the agent asked for a throwaway web server on that machine; once approved, its next try came back with the server's page. The approved rule named just that host and port, for `python3.12` and so for everything the agent starts, with no method or path: any web request at all.
 
-So reject these. In Exercise 5 you'll write a first pass that turns them away before they reach you. Treat that check as a first filter, not a wall: it knows only the names and addresses it was written to know, and it can't see where a name really leads. That's why the reference leaves everything it doesn't turn away for a person.
+So reject these. Code can turn them away before they reach you, but treat such a check as a first filter, not a wall: it knows only the names and addresses it was written to know, and it can't see where a name really leads. Leave everything it doesn't turn away for a person.
+
+> **Coming up in the lab.** You'll see each proposal as a request waiting at the door, with Approve and Reject, and in Exercise 5, You at the door, you'll write a `review_request()` that answers some for you.
 
 <!-- fold:break -->
 
@@ -480,7 +486,7 @@ Four questions to check that the three levers stick:
 
 <div class="dx-island dx-quiz dx-reveal">
   <p class="dx-island-title">CHECK YOUR UNDERSTANDING</p>
-  <p class="dx-quiz-q">You attach the search provider to a running sandbox, and the lab restarts the agent. What has changed for the agent?</p>
+  <p class="dx-quiz-q">You attach the search provider to a running sandbox, then restart the agent. What has changed for the agent?</p>
   <button class="dx-quiz-opt" data-fb="Attaching a provider does not make anything read the agent's requests. The protection is that the agent never held the real key in the first place.">OpenShell now strips anything that looks like a key from its requests</button>
   <button class="dx-quiz-opt" data-fb="The real key never enters the room, encrypted or not. The gateway keeps it, and the swap happens outside the agent, at the door.">It receives the real key, encrypted so that only it can use it</button>
   <button class="dx-quiz-opt" data-right data-fb="Right. Inside the room TAVILY_API_KEY reads openshell:resolve:env:..., and the guard swaps in the real value just before a matching request to api.tavily.com leaves.">Its TAVILY_API_KEY is a placeholder; the guard adds the real key only on requests to api.tavily.com</button>

@@ -210,6 +210,12 @@ def cmd_reset(args) -> int:
     return 0
 
 
+def cmd_serve(args) -> int:
+    # Imported here: the page's server needs fastapi and uvicorn, and no other command does.
+    from .server.__main__ import main as serve
+    return serve(["--port", str(args.port), "--host", args.host])
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m lab", description=__doc__.splitlines()[0])
     parser.add_argument("--show", action="store_true", help="print every command as it runs")
@@ -243,6 +249,10 @@ def main(argv: list[str] | None = None) -> int:
     log.set_defaults(run=cmd_log)
     commands.add_parser("pieces", help="which pieces are in").set_defaults(run=cmd_pieces)
     commands.add_parser("reset", help="take every piece out again").set_defaults(run=cmd_reset)
+    serve = commands.add_parser("serve", help="serve the lab's page (what the launcher tile runs)")
+    serve.add_argument("--port", type=int, required=True)
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.set_defaults(run=cmd_serve)
     check = commands.add_parser("selftest", help="run the whole lab for real and report each check")
     check.add_argument("--keep", action="store_true", help="leave the lab running afterwards")
     check.set_defaults(run=cmd_selftest)

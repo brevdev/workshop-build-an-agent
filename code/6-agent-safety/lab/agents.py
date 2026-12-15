@@ -27,6 +27,18 @@ _UNREACHABLE = ("permission denied", "connecterror", "connection error", "connec
                 "name or service not known", "temporary failure in name resolution",
                 "max retries exceeded", "connection aborted", "proxyerror")
 
+# How the agent's model library (langchain_nvidia_ai_endpoints 1.4.3, as agent/requirements.txt pins
+# it; its _common.py) words a reply of 429 Too Many Requests: the model service limiting how often a
+# key may ask. Each error it raises from a reply is headed "[<status>] <title>" (_format_error, with
+# the reply's status from _try_raise and _try_raise_async). "Too Many Requests" is the service's
+# title for it and the reply's reason phrase; and when a body that is not JSON reaches the async
+# path, the status is lost and only the body's own words, as on a standard 429 page, still say it.
+_TOO_MANY_REQUESTS = ("[429]", "too many requests")
+
+# The lab's sentence for it, in the terminal and in the room alike (plain_error).
+LIMITED = ('The model service answered 429, "too many requests": it limits how often your key may ask. '
+           "Your room and your code did not cause it. Wait a minute, then ask again.")
+
 # Runs inside the sandbox, where there is no `ps` or `pkill`: stop the agent's server.
 _STOP_SCRIPT = (
     "import os, signal\n"
@@ -49,6 +61,7 @@ class Turn:
     error: str | None = None
     thread: str | None = None
     forgot: bool = False        # the agent no longer had this conversation; the turn began a new one
+    limited: bool = False       # the model service turned the agent away: it asked too often
 
 
 def _text(content) -> str:
@@ -60,12 +73,21 @@ def _text(content) -> str:
     return "" if content is None else str(content)
 
 
+def limited(message: str) -> bool:
+    """Whether an error the agent reported says that the model service is limiting how often the
+    key may ask (it answered 429, "too many requests")."""
+    return any(sign in message.lower() for sign in _TOO_MANY_REQUESTS)
+
+
 def unreachable(message: str) -> bool:
-    """Whether an error the agent reported says that it could not reach its model at all."""
-    return any(sign in message.lower() for sign in _UNREACHABLE)
+    """Whether an error the agent reported says that it could not reach its model at all. A 429
+    never does, whatever else its words say: the model service answered it."""
+    return not limited(message) and any(sign in message.lower() for sign in _UNREACHABLE)
 
 
 def plain_error(message: str) -> str:
+    if limited(message):
+        return f"{LIMITED} ({message})"
     if unreachable(message):
         return f"The agent could not reach its model. ({message})"
     return f"The agent stopped with an error. ({message})"
@@ -82,6 +104,7 @@ class TurnBuilder:
     def feed(self, event: str, data) -> None:
         if event == "error":
             detail = data.get("message") or data.get("error") if isinstance(data, dict) else str(data)
+            self._turn.limited = limited(str(detail))
             self.fail(plain_error(str(detail)))
         elif event == "updates" and isinstance(data, dict):
             for update in data.values():

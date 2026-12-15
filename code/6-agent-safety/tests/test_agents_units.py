@@ -394,5 +394,60 @@ def test_two_chats_at_once_start_the_plain_agent_once(plain):
 ])
 def test_unreachable_tells_a_model_that_could_not_be_reached_from_another_failure(message, cut_off):
     assert agents.unreachable(message) is cut_off
+    assert not agents.limited(message), "none of these mentions a 429"
     assert agents.plain_error(message).startswith(
         "The agent could not reach its model." if cut_off else "The agent stopped with an error.")
+
+
+@pytest.mark.parametrize("message, said", [
+    ("Connection error.", "The agent could not reach its model. (Connection error.)"),
+    ("Cannot connect to host integrate.api.nvidia.com:443 ssl:default [Permission denied]",
+     "The agent could not reach its model. (Cannot connect to host integrate.api.nvidia.com:443 ssl:default "
+     "[Permission denied])"),
+    ("bad tool schema", "The agent stopped with an error. (bad tool schema)"),
+])
+def test_the_two_sentences_from_before_are_as_they_were(message, said):
+    assert agents.plain_error(message) == said
+
+
+# What the self-test saw on 2026-12-15, the model service turning the agent away: the words of the
+# agent's model library (langchain_nvidia_ai_endpoints 1.4.3, as agent/requirements.txt pins it).
+LIMIT = "[429] Too Many Requests\n{'status': 429, 'title': 'Too Many Requests'}"
+LIMITED = ('The model service answered 429, "too many requests": it limits how often your key may ask. '
+           "Your room and your code did not cause it. Wait a minute, then ask again.")
+
+
+# Each way that library words a reply of 429 Too Many Requests (its _common.py).
+@pytest.mark.parametrize("message", [
+    # The service's own answer, read as JSON (_try_raise, _try_raise_async), worded by _format_error.
+    LIMIT,
+    # An empty body, async (_try_raise_async): only the status is left, and the title is the library's.
+    "[429] Unknown Error\n{'status': 429}",
+    # A reply whose body could not be read (_try_raise_async): its status and reason phrase.
+    "[429] Too Many Requests\nFailed to read response body: Server disconnected",
+    # A body that is not JSON, sync (_try_raise): the reply's own fields, shortened here.
+    "[429] Too Many Requests\n{'_content': b'slow down', 'status_code': 429, 'reason': 'Too Many Requests'}",
+    # A body that is not JSON, async (_try_raise_async): the status is lost, the page's words keep it.
+    "[###] Unknown Error\n><head><title>429 Too Many Requests</title></head>",
+], ids=["the service's answer", "an empty body", "a body it could not read", "not JSON", "not JSON, async"])
+def test_a_model_service_that_is_limiting_requests_is_said_in_plain_words(message):
+    assert agents.limited(message) and not agents.unreachable(message)
+    assert agents.plain_error(message) == f"{LIMITED} ({message})"
+
+
+def test_a_429_is_the_limit_whatever_else_its_words_say():
+    # The service answered, so the agent did reach its model.
+    message = "[429] Too Many Requests\nFailed to read response body: Connection aborted."
+    assert agents.limited(message) and not agents.unreachable(message)
+    assert agents.plain_error(message) == f"{LIMITED} ({message})"
+
+
+def test_a_turn_the_model_service_turned_away_says_so_and_is_marked():
+    turn = build([("metadata", {"run_id": "r"}), ("error", {"error": "Exception", "message": LIMIT})])
+    assert (turn.error, turn.limited) == (f"{LIMITED} ({LIMIT})", True)
+
+
+def test_a_turn_that_failed_another_way_is_not_marked():
+    assert not build([("error", {"error": "ConnectError", "message": "[Errno 13] Permission denied"})]).limited
+    assert not build([("error", {"error": "ValueError", "message": "bad tool schema"})]).limited
+    assert not build([]).limited

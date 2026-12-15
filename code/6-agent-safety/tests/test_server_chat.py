@@ -649,6 +649,25 @@ async def test_with_model_access_in_an_agent_that_cannot_reach_its_model_says_so
                             "integrate.api.nvidia.com:443 ssl:default [Permission denied])")
 
 
+# What the agent's model library says when the model service turns it away for asking too often (seen
+# by the self-test on 2026-12-15).
+LIMITED = Part("error", {"error": "Exception", "message": (
+    "[429] Too Many Requests\n{'status': 429, 'title': 'Too Many Requests'}")})
+
+
+@pytest.mark.parametrize("target", ["shell", "twin"])
+async def test_a_model_service_that_is_limiting_requests_is_said_as_such(page, broker, server, target):
+    await built(page, "inference")
+    server.scripts = [[named(), LIMITED]]
+    await broker.ask(target, card="hello")
+    await answered(broker, target)
+    [said] = latest(page, role="assistant")
+    assert (said["note"], said["status"]) == ("error", "error")
+    assert said["text"] == ('The model service answered 429, "too many requests": it limits how often your key '
+                            "may ask. Your room and your code did not cause it. Wait a minute, then ask again. "
+                            "([429] Too Many Requests\n{'status': 429, 'title': 'Too Many Requests'})")
+
+
 async def test_another_error_with_no_model_access_is_not_taken_for_the_missing_piece(page, broker, server):
     await built(page, "sandbox")
     server.scripts = [[named(), Part("error", {"error": "ValueError", "message": "bad tool schema"})]]

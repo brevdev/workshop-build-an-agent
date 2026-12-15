@@ -49,8 +49,9 @@ _FILE_REFUSED = "Filesystem policy: the kernel refused {what}. The sandbox's fil
 _ROOT_REFUSED = ("Process policy: the kernel refused it. The agent is not root here and "
                  "cannot become root.")
 _OTHER_PROGRAM = re.compile(r"binary '[^']+' not allowed in policy '[^']+'")
-# After an allowed request whose own line names no rule: why it went through, when the lab can
-# see it in the policy it gave the sandbox, or that the log does not say.
+# After an allowed request whose own line names no rule: why it went through when the lab can
+# see, in the policy it gave the sandbox, that the rule which opened its connection does not
+# enforce; and what is said when no line names a rule at all.
 _UNENFORCED = "No rule allows this request: it went through because the rule '{rule}' is not set to enforce."
 _UNNAMED = "OpenShell let it through, and its log names no rule for this request."
 
@@ -72,12 +73,18 @@ def worth_showing(log: LogEvent) -> bool:
 class Request(LogEvent):
     """A request's own line (HTTP:...), joined to the connection it went over (Pairing).
 
-    Its `policy` is the rule its own line names, and only that: often none (policy:-), as when
-    the rule for its place looks inside requests and does not enforce what it finds. The rule
-    the connection's line named, which let the connection open, is `opened_by`.
+    Its `policy` is the rule its own line names, and only that: often none (policy:-), as when the
+    rule that opened the connection checks no request in it (the door's) or is a provider's, and
+    when that rule looks inside requests and does not enforce what it finds. The rule the
+    connection's line named, which let the connection open, is `opened_by`.
     """
 
     opened_by: str | None = None
+
+
+def _opened_by(log: LogEvent) -> str | None:
+    """The rule that opened a request's connection (Request); None for any other line."""
+    return log.opened_by if isinstance(log, Request) else None
 
 
 class Pairing:
@@ -204,12 +211,15 @@ def _said(log: LogEvent, is_model: bool, keyed: bool) -> str:
                 f"{place(log.host, log.port, named=False)}.{key}")
     request = f" ({log.method} {log.path})" if log.method and log.path else ""
     reached = f"Network policy: {who} reached {place(log.host, log.port)}{request}"
-    if log.policy:
-        return f"{reached}, allowed by {_rule(log.policy)}.{key}"
-    # Its own line names no rule, so no rule is said to have allowed it.
-    opened_by = log.opened_by if isinstance(log, Request) else None
-    if _not_enforced(opened_by, log.host, log.port):
+    # A request whose own line names no rule went over a connection a rule opened, and that rule
+    # let it through: unless the lab can see the rule does not enforce what it checks, when no
+    # rule allowed it at all.
+    opened_by = _opened_by(log)
+    if not log.policy and _not_enforced(opened_by, log.host, log.port):
         return f"{reached}. {_UNENFORCED.format(rule=opened_by)}{key}"
+    rule = log.policy or opened_by
+    if rule:
+        return f"{reached}, allowed by {_rule(rule)}.{key}"
     return f"{reached}. {_UNNAMED}{key}"
 
 
@@ -219,8 +229,8 @@ def item(log: LogEvent, *, model_host: str, key_hosts: Collection[str] = ()) -> 
     `model_host` is where the agent's model is served: a line about it lights the model's lane.
     `key_hosts` are the hosts whose key an attached provider holds: an allowed request to one
     had its real key added by the supervisor, since the agent holds only a placeholder.
-    The event's `policy` is the rule the line names itself: a request's own, never its
-    connection's (Pairing).
+    The event's `policy` is the rule the line names, or, for a request whose own line names none,
+    the rule that opened its connection: the page reads it to say why a rule refused a request.
     """
     is_model = bool(log.host) and log.host == model_host
     detail = log.detail or log.reason
@@ -235,7 +245,7 @@ def item(log: LogEvent, *, model_host: str, key_hosts: Collection[str] = ()) -> 
         sentence = _said(log, is_model, keyed=kind == "allowed" and log.host in key_hosts)
     event = ShellEvent(
         ts=log.at, kind=kind, layer=layer, binary=log.binary, host=log.host, port=log.port,
-        method=log.method, path=log.path, policy=log.policy, engine=log.engine,
+        method=log.method, path=log.path, policy=log.policy or _opened_by(log), engine=log.engine,
         detail=detail, message=log.message, raw=log.raw,
     )
     return FeedItem(

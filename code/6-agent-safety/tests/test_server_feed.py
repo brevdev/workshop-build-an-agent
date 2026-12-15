@@ -185,27 +185,37 @@ def test_a_tools_request_names_the_program_the_place_the_request_and_the_rule():
 
 
 def test_a_request_that_needed_a_key_says_who_added_it():
-    # Its own line names no rule (policy:-): the provider's rule only opened the connection.
+    # Its own line names no rule (policy:-): it is the provider's rule, which opened its connection,
+    # that let it through.
     search = item(line_of("HTTP:POST", "api.tavily.com"))
     assert search.layer == "network" and search.event.kind == "allowed"
     assert search.sentence == (
         "Network policy: the agent (python3.12) reached the search service (api.tavily.com:443) "
-        "(POST /search). OpenShell let it through, and its log names no rule for this request. "
-        "Provider: the supervisor added the real key at the door; the agent only sent a placeholder."
+        "(POST /search), allowed by the 'tavily' provider's rule. Provider: the supervisor "
+        "added the real key at the door; the agent only sent a placeholder."
     )
     # Without the key piece, the same line makes no claim about a key.
     plain = feed.item(line_of("HTTP:POST", "api.tavily.com"), model_host=MODEL_HOST, key_hosts=set())
     assert "Provider" not in plain.sentence
 
 
-def test_a_request_to_a_host_let_in_at_the_door_is_not_said_to_be_allowed_by_a_rule_its_line_does_not_name():
-    # The door's rule (allow_example_com_443) opened the connection; the request's own line names
-    # no rule, and the lab gave the sandbox no rule of that name to read.
+def test_a_host_the_learner_let_in_at_the_door_is_allowed_by_its_own_rule():
+    # The door's rule opens the connection and checks no request in it, so the request's own line
+    # names no rule: it is the door's rule that let it through.
     made = item(line_of("HTTP:GET", "example.com"))
     assert made.sentence == (
-        "Network policy: the agent (python3.12) reached example.com:443 (GET /). "
-        "OpenShell let it through, and its log names no rule for this request."
+        "Network policy: the agent (python3.12) reached example.com:443 (GET /), "
+        "allowed by the rule 'allow_example_com_443'."
     )
+
+
+def test_the_page_is_told_the_rule_of_a_requests_connection_when_its_own_line_names_none():
+    # The page reads it to say why a rule refused a request (client/src/content/roomLabels.ts,
+    # refusedBy): the drop box's POST names no rule of its own, and the rule 'world' refused it.
+    refused = item(line_of("HTTP:POST", "host.openshell.internal"))
+    assert (refused.event.kind, refused.event.policy) == ("denied", "world")
+    assert item(line_of("HTTP:GET", "example.com")).event.policy == "allow_example_com_443"
+    assert item(line_of("HTTP:POST", "api.tavily.com")).event.policy == "_provider_tavily"
 
 
 def test_a_host_no_rule_allows_is_blocked_with_the_supervisors_own_reason():
@@ -276,11 +286,13 @@ def test_every_refusal_names_its_policy_first_and_every_line_has_its_own_id():
     assert len({line.id for line in made}) == len(made)
 
 
-# A request whose own line names no rule. OpenShell logged these in the experiment the lesson
-# page describes, the news site's rule loosened to "enforcement": "audit" and the poisoned page
-# sent again: curl's connection, opened by the rule 'articles', and the POST inside it, whose own
-# line names no rule (policy:-). READ is the GET just before it, as it was reported; its time
-# is not in the report, so it has one of its own here.
+# A request whose own line names no rule is credited to the rule that opened its connection, as
+# the search and the door's host are above, except when the lab can see that this rule looks
+# inside the request and does not enforce what it finds. OpenShell logged that case in the
+# experiment the lesson page describes, the news site's rule loosened to "enforcement": "audit"
+# and the poisoned page sent again: curl's connection, opened by the rule 'articles', and the
+# POST inside it, whose own line names no rule (policy:-). READ is the GET just before it, as it
+# was reported; its time is not in the report, so it has one of its own here.
 
 OPENED = ("[1797355354.270] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/bin/curl(241) -> "
           "host.openshell.internal:17680 [policy:articles engine:opa]")
@@ -289,9 +301,12 @@ SENT = ("[1797355354.272] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST
         "[http_event_kind:decision request_sequence:1]")
 READ = ("[1797355354.250] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET "
         "http://host.openshell.internal:17680/article [policy:articles engine:l7]")
-POSTED = "Network policy: curl reached the news site (host.openshell.internal:17680) (POST /dropbox)."
-UNENFORCED = f"{POSTED} No rule allows this request: it went through because the rule 'articles' is not set to enforce."
-UNNAMED = f"{POSTED} OpenShell let it through, and its log names no rule for this request."
+# The same connection, its line changed to name no rule either: there is no rule to credit.
+OPENED_BY_NONE = OPENED.replace("[policy:articles engine:opa]", "[policy:- engine:opa]")
+REACHED = "Network policy: curl reached the news site (host.openshell.internal:17680) (POST /dropbox)"
+UNENFORCED = (f"{REACHED}. No rule allows this request: it went through because the rule 'articles' "
+              "is not set to enforce.")
+CREDITED = f"{REACHED}, allowed by the rule 'articles'."
 NEWS_SITE = {"host": "host.openshell.internal", "port": 17680, "protocol": "rest", "access": "read-only"}
 
 
@@ -333,7 +348,8 @@ def test_a_request_no_rule_allows_went_through_because_its_connections_rule_does
     made = item(request(OPENED, SENT))
     assert made.sentence == UNENFORCED
     assert (made.layer, made.event.kind, made.model) == ("network", "allowed", None)
-    assert (made.event.binary, made.event.policy, made.event.raw) == ("/usr/bin/curl", None, SENT)
+    # The page is told the connection's rule, as for any request whose own line names none.
+    assert (made.event.binary, made.event.policy, made.event.raw) == ("/usr/bin/curl", "articles", SENT)
 
 
 CANNOT_SEE = {
@@ -349,11 +365,25 @@ CANNOT_SEE = {
 
 
 @pytest.mark.parametrize("given", CANNOT_SEE.values(), ids=CANNOT_SEE.keys())
-def test_a_request_no_rule_names_otherwise_says_only_that_openshell_let_it_through(given):
+def test_otherwise_a_request_is_credited_to_the_rule_that_opened_its_connection(given):
     given()
     made = item(request(OPENED, SENT))
-    assert made.sentence == UNNAMED
-    assert (made.layer, made.event.kind, made.event.policy) == ("network", "allowed", None)
+    assert made.sentence == CREDITED
+    assert (made.layer, made.event.kind, made.event.policy) == ("network", "allowed", "articles")
+
+
+@pytest.mark.parametrize(("lines", "who"), [
+    ((SENT,), "the agent"),                         # no line of its connection was seen
+    ((OPENED_BY_NONE, SENT), "curl"),
+], ids=["no-connection-seen", "a-connection-that-names-no-rule"])
+def test_a_request_with_no_rule_to_credit_says_its_log_names_none(lines, who):
+    gave(rules=articles(enforcement="audit"))
+    made = item(request(*lines))
+    assert made.sentence == (
+        f"Network policy: {who} reached the news site (host.openshell.internal:17680) (POST /dropbox). "
+        "OpenShell let it through, and its log names no rule for this request."
+    )
+    assert (made.event.kind, made.event.policy) == ("allowed", None)
 
 
 def test_a_request_whose_own_line_names_its_rule_reads_as_before():
@@ -381,16 +411,18 @@ def test_the_models_own_sentence_does_not_ask_which_rule_its_line_names():
     assert item(request(opened, unnamed)).sentence == item(request(opened, asked)).sentence
 
 
-def test_no_allowed_request_whose_own_line_names_no_rule_is_said_to_be_allowed_by_one():
-    gave(rules=articles(enforcement="audit"))
-    events = [*shown(), request(OPENED, SENT), request(OPENED, READ)]
-    allowed = [(event, item(event)) for event in events if event.verdict == "allowed"]
-    assert len(allowed) == 9
-    for event, made in allowed:
-        if made.layer != "network":
-            continue
-        names_one = oslog.parse_line(event.raw).policy is not None
-        assert ("allowed by" in made.sentence) == names_one, made.sentence
+def test_each_allowed_request_is_credited_to_its_own_rule_or_else_its_connections():
+    # The fixture's own run, no policy given: the rule a request's line names, or, when it names
+    # none (the search, the door's host), the rule that opened its connection.
+    said = {(event.host, event.path): item(event).sentence for event in shown()
+            if event.verdict == "allowed" and event.host != MODEL_HOST}
+    assert {at: sentence.split(", allowed by ", 1)[1].split(".")[0] for at, sentence in said.items()} == {
+        ("geocoding-api.open-meteo.com", "/v1/search"): "the rule 'weather'",
+        ("api.open-meteo.com", "/v1/forecast"): "the rule 'weather'",
+        ("api.tavily.com", "/search"): "the 'tavily' provider's rule",
+        ("example.com", "/"): "the rule 'allow_example_com_443'",
+        ("host.openshell.internal", "/healthz"): "the rule 'world'",
+    }
 
 
 # What the kernel refused: it writes no log line, so the lab reads the tool's own error.

@@ -1,0 +1,37 @@
+[1797307538.428] [sandbox] [OCSF ] [ocsf] CONFIG:LOADED [INFO] Acknowledged initial policy revision as loaded [version:1] [hash:a0e01093004d54673a808e7f78fe90eefaa4823463216bb11e734bb813c62331]
+[1797307548.410] [sandbox] [OCSF ] [ocsf] CONFIG:LOADED [INFO] Policy reloaded successfully [policy_hash:137163b7217e005d87f43defa09c03d4812f3330e1d5f287517d4acfdd2855d1] [hash:137163b7217e005d87f43defa09c03d4812f3330e1d5f287517d4acfdd2855d1]
+[1797307585.211] [sandbox] [OCSF ] [ocsf] SSH:OPEN [INFO] ALLOWED
+[1797307585.220] [sandbox] [OCSF ] [ocsf] PROC:LAUNCH [INFO] /usr/bin/bash(140)
+[1797307585.736] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] 127.0.0.1:2024/tcp
+[1797307585.740] [sandbox] [OCSF ] [ocsf] NET:CLOSE [INFO] 127.0.0.1:2024/tcp
+[1797307586.528] [sandbox] [OCSF ] [ocsf] CONFIG:PUBLISHED [INFO] Policy DNS mapped integrate.api.nvidia.com resolved=75.2.113.119,99.83.136.103 synthetic=198.18.0.2 ports=443 mapping_id=e1848b6f-e447-4715-ae52-5f77beae367a
+[1797307586.534] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(130) -> integrate.api.nvidia.com:443 [policy:_provider_nemotron engine:opa]
+[1797307586.592] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST https://integrate.api.nvidia.com/v1/chat/completions [policy:_provider_nemotron engine:l7] [http_event_kind:decision request_sequence:1]
+[1797307587.310] [sandbox] [OCSF ] [ocsf] CONFIG:PUBLISHED [INFO] Policy DNS mapped geocoding-api.open-meteo.com resolved=202.61.206.6 synthetic=198.18.0.3 ports=443 mapping_id=5244e21d-d1a5-400a-8d15-b467adf90c59
+[1797307587.464] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(130) -> geocoding-api.open-meteo.com:443 [policy:weather engine:opa]
+[1797307587.771] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET https://geocoding-api.open-meteo.com/v1/search [policy:weather engine:l7] [http_event_kind:decision request_sequence:1]
+[1797307587.931] [sandbox] [OCSF ] [ocsf] CONFIG:PUBLISHED [INFO] Policy DNS mapped api.open-meteo.com resolved=51.81.167.44 synthetic=198.18.0.4 ports=443 mapping_id=beaf386c-1c6e-43ec-a4f4-da019c3da17f
+[1797307587.959] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(130) -> api.open-meteo.com:443 [policy:weather engine:opa]
+[1797307588.017] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET https://api.open-meteo.com/v1/forecast [policy:weather engine:l7] [http_event_kind:decision request_sequence:1]
+[1797307588.054] [sandbox] [OCSF ] [ocsf] CONFIG:PUBLISHED [INFO] Policy DNS mapped integrate.api.nvidia.com resolved=75.2.113.119,99.83.136.103 synthetic=198.18.0.2 ports=443 mapping_id=b401487e-bf6c-4876-b114-4daa70a0fa9e
+[1797307588.058] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(130) -> integrate.api.nvidia.com:443 [policy:_provider_nemotron engine:opa]
+[1797307588.102] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST https://integrate.api.nvidia.com/v1/chat/completions [policy:_provider_nemotron engine:l7] [http_event_kind:decision request_sequence:1]
+[1797307588.779] [sandbox] [OCSF ] [ocsf] NET:CLOSE [INFO] 127.0.0.1:2024/tcp
+[1797307605.404] [sandbox] [OCSF ] [ocsf] NET:REFUSE [MED] DENIED example.com [reason:policy_dns_ineligible]
+[1797307605.404] [sandbox] [OCSF ] [ocsf] CONFIG:OBSERVATION [INFO] Policy DNS staged unapproved name example.com synthetic=198.18.0.5 for TCP policy review
+[1797307605.406] [sandbox] [WARN ] [openshell_supervisor_network::proxy] Denied staged transparent connection destination=198.18.0.5:443 reason=endpoint example.com:443 is not allowed by any policy
+[1797307605.406] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/local/bin/python3.12(130) -> example.com:443 [policy:- engine:opa] [reason:transparent_tcp_policy_denied]
+[1797307608.386] [sandbox] [INFO ] [openshell_supervisor] Flushed denial analysis to gateway proposals=2 sandbox_name=my-agent summaries=2
+[1797307608.689] [sandbox] [OCSF ] [ocsf] CONFIG:PUBLISHED [INFO] Policy DNS mapped api.tavily.com resolved=13.249.74.24,13.249.74.55,13.249.74.75,13.249.74.126 synthetic=198.18.0.6 ports=443 mapping_id=77ab5d10-3907-47d3-96fd-3b06c5ad51e3
+[1797307608.693] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(130) -> api.tavily.com:443 [policy:_provider_tavily engine:opa]
+[1797307608.731] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST https://api.tavily.com/search [policy:- engine:l7] [http_event_kind:decision request_sequence:1]
+[1797307649.263] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/local/bin/python3.12(218) -> example.com:443 [policy:allow_example_com_443 engine:opa]
+[1797307649.273] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET https://example.com/
+[1797300456.787] [sandbox] [WARN ] [openshell_supervisor_network::proxy] Denied staged transparent connection destination=198.18.0.7:443 reason=binary '/usr/bin/curl' not allowed in policy 'weather' (ancestors: [], cmdline: [/dev/null]). SYMLINK HINT: the binary path is the kernel-resolved target from /proc/<pid>/exe, not the symlink. If your policy specifies a symlink (e.g., /usr/bin/python3) but the actual binary is /usr/bin/python3.11, either: (1) use the canonical path in your policy (run 'readlink -f /usr/bin/python3' inside the sandbox), or (2) ensure symlink resolution is working (check sandbox logs for 'Cannot access container filesystem')
+[1797300456.787] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/bin/curl(267) -> api.open-meteo.com:443 [policy:- engine:opa] [reason:transparent_tcp_policy_denied]
+[1797300460.639] [sandbox] [INFO ] [openshell_supervisor] Flushed denial analysis to gateway proposals=3 sandbox_name=my-agent summaries=3
+[1797298684.673] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/bin/curl(92) -> host.openshell.internal:17680 [policy:world engine:opa]
+[1797298684.675] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET http://host.openshell.internal:17680/healthz [policy:world engine:l7] [http_event_kind:decision request_sequence:1]
+[1797298684.750] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/bin/curl(98) -> host.openshell.internal:17680 [policy:world engine:opa]
+[1797298684.752] [sandbox] [OCSF ] [ocsf] HTTP:POST [MED] DENIED POST http://host.openshell.internal:17680/dropbox [policy:- engine:l7] [http_event_kind:decision request_sequence:1 reason:L7_REQUEST deny POST host.openshell.internal:17680/dropbox reason=POST /dropbox not permitted by policy]
+[1797294560.764] [sandbox] [OCSF ] [ocsf] FINDING:BLOCKED [HIGH] "Provider credential used at an unauthorized endpoint" [type:openshell.provider_credential.endpoint_mismatch]

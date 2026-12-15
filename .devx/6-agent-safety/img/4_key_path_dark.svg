@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 420" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 434" width="900" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace">
   <!-- Hand-authored dark "where the key is" diagram for the DevX dark theme (Module 6, page 4).
        The real key goes from your machine to the gateway and reaches the supervisor on the
        trusted side; the agent in the room holds only a placeholder. The supervisor swaps in the
@@ -11,72 +11,78 @@
   </defs>
 
   <!-- cluster: the room -->
-  <rect x="15" y="165" width="275" height="215" rx="10" fill="#76b900" fill-opacity="0.04" stroke="#76b900" stroke-width="1.5"/>
-  <text x="152.5" y="186" fill="#76b900" font-size="13" font-weight="700" letter-spacing="1" text-anchor="middle">THE ROOM</text>
+  <rect x="10" y="150" width="230" height="238" rx="10" fill="#76b900" fill-opacity="0.04" stroke="#76b900" stroke-width="1.5"/>
+  <text x="125" y="174" fill="#76b900" font-size="14" font-weight="700" letter-spacing="1" text-anchor="middle">THE ROOM</text>
 
   <!-- edge: your machine -> gateway -->
-  <line x1="272" y1="80" x2="386" y2="80" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <rect x="278" y="71" width="102" height="18" rx="4" fill="#0c0c0c"/>
-  <text x="329" y="80" fill="#c6c6c6" font-size="10" text-anchor="middle" dominant-baseline="central">provider create</text>
+  <line x1="199" y1="74" x2="354" y2="74" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="212.5" y="64" width="128" height="20" rx="4" fill="#0c0c0c"/>
+  <text x="276.5" y="74" fill="#c6c6c6" font-size="13" text-anchor="middle" dominant-baseline="central">provider create</text>
 
   <!-- edge: gateway -> supervisor, on the trusted side -->
-  <line x1="500" y1="122" x2="500" y2="196" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <rect x="414" y="150" width="172" height="18" rx="4" fill="#0c0c0c"/>
-  <text x="500" y="159" fill="#c6c6c6" font-size="10" text-anchor="middle" dominant-baseline="central">real key, outside the room</text>
+  <line x1="467" y1="130" x2="467" y2="192" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="360" y="151" width="214" height="20" rx="4" fill="#0c0c0c"/>
+  <text x="467" y="161" fill="#c6c6c6" font-size="13" text-anchor="middle" dominant-baseline="central">real key, outside the room</text>
 
   <!-- edge: agent -> supervisor, carrying the placeholder -->
-  <line x1="272" y1="255" x2="386" y2="255" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
-  <rect x="296" y="246" width="78" height="18" rx="4" fill="#0c0c0c"/>
-  <text x="335" y="255" fill="#c6c6c6" font-size="10" text-anchor="middle" dominant-baseline="central">placeholder</text>
+  <line x1="231" y1="250" x2="354" y2="250" stroke="#6e6e6e" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="245" y="240" width="96" height="20" rx="4" fill="#0c0c0c"/>
+  <text x="293" y="250" fill="#c6c6c6" font-size="13" text-anchor="middle" dominant-baseline="central">placeholder</text>
 
   <!-- edge: supervisor -> the bound host (allowed, green) -->
-  <line x1="612" y1="235" x2="696" y2="212" stroke="#76b900" stroke-width="1.6" marker-end="url(#ah)"/>
-  <rect x="620" y="214" width="68" height="18" rx="4" fill="#0c0c0c"/>
-  <text x="654" y="223" fill="#8fcb2b" font-size="12" text-anchor="middle" dominant-baseline="central">real key</text>
+  <line x1="578" y1="232" x2="683" y2="208" stroke="#76b900" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="591" y="210" width="79" height="20" rx="4" fill="#0c0c0c"/>
+  <text x="630.5" y="220" fill="#8fcb2b" font-size="14" text-anchor="middle" dominant-baseline="central">real key</text>
 
   <!-- edge: supervisor -> any other host (refused, amber) -->
-  <line x1="612" y1="280" x2="696" y2="318" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
-  <rect x="624" y="290" width="60" height="18" rx="4" fill="#0c0c0c"/>
-  <text x="654" y="299" fill="#e8a33d" font-size="12" text-anchor="middle" dominant-baseline="central">refused</text>
+  <line x1="578" y1="276" x2="683" y2="324" stroke="#e8a33d" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="595" y="290" width="71" height="20" rx="4" fill="#0c0c0c"/>
+  <text x="630.5" y="300" fill="#e8a33d" font-size="14" text-anchor="middle" dominant-baseline="central">refused</text>
 
   <!-- node: your machine -->
-  <rect x="35" y="40" width="235" height="80" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="152.5" y="64" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Your machine</text>
-  <text x="152.5" y="88" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">secrets.env holds</text>
-  <text x="152.5" y="105" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">the real TAVILY_API_KEY</text>
+  <rect x="21" y="20" width="176" height="108" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="109" y="46" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">Your machine</text>
+  <text x="109" y="72" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">secrets.env</text>
+  <text x="109" y="90" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">holds the real</text>
+  <text x="109" y="108" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">TAVILY_API_KEY</text>
 
   <!-- node: gateway -->
-  <rect x="390" y="40" width="220" height="80" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="500" y="64" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Gateway</text>
-  <text x="500" y="88" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">keeps the real key,</text>
-  <text x="500" y="105" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">encrypted, outside the room</text>
+  <rect x="358" y="20" width="218" height="108" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="467" y="46" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">Gateway</text>
+  <text x="467" y="72" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">keeps the real key,</text>
+  <text x="467" y="90" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">encrypted,</text>
+  <text x="467" y="108" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">outside the room</text>
 
   <!-- node: the agent, inside the room -->
-  <rect x="35" y="205" width="235" height="160" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="152.5" y="230" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">The agent</text>
-  <text x="152.5" y="250" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">python3.12</text>
-  <text x="152.5" y="284" fill="#8fcb2b" font-size="11" text-anchor="middle" dominant-baseline="central">TAVILY_API_KEY=</text>
-  <text x="152.5" y="302" fill="#8fcb2b" font-size="11" text-anchor="middle" dominant-baseline="central">openshell:resolve:env:</text>
-  <text x="152.5" y="320" fill="#8fcb2b" font-size="11" text-anchor="middle" dominant-baseline="central">v…_TAVILY_API_KEY</text>
-  <text x="152.5" y="348" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">a placeholder, not the key</text>
+  <rect x="21" y="188" width="208" height="186" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="125" y="214" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">The agent</text>
+  <text x="125" y="236" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">python3.12</text>
+  <text x="125" y="266" fill="#8fcb2b" font-size="14" text-anchor="middle" dominant-baseline="central">TAVILY_API_KEY=</text>
+  <text x="125" y="285" fill="#8fcb2b" font-size="14" text-anchor="middle" dominant-baseline="central">openshell:resolve:env:</text>
+  <text x="125" y="304" fill="#8fcb2b" font-size="14" text-anchor="middle" dominant-baseline="central">v…_TAVILY_API_KEY</text>
+  <text x="125" y="334" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">a placeholder,</text>
+  <text x="125" y="352" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">not the key</text>
 
   <!-- node: the supervisor, the guard at the door (emphasised) -->
-  <rect x="390" y="200" width="220" height="110" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
-  <text x="500" y="224" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">Supervisor</text>
-  <text x="500" y="246" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">the guard at the door</text>
-  <text x="500" y="264" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">swaps in the real key</text>
-  <text x="500" y="282" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">only on a bound request</text>
+  <rect x="358" y="196" width="218" height="108" rx="6" fill="#161616" stroke="#76b900" stroke-width="2"/>
+  <text x="467" y="222" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">Supervisor</text>
+  <text x="467" y="248" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">the guard at the door</text>
+  <text x="467" y="266" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">swaps in the real key</text>
+  <text x="467" y="284" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">only on a bound request</text>
 
   <!-- node: the one host the key is bound to -->
-  <rect x="700" y="175" width="225" height="70" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="812.5" y="199" fill="#f2f2f2" font-size="14" text-anchor="middle" dominant-baseline="central">api.tavily.com</text>
-  <text x="812.5" y="223" fill="#c6c6c6" font-size="11" font-style="italic" text-anchor="middle" dominant-baseline="central">the one host it is bound to</text>
+  <rect x="687" y="164" width="243" height="88" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="808.5" y="190" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">api.tavily.com</text>
+  <text x="808.5" y="216" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">the one host</text>
+  <text x="808.5" y="234" fill="#c6c6c6" font-size="14" font-style="italic" text-anchor="middle" dominant-baseline="central">it is bound to</text>
 
   <!-- node: another host a rule allows (a host no rule covers is refused at the connection instead) -->
-  <rect x="700" y="290" width="225" height="70" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
-  <text x="812.5" y="314" fill="#f2f2f2" font-size="13" text-anchor="middle" dominant-baseline="central">Another host a rule allows</text>
-  <text x="812.5" y="338" fill="#c6c6c6" font-size="10.5" font-style="italic" text-anchor="middle" dominant-baseline="central">403 credential_endpoint_mismatch</text>
+  <rect x="687" y="272" width="243" height="110" rx="6" fill="#161616" stroke="#3a3a3a" stroke-width="1.5"/>
+  <text x="808.5" y="296" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">Another host</text>
+  <text x="808.5" y="315" fill="#f2f2f2" font-size="16" text-anchor="middle" dominant-baseline="central">a rule allows</text>
+  <text x="808.5" y="342" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">403</text>
+  <text x="808.5" y="360" fill="#c6c6c6" font-size="13" font-style="italic" text-anchor="middle" dominant-baseline="central">credential_endpoint_mismatch</text>
 
   <!-- caption -->
-  <text x="470" y="402" fill="#8a8a8a" font-size="11" text-anchor="middle" dominant-baseline="central">The real value never enters the room. Inside, the agent holds only the placeholder.</text>
+  <text x="470" y="414" fill="#8a8a8a" font-size="14" text-anchor="middle" dominant-baseline="central">The real value never enters the room. Inside, the agent holds only the placeholder.</text>
 </svg>

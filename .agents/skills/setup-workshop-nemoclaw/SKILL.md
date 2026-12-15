@@ -165,7 +165,11 @@ the hard way (full rationale + diagnostics in `references/sandbox-internals.md`)
    `jp_app_launcher.yaml` aside (to `/sandbox/original-root-jp_app_launcher.yaml.bak`),
    delete any stale `.ipynb_checkpoints/jp_app_launcher-checkpoint.yaml`, and
    launch from cwd `/sandbox` — or you get **24 tiles**, the template's 10 plus the
-   repo root's 14 (that extra set shows letter icons like 1A/2A/…). The **Secrets Manager tile MUST be
+   repo root's 14 (that extra set shows letter icons like 1A/2A/…). Every
+   `local-server` tile runs `bash -c "exec <command> >/dev/null 2>&1"`, as the
+   repo root's file does: the launcher never reads the output pipes it opens, so a
+   server stops answering once one fills, and `exec` makes the server itself the
+   process the launcher stops when the tile closes. The **Secrets Manager tile MUST be
    `type: jupyterlab-commands`** invoking `docmanager:open` with
    `factory: "Voila Preview"` — the authenticated in-app path the per-module
    buttons use. `type: notebook-voila` deadlocks behind jupyter-server-proxy

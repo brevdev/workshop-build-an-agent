@@ -125,6 +125,13 @@ copy (`/project` → `$REPO`) into `$REPO/.launcher-config/` and set
 that file, pre-rewritten for `/sandbox/workshop-build-an-agent`; setup.sh
 re-sed's if `$REPO` differs.
 
+**Output and exec.** Every `local-server` tile runs
+`bash -c "exec <command> >/dev/null 2>&1"`, the form the repo-root file uses. The
+launcher gives a tile's process pipes for its output and never reads them, so a
+server stops answering once a pipe fills; the output goes to `/dev/null` instead,
+and `exec` makes the server itself the process the launcher stops when the tile
+closes. A tile whose program is missing still dies at once (see Client tiles below).
+
 **Duplicate tiles (24 instead of 10).** The `jupyter-app-launcher` extension
 merges configs from BOTH `os.getcwd()` AND `JUPYTER_APP_LAUNCHER_PATH`
 (source: its `handlers.py`; it also scans `<jupyter_data_path>/jupyter_app_launcher/`).
@@ -164,7 +171,8 @@ Three designs were tried; two fail:
    This is what the template ships.
 
 **Client tiles.** "Simple Agents Client" is
-`type: local-server` running `streamlit run … --server.port $PORT`; without
+`type: local-server` running `streamlit run simple_client.py --server.port $PORT`
+(in the form above); without
 `streamlit` installed the child dies instantly and the tile "loads" forever
 (the launcher polls the port forever). Install `streamlit` + `langgraph-sdk`
 (in requirements-sandbox.txt). Launcher-spawned children inherit the server's

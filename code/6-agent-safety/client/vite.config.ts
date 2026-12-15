@@ -17,6 +17,11 @@ export default defineConfig({
   // rewritten as the stylesheets are built, and as the dev server hands them out.
   css: { postcss: { plugins: [hoverByMouse()] } },
   build: {
+    // The build goes to site/, which is committed: the lab's server (lab/server) serves it, so a
+    // learner's machine needs no Node. `npm run build` ends by writing site/build.json
+    // (scripts/stamp-build.mjs), and tests/test_client_build.py fails when the committed build
+    // is not the one this source makes.
+    outDir: 'site',
     // Two chunks pass Vite's 500 kB, both on purpose. three.js stays in a lazy chunk, about 630 kB,
     // with what its users share, the tools among it. Two things load it, each by a dynamic import
     // and none for the first paint: a screen that draws the 3D room (worldFactory.ts), and the

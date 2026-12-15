@@ -636,6 +636,26 @@ The review of the rewritten words found these. One line each. All paths are unde
   `components/NoticeToasts.test.tsx`, `technical/technicalLog.test.ts`,
   `components/risks/RisksPanel.test.tsx`, `technical/StepChips.test.tsx`.
 
+## The build that ships with the lab
+
+The built page is committed in `site/`, and the lab's server (`lab/server`) serves it from
+there, so a learner's machine needs no Node and no network for the page.
+
+- `vite.config.ts`: `build.outDir` is `site`.
+- `package.json`: `npm run build` ends with `node scripts/stamp-build.mjs`.
+- `scripts/stamp-build.mjs` (new): writes `site/build.json` after the build. It holds a digest of
+  what the page is built from (`src/`, `public/`, `index.html`, `package-lock.json`,
+  `vite.config.ts`) and a digest of the built files.
+- `site/` (new): the build. Its file names carry a hash of their contents, and a build from the
+  same source gives the same files, byte for byte.
+- `eslint.config.js`: `site` is left out, as `dist` was.
+- The lab's test `../tests/test_client_build.py` computes both digests again in Python. It fails
+  when the committed build was made from other source than this folder holds, when a built file
+  is missing or changed, and when `site/index.html` asks for a file that is not beside it.
+
+So a change to any of those source files goes with a rebuild: run `npm run build` here and
+commit all of `site/` in the same commit.
+
 ## Left as the demo had them, on purpose
 
 - The tests' model menu holds seven models, as the demo's did, under stand-in names (see "Names
@@ -674,7 +694,7 @@ Run these in this folder, in order. All must pass.
 
 1. `npm ci`
 2. `npx tsc -b`
-3. `npx vite build`
+3. `npm run build` (it writes `site/` and `site/build.json`; commit `site/` with the source)
 4. `npx vitest run --maxWorkers=2`
 
 `npx eslint .` gives one warning, which the demo had too (`useFetchOnce.ts`).
